@@ -93,6 +93,7 @@ class MemoryAudit implements AuditLogRepository {
 const tenants: TenantRepository = {
   list: async () => [tenant],
   findById: async (id) => (id === "t1" ? tenant : null),
+  findBySectionApartment: async () => tenant,
   create: async () => tenant,
   update: async () => tenant,
   deactivate: async () => tenant,

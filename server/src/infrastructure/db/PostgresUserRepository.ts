@@ -113,6 +113,9 @@ export class PostgresUserRepository implements UserRepository {
     const rows = await this.db
       .update(users)
       .set({
+        ...(input.username !== undefined
+          ? { username: input.username.toLowerCase() }
+          : {}),
         ...(input.displayName !== undefined
           ? { displayName: input.displayName }
           : {}),

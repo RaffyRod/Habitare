@@ -9,8 +9,10 @@ App de escritorio Windows para administrar recibos, inquilinos, pagos y mantenim
 - Generar recibo con vista previa e **impresión nativa** (cualquier impresora del sistema o PDF)
 - Historial de recibos y de pagos
 - Mantenimientos por apto / área / inquilino
-- Perfil de usuario (nombre, correo, foto, contraseña)
-- Configuración: branding, logo del residencial, usuarios, grupos, auditoría, tema
+- Perfil de usuario (usuario de login, nombre, correo, foto, contraseña)
+- Configuración: branding, logo, usuarios, grupos, auditoría, tema
+- Importar inquilinos desde Excel / CSV / JSON (upsert por sección + apto)
+- Instalador Windows (NSIS) con Postgres embebido: la app y la DB corren solas
 - Toasts de feedback en guardar / editar / eliminar / imprimir
 
 ## Stack
@@ -20,7 +22,7 @@ App de escritorio Windows para administrar recibos, inquilinos, pagos y mantenim
 | UI | React 19 + TypeScript + Vite + Tailwind |
 | Desktop | Electron (impresión vía diálogo del SO) |
 | API | Fastify en `127.0.0.1` |
-| DB | PostgreSQL 16 (Docker) + Drizzle ORM |
+| DB | PostgreSQL (Docker en dev · embebido en instalador) + Drizzle ORM |
 | Auth | Argon2id + JWT |
 | Package manager | **pnpm** |
 | Tests | Vitest + Testing Library |
@@ -52,11 +54,34 @@ pnpm electron:dev
 pnpm test
 pnpm lint
 pnpm build
+pnpm build:app
+pnpm dist:win          # genera instalador en release/
 pnpm db:up
 pnpm db:migrate
 pnpm db:seed
 pnpm db:down
 ```
+
+## Instalador Windows
+
+```bash
+pnpm dist:win
+```
+
+Salida: `release/Habitare Setup *.exe`. Al abrir la app instalada:
+
+1. Arranca Postgres embebido en `%APPDATA%/habitare/pgdata`
+2. Aplica migraciones y crea el admin si la DB está vacía
+3. Levanta el API local en `127.0.0.1:8787`
+4. Abre la UI de Electron
+
+Login inicial: `admin` / `admin123` — cámbialos en **Mi perfil**.
+
+## Importar datos
+
+En **Configuración → Importar base de datos** acepta `.xlsx`, `.xls`, `.csv` o `.json`.
+
+Columnas típicas del Excel Habitare (`Inquilinos`): Seccion, Apt, Nombre, Nuevo alquiler, Actual Alquiler, Numero de Telefono, Vencimiento.
 
 ## Login seed
 

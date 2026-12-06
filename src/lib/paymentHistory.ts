@@ -1,0 +1,276 @@
+import { formatRd, formatRdPlain } from "./money";
+import { monthNameEs } from "./receiptPath";
+
+export type ReceiptLike = {
+  id: string;
+  tenantId: string;
+  type: string;
+  issueDate: string;
+  periodYear: number;
+  periodMonth: number;
+  amount: number;
+  status: "pagado" | "parcial" | "pendiente";
+};
+
+export type TenantLike = {
+  id: string;
+  rentAmount: number;
+  paymentDay: number;
+  createdAt: string;
+  inactiveFrom?: string | null;
+};
+
+export type PaymentHistoryRow = {
+  periodKey: string;
+  periodLabel: string;
+  monthIndex: number;
+  year: number;
+  due: string;
+  paid: string;
+  amount: string;
+  amountValue: number;
+  balance: string;
+  balanceValue: number;
+  status: "Pendiente" | "A tiempo" | "Tarde" | "Parcial";
+  delay: string;
+  late: boolean;
+  note: string | null;
+  node: "pending" | "ok" | "late" | "partial";
+  tone: "ok" | "warn" | "info";
+  receiptId: string | null;
+};
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function formatDisplayDate(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  if (!y || !m || !d) return iso;
+  return `${d}/${m}/${y}`;
+}
+
+function dueIso(year: number, monthIndex: number, paymentDay: number): string {
+  const last = new Date(year, monthIndex + 1, 0).getDate();
+  const day = Math.min(Math.max(1, paymentDay), last);
+  return `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+}
+
+function dayDiff(fromIso: string, toIso: string): number {
+  const a = new Date(`${fromIso}T12:00:00`);
+  const b = new Date(`${toIso}T12:00:00`);
+  return Math.round((b.getTime() - a.getTime()) / 86_400_000);
+}
+
+function shortMonth(monthIndex: number): string {
+  return monthNameEs(monthIndex).slice(0, 3);
+}
+
+/**
+ * Map one receipt to a payment history row using tenant payment day / rent.
+ */
+function rowFromReceipt(
+  tenant: TenantLike,
+  receipt: ReceiptLike,
+): PaymentHistoryRow {
+  const rent = Number(tenant.rentAmount) || 0;
+  const paymentDay = tenant.paymentDay || 5;
+  const year = receipt.periodYear;
+  const monthIndex = receipt.periodMonth - 1;
+  const key = `${year}-${receipt.periodMonth}`;
+  const due = dueIso(year, monthIndex, paymentDay);
+  const periodLabel = `${shortMonth(monthIndex)} ${year}`;
+
+  if (receipt.status === "pendiente") {
+    return {
+      periodKey: key,
+      periodLabel,
+      monthIndex,
+      year,
+      due: formatDisplayDate(due),
+      paid: "—",
+      amount: formatRdPlain(receipt.amount),
+      amountValue: receipt.amount,
+      balance: formatRdPlain(Math.max(0, rent - receipt.amount) || rent),
+      balanceValue: Math.max(0, rent - receipt.amount) || rent,
+      status: "Pendiente",
+      delay: "—",
+      late: false,
+      note: null,
+      node: "pending",
+      tone: "warn",
+      receiptId: receipt.id,
+    };
+  }
+
+  if (receipt.status === "parcial") {
+    const paidAmount = receipt.amount;
+    const balance = Math.max(0, rent - paidAmount);
+    const delayDays = dayDiff(due, receipt.issueDate);
+    const late = delayDays > 0;
+    return {
+      periodKey: key,
+      periodLabel,
+      monthIndex,
+      year,
+      due: formatDisplayDate(due),
+      paid: formatDisplayDate(receipt.issueDate),
+      amount: `${formatRdPlain(paidAmount)} / ${formatRdPlain(rent)}`,
+      amountValue: paidAmount,
+      balance: formatRdPlain(balance),
+      balanceValue: balance,
+      status: "Parcial",
+      delay: late ? `+${delayDays} d` : "0 d",
+      late,
+      note: `Abono parcial · faltan ${formatRd(balance)}${
+        late ? ` · atraso ${delayDays} días` : ""
+      }.`,
+      node: "partial",
+      tone: "info",
+      receiptId: receipt.id,
+    };
+  }
+
+  const delayDays = dayDiff(due, receipt.issueDate);
+  const onTime = delayDays <= 0;
+  return {
+    periodKey: key,
+    periodLabel,
+    monthIndex,
+    year,
+    due: formatDisplayDate(due),
+    paid: formatDisplayDate(receipt.issueDate),
+    amount: formatRdPlain(receipt.amount),
+    amountValue: receipt.amount,
+    balance: "0",
+    balanceValue: 0,
+    status: onTime ? "A tiempo" : "Tarde",
+    delay: onTime ? "0 d" : `+${delayDays} d`,
+    late: !onTime,
+    note: onTime
+      ? delayDays < 0
+        ? `Pagó ${Math.abs(delayDays)} día${Math.abs(delayDays) === 1 ? "" : "s"} antes del vencimiento.`
+        : "Pagó el día de vencimiento."
+      : `Le tocaba el día ${paymentDay}; pagó el día ${Number(receipt.issueDate.slice(8, 10))}.`,
+    node: onTime ? "ok" : "late",
+    tone: onTime ? "ok" : "warn",
+    receiptId: receipt.id,
+  };
+}
+
+/**
+ * Build payment rows only from receipts that exist in the database.
+ */
+export function buildTenantPaymentHistory(input: {
+  tenant: TenantLike;
+  receipts: ReceiptLike[];
+  year: number;
+  monthIndex?: number | null;
+  now?: Date;
+  type?: string;
+}): PaymentHistoryRow[] {
+  const type = input.type ?? "alquiler";
+
+  const matched = input.receipts.filter((r) => {
+    if (r.tenantId !== input.tenant.id) return false;
+    if (r.type !== type) return false;
+    if (r.periodYear !== input.year) return false;
+    if (
+      input.monthIndex !== null &&
+      input.monthIndex !== undefined &&
+      r.periodMonth !== input.monthIndex + 1
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  return matched
+    .map((receipt) => rowFromReceipt(input.tenant, receipt))
+    .sort((a, b) => {
+      const av = a.year * 12 + a.monthIndex;
+      const bv = b.year * 12 + b.monthIndex;
+      return bv - av;
+    });
+}
+
+export type PaymentStats = {
+  totalPaid: number;
+  paidCount: number;
+  onTimeCount: number;
+  lateCount: number;
+  punctualityPct: number | null;
+  avgLateDays: number | null;
+  pendingThisMonth: number;
+  pendingDueLabel: string | null;
+};
+
+/**
+ * Aggregate KPIs from payment history rows.
+ */
+export function summarizePaymentHistory(
+  rows: PaymentHistoryRow[],
+  now = new Date(),
+): PaymentStats {
+  const settled = rows.filter(
+    (r) =>
+      r.status === "A tiempo" || r.status === "Tarde" || r.status === "Parcial",
+  );
+  const onTime = rows.filter((r) => r.status === "A tiempo");
+  const late = rows.filter(
+    (r) => r.status === "Tarde" || (r.status === "Parcial" && r.late),
+  );
+  const lateDays = late
+    .map((r) => Number(String(r.delay).replace(/[^\d]/g, "")) || 0)
+    .filter((n) => n > 0);
+  const currentKey = `${now.getFullYear()}-${now.getMonth() + 1}`;
+  const pendingMonth = rows.find(
+    (r) =>
+      r.periodKey === currentKey &&
+      (r.status === "Pendiente" || r.balanceValue > 0),
+  );
+
+  const totalPaid = settled.reduce((sum, r) => sum + r.amountValue, 0);
+  const scored =
+    onTime.length + late.filter((r) => r.status === "Tarde").length;
+
+  return {
+    totalPaid,
+    paidCount: settled.length,
+    onTimeCount: onTime.length,
+    lateCount: late.filter((r) => r.status === "Tarde").length,
+    punctualityPct:
+      scored > 0 ? Math.round((onTime.length / scored) * 100) : null,
+    avgLateDays:
+      lateDays.length > 0
+        ? Math.round(
+            (lateDays.reduce((a, b) => a + b, 0) / lateDays.length) * 10,
+          ) / 10
+        : null,
+    pendingThisMonth: pendingMonth?.balanceValue ?? 0,
+    pendingDueLabel: pendingMonth?.due ?? null,
+  };
+}
+
+export function toTimelineItem(row: PaymentHistoryRow) {
+  const statusLabel =
+    row.status === "Tarde" ? `Tarde · ${row.delay}` : row.status;
+  return {
+    title: `${monthNameEs(row.monthIndex)} ${row.year} · ${row.status.toLowerCase()}`,
+    status: statusLabel,
+    tone: row.tone,
+    due: row.due,
+    paid: row.paid,
+    amount:
+      row.status === "Parcial"
+        ? row.amount
+        : row.amountValue > 0
+          ? formatRd(row.amountValue)
+          : row.balanceValue > 0
+            ? formatRd(row.balanceValue)
+            : "—",
+    note: row.note,
+    node: row.node,
+    periodKey: row.periodKey,
+  };
+}

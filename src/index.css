@@ -349,7 +349,13 @@ select {
     width: 100% !important;
     min-height: auto !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 0.25in !important;
     page-break-inside: avoid;
+    display: block !important;
+  }
+
+  /* Collapse the two-column layout so only the receipt sheet remains */
+  .grid.lg\:grid-cols-\[1\.05fr_0\.95fr\] {
+    display: block !important;
   }
 }

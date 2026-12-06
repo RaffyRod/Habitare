@@ -1,14 +1,20 @@
 import {
+  ConflictError,
   NotFoundError,
   UnauthorizedError,
   ValidationError,
 } from "../../domain/errors.js";
 import type { AuditLogRepository } from "../../domain/audit.js";
 import type { PasswordHasher } from "../../domain/security.js";
-import type { User, UserRepository } from "../../domain/user.js";
+import type {
+  UpdateUserProfileInput,
+  User,
+  UserRepository,
+} from "../../domain/user.js";
 
 export type UpdateOwnProfileInput = {
   userId: string;
+  username?: string;
   displayName?: string;
   email?: string | null;
   currentPassword?: string;
@@ -29,11 +35,28 @@ export class UpdateOwnProfile {
       throw new NotFoundError("Usuario no encontrado");
     }
 
-    const patch: {
-      displayName?: string;
-      email?: string | null;
-      passwordHash?: string;
-    } = {};
+    const patch: UpdateUserProfileInput = {};
+
+    if (input.username !== undefined) {
+      const username = input.username.trim().toLowerCase();
+      if (!username || username.length < 3) {
+        throw new ValidationError(
+          "El usuario debe tener al menos 3 caracteres",
+        );
+      }
+      if (!/^[a-z0-9._-]+$/.test(username)) {
+        throw new ValidationError(
+          "Usuario: solo letras, números, punto, guion o guion bajo",
+        );
+      }
+      if (username !== current.username) {
+        const taken = await this.users.findByUsername(username);
+        if (taken && taken.id !== current.id) {
+          throw new ConflictError("Ese nombre de usuario ya existe");
+        }
+        patch.username = username;
+      }
+    }
 
     if (input.displayName !== undefined) {
       const name = input.displayName.trim();
@@ -89,6 +112,7 @@ export class UpdateOwnProfile {
       metadata: {
         fields: Object.keys(patch).filter((k) => k !== "passwordHash"),
         passwordChanged: Boolean(patch.passwordHash),
+        usernameChanged: Boolean(patch.username),
       },
     });
 

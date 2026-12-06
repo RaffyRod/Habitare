@@ -30,10 +30,11 @@ type ProfileResponse = {
 };
 
 export function PerfilPage() {
-  const { user, token, setUser } = useAuth();
+  const { user, token, setUser, setSession } = useAuth();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [username, setUsername] = useState(user?.username ?? "");
   const [displayName, setDisplayName] = useState(user?.displayName ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -47,6 +48,7 @@ export function PerfilPage() {
 
   useEffect(() => {
     if (!user) return;
+    setUsername(user.username);
     setDisplayName(user.displayName);
     setEmail(user.email ?? "");
     setAvatarUrl(loadUserAvatar(user.id));
@@ -103,11 +105,13 @@ export function PerfilPage() {
     setBusy(true);
     setFormError(null);
     const body: {
+      username: string;
       displayName: string;
       email: string | null;
       currentPassword?: string;
       newPassword?: string;
     } = {
+      username: username.trim().toLowerCase(),
       displayName: displayName.trim(),
       email: email.trim() || null,
     };
@@ -116,24 +120,31 @@ export function PerfilPage() {
       body.newPassword = newPassword;
     }
 
-    void apiRequest<ProfileResponse>("/api/auth/me", {
+    void apiRequest<ProfileResponse & { token?: string }>("/api/auth/me", {
       method: "PATCH",
       token,
       body,
     })
       .then((me) => {
-        setUser({
+        const nextUser = {
           id: me.id,
           username: me.username,
           displayName: me.displayName,
           email: me.email,
           role: me.role,
           permissions: me.permissions ?? user.permissions,
-        });
+        };
+        if (me.token) setSession(nextUser, me.token);
+        else setUser(nextUser);
+        setUsername(me.username);
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
-        toast.success("Perfil guardado");
+        toast.success(
+          newPassword
+            ? "Perfil y contraseña actualizados"
+            : "Perfil guardado",
+        );
       })
       .catch((err: Error) => {
         setFormError(err.message);
@@ -154,7 +165,7 @@ export function PerfilPage() {
     <div>
       <PageHeader
         title="Mi perfil"
-        description="Nombre, correo, foto y contraseña de tu cuenta"
+        description="Usuario de login, nombre, correo, foto y contraseña"
       />
 
       <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
@@ -232,12 +243,15 @@ export function PerfilPage() {
               }}
             >
               <FormSection title="Identidad">
-                <Field label="Usuario">
+                <Field label="Usuario (login)" htmlFor="pf-user">
                   <input
+                    id="pf-user"
                     className={inputClassName()}
-                    value={user?.username ?? ""}
-                    readOnly
-                    disabled
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required
+                    minLength={3}
+                    autoComplete="username"
                   />
                 </Field>
                 <Field label="Nombre completo" htmlFor="pf-name">
@@ -295,7 +309,8 @@ export function PerfilPage() {
                   </Field>
                 </div>
                 <p className="text-xs text-[var(--muted)]">
-                  Déjalas vacías si solo quieres actualizar nombre o correo.
+                  Déjalas vacías si solo quieres actualizar usuario, nombre o
+                  correo.
                 </p>
               </FormSection>
 

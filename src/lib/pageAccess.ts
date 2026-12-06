@@ -55,8 +55,8 @@ export const APP_NAV: AppNavItem[] = [
   {
     id: "maintenance",
     to: "/mantenimientos",
-    label: "Mantenimientos",
-    short: "Mant.",
+    label: "Inversión mantenimiento",
+    short: "Inversión",
     icon: "⚒",
     pagePermission: "pages.maintenance",
   },

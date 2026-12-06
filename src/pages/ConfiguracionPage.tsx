@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { PAYMENT_DAY_MAX, PAYMENT_DAY_MIN } from "../lib/paymentDay";
 import {
@@ -11,6 +11,24 @@ import {
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { apiRequest } from "../lib/api";
+import {
+  LAST_BACKUP_KEY,
+  WEEKDAY_OPTIONS,
+  loadBackupSettings,
+  saveBackupSettings,
+  type BackupSettings,
+} from "../lib/backupSettings";
+import {
+  LOGO_KEY,
+  loadBranding,
+  saveBranding,
+  type Branding,
+} from "../lib/brandingStorage";
+import {
+  runLocalBackup,
+  type LocalBackupInfo,
+} from "../lib/runLocalBackup";
 import { StatusPill } from "../components/StatusPill";
 import { UsersAdminSection } from "../components/UsersAdminSection";
 import {
@@ -26,27 +44,27 @@ import {
 } from "../components/ui";
 import defaultLogoUrl from "../../design/mocks/logo.png";
 
-const BRANDING_KEY = "habitare-branding";
-const LOGO_KEY = "habitare-logo-dataurl";
+type LastBackupInfo = LocalBackupInfo;
 
-type Branding = {
-  loginSubtitle: string;
-  residentialName: string;
-  sidebarLabel: string;
-  tagline: string;
+type ImportTenantsResult = {
+  created: number;
+  updated: number;
+  unitsCreated: number;
+  total: number;
+  errors: { row: number; message: string }[];
 };
 
-function loadBranding(): Branding {
-  const raw = localStorage.getItem(BRANDING_KEY);
-  if (!raw) {
-    return {
-      loginSubtitle: "Administración · Moreta Reyes Residencial",
-      residentialName: "Moreta Reyes Residencial",
-      sidebarLabel: "Moreta Reyes",
-      tagline: "Tu espacio, tu hogar",
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? "");
+      const comma = result.indexOf(",");
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
     };
-  }
-  return JSON.parse(raw) as Branding;
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo"));
+    reader.readAsDataURL(file);
+  });
 }
 
 export function ConfiguracionPage() {
@@ -54,6 +72,7 @@ export function ConfiguracionPage() {
   const { logout, user, token } = useAuth();
   const toast = useToast();
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const initialBrand = loadBranding();
   const [loginSubtitle, setLoginSubtitle] = useState(initialBrand.loginSubtitle);
   const [residentialName, setResidentialName] = useState(
@@ -65,12 +84,68 @@ export function ConfiguracionPage() {
     () => localStorage.getItem(LOGO_KEY) ?? defaultLogoUrl,
   );
   const [remindersOn, setRemindersOn] = useState(true);
-  const [backupOn, setBackupOn] = useState(true);
+  const [backupSettings, setBackupSettings] = useState<BackupSettings>(() =>
+    loadBackupSettings(),
+  );
   const [startWithWindows, setStartWithWindows] = useState(true);
   const [minimizeTray, setMinimizeTray] = useState(true);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importResult, setImportResult] = useState<ImportTenantsResult | null>(
+    null,
+  );
+  const [importPaymentDay, setImportPaymentDay] = useState(5);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupsDir, setBackupsDir] = useState<string | null>(null);
+  const [habitareDir, setHabitareDir] = useState<string | null>(null);
+  const [lastBackup, setLastBackup] = useState<LastBackupInfo | null>(() => {
+    const raw = localStorage.getItem(LAST_BACKUP_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as LastBackupInfo;
+  });
   const [landlord, setLandlord] = useState<LandlordProfile>(() =>
     loadLandlordProfile(),
   );
+
+  useEffect(() => {
+    const api = window.habitare;
+    if (!api?.getPaths) return;
+    void (api.ensureBackupsDir?.() ?? Promise.resolve(null))
+      .then(() => api.getPaths?.())
+      .then((paths) => {
+        if (!paths) return;
+        setBackupsDir(paths.backupsDir);
+        setHabitareDir(paths.habitareDir ?? null);
+      });
+  }, []);
+
+  function persistBackupSettings(next: BackupSettings) {
+    setBackupSettings(next);
+    saveBackupSettings(next);
+  }
+
+  /**
+   * Export DB via API and save under Documents/Habitare/backups when in Electron.
+   */
+  async function createLocalBackup(openFolder: boolean) {
+    if (!token) {
+      toast.error("Sesión no disponible");
+      return;
+    }
+    setBackupBusy(true);
+    const result = await runLocalBackup({ token, openFolder });
+    setLastBackup(result);
+    if (result.backupsDir) setBackupsDir(result.backupsDir);
+    if (result.mode === "electron") {
+      toast.success(
+        `Backup guardado en local · ${result.tenants} inquilinos`,
+      );
+    } else {
+      toast.info(
+        "Backup descargado · en la app de escritorio se guarda en Documentos/Mis documentos",
+      );
+    }
+    setBackupBusy(false);
+  }
   function updateLandlord<K extends keyof LandlordProfile>(
     key: K,
     value: LandlordProfile[K],
@@ -80,16 +155,57 @@ export function ConfiguracionPage() {
 
   function saveAll() {
     saveLandlordProfile(landlord);
-    localStorage.setItem(
-      BRANDING_KEY,
-      JSON.stringify({
-        loginSubtitle,
-        residentialName,
-        sidebarLabel,
-        tagline,
-      } satisfies Branding),
-    );
-    toast.success("Configuración guardada · branding y arrendador");
+    saveBranding({
+      loginSubtitle,
+      residentialName,
+      sidebarLabel,
+      tagline,
+    } satisfies Branding);
+    saveBackupSettings(backupSettings);
+    toast.success("Configuración guardada · branding, backup y arrendador");
+  }
+
+  async function onImportFile(file: File) {
+    if (!token) {
+      toast.error("Sesión no disponible");
+      return;
+    }
+    const lower = file.name.toLowerCase();
+    const okExt =
+      lower.endsWith(".xlsx") ||
+      lower.endsWith(".xls") ||
+      lower.endsWith(".csv") ||
+      lower.endsWith(".json");
+    if (!okExt) {
+      toast.error("Usa Excel (.xlsx/.xls), CSV o JSON");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error("El archivo supera 8 MB");
+      return;
+    }
+    setImportBusy(true);
+    setImportResult(null);
+    const contentBase64 = await fileToBase64(file);
+    void apiRequest<ImportTenantsResult>("/api/import/tenants", {
+      method: "POST",
+      token,
+      body: {
+        filename: file.name,
+        contentBase64,
+        defaultPaymentDay: importPaymentDay,
+      },
+    })
+      .then((result) => {
+        setImportResult(result);
+        toast.success(
+          `Importación lista · ${result.created} nuevos · ${result.updated} actualizados`,
+        );
+      })
+      .catch((err: Error) => {
+        toast.error(err.message);
+      })
+      .finally(() => setImportBusy(false));
   }
 
   function onLogoFile(file: File) {
@@ -115,13 +231,123 @@ export function ConfiguracionPage() {
     <div>
       <PageHeader
         title="Configuración"
-        description="Branding, usuarios, recordatorios, carpeta de recibos, backup e inicio con Windows"
+        description="Importar BD, branding, usuarios, recordatorios, backup e inicio con Windows"
         actions={
           <BtnPrimary type="button" onClick={saveAll}>
             Guardar cambios
           </BtnPrimary>
         }
       />
+
+      <Panel className="mb-4">
+        <PanelHead
+          title="Importar base de datos"
+          meta={<StatusPill tone="info">Excel · CSV · JSON</StatusPill>}
+        />
+        <PanelBody className="grid gap-3">
+          <p className="text-sm text-[var(--muted)]">
+            Carga tu archivo de inquilinos aquí. Crea o actualiza por sección +
+            apartamento. Columnas: Seccion, Apt, Nombre, Nuevo alquiler /
+            Actual Alquiler, Numero de Telefono, Vencimiento, Día de pago. Hoja
+            preferida: Inquilinos.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
+            <Field label="Día de pago por defecto" htmlFor="import-pay-day">
+              <input
+                id="import-pay-day"
+                type="number"
+                min={PAYMENT_DAY_MIN}
+                max={PAYMENT_DAY_MAX}
+                className={inputClassName()}
+                value={importPaymentDay}
+                onChange={(e) =>
+                  setImportPaymentDay(
+                    Math.min(
+                      PAYMENT_DAY_MAX,
+                      Math.max(
+                        PAYMENT_DAY_MIN,
+                        Number(e.target.value) || PAYMENT_DAY_MIN,
+                      ),
+                    ),
+                  )
+                }
+              />
+            </Field>
+            <div className="flex flex-wrap items-end gap-2">
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".xlsx,.xls,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void onImportFile(file);
+                }}
+              />
+              <BtnPrimary
+                type="button"
+                disabled={importBusy || !token}
+                onClick={() => importInputRef.current?.click()}
+              >
+                {importBusy ? "Importando…" : "Cargar archivo…"}
+              </BtnPrimary>
+              <BtnGhost
+                type="button"
+                className="text-xs"
+                onClick={() => {
+                  const sample = {
+                    tenants: [
+                      {
+                        section: "A",
+                        apartment: "1A",
+                        fullName: "Ejemplo Inquilino",
+                        phone: "8090000000",
+                        rentAmount: 10000,
+                        paymentDay: 5,
+                        contractExpiresOn: "2027-01-15",
+                      },
+                    ],
+                  };
+                  const blob = new Blob([JSON.stringify(sample, null, 2)], {
+                    type: "application/json",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "habitare-import-ejemplo.json";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                Descargar ejemplo JSON
+              </BtnGhost>
+            </div>
+          </div>
+          {importResult ? (
+            <div className="rounded-xl border border-[var(--line)] px-4 py-3 text-sm">
+              <p>
+                Procesadas <strong>{importResult.total}</strong> filas ·{" "}
+                <strong>{importResult.created}</strong> creadas ·{" "}
+                <strong>{importResult.updated}</strong> actualizadas ·{" "}
+                <strong>{importResult.unitsCreated}</strong> unidades nuevas
+              </p>
+              {importResult.errors.length > 0 ? (
+                <ul className="mt-2 list-disc pl-5 text-red-700">
+                  {importResult.errors.slice(0, 8).map((err) => (
+                    <li key={`${err.row}-${err.message}`}>
+                      Fila {err.row}: {err.message}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-[var(--muted)]">Sin errores de fila</p>
+              )}
+            </div>
+          ) : null}
+        </PanelBody>
+      </Panel>
+
       <Panel className="mb-4">
         <PanelHead
           title="Identidad"
@@ -315,26 +541,46 @@ export function ConfiguracionPage() {
                 <button
                   type="button"
                   aria-pressed={theme === "light"}
+                  aria-label="Tema claro"
                   onClick={() => setTheme("light")}
-                  className={`rounded-xl px-4 py-2 text-sm font-bold ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${
                     theme === "light"
                       ? "bg-[var(--green-700)] text-white"
                       : "border border-[var(--line)]"
                   }`}
                 >
-                  Sol · claro
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="currentColor"
+                    aria-hidden
+                  >
+                    <path d="M12 4a1 1 0 0 1 1 1v1.1a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1zm0 12.5A3.5 3.5 0 1 1 15.5 13 3.5 3.5 0 0 1 12 16.5zM5.6 6.3a1 1 0 0 1 1.4 0l.8.8a1 1 0 1 1-1.4 1.4l-.8-.8a1 1 0 0 1 0-1.4zM4 12a1 1 0 0 1 1-1h1.1a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1zm1.6 5.7a1 1 0 0 1 1.4 0l.8-.8a1 1 0 0 1 1.4 1.4l-.8.8a1 1 0 0 1-1.4 0zM12 17.9a1 1 0 0 1 1 1V20a1 1 0 1 1-2 0v-1.1a1 1 0 0 1 1-1zm5.7-1.6a1 1 0 0 1 1.4-1.4l.8.8a1 1 0 0 1-1.4 1.4zm1.2-5.3H20a1 1 0 1 1 0 2h-1.1a1 1 0 1 1 0-2zm-.4-5.7a1 1 0 0 1 0 1.4l-.8.8a1 1 0 1 1-1.4-1.4l.8-.8a1 1 0 0 1 1.4 0z" />
+                  </svg>
+                  Claro
                 </button>
                 <button
                   type="button"
                   aria-pressed={theme === "dark"}
+                  aria-label="Tema oscuro"
                   onClick={() => setTheme("dark")}
-                  className={`rounded-xl px-4 py-2 text-sm font-bold ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${
                     theme === "dark"
                       ? "bg-[var(--green-700)] text-white"
                       : "border border-[var(--line)]"
                   }`}
                 >
-                  Luna · oscuro
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="currentColor"
+                    aria-hidden
+                  >
+                    <path d="M13.1 3.1a1 1 0 0 1 1.1 1.3A7.5 7.5 0 1 0 19.6 15a1 1 0 0 1 1.5 1.1A9.5 9.5 0 1 1 12 2.5a1 1 0 0 1 1.1.6z" />
+                  </svg>
+                  Oscuro
                 </button>
               </div>
             </div>
@@ -439,10 +685,10 @@ export function ConfiguracionPage() {
             />
             <Field
               label="Carpeta de recibos impresos"
-              hint="Mes → Inquilino + mes → archivo Inquilino + mes + año.pdf"
+              hint="Documents o Mis documentos según el idioma de Windows"
             >
-              <div className="rounded-[10px] border border-[var(--line)] bg-black/[0.04] px-3 py-2.5 text-sm font-semibold dark:bg-white/[0.04]">
-                Mis Documentos\Habitare
+              <div className="rounded-[10px] border border-[var(--line)] bg-black/[0.04] px-3 py-2.5 text-sm font-semibold break-all dark:bg-white/[0.04]">
+                {habitareDir ?? "Documentos\\Habitare"}
               </div>
             </Field>
             <div className="rounded-xl border border-dashed border-[var(--line)] p-4">
@@ -450,16 +696,20 @@ export function ConfiguracionPage() {
                 Ejemplo al imprimir
               </div>
               <code className="mt-2 block break-all font-mono text-xs">
-                Mis Documentos\Habitare\Noviembre 2026\Frank Encarnacion Pérez -
-                Noviembre\Frank Encarnacion Pérez - Noviembre - 2026.pdf
+                {(habitareDir ?? "Documentos\\Habitare") +
+                  "\\Noviembre 2026\\Frank Encarnacion Pérez - Noviembre\\Frank Encarnacion Pérez - Noviembre - 2026.pdf"}
               </code>
             </div>
             <BtnGhost
               type="button"
               className="justify-self-start text-xs"
               onClick={() => {
+                if (habitareDir && window.habitare?.openPath) {
+                  void window.habitare.openPath(habitareDir);
+                  return;
+                }
                 toast.info(
-                  "Carpeta de recibos: Mis Documentos\\Habitare (se abre al imprimir desde Recibo)",
+                  "Abre Habitare en escritorio para ver Documentos\\Habitare",
                 );
               }}
             >
@@ -470,23 +720,64 @@ export function ConfiguracionPage() {
       </div>
 
       <Panel className="mt-4">
-        <PanelHead title="Backup de la base de datos" />
+        <PanelHead
+          title="Backup de la base de datos"
+          meta={<StatusPill tone="info">Documentos / Mis documentos</StatusPill>}
+        />
         <PanelBody className="grid gap-4">
+          <p className="text-sm text-[var(--muted)]">
+            El dump real de la DB se guarda en la carpeta de documentos del
+            sistema (Documents o Mis documentos, según el idioma de Windows):
+            Habitare\backups.
+          </p>
+          {backupsDir ? (
+            <p className="rounded-xl border border-[var(--line)] px-4 py-3 text-xs break-all">
+              Carpeta: <strong>{backupsDir}</strong>
+            </p>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Día automático">
-              <select className={inputClassName()}>
-                <option>Viernes</option>
+              <select
+                className={inputClassName()}
+                value={backupSettings.dayOfWeek}
+                onChange={(e) =>
+                  persistBackupSettings({
+                    ...backupSettings,
+                    dayOfWeek: Number(e.target.value),
+                  })
+                }
+              >
+                {WEEKDAY_OPTIONS.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field label="Hora">
-              <input type="time" className={inputClassName()} defaultValue="08:00" />
+              <input
+                type="time"
+                className={inputClassName()}
+                value={backupSettings.time}
+                onChange={(e) =>
+                  persistBackupSettings({
+                    ...backupSettings,
+                    time: e.target.value || "08:00",
+                  })
+                }
+              />
             </Field>
           </div>
           <ToggleRow
             title="Backup automático"
-            hint="Usa el Gmail del admin · app abierta o en bandeja"
-            on={backupOn}
-            onToggle={() => setBackupOn((v) => !v)}
+            hint="Guarda un JSON local en Documentos\Habitare\backups el día y hora elegidos (con la app abierta)"
+            on={backupSettings.enabled}
+            onToggle={() =>
+              persistBackupSettings({
+                ...backupSettings,
+                enabled: !backupSettings.enabled,
+              })
+            }
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -494,83 +785,59 @@ export function ConfiguracionPage() {
                 Último backup
               </strong>
               <span className="text-xs text-[var(--muted)]">
-                Vie 28 nov 2026 · 08:01 · Enviado a Gmail
+                {lastBackup
+                  ? `${new Date(lastBackup.at).toLocaleString()} · ${lastBackup.tenants} inquilinos · ${lastBackup.receipts} recibos`
+                  : "Aún no se ha generado un backup en este equipo"}
               </span>
+              {lastBackup?.filePath ? (
+                <span className="mt-1 block text-xs break-all text-[var(--muted)]">
+                  {lastBackup.filePath}
+                </span>
+              ) : null}
             </div>
             <BtnGhost
               type="button"
               className="text-xs"
-              onClick={() =>
-                toast.info(
-                  "Prueba de envío registrada · conecta Gmail en una próxima versión",
-                )
-              }
+              disabled={!backupsDir && !lastBackup?.backupsDir}
+              onClick={() => {
+                const target = lastBackup?.backupsDir ?? backupsDir;
+                if (!target || !window.habitare?.openPath) {
+                  toast.info("Abre Habitare en escritorio para ver la carpeta");
+                  return;
+                }
+                void window.habitare.openPath(target);
+              }}
             >
-              Probar envío
+              Abrir carpeta
             </BtnGhost>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <BtnPrimary
               type="button"
+              disabled={backupBusy || !token}
               onClick={() => {
-                const stamp = new Date().toISOString();
-                const blob = new Blob(
-                  [
-                    JSON.stringify(
-                      {
-                        exportedAt: stamp,
-                        note: "Habitare backup stub · dump real en siguiente fase",
-                        landlord: loadLandlordProfile(),
-                        branding: loadBranding(),
-                      },
-                      null,
-                      2,
-                    ),
-                  ],
-                  { type: "application/json" },
-                );
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = `habitare-backup-${stamp.slice(0, 10)}.json`;
-                a.click();
-                URL.revokeObjectURL(url);
-                toast.success("Backup JSON generado y descargado");
+                void createLocalBackup(false).catch((err: Error) => {
+                  toast.error(err.message);
+                  setBackupBusy(false);
+                });
               }}
             >
-              Generar backup ahora
+              {backupBusy ? "Generando…" : "Generar backup ahora"}
             </BtnPrimary>
             <BtnGhost
               type="button"
+              disabled={backupBusy || !token}
               onClick={() => {
-                const stamp = new Date().toISOString();
-                const blob = new Blob(
-                  [
-                    JSON.stringify(
-                      {
-                        exportedAt: stamp,
-                        landlord: loadLandlordProfile(),
-                        branding: loadBranding(),
-                      },
-                      null,
-                      2,
-                    ),
-                  ],
-                  { type: "application/json" },
-                );
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = `habitare-backup-pc-${stamp.slice(0, 10)}.json`;
-                a.click();
-                URL.revokeObjectURL(url);
-                toast.success("Backup guardado en descargas del PC");
+                void createLocalBackup(true).catch((err: Error) => {
+                  toast.error(err.message);
+                  setBackupBusy(false);
+                });
               }}
             >
               Guardar en PC…
             </BtnGhost>
             <span className="text-xs text-[var(--muted)]">
-              Manual: crea el dump al instante y opcionalmente lo envía a Gmail
+              Incluye inquilinos, unidades, recibos, mantenimientos y usuarios
             </span>
           </div>
         </PanelBody>

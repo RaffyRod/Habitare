@@ -31,6 +31,10 @@ export type DeactivateTenantInput = {
 export interface TenantRepository {
   list(): Promise<Tenant[]>;
   findById(id: string): Promise<Tenant | null>;
+  findBySectionApartment(
+    section: string,
+    apartment: string,
+  ): Promise<Tenant | null>;
   create(input: CreateTenantInput): Promise<Tenant>;
   update(id: string, input: Partial<CreateTenantInput>): Promise<Tenant | null>;
   deactivate(id: string, input: DeactivateTenantInput): Promise<Tenant | null>;

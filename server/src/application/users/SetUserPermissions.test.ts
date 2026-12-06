@@ -35,7 +35,9 @@ class MemoryUsers implements UserRepository {
   async list(): Promise<User[]> {
     return this.rows.map(({ passwordHash: _, ...u }) => u);
   }
-  async create(_input: CreateUserInput & { passwordHash: string }) {
+  async create(
+    _input: CreateUserInput & { passwordHash: string },
+  ): Promise<User> {
     throw new Error("not used");
   }
   async updateProfile() {

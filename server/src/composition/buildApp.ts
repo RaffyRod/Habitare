@@ -7,6 +7,7 @@ import { DeleteMaintenanceReport } from "../application/maintenance/DeleteMainte
 import { ListMaintenanceReports } from "../application/maintenance/ListMaintenanceReports.js";
 import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
+import { ListReceipts } from "../application/receipts/ListReceipts.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
 import { ListTenants } from "../application/tenants/ListTenants.js";
@@ -21,6 +22,8 @@ import { UpdateOwnProfile } from "../application/users/UpdateOwnProfile.js";
 import { AssignUserToGroup } from "../application/workGroups/AssignUserToGroup.js";
 import { CreateWorkGroup } from "../application/workGroups/CreateWorkGroup.js";
 import { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js";
+import { ImportTenants } from "../application/import/ImportTenants.js";
+import { ExportDatabaseBackup } from "../application/backup/ExportDatabaseBackup.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { createDb } from "../infrastructure/db/client.js";
 import { PostgresAuditRepository } from "../infrastructure/db/PostgresAuditRepository.js";
@@ -82,6 +85,7 @@ export async function buildApp(env: Env) {
       "Moreta Reyes",
     ),
     createReceipt: new CreateReceipt(tenantRepo, receiptRepo),
+    listReceipts: new ListReceipts(receiptRepo),
     listUsers: new ListUsers(userRepo),
     createUser: new CreateUser(
       userRepo,
@@ -116,11 +120,14 @@ export async function buildApp(env: Env) {
     listUnits: new ListUnits(unitRepo),
     createUnit: new CreateUnit(unitRepo, auditRepo),
     updateUnit: new UpdateUnit(unitRepo, auditRepo),
+    importTenants: new ImportTenants(tenantRepo, unitRepo, auditRepo),
+    exportDatabaseBackup: new ExportDatabaseBackup(db, auditRepo),
     userPermissions: userPermissionRepo,
   };
 
   const app = await createServer(env, services);
-  deferred.sign = async (payload) => app.jwt.sign(payload as object);
+  deferred.sign = async (payload) =>
+    app.jwt.sign(payload as never);
 
   return {
     app,

@@ -14,6 +14,14 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
+import { formatRd } from "../lib/money";
+import {
+  buildTenantPaymentHistory,
+  summarizePaymentHistory,
+  toTimelineItem,
+  type PaymentHistoryRow,
+  type ReceiptLike,
+} from "../lib/paymentHistory";
 import { openSystemPrint } from "../lib/print";
 import {
   availableMonthsForYear,
@@ -24,112 +32,107 @@ import {
 import { monthNameEs } from "../lib/receiptPath";
 import type { TenantDto } from "../types/tenant";
 
-const rows = [
-  {
-    period: "Dic 2026",
-    due: "05/12/2026",
-    paid: "—",
-    amount: "—",
-    balance: "10,000",
-    status: "Pendiente" as const,
-    delay: "—",
-    late: false,
-  },
-  {
-    period: "Nov 2026",
-    due: "05/11/2026",
-    paid: "04/11/2026",
-    amount: "10,000",
-    balance: "0",
-    status: "A tiempo" as const,
-    delay: "0 d",
-    late: false,
-  },
-  {
-    period: "Oct 2026",
-    due: "05/10/2026",
-    paid: "09/10/2026",
-    amount: "10,000",
-    balance: "0",
-    status: "Tarde" as const,
-    delay: "+4 d",
-    late: true,
-  },
-  {
-    period: "Sep 2026",
-    due: "05/09/2026",
-    paid: "05/09/2026",
-    amount: "10,000",
-    balance: "0",
-    status: "A tiempo" as const,
-    delay: "0 d",
-    late: false,
-  },
-  {
-    period: "Ago 2026",
-    due: "05/08/2026",
-    paid: "12/08/2026",
-    amount: "8,000",
-    balance: "2,000",
-    status: "Parcial" as const,
-    delay: "+7 d",
-    late: true,
-  },
-];
+type StatusFilter = "Todos" | "A tiempo" | "Tarde" | "Pendiente" | "Parcial";
+type ReceiptTypeFilter = "alquiler" | "all";
 
-const timeline = [
-  {
-    title: "Diciembre 2026 · pendiente",
-    status: "Pendiente",
-    tone: "warn" as const,
-    due: "05/12/2026",
-    paid: "—",
-    amount: "RD$ 10,000",
-    note: null,
-    node: "pending",
-  },
-  {
-    title: "Noviembre 2026 · a tiempo",
-    status: "A tiempo",
-    tone: "ok" as const,
-    due: "05/11/2026",
-    paid: "04/11/2026",
-    amount: "RD$ 10,000",
-    note: "Pagó 1 día antes del vencimiento.",
-    node: "ok",
-  },
-  {
-    title: "Octubre 2026 · tarde",
-    status: "Tarde · +4 días",
-    tone: "warn" as const,
-    due: "05/10/2026",
-    paid: "09/10/2026",
-    amount: "RD$ 10,000",
-    note: "Le tocaba el día 5; pagó el día 9.",
-    node: "late",
-  },
-  {
-    title: "Agosto 2026 · parcial",
-    status: "Parcial",
-    tone: "info" as const,
-    due: "05/08/2026",
-    paid: "12/08/2026",
-    amount: "8,000 / 10,000",
-    note: "Abono parcial · faltan RD$ 2,000 · atraso 7 días.",
-    node: "partial",
-  },
-];
+type ReceiptDto = ReceiptLike & {
+  number?: string;
+  createdAt?: string;
+};
+
+/**
+ * Build payment rows for the selected report scope.
+ */
+function buildScopedRows(input: {
+  scope: "Inquilino" | "Sección" | "Todo";
+  tenants: TenantDto[];
+  tenantId: string;
+  section: string;
+  receipts: ReceiptLike[];
+  year: number;
+  monthIndex: number | null;
+  type: ReceiptTypeFilter;
+}): PaymentHistoryRow[] {
+  const scopedTenants =
+    input.scope === "Inquilino"
+      ? input.tenants.filter((t) => t.id === input.tenantId)
+      : input.scope === "Sección"
+        ? input.tenants.filter((t) => t.section === input.section && t.isActive)
+        : input.tenants.filter((t) => t.isActive);
+
+  const rows: PaymentHistoryRow[] = [];
+  for (const tenant of scopedTenants) {
+    const rentRows = buildTenantPaymentHistory({
+      tenant,
+      receipts: input.receipts,
+      year: input.year,
+      monthIndex: input.monthIndex,
+      type: "alquiler",
+    });
+
+    for (const row of rentRows) {
+      rows.push(
+        input.scope === "Inquilino"
+          ? row
+          : {
+              ...row,
+              periodLabel: `${tenant.fullName.split(" ")[0]} · ${row.periodLabel}`,
+            },
+      );
+    }
+
+    if (input.type !== "all") continue;
+
+    const extras = input.receipts.filter(
+      (r) =>
+        r.tenantId === tenant.id &&
+        r.type !== "alquiler" &&
+        r.periodYear === input.year &&
+        (input.monthIndex == null || r.periodMonth === input.monthIndex + 1),
+    );
+    for (const receipt of extras) {
+      const built = buildTenantPaymentHistory({
+        tenant,
+        receipts: [receipt],
+        year: receipt.periodYear,
+        monthIndex: receipt.periodMonth - 1,
+        type: receipt.type,
+      }).filter((r) => r.receiptId === receipt.id);
+      for (const row of built) {
+        rows.push({
+          ...row,
+          periodLabel:
+            input.scope === "Inquilino"
+              ? `${row.periodLabel} · ${receipt.type}`
+              : `${tenant.fullName.split(" ")[0]} · ${row.periodLabel} · ${receipt.type}`,
+        });
+      }
+    }
+  }
+
+  return rows.sort((a, b) => {
+    const av = a.year * 12 + a.monthIndex;
+    const bv = b.year * 12 + b.monthIndex;
+    return bv - av;
+  });
+}
 
 export function PagosPage() {
   const { token } = useAuth();
   const toast = useToast();
   const [tenants, setTenants] = useState<TenantDto[]>([]);
-  const [scope, setScope] = useState<"Inquilino" | "Sección" | "Todo">("Inquilino");
+  const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [scope, setScope] = useState<"Inquilino" | "Sección" | "Todo">(
+    "Inquilino",
+  );
   const [tenantId, setTenantId] = useState("");
   const [section, setSection] = useState("A");
   const [year, setYear] = useState(new Date().getFullYear());
   const [monthIndex, setMonthIndex] = useState(new Date().getMonth());
   const [periodMode, setPeriodMode] = useState<"year" | "month">("year");
+  const [typeFilter, setTypeFilter] = useState<ReceiptTypeFilter>("alquiler");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("Todos");
 
   useEffect(() => {
     let cancelled = false;
@@ -139,7 +142,7 @@ export function PagosPage() {
       });
       if (cancelled) return;
       setTenants(data.items);
-      if (data.items[0]) setTenantId(data.items[0].id);
+      if (data.items[0]) setTenantId((prev) => prev || data.items[0].id);
     }
     void load().catch(() => undefined);
     return () => {
@@ -165,6 +168,94 @@ export function PagosPage() {
     if (next.monthIndex !== monthIndex) setMonthIndex(next.monthIndex);
   }, [periods, year, monthIndex]);
 
+  const reportMonthIndex = periodMode === "month" ? monthIndex : null;
+
+  async function loadReceipts() {
+    if (!token) return;
+    setLoading(true);
+    const params = new URLSearchParams();
+    params.set("periodYear", String(year));
+    if (scope === "Inquilino" && tenantId) {
+      params.set("tenantId", tenantId);
+    }
+    if (typeFilter === "alquiler") {
+      params.set("type", "alquiler");
+    }
+    const data = await apiRequest<{ items: ReceiptDto[] }>(
+      `/api/receipts?${params.toString()}`,
+      { token },
+    );
+    setReceipts(data.items);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    if (!token) return;
+    if (scope === "Inquilino" && !tenantId) return;
+    let cancelled = false;
+    setLoading(true);
+    const params = new URLSearchParams();
+    params.set("periodYear", String(year));
+    if (scope === "Inquilino" && tenantId) {
+      params.set("tenantId", tenantId);
+    }
+    if (typeFilter === "alquiler") {
+      params.set("type", "alquiler");
+    }
+    void apiRequest<{ items: ReceiptDto[] }>(
+      `/api/receipts?${params.toString()}`,
+      { token },
+    )
+      .then((data) => {
+        if (cancelled) return;
+        setReceipts(data.items);
+      })
+      .catch(() => {
+        if (!cancelled) setReceipts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, scope, tenantId, year, typeFilter]);
+
+  const allRows = useMemo(
+    () =>
+      buildScopedRows({
+        scope,
+        tenants,
+        tenantId,
+        section,
+        receipts,
+        year,
+        monthIndex: reportMonthIndex,
+        type: typeFilter,
+      }),
+    [
+      scope,
+      tenants,
+      tenantId,
+      section,
+      receipts,
+      year,
+      reportMonthIndex,
+      typeFilter,
+    ],
+  );
+
+  const rows = useMemo(() => {
+    if (statusFilter === "Todos") return allRows;
+    return allRows.filter((r) => r.status === statusFilter);
+  }, [allRows, statusFilter]);
+
+  const stats = useMemo(() => summarizePaymentHistory(allRows), [allRows]);
+  const timeline = useMemo(
+    () => rows.slice(0, 24).map(toTimelineItem),
+    [rows],
+  );
+
   const cardTitle =
     scope === "Todo"
       ? "Todo el residencial"
@@ -181,6 +272,43 @@ export function PagosPage() {
           ? `Apt ${selected.apartment} · Sección ${selected.section} · Alquiler RD$ ${selected.rentAmount.toLocaleString("es-DO")} · Día de pago: ${selected.paymentDay} de cada mes`
           : "—";
 
+  const typeLabel = typeFilter === "alquiler" ? "Alquiler" : "Todos los tipos";
+  const periodLabel =
+    periodMode === "year" ? String(year) : `${monthNameEs(monthIndex)} ${year}`;
+
+  const statCards = [
+    {
+      label: "Total pagado a la fecha",
+      value: formatRd(stats.totalPaid),
+      hint:
+        stats.paidCount > 0
+          ? `${stats.paidCount} pago${stats.paidCount === 1 ? "" : "s"} · ${typeLabel.toLowerCase()}`
+          : "Sin pagos registrados",
+    },
+    {
+      label: "Puntualidad",
+      value:
+        stats.punctualityPct !== null ? `${stats.punctualityPct}%` : "—",
+      hint:
+        stats.punctualityPct !== null
+          ? `${stats.onTimeCount} a tiempo · ${stats.lateCount} tarde`
+          : "Aún no hay pagos cerrados",
+    },
+    {
+      label: "Promedio de atraso",
+      value: stats.avgLateDays !== null ? `${stats.avgLateDays}d` : "—",
+      hint: stats.avgLateDays !== null ? "En pagos tardíos" : "Sin atrasos",
+    },
+    {
+      label: "Pendiente este mes",
+      value:
+        stats.pendingThisMonth > 0 ? formatRd(stats.pendingThisMonth) : "—",
+      hint: stats.pendingDueLabel
+        ? `Vence ${stats.pendingDueLabel}`
+        : "Sin saldo pendiente este mes",
+    },
+  ];
+
   return (
     <div>
       <PageHeader
@@ -191,11 +319,15 @@ export function PagosPage() {
             <BtnGhost
               type="button"
               onClick={() => {
+                if (!rows.length) {
+                  toast.info("No hay filas para exportar");
+                  return;
+                }
                 const lines = [
                   "Periodo,Vence,Pagado,Monto,Balance,Estado,Atraso",
                   ...rows.map(
                     (r) =>
-                      `${r.period},${r.due},${r.paid},${r.amount},${r.balance},${r.status},${r.delay}`,
+                      `${r.periodLabel},${r.due},${r.paid},${r.amount},${r.balance},${r.status},${r.delay}`,
                   ),
                 ];
                 const blob = new Blob([lines.join("\n")], {
@@ -326,42 +458,48 @@ export function PagosPage() {
               </Field>
             ) : null}
             <Field label="Tipo">
-              <select className={inputClassName()} defaultValue="Alquiler">
-                <option>Alquiler</option>
-                <option>Todos los tipos</option>
+              <select
+                className={inputClassName()}
+                value={typeFilter}
+                onChange={(e) =>
+                  setTypeFilter(e.target.value as ReceiptTypeFilter)
+                }
+              >
+                <option value="alquiler">Alquiler</option>
+                <option value="all">Todos los tipos</option>
               </select>
             </Field>
             <BtnPrimary
               type="button"
+              disabled={loading}
               onClick={() => {
-                toast.success(
-                  `Historial generado · ${
-                    scope === "Todo"
-                      ? "todo el residencial"
-                      : scope === "Sección"
-                        ? `sección ${section}`
-                        : selected?.fullName ?? "inquilino"
-                  } · ${
-                    periodMode === "year"
-                      ? year
-                      : `${monthNameEs(monthIndex)} ${year}`
-                  }`,
-                );
+                void loadReceipts()
+                  .then(() => {
+                    toast.success(
+                      `Historial generado · ${
+                        scope === "Todo"
+                          ? "todo el residencial"
+                          : scope === "Sección"
+                            ? `sección ${section}`
+                            : (selected?.fullName ?? "inquilino")
+                      } · ${periodLabel}`,
+                    );
+                  })
+                  .catch(() => {
+                    toast.error("No se pudo cargar el historial");
+                  });
               }}
             >
-              Generar
+              {loading ? "Cargando…" : "Generar"}
             </BtnPrimary>
           </div>
-          {selected && scope === "Inquilino" ? (
-            <p className="mt-3 text-xs text-[var(--muted)]">
-              Año/mes solo desde el alta en BD (
-              {new Date(selected.createdAt).toLocaleDateString("es-DO")}) ·{" "}
-              {years.join(", ")}
-              {periodMode === "month"
-                ? ` · meses ${year}: ${months.map((m) => monthNameEs(m)).join(", ")}`
-                : ""}
-            </p>
-          ) : null}
+          <p className="mt-3 text-xs text-[var(--muted)]">
+            Solo recibos guardados en la base de datos
+            {selected && scope === "Inquilino"
+              ? ` · día de pago ${selected.paymentDay}`
+              : ""}{" "}
+            · {periodLabel}
+          </p>
         </PanelBody>
       </Panel>
 
@@ -385,7 +523,12 @@ export function PagosPage() {
           <p className="text-sm text-[var(--muted)]">{cardMeta}</p>
         </div>
         <Field label="Puntualidad">
-          <select className={inputClassName()} defaultValue="Todos" style={{ minWidth: 140 }}>
+          <select
+            className={inputClassName()}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+            style={{ minWidth: 140 }}
+          >
             <option>Todos</option>
             <option>A tiempo</option>
             <option>Tarde</option>
@@ -396,28 +539,7 @@ export function PagosPage() {
       </div>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Total pagado a la fecha",
-            value: "RD$110k",
-            hint: "11 meses · solo alquiler",
-          },
-          {
-            label: "Puntualidad",
-            value: "82%",
-            hint: "9 a tiempo · 2 tarde",
-          },
-          {
-            label: "Promedio de atraso",
-            value: "3.5d",
-            hint: "En pagos tardíos",
-          },
-          {
-            label: "Pendiente este mes",
-            value: "RD$10k",
-            hint: "Vence 05/12/2026",
-          },
-        ].map((s) => (
+        {statCards.map((s) => (
           <article
             key={s.label}
             className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
@@ -435,7 +557,9 @@ export function PagosPage() {
           <PanelHead
             title="Detalle mes a mes"
             meta={
-              <span className="text-xs text-[var(--muted)]">{year} · Alquiler</span>
+              <span className="text-xs text-[var(--muted)]">
+                {periodLabel} · {typeLabel}
+              </span>
             }
           />
           <div className="overflow-x-auto">
@@ -453,59 +577,79 @@ export function PagosPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <tr key={row.period} className="border-t border-[var(--line)]">
-                    <td className="px-3 py-3 font-semibold">{row.period}</td>
-                    <td className="px-3 py-3 tabular-nums text-[var(--muted)]">
-                      {row.due}
-                    </td>
-                    <td className="px-3 py-3 tabular-nums text-[var(--muted)]">
-                      {row.paid}
-                    </td>
-                    <td className="px-3 py-3 text-right font-semibold tabular-nums">
-                      {row.amount}
-                    </td>
+                {rows.length === 0 ? (
+                  <tr>
                     <td
-                      className={`px-3 py-3 text-right font-semibold tabular-nums ${
-                        row.balance !== "0" ? "text-amber-700" : ""
-                      }`}
+                      colSpan={8}
+                      className="px-3 py-8 text-center text-sm text-[var(--muted)]"
                     >
-                      {row.balance}
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <StatusPill
-                        tone={
-                          row.status === "A tiempo"
-                            ? "ok"
-                            : row.status === "Parcial"
-                              ? "info"
-                              : "warn"
-                        }
-                      >
-                        {row.status}
-                      </StatusPill>
-                    </td>
-                    <td
-                      className={`px-3 py-3 text-right tabular-nums ${
-                        row.late ? "text-amber-700" : ""
-                      }`}
-                    >
-                      {row.delay}
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      <Link
-                        to={
-                          tenantId
-                            ? `/recibo?tenantId=${tenantId}`
-                            : "/recibo"
-                        }
-                        className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
-                      >
-                        {row.status === "Pendiente" ? "Cobrar" : "Ver recibo"}
-                      </Link>
+                      {loading
+                        ? "Cargando historial…"
+                        : "Sin períodos en este alcance. Registra recibos en Recibo para llenar el historial."}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  rows.map((row) => (
+                    <tr
+                      key={`${row.periodKey}-${row.periodLabel}-${row.receiptId ?? "x"}`}
+                      className="border-t border-[var(--line)]"
+                    >
+                      <td className="px-3 py-3 font-semibold">
+                        {row.periodLabel}
+                      </td>
+                      <td className="px-3 py-3 tabular-nums text-[var(--muted)]">
+                        {row.due}
+                      </td>
+                      <td className="px-3 py-3 tabular-nums text-[var(--muted)]">
+                        {row.paid}
+                      </td>
+                      <td className="px-3 py-3 text-right font-semibold tabular-nums">
+                        {row.amount}
+                      </td>
+                      <td
+                        className={`px-3 py-3 text-right font-semibold tabular-nums ${
+                          row.balanceValue > 0 ? "text-amber-700" : ""
+                        }`}
+                      >
+                        {row.balance}
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        <StatusPill
+                          tone={
+                            row.status === "A tiempo"
+                              ? "ok"
+                              : row.status === "Parcial"
+                                ? "info"
+                                : "warn"
+                          }
+                        >
+                          {row.status}
+                        </StatusPill>
+                      </td>
+                      <td
+                        className={`px-3 py-3 text-right tabular-nums ${
+                          row.late ? "text-amber-700" : ""
+                        }`}
+                      >
+                        {row.delay}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <Link
+                          to={
+                            tenantId
+                              ? `/recibo?tenantId=${tenantId}`
+                              : "/recibo"
+                          }
+                          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
+                        >
+                          {row.status === "Pendiente" || row.status === "Parcial"
+                            ? "Cobrar"
+                            : "Ver recibo"}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -515,64 +659,80 @@ export function PagosPage() {
                 Sumatoria a la fecha ({cardTitle})
               </div>
               <div className="text-xs text-[var(--muted)]">
-                Pagos registrados de ene–nov {year}
+                {stats.paidCount > 0
+                  ? `${stats.paidCount} pago${stats.paidCount === 1 ? "" : "s"} en ${periodLabel}`
+                  : `Sin pagos en ${periodLabel}`}
               </div>
             </div>
-            <strong>RD$ 110,000.00</strong>
+            <strong>{formatRd(stats.totalPaid)}</strong>
           </div>
         </Panel>
 
         <Panel>
           <PanelHead
             title="Línea de tiempo"
-            meta={<span className="text-xs text-[var(--muted)]">Lectura rápida</span>}
+            meta={
+              <span className="text-xs text-[var(--muted)]">Lectura rápida</span>
+            }
           />
           <PanelBody>
-            <ul className="space-y-5">
-              {timeline.map((item) => (
-                <li key={item.title} className="flex gap-3">
-                  <div className="flex w-4 flex-col items-center">
-                    <span
-                      className={`mt-1 h-3 w-3 rounded-full ${
-                        item.node === "ok"
-                          ? "bg-emerald-600"
-                          : item.node === "pending"
-                            ? "bg-amber-500"
-                            : item.node === "partial"
-                              ? "bg-sky-600"
-                              : "bg-orange-500"
-                      }`}
-                    />
-                    <span className="mt-1 w-px flex-1 bg-[var(--line)]" />
-                  </div>
-                  <div className="min-w-0 flex-1 pb-1">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-brand text-base font-semibold">
-                        {item.title}
-                      </h3>
-                      <StatusPill tone={item.tone}>{item.status}</StatusPill>
+            {timeline.length === 0 ? (
+              <p className="text-sm text-[var(--muted)]">
+                {loading
+                  ? "Cargando…"
+                  : "Todavía no hay eventos. Cuando registres un recibo, aparece aquí con su estado."}
+              </p>
+            ) : (
+              <ul className="space-y-5">
+                {timeline.map((item) => (
+                  <li key={item.periodKey + item.title} className="flex gap-3">
+                    <div className="flex w-4 flex-col items-center">
+                      <span
+                        className={`mt-1 h-3 w-3 rounded-full ${
+                          item.node === "ok"
+                            ? "bg-emerald-600"
+                            : item.node === "pending"
+                              ? "bg-amber-500"
+                              : item.node === "partial"
+                                ? "bg-sky-600"
+                                : "bg-orange-500"
+                        }`}
+                      />
+                      <span className="mt-1 w-px flex-1 bg-[var(--line)]" />
                     </div>
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
-                        <span className="block text-[var(--muted)]">Le tocaba</span>
-                        <strong>{item.due}</strong>
+                    <div className="min-w-0 flex-1 pb-1">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-brand text-base font-semibold">
+                          {item.title}
+                        </h3>
+                        <StatusPill tone={item.tone}>{item.status}</StatusPill>
                       </div>
-                      <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
-                        <span className="block text-[var(--muted)]">Pagó</span>
-                        <strong>{item.paid}</strong>
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
+                          <span className="block text-[var(--muted)]">
+                            Le tocaba
+                          </span>
+                          <strong>{item.due}</strong>
+                        </div>
+                        <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
+                          <span className="block text-[var(--muted)]">Pagó</span>
+                          <strong>{item.paid}</strong>
+                        </div>
+                        <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
+                          <span className="block text-[var(--muted)]">Monto</span>
+                          <strong>{item.amount}</strong>
+                        </div>
                       </div>
-                      <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
-                        <span className="block text-[var(--muted)]">Monto</span>
-                        <strong>{item.amount}</strong>
-                      </div>
+                      {item.note ? (
+                        <p className="mt-2 text-xs text-[var(--muted)]">
+                          {item.note}
+                        </p>
+                      ) : null}
                     </div>
-                    {item.note ? (
-                      <p className="mt-2 text-xs text-[var(--muted)]">{item.note}</p>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            )}
           </PanelBody>
         </Panel>
       </div>

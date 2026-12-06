@@ -7,6 +7,7 @@ export const loginBodySchema = z.object({
 
 export const updateOwnProfileBodySchema = z
   .object({
+    username: z.string().min(3).max(64).optional(),
     displayName: z.string().min(1).max(160).optional(),
     email: z.string().email().nullable().optional(),
     currentPassword: z.string().min(1).max(128).optional(),
@@ -14,6 +15,7 @@ export const updateOwnProfileBodySchema = z
   })
   .refine(
     (body) =>
+      body.username !== undefined ||
       body.displayName !== undefined ||
       body.email !== undefined ||
       (body.newPassword !== undefined && body.newPassword.length > 0),
@@ -97,4 +99,10 @@ export const createMaintenanceBodySchema = z.object({
   periodMonth: z.number().int().min(1).max(12).nullable().optional(),
   periodWeek: z.number().int().min(1).max(53).nullable().optional(),
   performedOn: z.string().date(),
+});
+
+export const importTenantsBodySchema = z.object({
+  filename: z.string().min(1).max(260),
+  contentBase64: z.string().min(1),
+  defaultPaymentDay: z.number().int().min(1).max(30).optional(),
 });

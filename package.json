@@ -1,7 +1,9 @@
 {
   "name": "habitare",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.3",
+  "description": "Habitare — administración de recibos residenciales",
+  "author": "Habitare",
   "type": "module",
   "main": "electron/main.cjs",
   "packageManager": "pnpm@10.24.0",
@@ -11,6 +13,7 @@
     "dev:all": "concurrently -k -n api,ui -c green,cyan \"pnpm dev:server\" \"pnpm dev\"",
     "build": "tsc -b && vite build",
     "build:server": "tsc -p server/tsconfig.json",
+    "build:app": "pnpm build && pnpm build:server",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -21,6 +24,9 @@
     "db:seed": "tsx server/src/infrastructure/db/seed.ts",
     "db:setup": "pnpm db:up && pnpm db:migrate && pnpm db:seed",
     "electron:dev": "concurrently -k \"pnpm dev:all\" \"wait-on http://127.0.0.1:5173 http://127.0.0.1:8787/health && electron .\"",
+    "dist:win": "pnpm build:app && electron-builder --win nsis",
+    "test:e2e": "playwright test",
+    "test:e2e:packaged": "playwright test --project=electron-packaged",
     "lint": "tsc -b --pretty false && tsc -p server/tsconfig.json --pretty false"
   },
   "dependencies": {
@@ -29,22 +35,32 @@
     "@fastify/jwt": "^9.1.0",
     "@fastify/rate-limit": "^10.2.2",
     "argon2": "^0.41.1",
+    "dotenv": "^16.4.7",
     "drizzle-orm": "^0.40.1",
+    "embedded-postgres": "19.0.0-beta.20",
     "fastify": "^5.2.1",
     "postgres": "^3.4.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.6.0",
+    "xlsx": "^0.18.5",
     "zod": "^3.24.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "argon2",
       "electron",
-      "esbuild"
+      "electron-winstaller",
+      "esbuild",
+      "@embedded-postgres/windows-x64",
+      "@embedded-postgres/darwin-arm64",
+      "@embedded-postgres/darwin-x64",
+      "@embedded-postgres/linux-x64",
+      "@embedded-postgres/linux-arm64"
     ]
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
@@ -54,9 +70,9 @@
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.21",
     "concurrently": "^9.1.2",
-    "dotenv": "^16.4.7",
     "drizzle-kit": "^0.30.5",
     "electron": "^35.0.0",
+    "electron-builder": "^26.18.0",
     "jsdom": "^26.0.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
@@ -65,5 +81,52 @@
     "vite": "^6.2.0",
     "vitest": "^3.0.8",
     "wait-on": "^8.0.3"
+  },
+  "build": {
+    "appId": "com.habitare.app",
+    "productName": "Habitare",
+    "copyright": "Copyright © Habitare",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server/dist/**/*",
+      "server/drizzle/**/*",
+      "assets/icon.png",
+      "assets/habitare-icon.svg",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "asar": false,
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Habitare",
+      "include": "build/installer.nsh",
+      "installerLanguages": [
+        "es_ES",
+        "en_US"
+      ],
+      "language": "3082"
+    }
   }
 }

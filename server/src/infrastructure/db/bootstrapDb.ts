@@ -1,0 +1,176 @@
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import postgres from "postgres";
+import { defaultPermissionsForRole } from "../../domain/permissionCatalog.js";
+import { Argon2PasswordHasher } from "../security/Argon2PasswordHasher.js";
+import { createDb } from "./client.js";
+import {
+  appSettings,
+  tenants,
+  units,
+  userPermissions,
+  users,
+  workGroups,
+} from "./schema.js";
+import { PostgresUserRepository } from "./PostgresUserRepository.js";
+
+export type BootstrapOptions = {
+  databaseUrl: string;
+  migrationsFolder: string;
+  /** When false, only admin + settings/groups — no sample tenants. */
+  includeSampleData?: boolean;
+};
+
+/**
+ * Apply Drizzle migrations then ensure admin + baseline rows exist.
+ */
+export async function bootstrapDatabase(
+  options: BootstrapOptions,
+): Promise<void> {
+  const migrateClient = postgres(options.databaseUrl, { max: 1 });
+  const migrateDb = drizzle(migrateClient);
+  await migrate(migrateDb, { migrationsFolder: options.migrationsFolder });
+  await migrateClient.end();
+
+  const { db, client } = createDb(options.databaseUrl);
+  const userRepo = new PostgresUserRepository(db);
+  const hasher = new Argon2PasswordHasher();
+  const existing = await userRepo.count();
+  if (existing === 0) {
+    const passwordHash = await hasher.hash("admin123");
+    const admin = await userRepo.create({
+      username: "admin",
+      displayName: "Mariel Moreta",
+      email: "admin@moretareyes.com",
+      role: "admin",
+      password: "admin123",
+      passwordHash,
+    });
+    await db.insert(userPermissions).values(
+      defaultPermissionsForRole("admin").map((permission) => ({
+        userId: admin.id,
+        permission,
+        grantedByUserId: admin.id,
+      })),
+    );
+  } else {
+    const allUsers = await db.select().from(users);
+    for (const user of allUsers) {
+      const grants = await db
+        .select({
+          id: userPermissions.id,
+          permission: userPermissions.permission,
+        })
+        .from(userPermissions)
+        .where(eq(userPermissions.userId, user.id));
+      const owned = new Set(grants.map((g) => g.permission));
+      const defaults = defaultPermissionsForRole(user.role);
+      const missing = defaults.filter((p) => !owned.has(p));
+      if (missing.length > 0) {
+        await db.insert(userPermissions).values(
+          missing.map((permission) => ({
+            userId: user.id,
+            permission,
+            grantedByUserId: user.id,
+          })),
+        );
+      }
+    }
+  }
+
+  await db
+    .insert(appSettings)
+    .values({
+      id: 1,
+      residentialName: "Moreta Reyes Residencial",
+      loginSubtitle: "Administración · Moreta Reyes Residencial",
+      sidebarLabel: "Moreta Reyes",
+      adminEmail: "admin@moretareyes.com",
+      landlordName: "Mariel Moreta",
+      landlordId: "40220532820",
+      landlordPhone: "8495815572",
+      defaultCity: "Santo Domingo Norte",
+      residentialAddress: "Calle Penetración No. 65",
+    })
+    .onConflictDoNothing();
+
+  const existingGroups = await db.select().from(workGroups).limit(1);
+  if (existingGroups.length === 0) {
+    await db.insert(workGroups).values([
+      {
+        name: "Mantenimiento",
+        slug: "mantenimiento",
+        description:
+          "Contabilidad de inversión en mantenimiento (no cobro al inquilino)",
+      },
+      {
+        name: "Administración",
+        slug: "administracion",
+        description: "Gestión general del residencial",
+      },
+    ]);
+  }
+
+  if (options.includeSampleData !== false) {
+    const sampleTenants = await db.select().from(tenants).limit(1);
+    if (sampleTenants.length === 0) {
+      await db.insert(tenants).values([
+        {
+          section: "A",
+          apartment: "1A",
+          fullName: "Frank Encarnacion Pérez",
+          phone: "8297084228",
+          rentAmount: "10000",
+          paymentDay: 5,
+          contractExpiresOn: "2027-03-08",
+        },
+        {
+          section: "B",
+          apartment: "4B",
+          fullName: "Karla Noely Mateo Herrera",
+          phone: "8494068359",
+          rentAmount: "11000",
+          paymentDay: 10,
+          contractExpiresOn: "2027-11-28",
+        },
+        {
+          section: "C",
+          apartment: "3C",
+          fullName: "Emily Zamora",
+          phone: "8099075003",
+          rentAmount: "8500",
+          paymentDay: 1,
+          contractExpiresOn: "2027-09-15",
+        },
+      ]);
+    }
+
+    const existingUnits = await db.select().from(units).limit(1);
+    if (existingUnits.length === 0) {
+      const tenantRows = await db.select().from(tenants);
+      const fromTenants = tenantRows.map((t) => ({
+        section: t.section,
+        apartment: t.apartment,
+        notes: `Unidad de ${t.fullName}`,
+      }));
+      const extras = [
+        { section: "A", apartment: "2A", notes: "Disponible" },
+        { section: "B", apartment: "1B", notes: "Disponible" },
+        { section: "D", apartment: "1D", notes: "Disponible" },
+      ];
+      const seen = new Set(
+        fromTenants.map((u) => `${u.section}:${u.apartment}`),
+      );
+      const toInsert = [
+        ...fromTenants,
+        ...extras.filter((u) => !seen.has(`${u.section}:${u.apartment}`)),
+      ];
+      if (toInsert.length > 0) {
+        await db.insert(units).values(toInsert);
+      }
+    }
+  }
+
+  await client.end();
+}

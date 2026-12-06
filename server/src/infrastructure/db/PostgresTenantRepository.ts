@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type {
   CreateTenantInput,
   DeactivateTenantInput,
@@ -41,6 +41,23 @@ export class PostgresTenantRepository implements TenantRepository {
       .select()
       .from(tenants)
       .where(eq(tenants.id, id))
+      .limit(1);
+    return rows[0] ? toTenant(rows[0]) : null;
+  }
+
+  async findBySectionApartment(
+    section: string,
+    apartment: string,
+  ): Promise<Tenant | null> {
+    const rows = await this.db
+      .select()
+      .from(tenants)
+      .where(
+        and(
+          eq(tenants.section, section),
+          eq(tenants.apartment, apartment),
+        ),
+      )
       .limit(1);
     return rows[0] ? toTenant(rows[0]) : null;
   }

@@ -1,5 +1,7 @@
 export type HabitarePrintApi = {
   platform: string;
+  apiUrl?: string;
+  packaged?: boolean;
   print?: (options?: {
     printBackground?: boolean;
     landscape?: boolean;
@@ -13,6 +15,31 @@ export type HabitarePrintApi = {
       status: number;
     }>
   >;
+  getRuntimeInfo?: () => Promise<{ packaged: boolean; apiUrl: string }>;
+  getPaths?: () => Promise<{
+    documentsPath: string;
+    habitareDir?: string;
+    backupsDir: string;
+  }>;
+  ensureBackupsDir?: () => Promise<{
+    ok: boolean;
+    documentsPath?: string;
+    backupsDir?: string;
+  }>;
+  saveBackup?: (payload: {
+    content: string;
+    fileName?: string;
+    openFolder?: boolean;
+  }) => Promise<{
+    ok: boolean;
+    reason?: string;
+    documentsPath?: string;
+    backupsDir?: string;
+    filePath?: string;
+    fileName?: string;
+    bytes?: number;
+  }>;
+  openPath?: (targetPath: string) => Promise<{ ok: boolean; reason?: string }>;
 };
 
 declare global {
@@ -22,23 +49,16 @@ declare global {
 }
 
 /**
- * Opens the OS print dialog so the user can pick any connected printer
- * (or Save as PDF). Uses Electron when available; falls back to window.print.
+ * Opens the system print dialog using the page @media print CSS
+ * (hides form chrome, prints only the receipt). Prefer window.print so
+ * real printers receive the styled receipt; Electron IPC print often
+ * shows an empty preview and fails on some drivers.
  */
-export async function openSystemPrint(options?: {
+export async function openSystemPrint(_options?: {
   printBackground?: boolean;
   landscape?: boolean;
   pageSize?: string;
 }): Promise<{ ok: boolean; reason?: string }> {
-  const api = window.habitare;
-  if (api?.print) {
-    return api.print({
-      printBackground: options?.printBackground ?? true,
-      landscape: options?.landscape ?? false,
-      pageSize: options?.pageSize ?? "Letter",
-    });
-  }
-
   window.print();
   return { ok: true };
 }

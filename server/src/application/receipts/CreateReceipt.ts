@@ -21,19 +21,25 @@ function isHistoricPeriod(periodYear: number, periodMonth: number, now = new Dat
   return target < current;
 }
 
+const HISTORIC_LOOKBACK_YEARS = 5;
+
 function assertPeriodAllowed(
-  startedAt: Date,
+  _startedAt: Date,
   periodYear: number,
   periodMonth: number,
   now = new Date(),
 ): void {
-  const start = new Date(startedAt.getFullYear(), startedAt.getMonth(), 1);
+  const earliest = new Date(
+    now.getFullYear() - HISTORIC_LOOKBACK_YEARS,
+    now.getMonth(),
+    1,
+  );
   const end = new Date(now.getFullYear(), now.getMonth(), 1);
   const target = new Date(periodYear, periodMonth - 1, 1);
-  if (target < start) {
+  if (target < earliest) {
     throw new DomainError(
-      "PERIOD_BEFORE_TENANT",
-      "No se puede generar recibo antes del alta del inquilino",
+      "PERIOD_TOO_OLD",
+      `Solo se permiten recibos de los últimos ${HISTORIC_LOOKBACK_YEARS} años`,
       400,
     );
   }

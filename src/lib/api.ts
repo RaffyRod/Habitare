@@ -1,4 +1,12 @@
-const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8787";
+function resolveApiUrl(): string {
+  if (typeof window !== "undefined") {
+    const fromElectron = window.habitare?.apiUrl?.trim();
+    if (fromElectron) return fromElectron.replace(/\/$/, "");
+  }
+  const fromEnv = import.meta.env.VITE_API_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/$/, "");
+  return "http://127.0.0.1:8787";
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -32,7 +40,7 @@ export async function apiRequest<T>(
     headers.Authorization = `Bearer ${options.token}`;
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${resolveApiUrl()}${path}`, {
     method: options.method ?? "GET",
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

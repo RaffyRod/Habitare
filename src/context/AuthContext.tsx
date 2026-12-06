@@ -25,6 +25,7 @@ type AuthContextValue = {
   login: (username: string, password: string) => Promise<LoginResult>;
   logout: () => void;
   setUser: (user: AuthUser) => void;
+  setSession: (user: AuthUser, token: string) => void;
   canPrint: boolean;
   canConfig: boolean;
 };
@@ -69,6 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(next);
   }, []);
 
+  const setSession = useCallback((next: AuthUser, nextToken: string) => {
+    setUserState(next);
+    setToken(nextToken);
+  }, []);
+
   const login = useCallback(async (username: string, password: string) => {
     try {
       const session = await apiRequest<LoginResponse>("/api/auth/login", {
@@ -97,10 +103,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       setUser,
+      setSession,
       canPrint: canPrintReceipts(user),
       canConfig: canManageConfig(user),
     }),
-    [user, token, login, logout, setUser],
+    [user, token, login, logout, setUser, setSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -49,6 +49,10 @@ function makeRepos(
 const tenants: TenantRepository = {
   list: async () => [tenant],
   findById: async (id) => (id === "t1" ? tenant : null),
+  findBySectionApartment: async (section, apartment) =>
+    section === tenant.section && apartment === tenant.apartment
+      ? tenant
+      : null,
   create: async () => tenant,
   update: async () => tenant,
   deactivate: async () => tenant,
@@ -71,19 +75,19 @@ describe("CreateReceipt", () => {
     expect(receipt.periodMonth).toBe(11);
   });
 
-  it("rejects period before tenant alta", async () => {
+  it("rejects period older than historic lookback", async () => {
     const useCase = new CreateReceipt(tenants, makeRepos());
     await expect(
       useCase.execute({
         tenantId: "t1",
         type: "alquiler",
         issueDate: "2026-12-05",
-        periodYear: 2024,
+        periodYear: 2018,
         periodMonth: 1,
         amount: 10000,
         status: "pagado",
       }),
-    ).rejects.toMatchObject({ code: "PERIOD_BEFORE_TENANT" });
+    ).rejects.toMatchObject({ code: "PERIOD_TOO_OLD" });
   });
 
   it("rejects period on/after baja date", async () => {
@@ -95,6 +99,7 @@ describe("CreateReceipt", () => {
     const repo: TenantRepository = {
       list: async () => [inactive],
       findById: async () => inactive,
+      findBySectionApartment: async () => inactive,
       create: async () => inactive,
       update: async () => inactive,
       deactivate: async () => inactive,
@@ -122,6 +127,7 @@ describe("CreateReceipt", () => {
     const repo: TenantRepository = {
       list: async () => [inactive],
       findById: async () => inactive,
+      findBySectionApartment: async () => inactive,
       create: async () => inactive,
       update: async () => inactive,
       deactivate: async () => inactive,

@@ -1,0 +1,116 @@
+import type { AuditLogRepository } from "../../domain/audit.js";
+import type { Db } from "../../infrastructure/db/client.js";
+import {
+  appSettings,
+  auditLogs,
+  maintenanceReports,
+  receipts,
+  tenants,
+  units,
+  userPermissions,
+  users,
+  userWorkGroups,
+  workGroups,
+} from "../../infrastructure/db/schema.js";
+
+export type ExportDatabaseBackupInput = {
+  actorUserId: string;
+  actorUsername: string;
+};
+
+export type DatabaseBackupPayload = {
+  format: "habitare-backup-v1";
+  exportedAt: string;
+  counts: Record<string, number>;
+  tables: {
+    tenants: unknown[];
+    units: unknown[];
+    receipts: unknown[];
+    maintenanceReports: unknown[];
+    users: unknown[];
+    userPermissions: unknown[];
+    workGroups: unknown[];
+    userWorkGroups: unknown[];
+    appSettings: unknown[];
+    auditLogs: unknown[];
+  };
+};
+
+/**
+ * Full logical dump of Habitare tables for local restore / archival.
+ */
+export class ExportDatabaseBackup {
+  constructor(
+    private readonly db: Db["db"],
+    private readonly audit: AuditLogRepository,
+  ) {}
+
+  async execute(
+    input: ExportDatabaseBackupInput,
+  ): Promise<DatabaseBackupPayload> {
+    const [
+      tenantRows,
+      unitRows,
+      receiptRows,
+      maintenanceRows,
+      userRows,
+      permissionRows,
+      groupRows,
+      membershipRows,
+      settingsRows,
+      auditRows,
+    ] = await Promise.all([
+      this.db.select().from(tenants),
+      this.db.select().from(units),
+      this.db.select().from(receipts),
+      this.db.select().from(maintenanceReports),
+      this.db.select().from(users),
+      this.db.select().from(userPermissions),
+      this.db.select().from(workGroups),
+      this.db.select().from(userWorkGroups),
+      this.db.select().from(appSettings),
+      this.db.select().from(auditLogs),
+    ]);
+
+    const payload: DatabaseBackupPayload = {
+      format: "habitare-backup-v1",
+      exportedAt: new Date().toISOString(),
+      counts: {
+        tenants: tenantRows.length,
+        units: unitRows.length,
+        receipts: receiptRows.length,
+        maintenanceReports: maintenanceRows.length,
+        users: userRows.length,
+        userPermissions: permissionRows.length,
+        workGroups: groupRows.length,
+        userWorkGroups: membershipRows.length,
+        appSettings: settingsRows.length,
+        auditLogs: auditRows.length,
+      },
+      tables: {
+        tenants: tenantRows,
+        units: unitRows,
+        receipts: receiptRows,
+        maintenanceReports: maintenanceRows,
+        users: userRows,
+        userPermissions: permissionRows,
+        workGroups: groupRows,
+        userWorkGroups: membershipRows,
+        appSettings: settingsRows,
+        auditLogs: auditRows,
+      },
+    };
+
+    await this.audit.create({
+      actorUserId: input.actorUserId,
+      actorUsername: input.actorUsername,
+      action: "create",
+      entityType: "settings",
+      entityId: input.actorUserId,
+      summary: `Generó backup local (${tenantRows.length} inquilinos, ${receiptRows.length} recibos)`,
+      metadata: { counts: payload.counts },
+    });
+
+    return payload;
+  }
+}

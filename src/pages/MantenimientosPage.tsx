@@ -58,8 +58,8 @@ const MONTHS = [
 ];
 
 function scopeLabel(r: MaintenanceDto): string {
-  if (r.scope === "area") return r.areaName ?? "Área";
-  if (r.scope === "tenant") return `Inquilino · ${r.apartment ?? "—"}`;
+  if (r.scope === "area") return r.areaName ?? "Área común";
+  if (r.scope === "tenant") return `Ubicación · ${r.apartment ?? "—"}`;
   return `Apto ${r.apartment ?? "—"}`;
 }
 
@@ -157,7 +157,7 @@ export function MantenimientosPage() {
         performedOn: form.performedOn,
       },
     });
-    toast.success("Reporte de mantenimiento guardado");
+    toast.success("Gasto de mantenimiento registrado (inversión)");
     setShowForm(false);
     setForm((p) => ({
       ...p,
@@ -188,11 +188,11 @@ export function MantenimientosPage() {
     <div>
       <PageHeader
         title="Mantenimientos"
-        description="Reportes y costos por apartamento, área o inquilino · mes, semana o año"
+        description="Contabilidad de inversión del residencial · no se cobra al inquilino · por apto, área o ubicación"
         actions={
           canCreate ? (
             <BtnPrimary type="button" onClick={() => setShowForm((v) => !v)}>
-              {showForm ? "Cerrar formulario" : "Nuevo reporte"}
+              {showForm ? "Cerrar formulario" : "Registrar gasto"}
             </BtnPrimary>
           ) : null
         }
@@ -204,8 +204,12 @@ export function MantenimientosPage() {
 
       {showForm ? (
         <Panel className="mb-4">
-          <PanelHead title="Registrar mantenimiento" />
+          <PanelHead title="Registrar gasto / inversión" />
           <PanelBody>
+            <p className="mb-4 text-sm text-[var(--muted)]">
+              Esto contabiliza lo que inviertes en el residencial (reparaciones,
+              mejoras, áreas comunes). No genera cobro ni recibo al inquilino.
+            </p>
             <form
               className="grid gap-4"
               onSubmit={(e) => {
@@ -217,7 +221,7 @@ export function MantenimientosPage() {
                 });
               }}
             >
-              <FormSection title="Detalle">
+              <FormSection title="Detalle del gasto">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Título" htmlFor="m-title" className="sm:col-span-2">
                     <input
@@ -227,6 +231,7 @@ export function MantenimientosPage() {
                       onChange={(e) =>
                         setForm((p) => ({ ...p, title: e.target.value }))
                       }
+                      placeholder="Ej. Cambio de bomba, pintura pasillo…"
                       required
                     />
                   </Field>
@@ -238,9 +243,10 @@ export function MantenimientosPage() {
                       onChange={(e) =>
                         setForm((p) => ({ ...p, description: e.target.value }))
                       }
+                      placeholder="Detalle interno del trabajo o factura"
                     />
                   </Field>
-                  <Field label="Costo" htmlFor="m-cost">
+                  <Field label="Inversión / gasto (RD$)" htmlFor="m-cost">
                     <MoneyInput
                       id="m-cost"
                       value={form.cost}
@@ -262,9 +268,9 @@ export function MantenimientosPage() {
                 </div>
               </FormSection>
 
-              <FormSection title="Alcance">
+              <FormSection title="Dónde se invirtió">
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <Field label="Tipo" htmlFor="m-scope">
+                  <Field label="Ubicación" htmlFor="m-scope">
                     <select
                       id="m-scope"
                       className={selectClassName()}
@@ -278,7 +284,7 @@ export function MantenimientosPage() {
                     >
                       <option value="apartment">Apartamento</option>
                       <option value="area">Área común</option>
-                      <option value="tenant">Inquilino</option>
+                      <option value="tenant">Unidad ocupada (referencia)</option>
                     </select>
                   </Field>
                   {form.scope === "apartment" ? (
@@ -326,7 +332,7 @@ export function MantenimientosPage() {
                   ) : null}
                   {form.scope === "tenant" ? (
                     <Field
-                      label="Inquilino"
+                      label="Unidad (solo referencia de ubicación)"
                       htmlFor="m-tenant"
                       className="sm:col-span-2"
                     >
@@ -349,6 +355,10 @@ export function MantenimientosPage() {
                     </Field>
                   ) : null}
                 </div>
+                <p className="text-xs text-[var(--muted)]">
+                  La ubicación es para tu control de inversión. No implica cobro
+                  al inquilino.
+                </p>
               </FormSection>
 
               <FormSection title="Periodo">
@@ -430,7 +440,7 @@ export function MantenimientosPage() {
 
               <div className="flex flex-wrap gap-2">
                 <BtnPrimary type="submit" disabled={busy}>
-                  Guardar reporte
+                  Guardar inversión
                 </BtnPrimary>
                 <BtnGhost type="button" onClick={() => setShowForm(false)}>
                   Cancelar
@@ -443,10 +453,10 @@ export function MantenimientosPage() {
 
       <Panel>
         <PanelHead
-          title="Historial de mantenimientos"
+          title="Historial de inversión en mantenimiento"
           meta={
             <StatusPill tone="info">
-              Total filtrado · {formatRd(totalCost)}
+              Inversión filtrada · {formatRd(totalCost)}
             </StatusPill>
           }
           actions={
@@ -495,10 +505,10 @@ export function MantenimientosPage() {
               <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
                 <tr>
                   <th className="px-2 py-2">Fecha</th>
-                  <th className="px-2 py-2">Título</th>
-                  <th className="px-2 py-2">Alcance</th>
+                  <th className="px-2 py-2">Concepto</th>
+                  <th className="px-2 py-2">Ubicación</th>
                   <th className="px-2 py-2">Periodo</th>
-                  <th className="px-2 py-2 text-right">Costo</th>
+                  <th className="px-2 py-2 text-right">Inversión</th>
                   {canDelete ? <th className="px-2 py-2" /> : null}
                 </tr>
               </thead>
@@ -545,7 +555,7 @@ export function MantenimientosPage() {
                       colSpan={canDelete ? 6 : 5}
                       className="px-2 py-5 text-center text-[var(--muted)]"
                     >
-                      No hay reportes para este filtro
+                      No hay gastos de inversión para este filtro
                     </td>
                   </tr>
                 ) : null}

@@ -8,6 +8,7 @@ import type { PasswordHasher } from "../../domain/security.js";
 import type {
   CreateUserInput,
   UpdateUserProfileInput,
+  User,
   UserRepository,
   UserWithSecrets,
 } from "../../domain/user.js";
@@ -32,7 +33,9 @@ class MemoryUsers implements UserRepository {
     const { passwordHash: _, ...user } = this.row;
     return [user];
   }
-  async create(_input: CreateUserInput & { passwordHash: string }) {
+  async create(
+    _input: CreateUserInput & { passwordHash: string },
+  ): Promise<User> {
     throw new Error("not used");
   }
   async updateProfile(id: string, input: UpdateUserProfileInput) {
@@ -110,6 +113,21 @@ describe("UpdateOwnProfile", () => {
     });
     expect(user.displayName).toBe("Mariel M.");
     expect(user.email).toBe("mariel@moretareyes.com");
+  });
+
+  it("updates username", async () => {
+    const users = new MemoryUsers({ ...base });
+    const useCase = new UpdateOwnProfile(
+      users,
+      new MemoryPasswords(),
+      new MemoryAudit(),
+    );
+    const user = await useCase.execute({
+      userId: "u1",
+      username: "MarielAdmin",
+      actorUsername: "admin",
+    });
+    expect(user.username).toBe("marieladmin");
   });
 
   it("changes password with current password", async () => {

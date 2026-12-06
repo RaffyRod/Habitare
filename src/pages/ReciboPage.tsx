@@ -29,6 +29,8 @@ import {
   availablePeriods,
   availableYears,
   clampPeriod,
+  formatPeriodRange,
+  monthDateBounds,
 } from "../lib/periodRange";
 import {
   buildReceiptSavePath,
@@ -37,19 +39,6 @@ import {
 } from "../lib/receiptPath";
 import type { TenantDto } from "../types/tenant";
 import logoUrl from "../../design/mocks/logo.png";
-
-function daysInMonth(monthIndex: number, year: number): number {
-  return new Date(year, monthIndex + 1, 0).getDate();
-}
-
-function pad2(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-function periodLabel(monthIndex: number, year: number): string {
-  const last = daysInMonth(monthIndex, year);
-  return `Del 01/${pad2(monthIndex + 1)}/${year} al ${pad2(last)}/${pad2(monthIndex + 1)}/${year}`;
-}
 
 function toApiReceiptType(
   type: string,
@@ -78,6 +67,12 @@ export function ReciboPage() {
   );
   const [year, setYear] = useState(new Date().getFullYear());
   const [monthIndex, setMonthIndex] = useState(new Date().getMonth());
+  const initialBounds = monthDateBounds(
+    new Date().getFullYear(),
+    new Date().getMonth(),
+  );
+  const [periodFrom, setPeriodFrom] = useState(initialBounds.from);
+  const [periodTo, setPeriodTo] = useState(initialBounds.to);
   const [week, setWeek] = useState("2");
   const [receiptType, setReceiptType] = useState("Alquiler");
   const [receiptNumber, setReceiptNumber] = useState("—");
@@ -100,7 +95,6 @@ export function ReciboPage() {
   const [payStatus, setPayStatus] = useState("Pagado");
   const [bankRef, setBankRef] = useState("");
   const [notes, setNotes] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [numberTick, setNumberTick] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -110,7 +104,6 @@ export function ReciboPage() {
     let cancelled = false;
     async function load() {
       setLoading(true);
-      setError(null);
       try {
         const data = await apiRequest<{ items: TenantDto[] }>("/api/tenants", {
           token,
@@ -124,7 +117,7 @@ export function ReciboPage() {
           setTenantId(data.items[0].id);
         }
       } catch {
-        if (!cancelled) setError("No se pudieron cargar los inquilinos");
+        if (!cancelled) toast.error("No se pudieron cargar los inquilinos");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -175,6 +168,12 @@ export function ReciboPage() {
   }, [periods, year, monthIndex]);
 
   useEffect(() => {
+    const bounds = monthDateBounds(year, monthIndex);
+    setPeriodFrom(bounds.from);
+    setPeriodTo(bounds.to);
+  }, [year, monthIndex]);
+
+  useEffect(() => {
     if (!selected) return;
     setRent(String(selected.rentAmount));
     setAddress(`Apartamento ${selected.apartment}, Calle Penetración No. 65`);
@@ -218,7 +217,15 @@ export function ReciboPage() {
     Number(maintenance || 0) +
     Number(services || 0) -
     Number(discount || 0);
-  const periodText = periodLabel(monthIndex, year);
+  const periodText = formatPeriodRange(periodFrom, periodTo);
+
+  function applyMonth(nextYear: number, nextMonthIndex: number) {
+    setYear(nextYear);
+    setMonthIndex(nextMonthIndex);
+    const bounds = monthDateBounds(nextYear, nextMonthIndex);
+    setPeriodFrom(bounds.from);
+    setPeriodTo(bounds.to);
+  }
 
   function resetForm() {
     setReceiptType("Alquiler");
@@ -231,7 +238,6 @@ export function ReciboPage() {
     setPayStatus("Pagado");
     setBankRef("");
     setNotes("");
-    setError(null);
     if (selected) {
       setRent(String(selected.rentAmount));
       const next = clampPeriod(
@@ -243,8 +249,7 @@ export function ReciboPage() {
         new Date().getFullYear(),
         new Date().getMonth(),
       );
-      setYear(next.year);
-      setMonthIndex(next.monthIndex);
+      applyMonth(next.year, next.monthIndex);
     }
     setNumberTick((n) => n + 1);
   }
@@ -263,11 +268,9 @@ export function ReciboPage() {
   async function saveReceipt() {
     if (!tenantId || !selected) {
       toast.error("Selecciona un inquilino");
-      setError("Selecciona un inquilino");
       return;
     }
     setSaving(true);
-    setError(null);
     try {
       const saved = await apiRequest<{
         number: string;
@@ -297,7 +300,6 @@ export function ReciboPage() {
     } catch (err) {
       const msg =
         err instanceof ApiError ? err.message : "No se pudo guardar el recibo";
-      setError(msg);
       toast.error(msg);
     } finally {
       setSaving(false);
@@ -309,7 +311,7 @@ export function ReciboPage() {
       <div className="no-print">
         <PageHeader
           title="Generar recibo"
-          description="Mes o año actual o pasado (desde el alta del inquilino) · PDF en Mis Documentos\Habitare"
+          description="Meses actuales o pasados (hasta 5 años) · elige fechas de período · imprime en cualquier impresora"
           actions={
             <>
               <BtnGhost type="button" onClick={resetForm}>
@@ -380,7 +382,14 @@ export function ReciboPage() {
                     id="year"
                     className={selectClassName()}
                     value={year}
-                    onChange={(e) => setYear(Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextYear = Number(e.target.value);
+                      const allowed = availableMonthsForYear(periods, nextYear);
+                      const nextMonth = allowed.includes(monthIndex)
+                        ? monthIndex
+                        : (allowed[allowed.length - 1] ?? monthIndex);
+                      applyMonth(nextYear, nextMonth);
+                    }}
                     disabled={years.length === 0}
                   >
                     {years.map((y) => (
@@ -395,7 +404,9 @@ export function ReciboPage() {
                     id="month"
                     className={selectClassName()}
                     value={monthIndex}
-                    onChange={(e) => setMonthIndex(Number(e.target.value))}
+                    onChange={(e) =>
+                      applyMonth(year, Number(e.target.value))
+                    }
                     disabled={months.length === 0}
                   >
                     {months.map((m) => (
@@ -404,6 +415,26 @@ export function ReciboPage() {
                       </option>
                     ))}
                   </select>
+                </Field>
+                <Field label="Fecha inicio período" htmlFor="period-from">
+                  <input
+                    id="period-from"
+                    type="date"
+                    className={inputClassName()}
+                    value={periodFrom}
+                    max={periodTo}
+                    onChange={(e) => setPeriodFrom(e.target.value)}
+                  />
+                </Field>
+                <Field label="Fecha final período" htmlFor="period-to">
+                  <input
+                    id="period-to"
+                    type="date"
+                    className={inputClassName()}
+                    value={periodTo}
+                    min={periodFrom}
+                    onChange={(e) => setPeriodTo(e.target.value)}
+                  />
                 </Field>
                 <Field label="Semana del mes" htmlFor="week">
                   <select
@@ -428,6 +459,10 @@ export function ReciboPage() {
                   />
                 </Field>
               </div>
+              <p className="text-xs text-[var(--muted)]">
+                Elige año/mes (incluye meses viejos) o ajusta las fechas de
+                inicio y fin. Meses futuros no están permitidos.
+              </p>
               {path ? (
                 <div className="rounded-xl border border-dashed border-[var(--line)] bg-black/[0.03] p-4 dark:bg-white/[0.04]">
                   <div className="field-label font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
@@ -563,22 +598,37 @@ export function ReciboPage() {
                   Recibo histórico / atrasado
                 </strong>
                 <span className="text-xs text-[var(--muted)]">
-                  Se marca solo si el período es anterior al mes actual
+                  {historic
+                    ? "Activo · período anterior al mes actual (puedes cambiar año/mes)"
+                    : "Apagado · mes actual · actívalo para ir al mes anterior"}
                 </span>
               </div>
-              <span
-                className={`inline-flex h-7 w-12 items-center rounded-full px-1 transition ${
-                  historic ? "bg-[var(--green-700)]" : "bg-black/15 dark:bg-white/20"
-                }`}
+              <button
+                type="button"
                 role="switch"
                 aria-checked={historic}
+                aria-label="Recibo histórico o atrasado"
+                onClick={() => {
+                  const now = new Date();
+                  if (historic) {
+                    applyMonth(now.getFullYear(), now.getMonth());
+                    return;
+                  }
+                  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                  applyMonth(prev.getFullYear(), prev.getMonth());
+                }}
+                className={`inline-flex h-7 w-12 items-center rounded-full px-1 transition ${
+                  historic
+                    ? "bg-[var(--green-700)]"
+                    : "bg-black/15 dark:bg-white/20"
+                }`}
               >
                 <span
                   className={`h-5 w-5 rounded-full bg-white shadow transition ${
                     historic ? "translate-x-5" : ""
                   }`}
                 />
-              </span>
+              </button>
             </div>
             </FormSection>
           </PanelBody>

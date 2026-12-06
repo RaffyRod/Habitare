@@ -43,7 +43,11 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
     group: "Páginas",
   },
   { key: "pages.payments", label: "Historial de pagos", group: "Páginas" },
-  { key: "pages.maintenance", label: "Mantenimientos", group: "Páginas" },
+  {
+    key: "pages.maintenance",
+    label: "Inversión en mantenimiento",
+    group: "Páginas",
+  },
   { key: "pages.config", label: "Configuración", group: "Páginas" },
   {
     key: "receipts.generate",
@@ -64,17 +68,17 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
   { key: "units.update", label: "Editar unidades / aptos", group: "Unidades" },
   {
     key: "maintenance.view",
-    label: "Ver mantenimientos",
+    label: "Ver inversión en mantenimiento",
     group: "Mantenimiento",
   },
   {
     key: "maintenance.create",
-    label: "Registrar mantenimientos",
+    label: "Registrar gastos de mantenimiento",
     group: "Mantenimiento",
   },
   {
     key: "maintenance.delete",
-    label: "Borrar mantenimientos",
+    label: "Borrar gastos de mantenimiento",
     group: "Mantenimiento",
   },
   { key: "users.manage", label: "Gestionar usuarios", group: "Administración" },

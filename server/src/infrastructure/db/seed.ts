@@ -169,7 +169,8 @@ async function main() {
       {
         name: "Mantenimiento",
         slug: "mantenimiento",
-        description: "Reportes y costos de mantenimiento por apto / área",
+        description:
+          "Contabilidad de inversión en mantenimiento (no cobro al inquilino)",
       },
       {
         name: "Administración",

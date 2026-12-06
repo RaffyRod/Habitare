@@ -14,7 +14,9 @@ import { DeleteMaintenanceReport } from "./DeleteMaintenanceReport.js";
 
 class MemoryMaintenance implements MaintenanceRepository {
   constructor(private readonly rows: MaintenanceReport[]) {}
-  async create(_input: CreateMaintenanceReportInput) {
+  async create(
+    _input: CreateMaintenanceReportInput,
+  ): Promise<MaintenanceReport> {
     throw new Error("not used");
   }
   async list(_filter?: ListMaintenanceFilter) {

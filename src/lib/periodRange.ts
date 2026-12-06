@@ -3,16 +3,24 @@ export type YearMonth = {
   monthIndex: number;
 };
 
+const DEFAULT_LOOKBACK_YEARS = 5;
+
 /**
- * Inclusive range of year/month from tenant start through `now`,
- * capped by baja (`inactiveFrom`): counting stops from that date.
+ * Inclusive year/month options for receipts: last `lookbackYears` through
+ * current month, capped by baja (`inactiveFrom`). Allows historic receipts
+ * even when the tenant was imported recently.
  */
 export function availablePeriods(
-  startedAt: Date,
+  _startedAt: Date,
   now: Date = new Date(),
   inactiveFrom?: Date | string | null,
+  lookbackYears = DEFAULT_LOOKBACK_YEARS,
 ): YearMonth[] {
-  const start = new Date(startedAt.getFullYear(), startedAt.getMonth(), 1);
+  const start = new Date(
+    now.getFullYear() - lookbackYears,
+    now.getMonth(),
+    1,
+  );
   let end = new Date(now.getFullYear(), now.getMonth(), 1);
 
   if (inactiveFrom) {
@@ -73,4 +81,28 @@ export function clampPeriod(
   );
   if (match) return match;
   return periods[periods.length - 1]!;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+/** First/last day of month as YYYY-MM-DD. */
+export function monthDateBounds(
+  year: number,
+  monthIndex: number,
+): { from: string; to: string } {
+  const last = new Date(year, monthIndex + 1, 0).getDate();
+  return {
+    from: `${year}-${pad2(monthIndex + 1)}-01`,
+    to: `${year}-${pad2(monthIndex + 1)}-${pad2(last)}`,
+  };
+}
+
+/** Human label for a custom paid period. */
+export function formatPeriodRange(from: string, to: string): string {
+  const [fy, fm, fd] = from.split("-");
+  const [ty, tm, td] = to.split("-");
+  if (!fy || !fm || !fd || !ty || !tm || !td) return from;
+  return `Del ${fd}/${fm}/${fy} al ${td}/${tm}/${ty}`;
 }

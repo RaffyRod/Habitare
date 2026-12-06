@@ -28,6 +28,7 @@ export type CreateUserInput = {
 };
 
 export type UpdateUserProfileInput = {
+  username?: string;
   displayName?: string;
   email?: string | null;
   passwordHash?: string;

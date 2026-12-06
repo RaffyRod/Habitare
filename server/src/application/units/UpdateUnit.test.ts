@@ -27,7 +27,7 @@ class MemoryUnits implements UnitRepository {
       ) ?? null
     );
   }
-  async create(_input: CreateUnitInput) {
+  async create(_input: CreateUnitInput): Promise<Unit> {
     throw new Error("not used");
   }
   async update(id: string, input: UpdateUnitInput) {

@@ -23,6 +23,7 @@ describe("GetNextReceiptNumber", () => {
     const tenants: TenantRepository = {
       list: async () => [tenant],
       findById: async (id) => (id === "t1" ? tenant : null),
+      findBySectionApartment: async () => tenant,
       create: async () => tenant,
       update: async () => tenant,
       deactivate: async () => tenant,
@@ -51,6 +52,7 @@ describe("GetNextReceiptNumber", () => {
     const tenants: TenantRepository = {
       list: async () => [],
       findById: async () => null,
+      findBySectionApartment: async () => null,
       create: async () => tenant,
       update: async () => tenant,
       deactivate: async () => tenant,

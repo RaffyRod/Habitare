@@ -17,6 +17,7 @@ import type { DeleteMaintenanceReport } from "../application/maintenance/DeleteM
 import type { ListMaintenanceReports } from "../application/maintenance/ListMaintenanceReports.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
+import type { ListReceipts } from "../application/receipts/ListReceipts.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
 import type { CreateTenant } from "../application/tenants/CreateTenant.js";
 import type { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
@@ -31,6 +32,8 @@ import type { SetUserPermissions } from "../application/users/SetUserPermissions
 import type { AssignUserToGroup } from "../application/workGroups/AssignUserToGroup.js";
 import type { CreateWorkGroup } from "../application/workGroups/CreateWorkGroup.js";
 import type { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js";
+import type { ImportTenants } from "../application/import/ImportTenants.js";
+import type { ExportDatabaseBackup } from "../application/backup/ExportDatabaseBackup.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { PERMISSION_CATALOG } from "../domain/permissionCatalog.js";
 import type { PermissionKey } from "../domain/permissionCatalog.js";
@@ -50,6 +53,7 @@ import {
   createUserBodySchema,
   createWorkGroupBodySchema,
   deactivateTenantBodySchema,
+  importTenantsBodySchema,
   loginBodySchema,
   setUserPermissionsBodySchema,
   updateOwnProfileBodySchema,
@@ -67,6 +71,7 @@ export type AppServices = {
   deactivateTenant: DeactivateTenant;
   getNextReceiptNumber: GetNextReceiptNumber;
   createReceipt: CreateReceipt;
+  listReceipts: ListReceipts;
   listUsers: ListUsers;
   createUser: CreateUser;
   setUserPermissions: SetUserPermissions;
@@ -81,6 +86,8 @@ export type AppServices = {
   listUnits: ListUnits;
   createUnit: CreateUnit;
   updateUnit: UpdateUnit;
+  importTenants: ImportTenants;
+  exportDatabaseBackup: ExportDatabaseBackup;
   userPermissions: UserPermissionRepository;
 };
 
@@ -244,12 +251,19 @@ export async function createServer(
     const user = await services.updateOwnProfile.execute({
       userId: request.user.sub,
       actorUsername: request.user.username,
+      username: body.username,
       displayName: body.displayName,
       email: body.email,
       currentPassword: body.currentPassword,
       newPassword: body.newPassword,
     });
-    return serializeUser(user);
+    const payload = serializeUser(user);
+    const token = await app.jwt.sign({
+      sub: user.id,
+      username: user.username,
+      role: user.role,
+    });
+    return { ...payload, token };
   });
 
   app.get("/api/tenants", { preHandler: auth }, async (request) => {
@@ -344,6 +358,34 @@ export async function createServer(
       return services.getNextReceiptNumber.execute({ tenantId, year });
     },
   );
+
+  app.get("/api/receipts", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "receipts.view");
+    const query = request.query as {
+      tenantId?: string;
+      periodYear?: string;
+      periodMonth?: string;
+      type?: string;
+    };
+    const items = await services.listReceipts.execute({
+      tenantId: query.tenantId,
+      periodYear: query.periodYear ? Number(query.periodYear) : undefined,
+      periodMonth: query.periodMonth ? Number(query.periodMonth) : undefined,
+      type:
+        query.type === "alquiler" ||
+        query.type === "mantenimiento" ||
+        query.type === "servicios" ||
+        query.type === "otro"
+          ? query.type
+          : undefined,
+    });
+    return {
+      items: items.map((r) => ({
+        ...r,
+        createdAt: r.createdAt.toISOString(),
+      })),
+    };
+  });
 
   app.post("/api/receipts", { preHandler: auth }, async (request, reply) => {
     assertHasPermission(
@@ -596,6 +638,28 @@ export async function createServer(
       createdAt: unit.createdAt.toISOString(),
       updatedAt: unit.updatedAt.toISOString(),
     };
+  });
+
+  app.post("/api/import/tenants", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "tenants.create");
+    assertHasPermission(holder(request), "tenants.update");
+    const body = importTenantsBodySchema.parse(request.body);
+    return services.importTenants.execute({
+      filename: body.filename,
+      contentBase64: body.contentBase64,
+      defaultPaymentDay: body.defaultPaymentDay,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+  });
+
+  app.post("/api/backup", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "config.manage");
+    return services.exportDatabaseBackup.execute({
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
   });
 
   return app;

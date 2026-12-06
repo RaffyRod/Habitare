@@ -43,6 +43,11 @@ class MemoryTenants implements TenantRepository {
   async findById(id: string) {
     return id === this.row.id ? this.row : null;
   }
+  async findBySectionApartment(section: string, apartment: string) {
+    return this.row.section === section && this.row.apartment === apartment
+      ? this.row
+      : null;
+  }
   async create(_input: CreateTenantInput) {
     return this.row;
   }
@@ -80,7 +85,10 @@ class MemoryUsers implements UserRepository {
   async list(): Promise<User[]> {
     return this.rows.map(({ passwordHash: _, ...u }) => u);
   }
-  async create(_input: CreateUserInput & { passwordHash: string }) {
+  async create(
+    input: CreateUserInput & { passwordHash: string },
+  ): Promise<User> {
+    void input;
     throw new Error("not used");
   }
   async updateProfile() {

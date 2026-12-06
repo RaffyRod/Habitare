@@ -31,6 +31,11 @@ class MemoryTenants implements TenantRepository {
   async findById(id: string) {
     return this.row?.id === id ? this.row : null;
   }
+  async findBySectionApartment(section: string, apartment: string) {
+    return this.row?.section === section && this.row.apartment === apartment
+      ? this.row
+      : null;
+  }
   async create(_input: CreateTenantInput) {
     return this.row!;
   }

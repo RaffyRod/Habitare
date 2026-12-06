@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { roleDisplayLabel } from "../lib/auth";
 import { visibleNavFor } from "../lib/pageAccess";
+import { useAutoLocalBackup } from "../lib/useAutoLocalBackup";
 import { AVATAR_CHANGED_EVENT, loadUserAvatar } from "../lib/userAvatar";
 import appIconUrl from "../../assets/habitare-icon.svg";
 
@@ -14,7 +15,7 @@ import appIconUrl from "../../assets/habitare-icon.svg";
  * Items filtrados por páginas permitidas al usuario.
  */
 export function AppShell() {
-  const { user, logout } = useAuth();
+  const { user, logout, token } = useAuth();
   const { theme } = useTheme();
   const nav = visibleNavFor(user);
   const menuId = useId();
@@ -23,6 +24,8 @@ export function AppShell() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() =>
     loadUserAvatar(user?.id),
   );
+
+  useAutoLocalBackup(token, user);
 
   const initials =
     user?.displayName
@@ -99,6 +102,11 @@ export function AppShell() {
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-controls={menuId}
+              aria-label={
+                user
+                  ? `Cuenta · ${roleDisplayLabel(user.role)}`
+                  : "Cuenta"
+              }
               title={
                 user
                   ? `Cuenta · ${roleDisplayLabel(user.role)}`
