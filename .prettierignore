@@ -1,0 +1,14 @@
+node_modules
+dist
+server/dist
+release
+coverage
+allure-results
+allure-report
+e2e-artifacts
+e2e-report
+e2e-results
+.validate-print
+pnpm-lock.yaml
+*.min.js
+*.min.css
