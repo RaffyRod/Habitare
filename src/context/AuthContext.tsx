@@ -1,0 +1,113 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { apiRequest, ApiError } from "../lib/api";
+import {
+  canManageConfig,
+  canPrintReceipts,
+  type AuthUser,
+  type UserRole,
+} from "../lib/auth";
+import type { PermissionKey } from "../lib/permissions";
+
+type LoginResult =
+  | { ok: true; user: AuthUser }
+  | { ok: false; error: string };
+
+type AuthContextValue = {
+  user: AuthUser | null;
+  token: string | null;
+  login: (username: string, password: string) => Promise<LoginResult>;
+  logout: () => void;
+  setUser: (user: AuthUser) => void;
+  canPrint: boolean;
+  canConfig: boolean;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+type ApiUser = {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  role: UserRole;
+  permissions?: PermissionKey[];
+};
+
+type LoginResponse = {
+  token: string;
+  user: ApiUser;
+};
+
+function toAuthUser(user: ApiUser): AuthUser {
+  return {
+    id: user.id,
+    username: user.username,
+    displayName: user.displayName,
+    email: user.email ?? null,
+    role: user.role,
+    permissions: user.permissions ?? [],
+  };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUserState] = useState<AuthUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+
+  const logout = useCallback(() => {
+    setUserState(null);
+    setToken(null);
+  }, []);
+
+  const setUser = useCallback((next: AuthUser) => {
+    setUserState(next);
+  }, []);
+
+  const login = useCallback(async (username: string, password: string) => {
+    try {
+      const session = await apiRequest<LoginResponse>("/api/auth/login", {
+        method: "POST",
+        body: { username, password },
+      });
+      const nextUser = toAuthUser(session.user);
+      setToken(session.token);
+      setUserState(nextUser);
+      return { ok: true as const, user: nextUser };
+    } catch (error) {
+      if (error instanceof ApiError) {
+        return { ok: false as const, error: error.message };
+      }
+      return {
+        ok: false as const,
+        error: "No se pudo conectar con el servidor",
+      };
+    }
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      token,
+      login,
+      logout,
+      setUser,
+      canPrint: canPrintReceipts(user),
+      canConfig: canManageConfig(user),
+    }),
+    [user, token, login, logout, setUser],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+}

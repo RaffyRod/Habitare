@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Habitare">
+  <rect width="128" height="128" rx="28" fill="#06261c"/>
+  <path
+    d="M64 14 L110 40 V88 L64 114 L18 88 V40 Z"
+    fill="#0b3d2e"
+    stroke="#c9a84c"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+  <text
+    x="64"
+    y="82"
+    text-anchor="middle"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="54"
+    font-weight="700"
+    fill="#f7efd9"
+  >H</text>
+</svg>

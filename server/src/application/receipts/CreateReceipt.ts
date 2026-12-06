@@ -1,0 +1,125 @@
+import { ConflictError, DomainError, NotFoundError } from "../../domain/errors.js";
+import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
+import type { TenantRepository } from "../../domain/tenant.js";
+import { GetNextReceiptNumber } from "./GetNextReceiptNumber.js";
+
+export type CreateReceiptInput = {
+  tenantId: string;
+  type: Receipt["type"];
+  issueDate: string;
+  periodYear: number;
+  periodMonth: number; // 1–12
+  amount: number;
+  status: Receipt["status"];
+  createdByUserId?: string | null;
+  siteLabel?: string;
+};
+
+function isHistoricPeriod(periodYear: number, periodMonth: number, now = new Date()): boolean {
+  const current = now.getFullYear() * 12 + now.getMonth();
+  const target = periodYear * 12 + (periodMonth - 1);
+  return target < current;
+}
+
+function assertPeriodAllowed(
+  startedAt: Date,
+  periodYear: number,
+  periodMonth: number,
+  now = new Date(),
+): void {
+  const start = new Date(startedAt.getFullYear(), startedAt.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth(), 1);
+  const target = new Date(periodYear, periodMonth - 1, 1);
+  if (target < start) {
+    throw new DomainError(
+      "PERIOD_BEFORE_TENANT",
+      "No se puede generar recibo antes del alta del inquilino",
+      400,
+    );
+  }
+  if (target > end) {
+    throw new DomainError(
+      "PERIOD_IN_FUTURE",
+      "No se puede generar recibo de un mes futuro",
+      400,
+    );
+  }
+}
+
+/**
+ * Create receipt for current or past month/year (from tenant alta through today).
+ */
+export class CreateReceipt {
+  constructor(
+    private readonly tenants: TenantRepository,
+    private readonly receipts: ReceiptRepository,
+  ) {}
+
+  async execute(input: CreateReceiptInput): Promise<Receipt> {
+    const tenant = await this.tenants.findById(input.tenantId);
+    if (!tenant) {
+      throw new NotFoundError("Inquilino no existe");
+    }
+
+    if (input.periodMonth < 1 || input.periodMonth > 12) {
+      throw new DomainError("INVALID_MONTH", "Mes inválido", 400);
+    }
+    if (input.amount < 0) {
+      throw new DomainError("INVALID_AMOUNT", "Monto inválido", 400);
+    }
+
+    assertPeriodAllowed(tenant.createdAt, input.periodYear, input.periodMonth);
+
+    if (tenant.inactiveFrom) {
+      const stop = new Date(`${tenant.inactiveFrom}T00:00:00`);
+      const periodStart = new Date(input.periodYear, input.periodMonth - 1, 1);
+      if (periodStart >= stop) {
+        throw new DomainError(
+          "TENANT_INACTIVE_FROM",
+          `Inquilino dado de baja desde ${tenant.inactiveFrom}: no se generan recibos a partir de esa fecha`,
+          400,
+        );
+      }
+    } else if (!tenant.isActive) {
+      throw new DomainError(
+        "TENANT_INACTIVE",
+        "Inquilino inactivo: no se pueden generar recibos",
+        400,
+      );
+    }
+
+    const existingPeriod = await this.receipts.findByTenantPeriod(
+      input.tenantId,
+      input.periodYear,
+      input.periodMonth,
+      input.type,
+    );
+    if (existingPeriod) {
+      throw new ConflictError(
+        `Ya existe un recibo de ${input.type} para ${input.periodMonth}/${input.periodYear} de este inquilino`,
+      );
+    }
+
+    const next = await new GetNextReceiptNumber(
+      this.tenants,
+      this.receipts,
+      input.siteLabel ?? "Moreta Reyes",
+    ).execute({
+      tenantId: input.tenantId,
+      year: Number(input.issueDate.slice(0, 4)) || input.periodYear,
+    });
+
+    return this.receipts.create({
+      number: next.number,
+      tenantId: input.tenantId,
+      type: input.type,
+      issueDate: input.issueDate,
+      periodYear: input.periodYear,
+      periodMonth: input.periodMonth,
+      amount: input.amount,
+      status: input.status,
+      isHistoric: isHistoricPeriod(input.periodYear, input.periodMonth),
+      createdByUserId: input.createdByUserId ?? null,
+    });
+  }
+}

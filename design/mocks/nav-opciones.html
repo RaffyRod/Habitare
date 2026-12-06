@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Opciones de navegación · Habitare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      var stored = localStorage.getItem("habitare-theme");
+      var q = new URLSearchParams(location.search).get("theme");
+      var t = (stored === "dark" || stored === "light") ? stored : (q === "dark" || q === "light") ? q : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <script src="theme.js" defer></script>
+  <style>
+    .nav-lab {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3.5rem;
+    }
+    .nav-lab > h1 {
+      margin: 0;
+      font-family: var(--font-brand);
+      font-size: 2.2rem;
+      color: var(--green-900);
+    }
+    .nav-lab > p {
+      color: var(--muted);
+      margin: 0.35rem 0 1.5rem;
+    }
+    .option-block {
+      margin-bottom: 1.35rem;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.7);
+      box-shadow: var(--shadow);
+    }
+    [data-theme="dark"] .option-block {
+      background: rgba(18, 28, 24, 0.92);
+      border-color: #2a3a32;
+    }
+    .option-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fffefb, #f8f4eb);
+    }
+    [data-theme="dark"] .option-meta {
+      background: linear-gradient(180deg, #18241f, #13201b);
+    }
+    .option-meta h2 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--green-900);
+    }
+    [data-theme="dark"] .option-meta h2 { color: #f3faf6; }
+    .option-meta p {
+      margin: 0.2rem 0 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    .frame {
+      background: var(--cream-50);
+    }
+    [data-theme="dark"] .frame { background: #0b1210; }
+
+    /* Shared shell pieces */
+    .shell-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem 1rem;
+      background: linear-gradient(180deg, #06261c, #0b3d2e);
+      color: #f4efe4;
+    }
+    .shell-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      min-width: 0;
+    }
+    .shell-brand img {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold-500);
+      object-fit: cover;
+      background: #fff;
+    }
+    .shell-brand strong {
+      display: block;
+      font-family: var(--font-brand);
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .shell-brand span {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+    .shell-user {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-shrink: 0;
+    }
+    .shell-user .avatar {
+      width: 34px;
+      height: 34px;
+      font-size: 0.75rem;
+    }
+    .shell-user small {
+      display: block;
+      opacity: 0.7;
+      font-size: 0.72rem;
+    }
+    .shell-main {
+      padding: 1rem 1rem 1.25rem;
+    }
+    .shell-main h3 {
+      margin: 0;
+      font-family: var(--font-brand);
+      font-size: 1.55rem;
+      color: var(--green-900);
+    }
+    [data-theme="dark"] .shell-main h3 { color: #f3faf6; }
+    .shell-main p {
+      margin: 0.2rem 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    /* A · Top bar + chips under brand (admin arriba) */
+    .nav-a {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding: 0.65rem 1rem 0.85rem;
+      background: #0b3d2e;
+      scrollbar-width: thin;
+    }
+    .nav-a a {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05);
+      color: rgba(255,255,255,0.88);
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .nav-a a.active {
+      border-color: var(--gold-500);
+      background: rgba(201,168,76,0.22);
+      color: #fff;
+    }
+
+    /* B · Segmented control */
+    .nav-b-wrap {
+      padding: 0.75rem 1rem 0.9rem;
+      background: #0b3d2e;
+    }
+    .nav-b {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.25rem;
+      padding: 0.25rem;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.22);
+    }
+    .nav-b a {
+      text-align: center;
+      padding: 0.55rem 0.35rem;
+      border-radius: 9px;
+      color: rgba(255,255,255,0.78);
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .nav-b a span {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 0.15rem;
+    }
+    .nav-b a.active {
+      background: #fff;
+      color: var(--green-900);
+    }
+
+    /* C · Tabs underline */
+    .nav-c {
+      display: flex;
+      gap: 0.15rem;
+      overflow-x: auto;
+      padding: 0 1rem;
+      background: #0b3d2e;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .nav-c a {
+      flex: 0 0 auto;
+      padding: 0.85rem 0.9rem;
+      color: rgba(255,255,255,0.7);
+      font-size: 0.86rem;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .nav-c a.active {
+      color: #fff;
+      border-bottom-color: var(--gold-500);
+    }
+
+    /* D · Select / dropdown “Ir a” */
+    .nav-d {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: #0b3d2e;
+      color: #f4efe4;
+    }
+    .nav-d label {
+      font-size: 0.78rem;
+      opacity: 0.75;
+      white-space: nowrap;
+    }
+    .nav-d select {
+      flex: 1;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0,0,0,0.2);
+      color: #fff;
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+    }
+
+    /* E · Icon rail top (equal squares) */
+    .nav-e {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.4rem;
+      padding: 0.7rem 1rem 0.9rem;
+      background: #0b3d2e;
+    }
+    .nav-e a {
+      display: grid;
+      place-items: center;
+      gap: 0.25rem;
+      min-height: 64px;
+      padding: 0.45rem 0.25rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.85);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .nav-e a .ico { font-size: 1.05rem; }
+    .nav-e a.active {
+      border-color: var(--gold-500);
+      background: rgba(201,168,76,0.2);
+      color: #fff;
+    }
+
+    @media (max-width: 720px) {
+      .nav-b { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .shell-user strong { font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="nav-lab">
+    <h1>Navegación — opciones</h1>
+    <p>
+      En todas, la admin queda <strong>arriba a la derecha</strong> (no debajo del menú).
+      Default de app: light. <a href="/">← Hub</a>
+    </p>
+
+    <!-- A -->
+    <article class="option-block">
+      <div class="option-meta">
+        <div>
+          <h2>A · Chips horizontales</h2>
+          <p>Recomendada para ventana angosta · scroll si no caben · admin arriba</p>
+        </div>
+        <span class="status ok">Recomendada</span>
+      </div>
+      <div class="frame">
+        <div class="shell-top">
+          <div class="shell-brand">
+            <img src="logo.png" alt="" />
+            <div>
+              <strong>Habitare</strong>
+              <span>Moreta Reyes</span>
+            </div>
+          </div>
+          <div class="shell-user">
+            <div>
+              <strong>Mariel Moreta</strong>
+              <small>Administradora</small>
+            </div>
+            <div class="avatar">MM</div>
+          </div>
+        </div>
+        <nav class="nav-a" aria-label="Secciones">
+          <a class="active" href="#">▣ Dashboard</a>
+          <a href="#">☰ Inquilinos</a>
+          <a href="#">✎ Generar recibo</a>
+          <a href="#">◷ Historial recibos</a>
+          <a href="#">$ Historial pagos</a>
+          <a href="#">⚙ Configuración</a>
+        </nav>
+        <div class="shell-main">
+          <h3>Dashboard</h3>
+          <p>Contenido de la pantalla…</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- B -->
+    <article class="option-block">
+      <div class="option-meta">
+        <div>
+          <h2>B · Segmented control (elegida)</h2>
+          <p>Misma estructura en light y dark · admin arriba · activo con contraste según tema</p>
+        </div>
+        <span class="status ok">Aplicada en la app</span>
+      </div>
+      <div class="frame">
+        <div class="shell-top">
+          <div class="shell-brand">
+            <img src="logo.png" alt="" />
+            <div>
+              <strong>Habitare</strong>
+              <span>Moreta Reyes</span>
+            </div>
+          </div>
+          <div class="shell-user">
+            <div>
+              <strong>Mariel Moreta</strong>
+              <small>Administradora</small>
+            </div>
+            <div class="avatar">MM</div>
+          </div>
+        </div>
+        <div class="nav-b-wrap">
+          <nav class="nav-b" aria-label="Secciones">
+            <a class="active" href="#"><span>▣</span>Dashboard</a>
+            <a href="#"><span>☰</span>Inquilinos</a>
+            <a href="#"><span>✎</span>Recibo</a>
+            <a href="#"><span>◷</span>Recibos</a>
+            <a href="#"><span>$</span>Pagos</a>
+            <a href="#"><span>⚙</span>Config</a>
+          </nav>
+        </div>
+        <div class="shell-main">
+          <h3>Light · item activo blanco</h3>
+          <p>En dark, el activo pasa a verde con borde dorado (ver Config → Apariencia).</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- C -->
+    <article class="option-block">
+      <div class="option-meta">
+        <div>
+          <h2>C · Tabs con subrayado</h2>
+          <p>Estilo clásico de escritorio · admin arriba · menos “botón”</p>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="shell-top">
+          <div class="shell-brand">
+            <img src="logo.png" alt="" />
+            <div>
+              <strong>Habitare</strong>
+              <span>Moreta Reyes</span>
+            </div>
+          </div>
+          <div class="shell-user">
+            <div>
+              <strong>Mariel Moreta</strong>
+              <small>Administradora</small>
+            </div>
+            <div class="avatar">MM</div>
+          </div>
+        </div>
+        <nav class="nav-c" aria-label="Secciones">
+          <a class="active" href="#">Dashboard</a>
+          <a href="#">Inquilinos</a>
+          <a href="#">Generar recibo</a>
+          <a href="#">Historial recibos</a>
+          <a href="#">Historial pagos</a>
+          <a href="#">Configuración</a>
+        </nav>
+        <div class="shell-main">
+          <h3>Dashboard</h3>
+          <p>Contenido de la pantalla…</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- D -->
+    <article class="option-block">
+      <div class="option-meta">
+        <div>
+          <h2>D · Selector “Ir a sección”</h2>
+          <p>Máxima simplicidad en monitores chicos · admin arriba</p>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="shell-top">
+          <div class="shell-brand">
+            <img src="logo.png" alt="" />
+            <div>
+              <strong>Habitare</strong>
+              <span>Moreta Reyes</span>
+            </div>
+          </div>
+          <div class="shell-user">
+            <div>
+              <strong>Mariel Moreta</strong>
+              <small>Administradora</small>
+            </div>
+            <div class="avatar">MM</div>
+          </div>
+        </div>
+        <div class="nav-d">
+          <label for="goto">Ir a</label>
+          <select id="goto">
+            <option selected>Dashboard</option>
+            <option>Inquilinos</option>
+            <option>Generar recibo</option>
+            <option>Historial recibos</option>
+            <option>Historial pagos</option>
+            <option>Configuración</option>
+          </select>
+        </div>
+        <div class="shell-main">
+          <h3>Dashboard</h3>
+          <p>Contenido de la pantalla…</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- E -->
+    <article class="option-block">
+      <div class="option-meta">
+        <div>
+          <h2>E · Icon rail (cuadrícula igual)</h2>
+          <p>6 celdas del mismo tamaño · icono + label corto · admin arriba</p>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="shell-top">
+          <div class="shell-brand">
+            <img src="logo.png" alt="" />
+            <div>
+              <strong>Habitare</strong>
+              <span>Moreta Reyes</span>
+            </div>
+          </div>
+          <div class="shell-user">
+            <div>
+              <strong>Mariel Moreta</strong>
+              <small>Administradora</small>
+            </div>
+            <div class="avatar">MM</div>
+          </div>
+        </div>
+        <nav class="nav-e" aria-label="Secciones">
+          <a class="active" href="#"><span class="ico">▣</span>Dashboard</a>
+          <a href="#"><span class="ico">☰</span>Inquilinos</a>
+          <a href="#"><span class="ico">✎</span>Recibo</a>
+          <a href="#"><span class="ico">◷</span>Recibos</a>
+          <a href="#"><span class="ico">$</span>Pagos</a>
+          <a href="#"><span class="ico">⚙</span>Config</a>
+        </nav>
+        <div class="shell-main">
+          <h3>Dashboard</h3>
+          <p>Contenido de la pantalla…</p>
+        </div>
+      </div>
+    </article>
+  </div>
+</body>
+</html>

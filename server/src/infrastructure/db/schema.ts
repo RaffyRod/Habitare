@@ -1,0 +1,270 @@
+import {
+  boolean,
+  date,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+export const userRoleEnum = pgEnum("user_role", [
+  "admin",
+  "subadmin",
+  "operator",
+]);
+export const receiptTypeEnum = pgEnum("receipt_type", [
+  "alquiler",
+  "mantenimiento",
+  "servicios",
+  "otro",
+]);
+export const paymentStatusEnum = pgEnum("payment_status", [
+  "pagado",
+  "parcial",
+  "pendiente",
+]);
+export const auditActionEnum = pgEnum("audit_action", [
+  "create",
+  "update",
+  "delete",
+  "deactivate",
+  "assign",
+  "login",
+]);
+export const auditEntityTypeEnum = pgEnum("audit_entity_type", [
+  "user",
+  "work_group",
+  "tenant",
+  "receipt",
+  "unit",
+  "maintenance",
+  "settings",
+]);
+
+export const users = pgTable("users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  username: varchar("username", { length: 64 }).notNull().unique(),
+  displayName: varchar("display_name", { length: 160 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  role: userRoleEnum("role").notNull().default("subadmin"),
+  passwordHash: text("password_hash").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const userPermissions = pgTable(
+  "user_permissions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    permission: varchar("permission", { length: 64 }).notNull(),
+    grantedByUserId: uuid("granted_by_user_id").references(() => users.id),
+    grantedAt: timestamp("granted_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("user_permissions_user_perm_uidx").on(
+      table.userId,
+      table.permission,
+    ),
+  ],
+);
+
+export const workGroups = pgTable(
+  "work_groups",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: varchar("name", { length: 120 }).notNull(),
+    slug: varchar("slug", { length: 64 }).notNull(),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("work_groups_slug_uidx").on(table.slug)],
+);
+
+export const userWorkGroups = pgTable(
+  "user_work_groups",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => workGroups.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    assignedByUserId: uuid("assigned_by_user_id").references(() => users.id),
+    assignedAt: timestamp("assigned_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("user_work_groups_group_user_uidx").on(
+      table.groupId,
+      table.userId,
+    ),
+  ],
+);
+
+export const auditLogs = pgTable("audit_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  actorUserId: uuid("actor_user_id").references(() => users.id),
+  actorUsername: varchar("actor_username", { length: 64 }),
+  action: auditActionEnum("action").notNull(),
+  entityType: auditEntityTypeEnum("entity_type").notNull(),
+  entityId: uuid("entity_id"),
+  summary: varchar("summary", { length: 400 }).notNull(),
+  metadata: jsonb("metadata").$type<Record<string, unknown> | null>(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const maintenanceScopeEnum = pgEnum("maintenance_scope", [
+  "apartment",
+  "area",
+  "tenant",
+]);
+export const maintenancePeriodKindEnum = pgEnum("maintenance_period_kind", [
+  "week",
+  "month",
+  "year",
+]);
+
+export const maintenanceReports = pgTable("maintenance_reports", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description"),
+  cost: numeric("cost", { precision: 12, scale: 2 }).notNull().default("0"),
+  scope: maintenanceScopeEnum("scope").notNull(),
+  section: varchar("section", { length: 8 }),
+  apartment: varchar("apartment", { length: 16 }),
+  areaName: varchar("area_name", { length: 120 }),
+  tenantId: uuid("tenant_id").references(() => tenants.id),
+  periodKind: maintenancePeriodKindEnum("period_kind").notNull(),
+  periodYear: integer("period_year").notNull(),
+  periodMonth: integer("period_month"),
+  periodWeek: integer("period_week"),
+  performedOn: date("performed_on").notNull(),
+  createdByUserId: uuid("created_by_user_id").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const appSettings = pgTable("app_settings", {
+  id: integer("id").primaryKey().default(1),
+  residentialName: varchar("residential_name", { length: 200 })
+    .notNull()
+    .default("Moreta Reyes Residencial"),
+  loginSubtitle: varchar("login_subtitle", { length: 240 })
+    .notNull()
+    .default("Administración · Moreta Reyes Residencial"),
+  sidebarLabel: varchar("sidebar_label", { length: 80 })
+    .notNull()
+    .default("Moreta Reyes"),
+  adminEmail: varchar("admin_email", { length: 255 }),
+  landlordName: varchar("landlord_name", { length: 160 }),
+  landlordId: varchar("landlord_id", { length: 64 }),
+  landlordPhone: varchar("landlord_phone", { length: 40 }),
+  defaultCity: varchar("default_city", { length: 120 }),
+  residentialAddress: text("residential_address"),
+  receiptsRootPath: text("receipts_root_path")
+    .notNull()
+    .default("Mis Documentos\\Habitare"),
+  remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const units = pgTable(
+  "units",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    section: varchar("section", { length: 8 }).notNull(),
+    apartment: varchar("apartment", { length: 16 }).notNull(),
+    notes: text("notes"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("units_section_apartment_uidx").on(
+      table.section,
+      table.apartment,
+    ),
+  ],
+);
+
+export const tenants = pgTable("tenants", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  section: varchar("section", { length: 8 }).notNull(),
+  apartment: varchar("apartment", { length: 16 }).notNull(),
+  fullName: varchar("full_name", { length: 200 }).notNull(),
+  phone: varchar("phone", { length: 40 }),
+  rentAmount: numeric("rent_amount", { precision: 12, scale: 2 })
+    .notNull()
+    .default("0"),
+  paymentDay: integer("payment_day").notNull().default(5),
+  contractExpiresOn: date("contract_expires_on"),
+  isActive: boolean("is_active").notNull().default(true),
+  inactiveFrom: date("inactive_from"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const receipts = pgTable(
+  "receipts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    number: varchar("number", { length: 32 }).notNull(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    type: receiptTypeEnum("type").notNull().default("alquiler"),
+    issueDate: date("issue_date").notNull(),
+    periodYear: integer("period_year").notNull(),
+    periodMonth: integer("period_month").notNull(),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    status: paymentStatusEnum("status").notNull().default("pagado"),
+    filePath: text("file_path"),
+    isHistoric: boolean("is_historic").notNull().default(false),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("receipts_tenant_number_uidx").on(table.tenantId, table.number),
+  ],
+);

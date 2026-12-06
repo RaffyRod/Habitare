@@ -1,0 +1,45 @@
+export type Receipt = {
+  id: string;
+  number: string;
+  tenantId: string;
+  type: "alquiler" | "mantenimiento" | "servicios" | "otro";
+  issueDate: string;
+  periodYear: number;
+  periodMonth: number;
+  amount: number;
+  status: "pagado" | "parcial" | "pendiente";
+  filePath: string | null;
+  isHistoric: boolean;
+  createdByUserId: string | null;
+  createdAt: Date;
+};
+
+export type CreateReceiptInput = {
+  number: string;
+  tenantId: string;
+  type: Receipt["type"];
+  issueDate: string;
+  periodYear: number;
+  periodMonth: number;
+  amount: number;
+  status: Receipt["status"];
+  filePath?: string | null;
+  isHistoric?: boolean;
+  createdByUserId?: string | null;
+};
+
+export interface ReceiptRepository {
+  countByTenantId(tenantId: string): Promise<number>;
+  findByTenantAndNumber(
+    tenantId: string,
+    number: string,
+  ): Promise<Receipt | null>;
+  findByTenantPeriod(
+    tenantId: string,
+    periodYear: number,
+    periodMonth: number,
+    type: Receipt["type"],
+  ): Promise<Receipt | null>;
+  create(input: CreateReceiptInput): Promise<Receipt>;
+  list(): Promise<Receipt[]>;
+}

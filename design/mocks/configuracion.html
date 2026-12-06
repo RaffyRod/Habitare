@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Configuración · Habitare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="theme.js" defer></script>
+</head>
+<body>
+  <div class="app">
+        <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <img src="logo.png" alt="Logo" />
+          <div class="brand-copy">
+            <strong id="sidebar-app-name">Habitare</strong>
+            <span id="sidebar-short-name">Moreta Reyes</span>
+          </div>
+        </div>
+        <div class="user-chip">
+          <div>
+            <strong>Mariel Moreta</strong>
+            <small>Administradora</small>
+          </div>
+          <div class="avatar">MM</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="dashboard.html" title="Dashboard"><span class="icon">▣</span> <span class="label-full">Dashboard</span><span class="label-short">Dashboard</span></a>
+        <a href="inquilinos.html" title="Inquilinos"><span class="icon">☰</span> <span class="label-full">Inquilinos</span><span class="label-short">Inquilinos</span></a>
+        <a href="recibo.html" title="Generar recibo"><span class="icon">✎</span> <span class="label-full">Generar recibo</span><span class="label-short">Recibo</span></a>
+        <a href="historial.html" title="Historial recibos"><span class="icon">◷</span> <span class="label-full">Historial recibos</span><span class="label-short">Recibos</span></a>
+        <a href="pagos.html" title="Historial pagos"><span class="icon">$</span> <span class="label-full">Historial pagos</span><span class="label-short">Pagos</span></a>
+        <a class="active" href="configuracion.html" title="Configuración"><span class="icon">⚙</span> <span class="label-full">Configuración</span><span class="label-short">Config</span></a>
+      </nav>
+      <div class="sidebar-status">
+        <div class="badge-soft"><span class="dot"></span> En segundo plano · Backup OK</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Configuración</h1>
+          <p>Branding, usuarios, recordatorios, carpeta de recibos, backup e inicio con Windows</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary" type="button">Guardar cambios</button>
+        </div>
+      </div>
+
+      <section class="panel" style="margin-bottom:1rem;">
+        <div class="panel-head">
+          <h2>Identidad</h2>
+          <span class="status info">Residencial editable</span>
+        </div>
+        <div class="panel-body">
+          <div class="layout-2-wide">
+            <form class="form-stack" id="branding-form">
+              <div class="field">
+                <label>Nombre del software</label>
+                <div class="field-locked" aria-readonly="true">Habitare</div>
+                <span class="hint">Fijo · aparece en login, sidebar y título de ventana</span>
+              </div>
+              <div class="field">
+                <label for="login-subtitle">Línea bajo el nombre (login)</label>
+                <input id="login-subtitle" value="Administración · Moreta Reyes Residencial" />
+                <span class="hint">Si cambia el residencial, edítalo aquí.</span>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="residencial-name">Nombre del residencial</label>
+                  <input id="residencial-name" value="Moreta Reyes Residencial" />
+                </div>
+                <div class="field">
+                  <label for="sidebar-label">Etiqueta corta (sidebar)</label>
+                  <input id="sidebar-label" value="Moreta Reyes" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="tagline">Eslogan (opcional)</label>
+                <input id="tagline" value="Tu espacio, tu hogar" />
+              </div>
+              <button class="btn btn-ghost btn-sm" type="button" id="demo-rename">
+                Probar cambio de residencial (demo)
+              </button>
+            </form>
+
+            <div>
+              <p class="section-title" style="margin-top:0;">Vista previa en vivo</p>
+              <div class="preview-split">
+                <div class="preview-card">
+                  <div class="mini-label">Login · valor actual</div>
+                  <div class="login-mini">
+                    <img src="logo.png" alt="" />
+                    <strong id="preview-app-name">Habitare</strong>
+                    <span id="preview-subtitle">Administración · Moreta Reyes Residencial</span>
+                  </div>
+                </div>
+                <div class="preview-card">
+                  <div class="mini-label">Sidebar</div>
+                  <div style="display:flex;align-items:center;gap:.75rem;padding:.85rem;border-radius:12px;background:linear-gradient(180deg,#06261c,#0b3d2e);color:#f4efe4;">
+                    <img src="logo.png" alt="" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #c9a84c;" />
+                    <div>
+                      <strong id="preview-side-app" style="display:block;font-family:var(--font-brand);font-size:1.2rem;">Habitare</strong>
+                      <span id="preview-side-short" style="font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75;">Moreta Reyes</span>
+                    </div>
+                  </div>
+                  <p style="margin:.75rem 0 0;font-size:.8rem;color:var(--muted);">
+                    Residencial: <strong id="preview-residencial" style="color:var(--ink);">Moreta Reyes Residencial</strong>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="layout-2">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Logo del residencial</h2>
+            <span class="status ok">Activo en recibos</span>
+          </div>
+          <div class="panel-body form-stack">
+            <div class="logo-uploader">
+              <img src="logo.png" alt="Logo actual" />
+              <div>
+                <strong>Logo actual</strong>
+                <p class="drop-hint">
+                  Este archivo se imprime en todos los recibos nuevos.
+                  Puedes cambiarlo cuando quieras; los recibos viejos conservan el logo con el que se generaron.
+                </p>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" type="button">Subir nuevo logo</button>
+                  <button class="btn btn-ghost btn-sm" type="button">Restablecer</button>
+                </div>
+                <span class="hint">PNG o JPG · recomendado cuadrado / circular · máx. 2 MB</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Apariencia</h2>
+          </div>
+          <div class="panel-body">
+            <div class="toggle">
+              <div>
+                <strong>Tema de la app</strong>
+                <div class="hint" style="color:var(--muted);font-size:.8rem;">Por defecto: claro · sol = light · luna = dark</div>
+              </div>
+              <div class="theme-toggle theme-toggle--inline" role="group" aria-label="Tema">
+                <button type="button" data-theme-btn="light" title="Modo claro" aria-label="Modo claro">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                </button>
+                <button type="button" data-theme-btn="dark" title="Modo oscuro" aria-label="Modo oscuro">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 0 1 9.5 3 7 7 0 1 0 21 14.5z"/></svg>
+                </button>
+              </div>
+              <select id="theme-pref" hidden>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
+            <div class="toggle">
+              <div>
+                <strong>Tipo de recibo por defecto</strong>
+                <div class="hint" style="color:var(--muted);font-size:.8rem;">Siempre Alquiler al abrir el generador</div>
+              </div>
+              <select style="width:auto;">
+                <option selected>Alquiler</option>
+                <option>Mantenimiento</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="layout-2" style="margin-top:1rem;">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Datos del arrendador</h2>
+          </div>
+          <div class="panel-body form-stack">
+            <div class="field">
+              <label>Nombre / razón social</label>
+              <input value="Mariel Moreta" />
+            </div>
+            <div class="field">
+              <label>Cédula / RNC</label>
+              <input value="40220532820" />
+            </div>
+            <div class="field">
+              <label>Teléfono</label>
+              <input value="8495815572" />
+            </div>
+            <div class="field">
+              <label>Ciudad por defecto</label>
+              <input value="Santo Domingo Norte" />
+            </div>
+            <div class="field">
+              <label>Dirección del residencial</label>
+              <input value="Calle Penetración No. 65" />
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Gmail, recordatorios y carpeta</h2>
+          </div>
+          <div class="panel-body form-stack">
+            <div class="field">
+              <label>Gmail del admin</label>
+              <input type="email" value="admin@moretareyes.com" placeholder="tu@gmail.com" />
+              <span class="hint">Backup semanal + recordatorios de pago a las 12:00 AM</span>
+            </div>
+            <div class="toggle">
+              <div>
+                <strong>Recordatorio de cobro (12:00 AM)</strong>
+                <div class="hint" style="color:var(--muted);font-size:.8rem;">El día acordado con cada inquilino te avisa por Gmail</div>
+              </div>
+              <div class="switch on" role="switch" aria-checked="true"></div>
+            </div>
+            <div class="field">
+              <label>Carpeta de recibos impresos</label>
+              <div class="field-locked" style="font-size:.88rem;font-family:var(--font-ui,inherit);font-weight:600;">
+                Mis Documentos\Habitare
+              </div>
+              <span class="hint">Mes → Inquilino + mes → archivo Inquilino + mes + año.pdf</span>
+            </div>
+            <div class="path-card">
+              <div class="path-card-label">Ejemplo al imprimir</div>
+              <code class="path-card-value">Mis Documentos\Habitare\Noviembre 2026\Frank Encarnacion Pérez - Noviembre\Frank Encarnacion Pérez - Noviembre - 2026.pdf</code>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button">Abrir carpeta Habitare</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-top:1rem;">
+        <div class="panel-head">
+          <h2>Backup de la base de datos</h2>
+        </div>
+        <div class="panel-body form-stack">
+          <div class="field-row">
+            <div class="field">
+              <label>Día automático</label>
+              <select><option selected>Viernes</option></select>
+            </div>
+            <div class="field">
+              <label>Hora</label>
+              <input type="time" value="08:00" />
+            </div>
+          </div>
+          <div class="toggle">
+            <div>
+              <strong>Backup automático</strong>
+              <div class="hint" style="color:var(--muted);font-size:.8rem;">Usa el Gmail del admin · app abierta o en bandeja</div>
+            </div>
+            <div class="switch on" role="switch" aria-checked="true"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <strong>Último backup</strong>
+              <div class="hint" style="color:var(--muted);font-size:.8rem;">Vie 28 nov 2026 · 08:01 · Enviado a Gmail</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button">Probar envío</button>
+          </div>
+          <div class="backup-actions">
+            <button class="btn btn-primary btn-sm" type="button">Generar backup ahora</button>
+            <button class="btn btn-ghost btn-sm" type="button">Guardar en PC…</button>
+            <span class="hint">Manual: crea el dump al instante y opcionalmente lo envía a Gmail</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:1rem;">
+        <div class="panel-head">
+          <h2>Usuarios y permisos</h2>
+          <button class="btn btn-primary btn-sm" type="button">Agregar usuario</button>
+        </div>
+        <div class="panel-body">
+          <p class="section-lead">Solo el admin gestiona cuentas. Los usuarios con permiso pueden generar e imprimir recibos.</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Usuario</th>
+                  <th class="cell-status">Rol</th>
+                  <th>Permisos</th>
+                  <th class="cell-status">Estado</th>
+                  <th class="cell-actions"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Mariel Moreta</td>
+                  <td>admin</td>
+                  <td class="cell-status"><span class="status info">Administrador</span></td>
+                  <td>Acceso total</td>
+                  <td class="cell-status"><span class="status ok">Activo</span></td>
+                  <td class="cell-actions"><button class="btn btn-ghost btn-sm" type="button" disabled>Tú</button></td>
+                </tr>
+                <tr>
+                  <td>Carlos Reyes</td>
+                  <td>creyes</td>
+                  <td class="cell-status"><span class="status">Operador</span></td>
+                  <td>Imprimir recibos</td>
+                  <td class="cell-status"><span class="status ok">Activo</span></td>
+                  <td class="cell-actions">
+                    <button class="btn btn-ghost btn-sm" type="button">Editar</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Ana López</td>
+                  <td>alopez</td>
+                  <td class="cell-status"><span class="status">Operador</span></td>
+                  <td>Imprimir recibos</td>
+                  <td class="cell-status"><span class="status warn">Suspendido</span></td>
+                  <td class="cell-actions">
+                    <button class="btn btn-ghost btn-sm" type="button">Editar</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="perm-legend">
+            <div>
+              <strong>Administrador</strong>
+              <span>Config, usuarios, backup, inquilinos, recibos, historiales</span>
+            </div>
+            <div>
+              <strong>Operador</strong>
+              <span>Generar e imprimir recibos · ver inquilinos e historial (sin editar config ni usuarios)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:1rem;">
+        <div class="panel-head">
+          <h2>Windows y sesión</h2>
+        </div>
+        <div class="panel-body">
+          <div class="toggle">
+            <div>
+              <strong>Iniciar Habitare con Windows</strong>
+              <div class="hint" style="color:var(--muted);font-size:.8rem;">Arranca en bandeja · la UI siempre pide login</div>
+            </div>
+            <div class="switch on" role="switch" aria-checked="true"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <strong>Minimizar a bandeja al cerrar</strong>
+              <div class="hint" style="color:var(--muted);font-size:.8rem;">Sigue corriendo backups y recordatorios 12:00 AM</div>
+            </div>
+            <div class="switch on" role="switch" aria-checked="true"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <strong>Al abrir la ventana</strong>
+              <div class="hint" style="color:var(--muted);font-size:.8rem;">Siempre Login → Dashboard (sin saltar login)</div>
+            </div>
+            <span class="status info">Fijo</span>
+          </div>
+          <div class="toggle">
+            <div>
+              <strong>Cambiar contraseña admin</strong>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button">Actualizar</button>
+          </div>
+          <div class="toggle">
+            <div>
+              <strong>Cerrar sesión</strong>
+              <div class="hint" style="color:var(--muted);font-size:.8rem;">Vuelve a la pantalla de login</div>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="login.html">Salir</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const APP_NAME = "Habitare";
+    const subtitle = document.getElementById("login-subtitle");
+    const residencial = document.getElementById("residencial-name");
+    const sidebarLabel = document.getElementById("sidebar-label");
+
+    function syncBrand() {
+      document.getElementById("preview-app-name").textContent = APP_NAME;
+      document.getElementById("preview-subtitle").textContent = subtitle.value;
+      document.getElementById("preview-side-app").textContent = APP_NAME;
+      document.getElementById("preview-side-short").textContent = sidebarLabel.value;
+      document.getElementById("preview-residencial").textContent = residencial.value;
+      document.getElementById("sidebar-app-name").textContent = APP_NAME;
+      document.getElementById("sidebar-short-name").textContent = sidebarLabel.value;
+    }
+
+    [subtitle, residencial, sidebarLabel].forEach((el) => {
+      el.addEventListener("input", syncBrand);
+    });
+
+    document.getElementById("demo-rename").addEventListener("click", () => {
+      subtitle.value = "Administración · Residencial Los Pinos";
+      residencial.value = "Residencial Los Pinos";
+      sidebarLabel.value = "Los Pinos";
+      syncBrand();
+    });
+
+    const pref = document.getElementById("theme-pref");
+    pref.value = document.documentElement.getAttribute("data-theme") || "light";
+    new MutationObserver(() => {
+      pref.value = document.documentElement.getAttribute("data-theme") || "light";
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  </script>
+</body>
+</html>

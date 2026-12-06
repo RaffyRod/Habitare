@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Generar recibo · Habitare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      var stored = localStorage.getItem("habitare-theme");
+      var q = new URLSearchParams(location.search).get("theme");
+      var t = (stored === "dark" || stored === "light") ? stored : (q === "dark" || q === "light") ? q : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <script src="theme.js" defer></script>
+</head>
+<body>
+  <div class="app">
+            <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <img src="logo.png" alt="Logo" />
+          <div class="brand-copy">
+            <strong id="sidebar-app-name">Habitare</strong>
+            <span id="sidebar-short-name">Moreta Reyes</span>
+          </div>
+        </div>
+        <div class="user-chip">
+          <div>
+            <strong>Mariel Moreta</strong>
+            <small>Administradora</small>
+          </div>
+          <div class="avatar">MM</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="dashboard.html" title="Dashboard"><span class="icon">▣</span> <span class="label-full">Dashboard</span><span class="label-short">Dashboard</span></a>
+        <a href="inquilinos.html" title="Inquilinos"><span class="icon">☰</span> <span class="label-full">Inquilinos</span><span class="label-short">Inquilinos</span></a>
+        <a class="active" href="recibo.html" title="Generar recibo"><span class="icon">✎</span> <span class="label-full">Generar recibo</span><span class="label-short">Recibo</span></a>
+        <a href="historial.html" title="Historial recibos"><span class="icon">◷</span> <span class="label-full">Historial recibos</span><span class="label-short">Recibos</span></a>
+        <a href="pagos.html" title="Historial pagos"><span class="icon">$</span> <span class="label-full">Historial pagos</span><span class="label-short">Pagos</span></a>
+        <a href="configuracion.html" title="Configuración"><span class="icon">⚙</span> <span class="label-full">Configuración</span><span class="label-short">Config</span></a>
+      </nav>
+      <div class="sidebar-status">
+        <div class="badge-soft"><span class="dot"></span> En segundo plano · Backup OK</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Generar recibo</h1>
+          <p>Mes actual o pasado · al imprimir se guarda en Mis Documentos\Habitare</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" type="button">Nuevo / Limpiar</button>
+          <button class="btn btn-primary" type="button">Guardar recibo</button>
+          <button class="btn btn-gold" type="button">Imprimir / PDF</button>
+        </div>
+      </div>
+
+      <div class="layout-2-wide">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Datos del recibo</h2>
+            <span class="status info">Tipo default: Alquiler</span>
+          </div>
+          <div class="panel-body form-stack">
+            <div class="field-row">
+              <div class="field">
+                <label>Tipo de recibo</label>
+                <select>
+                  <option selected>Alquiler</option>
+                  <option>Mantenimiento</option>
+                  <option>Servicios</option>
+                  <option>Otro</option>
+                </select>
+                <span class="hint">Siempre inicia en Alquiler; el admin puede cambiarlo</span>
+              </div>
+              <div class="field">
+                <label>Nº recibo</label>
+                <input value="0001" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label>Fecha emisión</label>
+                <input type="date" value="2026-12-05" />
+                <span class="hint">Puede ser de un mes o año pasado</span>
+              </div>
+              <div class="field">
+                <label>Ciudad</label>
+                <input value="Santo Domingo Norte" />
+              </div>
+            </div>
+
+            <p class="section-title">Período del recibo (actual o histórico)</p>
+            <div class="field-row">
+              <div class="field">
+                <label for="rec-year">Año</label>
+                <select id="rec-year">
+                  <option>2024</option>
+                  <option>2025</option>
+                  <option selected>2026</option>
+                  <option>2027</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="rec-month">Mes</label>
+                <select id="rec-month">
+                  <option>Enero</option>
+                  <option>Febrero</option>
+                  <option>Marzo</option>
+                  <option>Abril</option>
+                  <option>Mayo</option>
+                  <option>Junio</option>
+                  <option>Julio</option>
+                  <option>Agosto</option>
+                  <option>Septiembre</option>
+                  <option>Octubre</option>
+                  <option selected>Noviembre</option>
+                  <option>Diciembre</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Semana del mes</label>
+                <select>
+                  <option>Semana 1</option>
+                  <option selected>Semana 2</option>
+                  <option>Semana 3</option>
+                  <option>Semana 4</option>
+                  <option>Semana 5</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Período pagado</label>
+                <input id="rec-period" value="Del 01/11/2026 al 30/11/2026" />
+              </div>
+            </div>
+            <div class="path-card" id="save-path-card">
+              <div class="path-card-label">Al imprimir se guarda en</div>
+              <code class="path-card-value" id="save-path-preview">Mis Documentos\Habitare\Noviembre 2026\Frank Encarnacion Pérez - Noviembre\Frank Encarnacion Pérez - Noviembre - 2026.pdf</code>
+              <span class="hint">App → carpeta del mes → carpeta inquilino+mes → archivo inquilino+mes+año</span>
+            </div>
+
+            <p class="section-title">Inquilino e inmueble</p>
+            <div class="field">
+              <label>Buscar inquilino / apt</label>
+              <input list="tenants" value="Frank Encarnacion Pérez · 1A" />
+              <datalist id="tenants">
+                <option value="Frank Encarnacion Pérez · 1A"></option>
+                <option value="Karla Noely Mateo Herrera · 4B"></option>
+                <option value="Emily Zamora · 3C"></option>
+              </datalist>
+            </div>
+            <div class="field">
+              <label>Dirección del inmueble</label>
+              <input value="Apartamento 1A, Calle Penetración No. 65" />
+            </div>
+
+            <p class="section-title">Montos</p>
+            <div class="field-row">
+              <div class="field">
+                <label>Canon / alquiler (RD$)</label>
+                <input type="number" value="10000" />
+              </div>
+              <div class="field">
+                <label>Mantenimiento</label>
+                <input type="number" value="0" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Servicios / mora</label>
+                <input type="number" value="0" />
+              </div>
+              <div class="field">
+                <label>Descuento</label>
+                <input type="number" value="0" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Monto en letras</label>
+              <input value="Diez mil pesos dominicanos con 00/100" />
+            </div>
+
+            <p class="section-title">Pago</p>
+            <div class="field-row">
+              <div class="field">
+                <label>Método</label>
+                <select>
+                  <option selected>Transferencia bancaria</option>
+                  <option>Efectivo</option>
+                  <option>Cheque</option>
+                  <option>Otro</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Estado</label>
+                <select>
+                  <option selected>Pagado en su totalidad</option>
+                  <option>Pago parcial</option>
+                  <option>Pendiente</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>Banco / referencia</label>
+              <input placeholder="Opcional" />
+            </div>
+            <div class="field">
+              <label>Observaciones</label>
+              <textarea rows="2" placeholder="Notas opcionales"></textarea>
+            </div>
+            <div class="toggle">
+              <div>
+                <strong>Recibo histórico / atrasado</strong>
+                <div class="hint" style="color:var(--muted);font-size:.8rem;">Marca si estás cargando un mes o año pasado</div>
+              </div>
+              <div class="switch" role="switch" aria-checked="false" id="historic-switch"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Vista previa</h2>
+            <a class="btn btn-ghost btn-sm" href="configuracion.html">Cambiar logo</a>
+          </div>
+          <div class="panel-body">
+            <article class="receipt" aria-label="Preview del recibo">
+              <div class="receipt-head">
+                <img class="receipt-logo" src="logo.png" alt="Logo activo del admin" />
+                <h3>RECIBO DE PAGO<br />DE ALQUILER</h3>
+              </div>
+              <div class="receipt-meta">
+                <div><strong>No.</strong> 0001</div>
+                <div><strong>Fecha:</strong> 05/12/2026</div>
+              </div>
+              <div class="receipt-grid">
+                <div class="box">
+                  <strong>Arrendador</strong>
+                  Mariel Moreta<br />
+                  RNC: 40220532820<br />
+                  Tel: 8495815572
+                </div>
+                <div class="box">
+                  <strong>Inquilino</strong>
+                  Frank Encarnacion Pérez<br />
+                  Apt 1A · Cédula: N/A
+                </div>
+              </div>
+              <div class="box" style="margin-bottom:.9rem;">
+                <strong>Inmueble y período</strong>
+                Apartamento 1A, Calle Penetración No. 65<br />
+                Del 01/11/2026 al 30/11/2026 · Noviembre · Semana 2
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Concepto</th>
+                    <th>Descripción</th>
+                    <th>Monto</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Canon de arrendamiento</td>
+                    <td>Renta mensual noviembre 2026</td>
+                    <td>RD$ 10,000.00</td>
+                  </tr>
+                  <tr class="total-row">
+                    <td colspan="2">TOTAL RECIBIDO</td>
+                    <td>RD$ 10,000.00</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p style="font-size:.86rem;margin:0.9rem 0 0;">
+                Son: Diez mil pesos dominicanos con 00/100<br />
+                Forma de pago: Transferencia bancaria · Estado: Pagado
+              </p>
+              <div class="signs">
+                <div><div class="line"></div>Firma del Arrendador</div>
+                <div><div class="line"></div>Firma del Arrendatario</div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const monthEl = document.getElementById("rec-month");
+    const yearEl = document.getElementById("rec-year");
+    const tenantInput = document.querySelector('input[list="tenants"]');
+    const pathPreview = document.getElementById("save-path-preview");
+    const periodInput = document.getElementById("rec-period");
+    const historicSwitch = document.getElementById("historic-switch");
+
+    function tenantName() {
+      const raw = (tenantInput?.value || "Inquilino").split(" · ")[0].trim();
+      return raw || "Inquilino";
+    }
+
+    function daysInMonth(monthName, year) {
+      const idx = [
+        "Enero","Febrero","Marzo","Abril","Mayo","Junio",
+        "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
+      ].indexOf(monthName);
+      return new Date(Number(year), idx + 1, 0).getDate();
+    }
+
+    function syncPath() {
+      const month = monthEl.value;
+      const year = yearEl.value;
+      const name = tenantName();
+      const folderMonth = month + " " + year;
+      const folderTenant = name + " - " + month;
+      const fileName = name + " - " + month + " - " + year + ".pdf";
+      pathPreview.textContent =
+        "Mis Documentos\\Habitare\\" + folderMonth + "\\" + folderTenant + "\\" + fileName;
+      const dim = daysInMonth(month, year);
+      const mNum = String(
+        ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"].indexOf(month) + 1
+      ).padStart(2, "0");
+      periodInput.value = "Del 01/" + mNum + "/" + year + " al " + String(dim).padStart(2, "0") + "/" + mNum + "/" + year;
+    }
+
+    historicSwitch?.addEventListener("click", () => {
+      const on = historicSwitch.getAttribute("aria-checked") === "true";
+      historicSwitch.setAttribute("aria-checked", String(!on));
+      historicSwitch.classList.toggle("on", !on);
+    });
+
+    [monthEl, yearEl, tenantInput].forEach((el) => {
+      el?.addEventListener("input", syncPath);
+      el?.addEventListener("change", syncPath);
+    });
+    syncPath();
+  </script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+import { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
+import { LoginUser } from "../application/auth/LoginUser.js";
+import { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
+import { RecordAudit } from "../application/audit/RecordAudit.js";
+import { CreateMaintenanceReport } from "../application/maintenance/CreateMaintenanceReport.js";
+import { DeleteMaintenanceReport } from "../application/maintenance/DeleteMaintenanceReport.js";
+import { ListMaintenanceReports } from "../application/maintenance/ListMaintenanceReports.js";
+import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
+import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
+import { CreateTenant } from "../application/tenants/CreateTenant.js";
+import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
+import { ListTenants } from "../application/tenants/ListTenants.js";
+import { UpdateTenant } from "../application/tenants/UpdateTenant.js";
+import { CreateUnit } from "../application/units/CreateUnit.js";
+import { ListUnits } from "../application/units/ListUnits.js";
+import { UpdateUnit } from "../application/units/UpdateUnit.js";
+import { CreateUser } from "../application/users/CreateUser.js";
+import { ListUsers } from "../application/users/ListUsers.js";
+import { SetUserPermissions } from "../application/users/SetUserPermissions.js";
+import { UpdateOwnProfile } from "../application/users/UpdateOwnProfile.js";
+import { AssignUserToGroup } from "../application/workGroups/AssignUserToGroup.js";
+import { CreateWorkGroup } from "../application/workGroups/CreateWorkGroup.js";
+import { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js";
+import type { Env } from "../infrastructure/config/env.js";
+import { createDb } from "../infrastructure/db/client.js";
+import { PostgresAuditRepository } from "../infrastructure/db/PostgresAuditRepository.js";
+import { PostgresMaintenanceRepository } from "../infrastructure/db/PostgresMaintenanceRepository.js";
+import { PostgresReceiptRepository } from "../infrastructure/db/PostgresReceiptRepository.js";
+import { PostgresTenantRepository } from "../infrastructure/db/PostgresTenantRepository.js";
+import { PostgresUnitRepository } from "../infrastructure/db/PostgresUnitRepository.js";
+import { PostgresUserPermissionRepository } from "../infrastructure/db/PostgresUserPermissionRepository.js";
+import { PostgresUserRepository } from "../infrastructure/db/PostgresUserRepository.js";
+import { PostgresWorkGroupRepository } from "../infrastructure/db/PostgresWorkGroupRepository.js";
+import { Argon2PasswordHasher } from "../infrastructure/security/Argon2PasswordHasher.js";
+import { createServer, type AppServices } from "../http/createServer.js";
+
+/**
+ * Composition root — wires ports to adapters (DIP).
+ */
+export async function buildApp(env: Env) {
+  const { db, client } = createDb(env.DATABASE_URL);
+  const userRepo = new PostgresUserRepository(db);
+  const tenantRepo = new PostgresTenantRepository(db);
+  const receiptRepo = new PostgresReceiptRepository(db);
+  const workGroupRepo = new PostgresWorkGroupRepository(db);
+  const auditRepo = new PostgresAuditRepository(db);
+  const maintenanceRepo = new PostgresMaintenanceRepository(db);
+  const unitRepo = new PostgresUnitRepository(db);
+  const userPermissionRepo = new PostgresUserPermissionRepository(db);
+  const passwords = new Argon2PasswordHasher();
+
+  // Temporary token signer until Fastify JWT is registered; replaced below.
+  const deferred: { sign: (p: unknown) => Promise<string> } = {
+    sign: async () => {
+      throw new Error("JWT not ready");
+    },
+  };
+
+  const loginUser = new LoginUser(userRepo, passwords, {
+    sign: (payload) => deferred.sign(payload),
+    verify: async () => {
+      throw new Error("Use Fastify preHandler for verify");
+    },
+  });
+
+  const services: AppServices = {
+    loginUser,
+    getCurrentUser: new GetCurrentUser(userRepo),
+    updateOwnProfile: new UpdateOwnProfile(userRepo, passwords, auditRepo),
+    listTenants: new ListTenants(tenantRepo),
+    createTenant: new CreateTenant(tenantRepo),
+    updateTenant: new UpdateTenant(tenantRepo),
+    deactivateTenant: new DeactivateTenant(
+      tenantRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
+    getNextReceiptNumber: new GetNextReceiptNumber(
+      tenantRepo,
+      receiptRepo,
+      "Moreta Reyes",
+    ),
+    createReceipt: new CreateReceipt(tenantRepo, receiptRepo),
+    listUsers: new ListUsers(userRepo),
+    createUser: new CreateUser(
+      userRepo,
+      passwords,
+      auditRepo,
+      userPermissionRepo,
+    ),
+    setUserPermissions: new SetUserPermissions(
+      userRepo,
+      userPermissionRepo,
+      auditRepo,
+    ),
+    listWorkGroups: new ListWorkGroups(workGroupRepo),
+    createWorkGroup: new CreateWorkGroup(workGroupRepo, auditRepo),
+    assignUserToGroup: new AssignUserToGroup(
+      workGroupRepo,
+      userRepo,
+      auditRepo,
+    ),
+    listAuditLogs: new ListAuditLogs(auditRepo),
+    recordAudit: new RecordAudit(auditRepo),
+    listMaintenanceReports: new ListMaintenanceReports(maintenanceRepo),
+    createMaintenanceReport: new CreateMaintenanceReport(
+      maintenanceRepo,
+      tenantRepo,
+      auditRepo,
+    ),
+    deleteMaintenanceReport: new DeleteMaintenanceReport(
+      maintenanceRepo,
+      auditRepo,
+    ),
+    listUnits: new ListUnits(unitRepo),
+    createUnit: new CreateUnit(unitRepo, auditRepo),
+    updateUnit: new UpdateUnit(unitRepo, auditRepo),
+    userPermissions: userPermissionRepo,
+  };
+
+  const app = await createServer(env, services);
+  deferred.sign = async (payload) => app.jwt.sign(payload as object);
+
+  return {
+    app,
+    client,
+    async close() {
+      await app.close();
+      await client.end();
+    },
+  };
+}

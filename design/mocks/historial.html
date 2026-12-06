@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Historial · Habitare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="theme.js" defer></script>
+</head>
+<body>
+  <div class="app">
+            <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <img src="logo.png" alt="Logo" />
+          <div class="brand-copy">
+            <strong id="sidebar-app-name">Habitare</strong>
+            <span id="sidebar-short-name">Moreta Reyes</span>
+          </div>
+        </div>
+        <div class="user-chip">
+          <div>
+            <strong>Mariel Moreta</strong>
+            <small>Administradora</small>
+          </div>
+          <div class="avatar">MM</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="dashboard.html" title="Dashboard"><span class="icon">▣</span> <span class="label-full">Dashboard</span><span class="label-short">Dashboard</span></a>
+        <a href="inquilinos.html" title="Inquilinos"><span class="icon">☰</span> <span class="label-full">Inquilinos</span><span class="label-short">Inquilinos</span></a>
+        <a href="recibo.html" title="Generar recibo"><span class="icon">✎</span> <span class="label-full">Generar recibo</span><span class="label-short">Recibo</span></a>
+        <a class="active" href="historial.html" title="Historial recibos"><span class="icon">◷</span> <span class="label-full">Historial recibos</span><span class="label-short">Recibos</span></a>
+        <a href="pagos.html" title="Historial pagos"><span class="icon">$</span> <span class="label-full">Historial pagos</span><span class="label-short">Pagos</span></a>
+        <a href="configuracion.html" title="Configuración"><span class="icon">⚙</span> <span class="label-full">Configuración</span><span class="label-short">Config</span></a>
+      </nav>
+      <div class="sidebar-status">
+        <div class="badge-soft"><span class="dot"></span> En segundo plano · Backup OK</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Historial de recibos</h1>
+          <p>Agrupados por mes y semana · busca, filtra y reimprime</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn btn-primary" href="recibo.html">Nuevo recibo</a>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-body">
+          <div class="search-row">
+            <div class="search">
+              <input type="search" placeholder="Buscar por nº recibo, inquilino, apt o referencia…" aria-label="Buscar recibos" />
+            </div>
+            <div class="filters">
+              <select aria-label="Año">
+                <option selected>2026</option>
+                <option>2025</option>
+              </select>
+              <select aria-label="Mes">
+                <option>Todos los meses</option>
+                <option selected>Noviembre</option>
+                <option>Diciembre</option>
+              </select>
+              <select aria-label="Semana">
+                <option>Todas las semanas</option>
+                <option>Semana 1</option>
+                <option selected>Semana 2</option>
+                <option>Semana 3</option>
+                <option>Semana 4</option>
+              </select>
+              <select aria-label="Tipo">
+                <option selected>Tipo: Alquiler</option>
+                <option>Mantenimiento</option>
+                <option>Servicios</option>
+                <option>Todos</option>
+              </select>
+              <select aria-label="Estado">
+                <option>Estado: todos</option>
+                <option>Pagado</option>
+                <option>Parcial</option>
+                <option>Pendiente</option>
+              </select>
+              <select aria-label="Sección">
+                <option selected>Sección: todas</option>
+                <option>Sección: A</option>
+                <option>Sección: B</option>
+                <option>Sección: C</option>
+              </select>
+              <select aria-label="Agrupación">
+                <option selected>Grupo: mes → semana</option>
+                <option>Grupo: solo mes</option>
+                <option>Grupo: lista plana</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chips">
+            <span class="chip">Noviembre 2026 <button type="button">×</button></span>
+            <span class="chip">Semana 2 <button type="button">×</button></span>
+            <span class="chip">Tipo: Alquiler <button type="button">×</button></span>
+            <button class="btn btn-ghost btn-sm" type="button">Limpiar filtros</button>
+            <span class="meta-count">12 recibos · 3 filtros activos</span>
+          </div>
+
+          <details class="month-group" open>
+            <summary>
+              <span>Noviembre 2026</span>
+              <span>12 recibos · RD$ 108,000</span>
+            </summary>
+
+            <details class="week-group" open>
+              <summary>
+                <span>Semana 2 · 08–14 nov</span>
+                <span>5 recibos</span>
+              </summary>
+              <div class="week-body">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="cell-num">Nº</th>
+                      <th>Apt</th>
+                      <th>Inquilino</th>
+                      <th>Tipo</th>
+                      <th class="cell-money">Monto</th>
+                      <th>Pago</th>
+                      <th class="cell-status">Estado</th>
+                      <th class="cell-actions"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="cell-num">0001</td>
+                      <td><span class="apt">1A</span></td>
+                      <td>Frank Encarnacion Pérez</td>
+                      <td>Alquiler</td>
+                      <td class="cell-money">RD$ 10,000</td>
+                      <td>Transferencia</td>
+                      <td class="cell-status"><span class="status ok">Pagado</span></td>
+                      <td class="cell-actions">
+                        <div class="row-actions">
+                          <button class="btn btn-ghost btn-sm" type="button">Ver</button>
+                          <button class="btn btn-ghost btn-sm" type="button">PDF</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="cell-num">0002</td>
+                      <td><span class="apt">2A</span></td>
+                      <td>Raúl Peguero</td>
+                      <td>Alquiler</td>
+                      <td class="cell-money">RD$ 10,000</td>
+                      <td>Efectivo</td>
+                      <td class="cell-status"><span class="status ok">Pagado</span></td>
+                      <td class="cell-actions">
+                        <div class="row-actions">
+                          <button class="btn btn-ghost btn-sm" type="button">Ver</button>
+                          <button class="btn btn-ghost btn-sm" type="button">PDF</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="cell-num">0003</td>
+                      <td><span class="apt">1B</span></td>
+                      <td>Luis Luzon</td>
+                      <td>Alquiler</td>
+                      <td class="cell-money">RD$ 10,000</td>
+                      <td>Transferencia</td>
+                      <td class="cell-status"><span class="status warn">Parcial</span></td>
+                      <td class="cell-actions">
+                        <div class="row-actions">
+                          <button class="btn btn-ghost btn-sm" type="button">Ver</button>
+                          <button class="btn btn-ghost btn-sm" type="button">PDF</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+
+            <details class="week-group">
+              <summary>
+                <span>Semana 1 · 01–07 nov</span>
+                <span>7 recibos</span>
+              </summary>
+              <div class="week-body">
+                <p class="empty">Mock: expandir para ver la lista de la semana 1.</p>
+              </div>
+            </details>
+          </details>
+
+          <details class="month-group">
+            <summary>
+              <span>Octubre 2026</span>
+              <span>22 recibos · RD$ 198,500</span>
+            </summary>
+            <p class="empty">Mock colapsado · misma estructura mes → semana.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

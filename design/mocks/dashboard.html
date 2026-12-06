@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard · Habitare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      var stored = localStorage.getItem("habitare-theme");
+      var q = new URLSearchParams(location.search).get("theme");
+      var t = (stored === "dark" || stored === "light") ? stored : (q === "dark" || q === "light") ? q : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <script src="theme.js" defer></script>
+</head>
+<body>
+  <div class="app">
+        <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <img src="logo.png" alt="Logo" />
+          <div class="brand-copy">
+            <strong id="sidebar-app-name">Habitare</strong>
+            <span id="sidebar-short-name">Moreta Reyes</span>
+          </div>
+        </div>
+        <div class="user-chip">
+          <div>
+            <strong>Mariel Moreta</strong>
+            <small>Administradora</small>
+          </div>
+          <div class="avatar">MM</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="active" href="dashboard.html" title="Dashboard"><span class="icon">▣</span> <span class="label-full">Dashboard</span><span class="label-short">Dashboard</span></a>
+        <a href="inquilinos.html" title="Inquilinos"><span class="icon">☰</span> <span class="label-full">Inquilinos</span><span class="label-short">Inquilinos</span></a>
+        <a href="recibo.html" title="Generar recibo"><span class="icon">✎</span> <span class="label-full">Generar recibo</span><span class="label-short">Recibo</span></a>
+        <a href="historial.html" title="Historial recibos"><span class="icon">◷</span> <span class="label-full">Historial recibos</span><span class="label-short">Recibos</span></a>
+        <a href="pagos.html" title="Historial pagos"><span class="icon">$</span> <span class="label-full">Historial pagos</span><span class="label-short">Pagos</span></a>
+        <a href="configuracion.html" title="Configuración"><span class="icon">⚙</span> <span class="label-full">Configuración</span><span class="label-short">Config</span></a>
+      </nav>
+      <div class="sidebar-status">
+        <div class="badge-soft"><span class="dot"></span> En segundo plano · Backup OK</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Diciembre 2026 · Semana 1 · Vista operativa del residencial</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn btn-ghost" href="historial.html">Ver historial</a>
+          <a class="btn btn-primary" href="recibo.html">Generar recibo</a>
+        </div>
+      </div>
+
+      <section class="grid-stats">
+        <article class="stat">
+          <div class="label">Inquilinos activos</div>
+          <div class="value">24</div>
+          <div class="hint">Secciones A–E</div>
+        </article>
+        <article class="stat success">
+          <div class="label">Recibos este mes</div>
+          <div class="value">18</div>
+          <div class="hint">6 pendientes por emitir</div>
+        </article>
+        <article class="stat warning">
+          <div class="label">Contratos por vencer</div>
+          <div class="value">3</div>
+          <div class="hint">Próximos 90 días</div>
+        </article>
+        <article class="stat">
+          <div class="label">Cobrado (mes)</div>
+          <div class="value">RD$162k</div>
+          <div class="hint">Solo alquileres pagados</div>
+        </article>
+      </section>
+
+      <section class="quick-actions">
+        <a class="quick" href="recibo.html">
+          <strong>Lote mensual</strong>
+          <span>Generar recibos de alquiler pendientes de diciembre</span>
+        </a>
+        <a class="quick" href="recibo.html">
+          <strong>Recibo histórico</strong>
+          <span>Cargar mes o año pasado · se guarda en Mis Documentos</span>
+        </a>
+        <a class="quick" href="configuracion.html">
+          <strong>Recordatorios y carpeta</strong>
+          <span>Gmail 12:00 AM · Mis Documentos\Habitare</span>
+        </a>
+      </section>
+
+      <section class="panel" style="margin-bottom:1rem;">
+        <div class="panel-head">
+          <h2>Cobros de hoy · recordatorio 12:00 AM</h2>
+          <span class="status warn">2 avisos enviados</span>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>Apt</th>
+                <th>Inquilino</th>
+                <th class="cell-num">Día pactado</th>
+                <th class="cell-money">Monto</th>
+                <th class="cell-status">Recordatorio</th>
+                <th class="cell-actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="apt">1A</span></td>
+                <td class="nowrap">Frank Encarnacion Pérez</td>
+                <td class="cell-num">Día 5</td>
+                <td class="cell-money">10,000</td>
+                <td class="cell-status"><span class="status ok">Enviado 00:00</span></td>
+                <td class="cell-actions"><a class="btn btn-ghost btn-sm" href="recibo.html">Generar recibo</a></td>
+              </tr>
+              <tr>
+                <td><span class="apt">2A</span></td>
+                <td class="nowrap">Raúl Peguero</td>
+                <td class="cell-num">Día 5</td>
+                <td class="cell-money">10,000</td>
+                <td class="cell-status"><span class="status ok">Enviado 00:00</span></td>
+                <td class="cell-actions"><a class="btn btn-ghost btn-sm" href="recibo.html">Generar recibo</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="layout-2-wide">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Pendientes de esta semana</h2>
+            <span class="meta-count">6 apts</span>
+          </div>
+          <div class="panel-body" style="padding:0;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Apt</th>
+                  <th>Inquilino</th>
+                  <th class="cell-money">Monto</th>
+                  <th class="cell-status">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="apt">1A</span></td>
+                  <td>Frank Encarnacion Pérez</td>
+                  <td class="cell-money">RD$ 10,000</td>
+                  <td class="cell-status"><span class="status warn">Sin recibo</span></td>
+                </tr>
+                <tr>
+                  <td><span class="apt">3C</span></td>
+                  <td>Emily Zamora</td>
+                  <td class="cell-money">RD$ 8,500</td>
+                  <td class="cell-status"><span class="status warn">Sin recibo</span></td>
+                </tr>
+                <tr>
+                  <td><span class="apt">7B</span></td>
+                  <td>Yanileise Morales</td>
+                  <td class="cell-money">RD$ 9,000</td>
+                  <td class="cell-status"><span class="status info">Borrador</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Actividad reciente</h2>
+          </div>
+          <div class="panel-body form-stack">
+            <div class="toggle" style="padding:.55rem 0;">
+              <div>
+                <strong>Recordatorio Gmail · Apt 1A y 2A</strong>
+                <div class="hint" style="color:var(--muted);font-size:.8rem;">Hoy 00:00 · Día de pago acordado</div>
+              </div>
+              <span class="status ok">OK</span>
+            </div>
+            <div class="toggle" style="padding:.55rem 0;">
+              <div>
+                <strong>PDF guardado · Frank · Noviembre 2026</strong>
+                <div class="hint" style="color:var(--muted);font-size:.8rem;">Mis Documentos\Habitare\Noviembre 2026\…</div>
+              </div>
+              <span class="status ok">OK</span>
+            </div>
+            <div class="toggle" style="padding:.55rem 0;">
+              <div>
+                <strong>Backup semanal enviado</strong>
+                <div class="hint" style="color:var(--muted);font-size:.8rem;">Viernes 8:00 AM · Gmail admin</div>
+              </div>
+              <span class="status ok">OK</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

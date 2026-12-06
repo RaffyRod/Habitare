@@ -1,0 +1,161 @@
+import { ForbiddenError } from "./errors.js";
+import type { PermissionKey } from "./permissionCatalog.js";
+import { PERMISSION_KEYS } from "./permissionCatalog.js";
+import type { UserRole } from "./user.js";
+
+export type PermissionAction = "read" | "create" | "update" | "delete";
+
+export type PermissionHolder = {
+  role: UserRole | null | undefined;
+  permissions?: readonly PermissionKey[] | null;
+};
+
+/** Admin always has every permission; others need an explicit grant. */
+export function hasPermission(
+  holder: PermissionHolder | UserRole | null | undefined,
+  permission: PermissionKey,
+): boolean {
+  if (!holder) return false;
+  if (typeof holder === "string") {
+    return holder === "admin";
+  }
+  if (!holder.role) return false;
+  if (holder.role === "admin") return true;
+  return (holder.permissions ?? []).includes(permission);
+}
+
+export function effectivePermissions(
+  role: UserRole | null | undefined,
+  permissions: readonly PermissionKey[] | null | undefined,
+): PermissionKey[] {
+  if (role === "admin") return [...PERMISSION_KEYS];
+  return [...(permissions ?? [])];
+}
+
+/**
+ * Legacy CRUD helper — prefers explicit grants when provided;
+ * falls back to role matrix for older call sites.
+ */
+export function canPerform(
+  role: UserRole | null | undefined,
+  action: PermissionAction,
+  permissions?: readonly PermissionKey[] | null,
+): boolean {
+  if (!role) return false;
+  if (role === "admin") return true;
+
+  if (permissions) {
+    if (action === "read") {
+      return (
+        hasPermission({ role, permissions }, "receipts.view") ||
+        hasPermission({ role, permissions }, "tenants.view") ||
+        hasPermission({ role, permissions }, "units.view") ||
+        hasPermission({ role, permissions }, "maintenance.view")
+      );
+    }
+    if (action === "create") {
+      return (
+        hasPermission({ role, permissions }, "receipts.generate") ||
+        hasPermission({ role, permissions }, "tenants.create") ||
+        hasPermission({ role, permissions }, "units.create") ||
+        hasPermission({ role, permissions }, "maintenance.create")
+      );
+    }
+    if (action === "update") {
+      return (
+        hasPermission({ role, permissions }, "tenants.update") ||
+        hasPermission({ role, permissions }, "units.update")
+      );
+    }
+    if (action === "delete") {
+      return (
+        hasPermission({ role, permissions }, "maintenance.delete") ||
+        hasPermission({ role, permissions }, "tenants.deactivate")
+      );
+    }
+  }
+
+  if (role === "subadmin" || role === "operator") {
+    return action === "read" || action === "create";
+  }
+  return false;
+}
+
+export function canManageUsers(
+  role: UserRole | null | undefined,
+  permissions?: readonly PermissionKey[] | null,
+): boolean {
+  return hasPermission({ role, permissions }, "users.manage");
+}
+
+export function canManageWorkGroups(
+  role: UserRole | null | undefined,
+  permissions?: readonly PermissionKey[] | null,
+): boolean {
+  return hasPermission({ role, permissions }, "groups.manage");
+}
+
+export function assertHasPermission(
+  holder: PermissionHolder | UserRole | null | undefined,
+  permission: PermissionKey,
+  message?: string,
+): void {
+  if (!hasPermission(holder, permission)) {
+    throw new ForbiddenError(
+      message ?? `No tiene permiso: ${permission}`,
+    );
+  }
+}
+
+export function assertCanPerform(
+  role: UserRole | null | undefined,
+  action: PermissionAction,
+  message?: string,
+  permissions?: readonly PermissionKey[] | null,
+): void {
+  if (!canPerform(role, action, permissions)) {
+    throw new ForbiddenError(
+      message ??
+        (action === "update" || action === "delete"
+          ? "El subadministrador no puede editar ni borrar datos existentes"
+          : "No tiene permiso para esta acción"),
+    );
+  }
+}
+
+export function assertCanManageUsers(
+  role: UserRole | null | undefined,
+  permissions?: readonly PermissionKey[] | null,
+): void {
+  if (!canManageUsers(role, permissions)) {
+    throw new ForbiddenError("Solo el administrador gestiona usuarios");
+  }
+}
+
+export function assertCanManageWorkGroups(
+  role: UserRole | null | undefined,
+  permissions?: readonly PermissionKey[] | null,
+): void {
+  if (!canManageWorkGroups(role, permissions)) {
+    throw new ForbiddenError("Solo el administrador gestiona grupos de trabajo");
+  }
+}
+
+export function roleDisplayLabel(role: UserRole): string {
+  if (role === "admin") return "Administrador";
+  if (role === "subadmin") return "Subadministrador";
+  return "Operador";
+}
+
+export function rolePermissionSummary(
+  role: UserRole,
+  permissions?: readonly PermissionKey[] | null,
+): string {
+  if (role === "admin") return "Acceso total";
+  const list = permissions ?? [];
+  if (list.length === 0) return "Sin permisos asignados";
+  if (list.includes("receipts.generate")) {
+    return `${list.length} permisos · incluye generar recibos`;
+  }
+  return `${list.length} permisos asignados`;
+}

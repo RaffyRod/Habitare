@@ -1,0 +1,602 @@
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import jwt from "@fastify/jwt";
+import rateLimit from "@fastify/rate-limit";
+import Fastify, {
+  type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
+} from "fastify";
+import { DomainError } from "../domain/errors.js";
+import type { LoginUser } from "../application/auth/LoginUser.js";
+import type { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
+import type { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
+import type { RecordAudit } from "../application/audit/RecordAudit.js";
+import type { CreateMaintenanceReport } from "../application/maintenance/CreateMaintenanceReport.js";
+import type { DeleteMaintenanceReport } from "../application/maintenance/DeleteMaintenanceReport.js";
+import type { ListMaintenanceReports } from "../application/maintenance/ListMaintenanceReports.js";
+import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
+import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
+import type { ListTenants } from "../application/tenants/ListTenants.js";
+import type { CreateTenant } from "../application/tenants/CreateTenant.js";
+import type { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
+import type { UpdateTenant } from "../application/tenants/UpdateTenant.js";
+import type { UpdateOwnProfile } from "../application/users/UpdateOwnProfile.js";
+import type { CreateUnit } from "../application/units/CreateUnit.js";
+import type { ListUnits } from "../application/units/ListUnits.js";
+import type { UpdateUnit } from "../application/units/UpdateUnit.js";
+import type { CreateUser } from "../application/users/CreateUser.js";
+import type { ListUsers } from "../application/users/ListUsers.js";
+import type { SetUserPermissions } from "../application/users/SetUserPermissions.js";
+import type { AssignUserToGroup } from "../application/workGroups/AssignUserToGroup.js";
+import type { CreateWorkGroup } from "../application/workGroups/CreateWorkGroup.js";
+import type { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js";
+import type { Env } from "../infrastructure/config/env.js";
+import { PERMISSION_CATALOG } from "../domain/permissionCatalog.js";
+import type { PermissionKey } from "../domain/permissionCatalog.js";
+import {
+  assertHasPermission,
+  effectivePermissions,
+} from "../domain/permissions.js";
+import type { AuthTokenPayload } from "../domain/security.js";
+import type { UserRole } from "../domain/user.js";
+import type { UserPermissionRepository } from "../domain/userPermission.js";
+import {
+  assignUserToGroupBodySchema,
+  createMaintenanceBodySchema,
+  createReceiptBodySchema,
+  createTenantBodySchema,
+  createUnitBodySchema,
+  createUserBodySchema,
+  createWorkGroupBodySchema,
+  deactivateTenantBodySchema,
+  loginBodySchema,
+  setUserPermissionsBodySchema,
+  updateOwnProfileBodySchema,
+  updateTenantBodySchema,
+  updateUnitBodySchema,
+} from "./schemas.js";
+
+export type AppServices = {
+  loginUser: LoginUser;
+  getCurrentUser: GetCurrentUser;
+  updateOwnProfile: UpdateOwnProfile;
+  listTenants: ListTenants;
+  createTenant: CreateTenant;
+  updateTenant: UpdateTenant;
+  deactivateTenant: DeactivateTenant;
+  getNextReceiptNumber: GetNextReceiptNumber;
+  createReceipt: CreateReceipt;
+  listUsers: ListUsers;
+  createUser: CreateUser;
+  setUserPermissions: SetUserPermissions;
+  listWorkGroups: ListWorkGroups;
+  createWorkGroup: CreateWorkGroup;
+  assignUserToGroup: AssignUserToGroup;
+  listAuditLogs: ListAuditLogs;
+  recordAudit: RecordAudit;
+  listMaintenanceReports: ListMaintenanceReports;
+  createMaintenanceReport: CreateMaintenanceReport;
+  deleteMaintenanceReport: DeleteMaintenanceReport;
+  listUnits: ListUnits;
+  createUnit: CreateUnit;
+  updateUnit: UpdateUnit;
+  userPermissions: UserPermissionRepository;
+};
+
+declare module "@fastify/jwt" {
+  interface FastifyJWT {
+    payload: AuthTokenPayload;
+    user: AuthTokenPayload;
+  }
+}
+
+declare module "fastify" {
+  interface FastifyRequest {
+    permissions: PermissionKey[];
+  }
+}
+
+async function authenticate(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  try {
+    await request.jwtVerify();
+  } catch {
+    await reply
+      .code(401)
+      .send({ error: "UNAUTHORIZED", message: "Token inválido" });
+  }
+}
+
+function serializeUser(user: {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  role: UserRole | string;
+  isActive: boolean;
+  permissions?: PermissionKey[];
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  const role = user.role as UserRole;
+  return {
+    id: user.id,
+    username: user.username,
+    displayName: user.displayName,
+    email: user.email,
+    role,
+    isActive: user.isActive,
+    permissions: effectivePermissions(role, user.permissions ?? []),
+    createdAt: user.createdAt.toISOString(),
+    updatedAt: user.updatedAt.toISOString(),
+  };
+}
+
+function holder(request: FastifyRequest) {
+  return { role: request.user.role, permissions: request.permissions };
+}
+
+export async function createServer(
+  env: Env,
+  services: AppServices,
+): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: env.NODE_ENV !== "test",
+    trustProxy: false,
+  });
+
+  await app.register(helmet, {
+    global: true,
+    contentSecurityPolicy: false,
+  });
+
+  await app.register(cors, {
+    origin: ["http://127.0.0.1:5173", "http://localhost:5173"],
+    credentials: true,
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Authorization", "Content-Type", "Accept"],
+  });
+
+  await app.register(rateLimit, {
+    max: 100,
+    timeWindow: "1 minute",
+  });
+
+  await app.register(jwt, {
+    secret: env.JWT_SECRET,
+    sign: { expiresIn: env.JWT_EXPIRES_IN },
+  });
+
+  async function attachPermissions(
+    request: FastifyRequest,
+    _reply: FastifyReply,
+  ): Promise<void> {
+    if (!request.user) {
+      request.permissions = [];
+      return;
+    }
+    if (request.user.role === "admin") {
+      request.permissions = effectivePermissions("admin", []);
+      return;
+    }
+    const grants = await services.userPermissions.listForUser(request.user.sub);
+    request.permissions = effectivePermissions(request.user.role, grants);
+  }
+
+  const auth = [authenticate, attachPermissions];
+
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof DomainError) {
+      reply.code(error.statusCode).send({
+        error: error.code,
+        message: error.message,
+      });
+      return;
+    }
+    app.log.error(error);
+    reply.code(500).send({
+      error: "INTERNAL",
+      message: "Error interno",
+    });
+  });
+
+  app.get("/health", async () => ({
+    ok: true,
+    service: "habitare-api",
+    bind: `${env.API_HOST}:${env.API_PORT}`,
+  }));
+
+  app.post("/api/auth/login", {
+    config: {
+      rateLimit: {
+        max: 10,
+        timeWindow: "1 minute",
+      },
+    },
+  }, async (request, reply) => {
+    const body = loginBodySchema.parse(request.body);
+    const session = await services.loginUser.execute(body);
+    await services.recordAudit.execute({
+      actorUserId: session.user.id,
+      actorUsername: session.user.username,
+      action: "login",
+      entityType: "user",
+      entityId: session.user.id,
+      summary: `Inicio de sesión: ${session.user.username}`,
+    });
+    reply.send(session);
+  });
+
+  app.get("/api/permissions/catalog", { preHandler: auth }, async () => ({
+    items: PERMISSION_CATALOG,
+  }));
+
+  app.get("/api/auth/me", { preHandler: auth }, async (request) => {
+    const user = await services.getCurrentUser.execute(request.user.sub);
+    return serializeUser(user);
+  });
+
+  app.patch("/api/auth/me", { preHandler: auth }, async (request) => {
+    const body = updateOwnProfileBodySchema.parse(request.body);
+    const user = await services.updateOwnProfile.execute({
+      userId: request.user.sub,
+      actorUsername: request.user.username,
+      displayName: body.displayName,
+      email: body.email,
+      currentPassword: body.currentPassword,
+      newPassword: body.newPassword,
+    });
+    return serializeUser(user);
+  });
+
+  app.get("/api/tenants", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "tenants.view");
+    const items = await services.listTenants.execute();
+    return {
+      items: items.map((t) => ({
+        ...t,
+        createdAt: t.createdAt.toISOString(),
+        updatedAt: t.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.post("/api/tenants", { preHandler: auth }, async (request, reply) => {
+    assertHasPermission(holder(request), "tenants.create");
+    const body = createTenantBodySchema.parse(request.body);
+    const tenant = await services.createTenant.execute(body);
+    await services.recordAudit.execute({
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+      action: "create",
+      entityType: "tenant",
+      entityId: tenant.id,
+      summary: `Creó inquilino ${tenant.fullName} (${tenant.apartment})`,
+    });
+    reply.code(201).send({
+      ...tenant,
+      createdAt: tenant.createdAt.toISOString(),
+      updatedAt: tenant.updatedAt.toISOString(),
+    });
+  });
+
+  app.patch(
+    "/api/tenants/:tenantId",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "tenants.update");
+      const { tenantId } = request.params as { tenantId: string };
+      const body = updateTenantBodySchema.parse(request.body);
+      const tenant = await services.updateTenant.execute({
+        id: tenantId,
+        ...body,
+      });
+      await services.recordAudit.execute({
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+        action: "update",
+        entityType: "tenant",
+        entityId: tenant.id,
+        summary: `Editó inquilino ${tenant.fullName} (${tenant.apartment})`,
+      });
+      return {
+        ...tenant,
+        createdAt: tenant.createdAt.toISOString(),
+        updatedAt: tenant.updatedAt.toISOString(),
+      };
+    },
+  );
+
+  app.post(
+    "/api/tenants/:tenantId/deactivate",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.deactivate");
+      const { tenantId } = request.params as { tenantId: string };
+      const body = deactivateTenantBodySchema.parse(request.body);
+      const tenant = await services.deactivateTenant.execute({
+        tenantId,
+        inactiveFrom: body.inactiveFrom,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.send({
+        ...tenant,
+        createdAt: tenant.createdAt.toISOString(),
+        updatedAt: tenant.updatedAt.toISOString(),
+      });
+    },
+  );
+
+  app.get(
+    "/api/tenants/:tenantId/receipts/next-number",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "receipts.generate");
+      const { tenantId } = request.params as { tenantId: string };
+      const query = request.query as { year?: string };
+      const year = Number(query.year ?? new Date().getFullYear());
+      return services.getNextReceiptNumber.execute({ tenantId, year });
+    },
+  );
+
+  app.post("/api/receipts", { preHandler: auth }, async (request, reply) => {
+    assertHasPermission(
+      holder(request),
+      "receipts.generate",
+      "No tiene permiso para generar recibos",
+    );
+    const body = createReceiptBodySchema.parse(request.body);
+    const receipt = await services.createReceipt.execute({
+      ...body,
+      createdByUserId: request.user.sub,
+    });
+    await services.recordAudit.execute({
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+      action: "create",
+      entityType: "receipt",
+      entityId: receipt.id,
+      summary: `Creó recibo ${receipt.number}${receipt.isHistoric ? " (histórico)" : ""}`,
+      metadata: {
+        tenantId: receipt.tenantId,
+        periodYear: receipt.periodYear,
+        periodMonth: receipt.periodMonth,
+        isHistoric: receipt.isHistoric,
+      },
+    });
+    reply.code(201).send({
+      ...receipt,
+      createdAt: receipt.createdAt.toISOString(),
+    });
+  });
+
+  app.get("/api/users", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
+    const items = await services.listUsers.execute(request.user.role);
+    return { items: items.map(serializeUser) };
+  });
+
+  app.post("/api/users", { preHandler: auth }, async (request, reply) => {
+    assertHasPermission(holder(request), "users.manage");
+    const body = createUserBodySchema.parse(request.body);
+    const user = await services.createUser.execute({
+      ...body,
+      permissions: body.permissions as PermissionKey[] | undefined,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+      actorPermissions: request.permissions,
+    });
+    reply.code(201).send(serializeUser(user));
+  });
+
+  app.put(
+    "/api/users/:userId/permissions",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "users.manage");
+      const { userId } = request.params as { userId: string };
+      const body = setUserPermissionsBodySchema.parse(request.body);
+      const user = await services.setUserPermissions.execute({
+        userId,
+        permissions: body.permissions,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+        actorPermissions: request.permissions,
+      });
+      return serializeUser(user);
+    },
+  );
+
+  app.get("/api/work-groups", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "groups.manage");
+    const items = await services.listWorkGroups.execute(request.user.role);
+    return {
+      items: items.map((g) => ({
+        ...g,
+        createdAt: g.createdAt.toISOString(),
+        updatedAt: g.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.post("/api/work-groups", { preHandler: auth }, async (request, reply) => {
+    assertHasPermission(holder(request), "groups.manage");
+    const body = createWorkGroupBodySchema.parse(request.body);
+    const group = await services.createWorkGroup.execute({
+      ...body,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    reply.code(201).send({
+      ...group,
+      createdAt: group.createdAt.toISOString(),
+      updatedAt: group.updatedAt.toISOString(),
+    });
+  });
+
+  app.post(
+    "/api/work-groups/:groupId/members",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "groups.manage");
+      const { groupId } = request.params as { groupId: string };
+      const body = assignUserToGroupBodySchema.parse(request.body);
+      const membership = await services.assignUserToGroup.execute({
+        groupId,
+        userId: body.userId,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(201).send({
+        ...membership,
+        assignedAt: membership.assignedAt.toISOString(),
+      });
+    },
+  );
+
+  app.get("/api/audit-logs", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "audit.view");
+    const query = request.query as {
+      limit?: string;
+      entityType?: string;
+    };
+    const items = await services.listAuditLogs.execute(request.user.role, {
+      limit: query.limit ? Number(query.limit) : 100,
+      entityType: query.entityType as
+        | "user"
+        | "work_group"
+        | "tenant"
+        | "receipt"
+        | "unit"
+        | "maintenance"
+        | "settings"
+        | undefined,
+    });
+    return {
+      items: items.map((e) => ({
+        ...e,
+        createdAt: e.createdAt.toISOString(),
+      })),
+    };
+  });
+
+  app.get("/api/maintenance", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "maintenance.view");
+    const query = request.query as {
+      scope?: string;
+      periodYear?: string;
+      periodMonth?: string;
+      periodWeek?: string;
+      periodKind?: string;
+      tenantId?: string;
+    };
+    const items = await services.listMaintenanceReports.execute(
+      request.user.role,
+      {
+        scope: query.scope as "apartment" | "area" | "tenant" | undefined,
+        periodKind: query.periodKind as "week" | "month" | "year" | undefined,
+        periodYear: query.periodYear ? Number(query.periodYear) : undefined,
+        periodMonth: query.periodMonth ? Number(query.periodMonth) : undefined,
+        periodWeek: query.periodWeek ? Number(query.periodWeek) : undefined,
+        tenantId: query.tenantId,
+      },
+    );
+    return {
+      items: items.map((r) => ({
+        ...r,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.post("/api/maintenance", { preHandler: auth }, async (request, reply) => {
+    assertHasPermission(holder(request), "maintenance.create");
+    const body = createMaintenanceBodySchema.parse(request.body);
+    const report = await services.createMaintenanceReport.execute({
+      ...body,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    reply.code(201).send({
+      ...report,
+      createdAt: report.createdAt.toISOString(),
+      updatedAt: report.updatedAt.toISOString(),
+    });
+  });
+
+  app.delete(
+    "/api/maintenance/:id",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "maintenance.delete");
+      const { id } = request.params as { id: string };
+      await services.deleteMaintenanceReport.execute({
+        id,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(204).send();
+    },
+  );
+
+  app.get("/api/units", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "units.view");
+    const items = await services.listUnits.execute(request.user.role);
+    return {
+      items: items.map((u) => ({
+        ...u,
+        createdAt: u.createdAt.toISOString(),
+        updatedAt: u.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.post("/api/units", { preHandler: auth }, async (request, reply) => {
+    assertHasPermission(holder(request), "units.create");
+    const body = createUnitBodySchema.parse(request.body);
+    const unit = await services.createUnit.execute({
+      ...body,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    reply.code(201).send({
+      ...unit,
+      createdAt: unit.createdAt.toISOString(),
+      updatedAt: unit.updatedAt.toISOString(),
+    });
+  });
+
+  app.patch("/api/units/:id", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "units.update");
+    const { id } = request.params as { id: string };
+    const body = updateUnitBodySchema.parse(request.body);
+    const unit = await services.updateUnit.execute({
+      id,
+      ...body,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    return {
+      ...unit,
+      createdAt: unit.createdAt.toISOString(),
+      updatedAt: unit.updatedAt.toISOString(),
+    };
+  });
+
+  return app;
+}

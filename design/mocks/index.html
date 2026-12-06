@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Habitare — Design Mocks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      var stored = localStorage.getItem("habitare-theme");
+      var q = new URLSearchParams(location.search).get("theme");
+      var t = (stored === "dark" || stored === "light") ? stored : (q === "dark" || q === "light") ? q : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <script src="theme.js" defer></script>
+</head>
+<body>
+  <div class="hub">
+    <div class="hub-hero">
+      <img src="logo.png" alt="Moreta Reyes Residencial" />
+      <h1>Habitare</h1>
+      <p>Mocks UX/UI — Moreta Reyes Residencial · Light & Dark</p>
+    </div>
+
+    <section class="hub-section">
+      <h2>Light mode</h2>
+      <div class="screen-grid">
+        <a class="screen-card" data-lock-theme href="/login?theme=light">
+          <strong>01 · Login</strong>
+          <span>Entrada obligatoria al abrir · luego Dashboard</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/dashboard?theme=light">
+          <strong>02 · Dashboard</strong>
+          <span>Cobros del día, recordatorios y atajos</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/inquilinos?theme=light">
+          <strong>03 · Inquilinos</strong>
+          <span>Lista, búsqueda, filtros y alta</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/recibo?theme=light">
+          <strong>04 · Generar recibo</strong>
+          <span>Histórico + guarda en Mis Documentos\Habitare</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/historial?theme=light">
+          <strong>05 · Historial recibos</strong>
+          <span>Agrupado por mes y semana</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/pagos?theme=light">
+          <strong>06 · Historial pagos</strong>
+          <span>Reporte por inquilino, sección, mes o año</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/configuracion?theme=light">
+          <strong>07 · Configuración</strong>
+          <span>Recordatorios 12am, carpeta Documentos, usuarios</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="hub-section">
+      <h2>Componentes</h2>
+      <div class="screen-grid">
+        <a class="screen-card" data-lock-theme href="/nav-opciones?theme=light">
+          <strong>Navegación</strong>
+          <span>5 layouts · admin arriba, no bajo el menú</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/pills?theme=light">
+          <strong>Status pills</strong>
+          <span>5 opciones de contraste para estados</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="hub-section">
+      <h2>Dark mode</h2>
+      <div class="screen-grid">
+        <a class="screen-card" data-lock-theme href="/login?theme=dark">
+          <strong>01 · Login</strong>
+          <span>Entrada obligatoria · luego Dashboard</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/dashboard?theme=dark">
+          <strong>02 · Dashboard</strong>
+          <span>Cobros del día y recordatorios</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/inquilinos?theme=dark">
+          <strong>03 · Inquilinos</strong>
+          <span>Día de pago acordado + tabla</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/recibo?theme=dark">
+          <strong>04 · Generar recibo</strong>
+          <span>Histórico + ruta Mis Documentos</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/historial?theme=dark">
+          <strong>05 · Historial recibos</strong>
+          <span>Mes → semana en dark</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/pagos?theme=dark">
+          <strong>06 · Historial pagos</strong>
+          <span>Reporte por inquilino, sección, mes o año</span>
+        </a>
+        <a class="screen-card" data-lock-theme href="/configuracion?theme=dark">
+          <strong>07 · Configuración</strong>
+          <span>Recordatorios 12am, carpeta Documentos, usuarios</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

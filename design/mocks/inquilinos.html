@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inquilinos · Habitare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="theme.js" defer></script>
+</head>
+<body>
+  <div class="app">
+        <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <img src="logo.png" alt="Logo" />
+          <div class="brand-copy">
+            <strong id="sidebar-app-name">Habitare</strong>
+            <span id="sidebar-short-name">Moreta Reyes</span>
+          </div>
+        </div>
+        <div class="user-chip">
+          <div>
+            <strong>Mariel Moreta</strong>
+            <small>Administradora</small>
+          </div>
+          <div class="avatar">MM</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="dashboard.html" title="Dashboard"><span class="icon">▣</span> <span class="label-full">Dashboard</span><span class="label-short">Dashboard</span></a>
+        <a class="active" href="inquilinos.html" title="Inquilinos"><span class="icon">☰</span> <span class="label-full">Inquilinos</span><span class="label-short">Inquilinos</span></a>
+        <a href="recibo.html" title="Generar recibo"><span class="icon">✎</span> <span class="label-full">Generar recibo</span><span class="label-short">Recibo</span></a>
+        <a href="historial.html" title="Historial recibos"><span class="icon">◷</span> <span class="label-full">Historial recibos</span><span class="label-short">Recibos</span></a>
+        <a href="pagos.html" title="Historial pagos"><span class="icon">$</span> <span class="label-full">Historial pagos</span><span class="label-short">Pagos</span></a>
+        <a href="configuracion.html" title="Configuración"><span class="icon">⚙</span> <span class="label-full">Configuración</span><span class="label-short">Config</span></a>
+      </nav>
+      <div class="sidebar-status">
+        <div class="badge-soft"><span class="dot"></span> En segundo plano · Backup OK</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Inquilinos</h1>
+          <p>Alta, edición y seguimiento de contratos por unidad</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" type="button">Importar Excel</button>
+          <button class="btn btn-primary" type="button">+ Nuevo inquilino</button>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-body">
+          <div class="search-row">
+            <div class="search">
+              <input type="search" placeholder="Buscar por nombre, apt o teléfono…" value="Frank" aria-label="Buscar inquilinos" />
+            </div>
+            <div class="filters">
+              <select aria-label="Sección">
+                <option>Todas las secciones</option>
+                <option>A</option>
+                <option selected>B</option>
+                <option>C</option>
+                <option>D</option>
+                <option>E</option>
+              </select>
+              <select aria-label="Contrato">
+                <option>Contrato: todos</option>
+                <option selected>Con contrato</option>
+                <option>Sin contrato</option>
+              </select>
+              <select aria-label="Vencimiento">
+                <option>Vencimiento: todos</option>
+                <option>Próximos 30 días</option>
+                <option>Próximos 90 días</option>
+                <option>Vencidos</option>
+              </select>
+              <select aria-label="Orden">
+                <option>Orden: Apt</option>
+                <option>Nombre</option>
+                <option>Vencimiento</option>
+                <option>Monto</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chips">
+            <span class="chip">Texto: Frank <button type="button" aria-label="Quitar">×</button></span>
+            <span class="chip">Sección: B <button type="button" aria-label="Quitar">×</button></span>
+            <span class="chip">Con contrato <button type="button" aria-label="Quitar">×</button></span>
+            <button class="btn btn-ghost btn-sm" type="button">Limpiar filtros</button>
+            <span class="meta-count">24 total · 1 visible · 3 filtros</span>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sección</th>
+                  <th>Apt</th>
+                  <th>Nombre</th>
+                  <th class="cell-phone">Teléfono</th>
+                  <th class="cell-money">Alquiler (RD$)</th>
+                  <th class="cell-num">Día pago</th>
+                  <th class="cell-date">Vence</th>
+                  <th class="cell-status">Estado</th>
+                  <th class="cell-actions"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>A</td>
+                  <td><span class="apt">1A</span></td>
+                  <td class="nowrap">Frank Encarnacion Pérez</td>
+                  <td class="cell-phone">829-708-4228</td>
+                  <td class="cell-money">10,000</td>
+                  <td class="cell-num">5</td>
+                  <td class="cell-date">08/03/2027</td>
+                  <td class="cell-status"><span class="status ok">Activo</span></td>
+                  <td class="cell-actions">
+                    <div class="row-actions">
+                      <a class="btn btn-ghost btn-sm" href="recibo.html">Recibo</a>
+                      <button class="btn btn-ghost btn-sm" type="button">Editar</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>B</td>
+                  <td><span class="apt">4B</span></td>
+                  <td class="nowrap">Karla Noely Mateo Herrera</td>
+                  <td class="cell-phone">849-406-8359</td>
+                  <td class="cell-money">
+                    <span class="money-delta">
+                      9,000 <span class="arrow">→</span> 11,000
+                      <span class="up">+2,000</span>
+                    </span>
+                  </td>
+                  <td class="cell-num">10</td>
+                  <td class="cell-date">28/11/2027</td>
+                  <td class="cell-status"><span class="status info">Incremento</span></td>
+                  <td class="cell-actions">
+                    <div class="row-actions">
+                      <a class="btn btn-ghost btn-sm" href="recibo.html">Recibo</a>
+                      <button class="btn btn-ghost btn-sm" type="button">Editar</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>C</td>
+                  <td><span class="apt">3C</span></td>
+                  <td class="nowrap">Emily Zamora</td>
+                  <td class="cell-phone">809-907-5003</td>
+                  <td class="cell-money">8,500</td>
+                  <td class="cell-num">1</td>
+                  <td class="cell-date">15/09/2027</td>
+                  <td class="cell-status"><span class="status warn">Sin contrato</span></td>
+                  <td class="cell-actions">
+                    <div class="row-actions">
+                      <a class="btn btn-ghost btn-sm" href="recibo.html">Recibo</a>
+                      <button class="btn btn-ghost btn-sm" type="button">Editar</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:1rem;">
+        <div class="panel-head">
+          <h2>Alta / edición (mock del formulario)</h2>
+        </div>
+        <div class="panel-body">
+          <form class="form-stack">
+            <p class="section-title">Unidad</p>
+            <div class="field-row">
+              <div class="field">
+                <label>Sección</label>
+                <select><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+              </div>
+              <div class="field">
+                <label>Apartamento</label>
+                <input value="1A" />
+              </div>
+            </div>
+
+            <p class="section-title">Inquilino</p>
+            <div class="field">
+              <label>Nombre completo</label>
+              <input value="Frank Encarnacion Pérez" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Teléfono</label>
+                <input value="8297084228" />
+              </div>
+              <div class="field">
+                <label>Cédula / pasaporte <span class="hint">(opcional)</span></label>
+                <input placeholder="N/A" />
+              </div>
+            </div>
+
+            <p class="section-title">Contrato y alquiler</p>
+            <div class="field-row">
+              <div class="field">
+                <label>Contrato</label>
+                <select><option>Sí</option><option>No</option></select>
+              </div>
+              <div class="field">
+                <label>Firmado</label>
+                <select><option>Sí</option><option>No</option></select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Notarizado</label>
+                <select><option>Sí</option><option>No</option></select>
+              </div>
+              <div class="field">
+                <label>Vencimiento</label>
+                <input type="date" value="2027-03-08" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Alquiler actual (RD$)</label>
+                <input type="number" value="10000" />
+              </div>
+              <div class="field">
+                <label>Nuevo alquiler (RD$)</label>
+                <input type="number" value="10500" />
+              </div>
+            </div>
+
+            <p class="section-title">Día de pago acordado</p>
+            <div class="field-row">
+              <div class="field">
+                <label for="pay-day">Día del mes</label>
+                <input id="pay-day" type="number" min="1" max="30" value="5" />
+                <span class="hint">Ej. 5 = cada día 5 · rango 1–30</span>
+              </div>
+              <div class="field">
+                <label>Recordatorio al admin</label>
+                <div class="field-locked" style="font-size:.92rem;font-family:var(--font-ui,inherit);font-weight:600;">
+                  A las 12:00 AM del día de pago → Gmail
+                </div>
+                <span class="hint">Requiere Habitare abierto o en bandeja</span>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:.6rem;justify-content:flex-end;">
+              <button class="btn btn-ghost" type="button">Cancelar</button>
+              <button class="btn btn-primary" type="button">Guardar inquilino</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
