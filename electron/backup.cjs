@@ -20,10 +20,27 @@ function backupsDirectory(documentsPath) {
 }
 
 /**
+ * Full uninstall / restore snapshots (AppData + PDFs).
+ * @param {string} documentsPath
+ */
+function dbBackupsDirectory(documentsPath) {
+  return path.join(habitareDirectory(documentsPath), "DB Backups");
+}
+
+/**
  * @param {string} documentsPath
  */
 function ensureBackupsDirectory(documentsPath) {
   const dir = backupsDirectory(documentsPath);
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/**
+ * @param {string} documentsPath
+ */
+function ensureDbBackupsDirectory(documentsPath) {
+  const dir = dbBackupsDirectory(documentsPath);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
@@ -112,6 +129,48 @@ function pruneMonthPdfsBySequence(dir, max = MAX_RECEIPT_PDFS_PER_MONTH) {
 }
 
 /**
+ * Documents\Habitare\Notificaciones\{Inquilino}\{Inquilino} - {Mes} {Año}.pdf
+ * @param {string} documentsPath
+ * @param {{ tenantFolder: string, fileBase: string }} relative
+ * @param {Buffer} pdf
+ */
+function writeNotificationPdf(documentsPath, relative, pdf) {
+  const tenantFolder = String(relative?.tenantFolder ?? "").trim();
+  const fileBase = String(relative?.fileBase ?? "").trim();
+  if (!tenantFolder || !fileBase) {
+    throw new Error("Ruta de notificación incompleta");
+  }
+  if (
+    tenantFolder.includes("..") ||
+    fileBase.includes("..") ||
+    /[/\\]/.test(tenantFolder) ||
+    /[/\\]/.test(fileBase)
+  ) {
+    throw new Error("Ruta de notificación inválida");
+  }
+
+  const dir = path.join(
+    habitareDirectory(documentsPath),
+    "Notificaciones",
+    tenantFolder,
+  );
+  fs.mkdirSync(dir, { recursive: true });
+
+  const fileName = `${fileBase}.pdf`;
+  const filePath = path.join(dir, fileName);
+  fs.writeFileSync(filePath, pdf);
+
+  return {
+    ok: true,
+    documentsPath,
+    habitareDir: habitareDirectory(documentsPath),
+    filePath,
+    fileName,
+    bytes: pdf.length,
+  };
+}
+
+/**
  * Documents\Habitare\{Inquilino}\{Mes Año}\{Inquilino} - {Mes} - 01.pdf
  * Max 5 PDFs per tenant/month (al 06 borra el 01).
  * @param {string} documentsPath
@@ -168,17 +227,21 @@ function ensureHabitareDirectory(documentsPath) {
   const dir = habitareDirectory(documentsPath);
   fs.mkdirSync(dir, { recursive: true });
   ensureBackupsDirectory(documentsPath);
+  ensureDbBackupsDirectory(documentsPath);
   return dir;
 }
 
 module.exports = {
   habitareDirectory,
   backupsDirectory,
+  dbBackupsDirectory,
   ensureBackupsDirectory,
+  ensureDbBackupsDirectory,
   ensureHabitareDirectory,
   backupFileName,
   writeBackupFile,
   writeReceiptPdf,
+  writeNotificationPdf,
   nextPdfSequence,
   parsePdfSequence,
   pruneMonthPdfsBySequence,

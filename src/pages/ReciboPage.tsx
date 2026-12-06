@@ -346,6 +346,7 @@ export function ReciboPage() {
   function printReceipt() {
     const save = savePathInfo
       ? {
+          kind: "receipt" as const,
           tenantFolder: savePathInfo.tenantFolder,
           monthFolder: savePathInfo.monthFolder,
           fileBase: savePathInfo.fileBase,

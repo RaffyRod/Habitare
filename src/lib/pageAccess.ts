@@ -4,7 +4,9 @@ import { hasPermission, type PermissionKey } from "./permissions";
 export type AppPageId =
   | "dashboard"
   | "tenants"
+  | "contracts"
   | "receipts_new"
+  | "notifications"
   | "receipts_history"
   | "payments"
   | "maintenance"
@@ -37,12 +39,28 @@ export const APP_NAV: AppNavItem[] = [
     pagePermission: "pages.tenants",
   },
   {
+    id: "contracts",
+    to: "/contratos",
+    label: "Contratos",
+    short: "Contratos",
+    icon: "▤",
+    pagePermission: "pages.contracts",
+  },
+  {
     id: "receipts_new",
     to: "/recibo",
     label: "Generar recibo",
     short: "Recibo",
     icon: "✎",
     pagePermission: "pages.receipts_new",
+  },
+  {
+    id: "notifications",
+    to: "/notificaciones",
+    label: "Notificaciones",
+    short: "Notificaciones",
+    icon: "✉",
+    pagePermission: "pages.notifications",
   },
   {
     id: "receipts_history",

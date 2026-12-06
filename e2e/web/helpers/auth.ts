@@ -7,7 +7,9 @@ export const ADMIN_PASS = "admin123";
 export type AppPath =
   | "/dashboard"
   | "/inquilinos"
+  | "/contratos"
   | "/recibo"
+  | "/notificaciones"
   | "/historial"
   | "/pagos"
   | "/mantenimientos"
@@ -17,7 +19,9 @@ export type AppPath =
 const NAV_SHORT: Record<AppPath, string> = {
   "/dashboard": "Dashboard",
   "/inquilinos": "Inquilinos",
+  "/contratos": "Contratos",
   "/recibo": "Recibo",
+  "/notificaciones": "Notificaciones",
   "/historial": "Historial",
   "/pagos": "Pagos",
   "/mantenimientos": "Inversión",

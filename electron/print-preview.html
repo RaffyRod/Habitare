@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Habitare · Vista previa</title>
+  <style>
+    :root {
+      --green-900: #06261c;
+      --green-800: #0b3d2e;
+      --gold-500: #c9a84c;
+      --cream: #fbf8f1;
+      --ink: #14211c;
+      --ok: #b6f0c8;
+      --err: #ffb4a8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: #cfdad3;
+      overflow: hidden;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, var(--green-900), var(--green-800));
+      color: var(--cream);
+      min-height: 56px;
+    }
+    .toolbar h1 {
+      margin: 0;
+      margin-right: auto;
+      font-size: 0.95rem;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 1;
+      min-width: 0;
+    }
+    .field span {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+    .field select {
+      font: inherit;
+      font-size: 0.85rem;
+      min-width: 180px;
+      max-width: 280px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .actions button {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 650;
+      border-radius: 8px;
+      border: 0;
+      padding: 8px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-print {
+      background: linear-gradient(135deg, var(--gold-500), #b8923f);
+      color: var(--green-900);
+    }
+    .btn-print:disabled { opacity: 0.55; cursor: wait; }
+    .btn-secondary {
+      background: rgba(255,255,255,.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.28) !important;
+    }
+    .status {
+      padding: 6px 14px 8px;
+      background: var(--green-800);
+      color: rgba(251,248,241,.75);
+      font-size: 0.78rem;
+      min-height: 1.6em;
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+    .stage {
+      height: calc(100% - 56px - 32px);
+      padding: 10px;
+    }
+    embed {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 10px 32px rgba(0,0,0,.16);
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>Vista previa</h1>
+    <label class="field">
+      <span>Impresora</span>
+      <select id="printer" aria-label="Impresora"></select>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn-print" id="printBtn">Imprimir</button>
+      <button type="button" class="btn-secondary" id="folderBtn">Abrir carpeta</button>
+      <button type="button" class="btn-secondary" id="closeBtn">Cerrar</button>
+    </div>
+  </header>
+  <div class="status" id="status">El PDF ya está guardado en Documentos.</div>
+  <main class="stage">
+    <embed id="viewer" type="application/pdf" />
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const pdfUrl = params.get("pdf") || "";
+    const viewer = document.getElementById("viewer");
+    const printerSel = document.getElementById("printer");
+    const status = document.getElementById("status");
+    const printBtn = document.getElementById("printBtn");
+
+    function setStatus(text, kind) {
+      status.className = "status" + (kind ? " " + kind : "");
+      status.textContent = text || "";
+    }
+
+    if (pdfUrl) {
+      viewer.src = decodeURIComponent(pdfUrl) + "#toolbar=0&navpanes=0";
+    }
+
+    async function loadPrinters() {
+      const list = await window.habitarePreview.getPrinters();
+      printerSel.innerHTML = "";
+      for (const p of list || []) {
+        const opt = document.createElement("option");
+        opt.value = p.name;
+        opt.textContent = p.isDefault
+          ? `${p.displayName || p.name} (predeterminada)`
+          : (p.displayName || p.name);
+        if (p.isDefault) opt.selected = true;
+        printerSel.appendChild(opt);
+      }
+      if (!printerSel.options.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Impresora predeterminada";
+        printerSel.appendChild(opt);
+      }
+    }
+
+    printBtn.addEventListener("click", async () => {
+      setStatus("Enviando a impresora…");
+      printBtn.disabled = true;
+      const result = await window.habitarePreview.print({
+        printer: printerSel.value || undefined,
+      });
+      printBtn.disabled = false;
+      if (result?.ok) {
+        setStatus(result.message || "Impresión enviada", "ok");
+      } else {
+        setStatus(result?.reason || "No se pudo imprimir", "err");
+      }
+    });
+
+    document.getElementById("folderBtn").addEventListener("click", () => {
+      window.habitarePreview.openFolder();
+    });
+
+    document.getElementById("closeBtn").addEventListener("click", () => {
+      window.habitarePreview.close();
+    });
+
+    loadPrinters();
+  </script>
+</body>
+</html>

@@ -14,7 +14,7 @@ contextBridge.exposeInMainWorld("habitare", {
    */
   print: (options) => ipcRenderer.invoke("habitare:print", options ?? {}),
   /**
-   * Print a self-contained receipt HTML snapshot in a dedicated window.
+   * Render HTML → save PDF under Documents → open viewer (preview + Ctrl+P).
    */
   printHtml: (payload) => ipcRenderer.invoke("habitare:print-html", payload),
   /**
@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld("habitare", {
    * Locale Documents path + Habitare backups folder.
    */
   getPaths: () => ipcRenderer.invoke("habitare:get-paths"),
+  detectPriorInstall: () =>
+    ipcRenderer.invoke("habitare:detect-prior-install"),
   /**
    * Create Documents/Habitare/backups if missing.
    */

@@ -6,6 +6,7 @@ const { startLocalRuntime } = require("./runtime.cjs");
 const {
   writeBackupFile,
   writeReceiptPdf,
+  writeNotificationPdf,
   habitareDirectory,
   ensureBackupsDirectory,
   ensureHabitareDirectory,
@@ -15,8 +16,68 @@ const isDev = !app.isPackaged;
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
+/** @type {BrowserWindow | null} */
+let previewWindow = null;
+/** @type {string | null} */
+let previewPdfPath = null;
 /** @type {{ stop: () => Promise<void>, apiUrl: string } | null} */
 let runtime = null;
+
+/**
+ * Habitare-owned print preview (PDF embed + printer pick + silent print).
+ * Avoids Win11/Sumatra system print dialog that has no preview.
+ * @param {string} pdfFilePath
+ */
+function openPrintPreviewWindow(pdfFilePath) {
+  previewPdfPath = pdfFilePath;
+
+  if (previewWindow && !previewWindow.isDestroyed()) {
+    previewWindow.focus();
+    const fileUrl = pathToFileUrl(pdfFilePath);
+    previewWindow.loadFile(path.join(__dirname, "print-preview.html"), {
+      query: { pdf: fileUrl },
+    });
+    return;
+  }
+
+  previewWindow = new BrowserWindow({
+    width: 920,
+    height: 1000,
+    minWidth: 720,
+    minHeight: 640,
+    show: false,
+    autoHideMenuBar: true,
+    title: "Habitare · Vista previa",
+    icon: path.join(__dirname, "../assets/icon.png"),
+    webPreferences: {
+      preload: path.join(__dirname, "print-preview-preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  const fileUrl = pathToFileUrl(pdfFilePath);
+  previewWindow.loadFile(path.join(__dirname, "print-preview.html"), {
+    query: { pdf: fileUrl },
+  });
+  previewWindow.once("ready-to-show", () => {
+    if (previewWindow && !previewWindow.isDestroyed()) previewWindow.show();
+  });
+  previewWindow.on("closed", () => {
+    previewWindow = null;
+    previewPdfPath = null;
+  });
+}
+
+/**
+ * @param {string} filePath
+ */
+function pathToFileUrl(filePath) {
+  const resolved = path.resolve(filePath).replace(/\\/g, "/");
+  const withSlash = resolved.startsWith("/") ? resolved : `/${resolved}`;
+  return `file://${withSlash}`;
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -131,6 +192,37 @@ ipcMain.handle("habitare:get-paths", async () => {
 });
 
 /**
+ * Detect leftover data from a previous Habitare install (AppData / DB Backups).
+ */
+ipcMain.handle("habitare:detect-prior-install", async () => {
+  const userData = app.getPath("userData");
+  const documentsPath = app.getPath("documents");
+  const pgdata = path.join(userData, "pgdata");
+  const runtime = path.join(userData, "runtime.json");
+  const habitareDocs = path.join(documentsPath, "Habitare");
+  const dbBackups = path.join(habitareDocs, "DB Backups");
+
+  const hasPgData =
+    fs.existsSync(pgdata) &&
+    fs.readdirSync(pgdata).some((name) => name !== "." && name !== "..");
+  const hasAppData = fs.existsSync(runtime) || hasPgData;
+  let hasDbBackups = false;
+  if (fs.existsSync(dbBackups)) {
+    hasDbBackups = fs
+      .readdirSync(dbBackups)
+      .some((name) => name.toLowerCase().startsWith("uninstall-"));
+  }
+  const hasDocumentsHabitare = fs.existsSync(habitareDocs);
+
+  return {
+    hasAppData,
+    hasPgData,
+    hasDbBackups,
+    hasDocumentsHabitare,
+  };
+});
+
+/**
  * Ensure Documents/Habitare/backups exists (locale-aware Documents folder).
  */
 ipcMain.handle("habitare:ensure-backups-dir", async () => {
@@ -219,27 +311,160 @@ async function renderReceiptPdf(html) {
 }
 
 /**
- * Print receipt HTML: render PDF → open real Windows print dialog via SumatraPDF
- * (pdf-to-printer). Electron's own dialog cannot show print preview on Windows;
- * Sumatra's -print-dialog is an actual print UI (printer selection), not a save dialog.
+ * Virtual printers cannot receive silent Sumatra jobs (no output path dialog).
+ * @param {string} name
+ */
+function isVirtualPdfPrinter(name) {
+  return /print to pdf|xps document|onenote|fax|microsoft print to pdf/i.test(
+    String(name || ""),
+  );
+}
+
+/**
+ * Copy PDF to a short ASCII temp path so Sumatra does not choke on accents/spaces.
+ * @param {string} pdfPath
+ */
+function copyPdfToTempForPrint(pdfPath) {
+  const dir = path.join(os.tmpdir(), "habitare-print");
+  fs.mkdirSync(dir, { recursive: true });
+  const dest = path.join(dir, `print-${Date.now()}.pdf`);
+  fs.copyFileSync(pdfPath, dest);
+  return dest;
+}
+
+ipcMain.handle("habitare:preview-get-printers", async () => {
+  try {
+    const { getPrinters, getDefaultPrinter } = require("pdf-to-printer");
+    const [printers, def] = await Promise.all([
+      getPrinters(),
+      getDefaultPrinter().catch(() => null),
+    ]);
+    const defaultName = def?.name || null;
+    const mapped = (printers || []).map((p) => ({
+      name: p.name,
+      displayName: p.name,
+      isDefault: Boolean(defaultName && p.name === defaultName),
+      virtual: isVirtualPdfPrinter(p.name),
+    }));
+    // Prefer a physical printer as default when possible
+    const physical = mapped.filter((p) => !p.virtual);
+    if (physical.length && mapped.every((p) => !p.isDefault || p.virtual)) {
+      physical[0].isDefault = true;
+      for (const p of mapped) {
+        if (p !== physical[0]) p.isDefault = false;
+      }
+    }
+    return mapped;
+  } catch {
+    if (!mainWindow || mainWindow.isDestroyed()) return [];
+    const printers = await mainWindow.webContents.getPrintersAsync();
+    return printers.map((p) => ({
+      name: p.name,
+      displayName: p.displayName || p.name,
+      isDefault: Boolean(p.isDefault),
+      virtual: isVirtualPdfPrinter(p.name),
+      status: p.status,
+    }));
+  }
+});
+
+ipcMain.handle("habitare:preview-print", async (_event, options = {}) => {
+  if (!previewPdfPath || !fs.existsSync(previewPdfPath)) {
+    return { ok: false, reason: "No hay PDF de vista previa" };
+  }
+
+  const printerName = options.printer ? String(options.printer) : "";
+
+  // PDF already saved — virtual "Print to PDF" has nothing useful to do silently.
+  if (printerName && isVirtualPdfPrinter(printerName)) {
+    shell.showItemInFolder(previewPdfPath);
+    return {
+      ok: true,
+      message: "Este PDF ya está guardado. Se abrió la carpeta en Documentos.",
+    };
+  }
+
+  let tempPdf = null;
+  try {
+    const { print } = require("pdf-to-printer");
+    tempPdf = copyPdfToTempForPrint(previewPdfPath);
+    const opts = {
+      paperSize: "letter",
+      orientation: "portrait",
+      scale: "fit",
+      silent: true,
+      printDialog: false,
+    };
+    if (printerName) opts.printer = printerName;
+    await print(tempPdf, opts);
+    return { ok: true, message: "Impresión enviada a la impresora." };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/cancel/i.test(message)) {
+      return { ok: false, reason: "Impresión cancelada" };
+    }
+    // Fallback: open folder so the user can print the saved PDF manually
+    shell.showItemInFolder(previewPdfPath);
+    return {
+      ok: false,
+      reason:
+        "No se pudo enviar a esa impresora. Se abrió la carpeta del PDF guardado.",
+    };
+  } finally {
+    if (tempPdf) {
+      fs.promises.unlink(tempPdf).catch(() => {});
+    }
+  }
+});
+
+ipcMain.handle("habitare:preview-open-folder", async () => {
+  if (!previewPdfPath || !fs.existsSync(previewPdfPath)) {
+    return { ok: false, reason: "No hay PDF de vista previa" };
+  }
+  shell.showItemInFolder(previewPdfPath);
+  return { ok: true };
+});
+
+ipcMain.handle("habitare:preview-close", async () => {
+  if (previewWindow && !previewWindow.isDestroyed()) {
+    previewWindow.close();
+  }
+  return { ok: true };
+});
+
+/**
+ * Print/export HTML: render PDF → save under Documents → Habitare preview window
+ * (printer picker + silent print). Avoids Win11/Sumatra dialog without preview.
  */
 ipcMain.handle("habitare:print-html", async (_event, payload = {}) => {
   const html = String(payload.html ?? "");
   if (!html) {
-    return { ok: false, reason: "Recibo vacío" };
+    return { ok: false, reason: "Documento vacío" };
   }
+
+  const save =
+    payload.save && typeof payload.save === "object" ? payload.save : null;
+  const kind =
+    save?.kind === "notification"
+      ? "notification"
+      : save?.kind === "receipt"
+        ? "receipt"
+        : // Heuristic: notification payloads have no monthFolder
+          save && !save.monthFolder && save.tenantFolder && save.fileBase
+          ? "notification"
+          : "receipt";
 
   let pdfRaw;
   try {
     pdfRaw = await renderReceiptPdf(html);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, reason: `No se pudo preparar el recibo: ${message}` };
+    return { ok: false, reason: `No se pudo preparar el PDF: ${message}` };
   }
 
   const pdf = Buffer.isBuffer(pdfRaw) ? pdfRaw : Buffer.from(pdfRaw);
   if (pdf.length < 5 || pdf.subarray(0, 4).toString() !== "%PDF") {
-    return { ok: false, reason: "El PDF del recibo no es válido" };
+    return { ok: false, reason: "El PDF generado no es válido" };
   }
 
   const documentsPath = app.getPath("documents");
@@ -247,61 +472,47 @@ ipcMain.handle("habitare:print-html", async (_event, payload = {}) => {
 
   /** @type {{ ok: boolean, filePath?: string } | null} */
   let saved = null;
-  const save =
-    payload.save && typeof payload.save === "object"
-      ? payload.save
-      : {
+
+  try {
+    if (kind === "notification") {
+      saved = writeNotificationPdf(
+        documentsPath,
+        {
+          tenantFolder: save?.tenantFolder,
+          fileBase: save?.fileBase,
+        },
+        pdf,
+      );
+    } else {
+      saved = writeReceiptPdf(
+        documentsPath,
+        save ?? {
           tenantFolder: "Sin clasificar",
           monthFolder: "Sin mes",
           fileBase: "Recibo",
-        };
-
-  try {
-    saved = writeReceiptPdf(documentsPath, save, pdf);
+        },
+        pdf,
+      );
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { ok: false, reason: `No se pudo guardar el PDF: ${message}` };
   }
 
-  const pdfPath = path.join(
-    os.tmpdir(),
-    `habitare-recibo-print-${Date.now()}-${process.pid}.pdf`,
-  );
-  fs.writeFileSync(pdfPath, pdf);
-
   try {
-    const { print } = require("pdf-to-printer");
-    await print(pdfPath, {
-      printDialog: true,
-      paperSize: "letter",
-      orientation: "portrait",
-      scale: "fit",
-    });
+    openPrintPreviewWindow(saved.filePath);
     return {
       ok: true,
       savedPath: saved.filePath,
+      previewed: true,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    // User cancel or Sumatra failure — PDF already kept under Documents.
-    if (/cancel/i.test(message)) {
-      return {
-        ok: false,
-        reason: "Impresión cancelada",
-        savedPath: saved.filePath,
-      };
-    }
     return {
       ok: false,
-      reason: `No se pudo imprimir: ${message}`,
+      reason: `PDF guardado · no se pudo abrir la vista previa: ${message}`,
       savedPath: saved.filePath,
     };
-  } finally {
-    try {
-      fs.unlinkSync(pdfPath);
-    } catch {
-      /* ignore */
-    }
   }
 });
 

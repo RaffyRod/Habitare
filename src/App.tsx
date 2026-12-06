@@ -11,9 +11,12 @@ import { HistorialPage } from "./pages/HistorialPage";
 import { InquilinosPage } from "./pages/InquilinosPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MantenimientosPage } from "./pages/MantenimientosPage";
+import { ContratosPage } from "./pages/ContratosPage";
+import { NotificacionesPage } from "./pages/NotificacionesPage";
 import { PagosPage } from "./pages/PagosPage";
 import { PerfilPage } from "./pages/PerfilPage";
 import { ReciboPage } from "./pages/ReciboPage";
+import { SetupPage } from "./pages/SetupPage";
 
 export default function App() {
   return (
@@ -26,10 +29,13 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppShell />}>
                 <Route path="/perfil" element={<PerfilPage />} />
+                <Route path="/setup" element={<SetupPage />} />
                 <Route element={<PageAccessRoute />}>
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/inquilinos" element={<InquilinosPage />} />
+                  <Route path="/contratos" element={<ContratosPage />} />
                   <Route path="/recibo" element={<ReciboPage />} />
+                  <Route path="/notificaciones" element={<NotificacionesPage />} />
                   <Route path="/historial" element={<HistorialPage />} />
                   <Route path="/mantenimientos" element={<MantenimientosPage />} />
                   <Route path="/pagos" element={<PagosPage />} />

@@ -353,7 +353,7 @@ export function InquilinosPage() {
               >
                 <option value="apt">Apartamento</option>
                 <option value="name">Nombre</option>
-                <option value="amount">Alquiler</option>
+                <option value="amount">Monto alquiler</option>
                 <option value="expiry">Vence</option>
               </select>
             </Field>
@@ -419,7 +419,7 @@ export function InquilinosPage() {
                   <th className="px-3 py-3">Apt</th>
                   <th className="px-3 py-3">Nombre</th>
                   <th className="px-3 py-3 text-right">Teléfono</th>
-                  <th className="px-3 py-3 text-right">Alquiler (RD$)</th>
+                  <th className="px-3 py-3 text-right">Monto alquiler (RD$)</th>
                   <th className="px-3 py-3 text-right">Día pago</th>
                   <th className="px-3 py-3 text-right">Vence</th>
                   <th className="px-3 py-3 text-center">Estado</th>
@@ -699,7 +699,7 @@ export function InquilinosPage() {
                   }
                 />
               </Field>
-              <Field label="Alquiler" htmlFor="t-rent">
+              <Field label="Monto alquiler" htmlFor="t-rent">
                 <MoneyInput
                   id="t-rent"
                   value={form.rentAmount}

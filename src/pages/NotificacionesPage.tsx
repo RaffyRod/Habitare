@@ -1,0 +1,654 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  BtnPrimary,
+  Field,
+  PageHeader,
+  Panel,
+  PanelBody,
+  PanelHead,
+  inputClassName,
+  selectClassName,
+} from "../components/ui";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import { apiRequest } from "../lib/api";
+import { loadStoredLogoDataUrl } from "../lib/brandingStorage";
+import {
+  landlordIdLabel,
+  loadLandlordProfile,
+} from "../lib/landlordProfile";
+import { loadBranding } from "../lib/brandingStorage";
+import { buildNotificationSavePath } from "../lib/notificationPath";
+import { buildNotificationPrintHtml } from "../lib/notificationPrintHtml";
+import {
+  NOTIFICATION_KIND_LABEL,
+  isNotificationKind,
+  type NotificationKind,
+} from "../lib/notificationTypes";
+import { printReceiptHtml } from "../lib/print";
+import { resolveReceiptLogoDataUrl } from "../lib/receiptLogo";
+import type { TenantDto } from "../types/tenant";
+import defaultLogoUrl from "../../design/mocks/logo.png";
+
+const MONTHS_ES = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+] as const;
+
+function isoToday(): string {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function fmtEsDate(iso: string): string {
+  if (!iso) return "—";
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return "—";
+  return `${d} de ${MONTHS_ES[m - 1]} de ${y}`;
+}
+
+function moneyPlain(n: number): string {
+  return n.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function calcNew(current: number, pct: number): number {
+  return Math.round(current * (1 + pct / 100) * 100) / 100;
+}
+
+function unitLabel(t: TenantDto): string {
+  return `Sección ${t.section} · Apto ${t.apartment}`;
+}
+
+function unitAddress(t: TenantDto, residentialAddress: string): string {
+  return `${residentialAddress}, Moreta Reyes Residencial, Sección ${t.section}, Apto ${t.apartment}`;
+}
+
+function toIsoDate(value: string | null | undefined): string {
+  if (!value) return "";
+  return value.slice(0, 10);
+}
+
+export function NotificacionesPage() {
+  const { token } = useAuth();
+  const toast = useToast();
+  const landlord = loadLandlordProfile();
+  const branding = loadBranding();
+
+  const [kind, setKind] = useState<NotificationKind>("aumento");
+  const [tenants, setTenants] = useState<TenantDto[]>([]);
+  const [tenantId, setTenantId] = useState("");
+  const [includeId, setIncludeId] = useState(false);
+  const [city, setCity] = useState(landlord.city);
+  const [pct, setPct] = useState(10);
+  const [currentRent, setCurrentRent] = useState("");
+  const [newRent, setNewRent] = useState("");
+  const [autoNew, setAutoNew] = useState(true);
+  const [letterDate, setLetterDate] = useState(isoToday());
+  const [contractDate, setContractDate] = useState("");
+  const [effectiveDate, setEffectiveDate] = useState("2027-01-01");
+  const [busy, setBusy] = useState(false);
+  const [logoSrc, setLogoSrc] = useState(
+    () => loadStoredLogoDataUrl() ?? defaultLogoUrl,
+  );
+
+  useEffect(() => {
+    setLogoSrc(loadStoredLogoDataUrl() ?? defaultLogoUrl);
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    void apiRequest<{ items: TenantDto[] }>("/api/tenants", { token }).then(
+      (data) => {
+        const active = data.items.filter((t) => t.isActive);
+        setTenants(active);
+        setTenantId((prev) => prev || active[0]?.id || "");
+      },
+    );
+  }, [token]);
+
+  const selected = useMemo(
+    () => tenants.find((t) => t.id === tenantId) ?? null,
+    [tenants, tenantId],
+  );
+
+  useEffect(() => {
+    if (!selected) return;
+    setCurrentRent(String(selected.rentAmount));
+    setContractDate(toIsoDate(selected.createdAt));
+    setAutoNew(true);
+    setNewRent(String(calcNew(selected.rentAmount, pct)));
+    // Only reseed amounts when the selected tenant changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id]);
+
+  useEffect(() => {
+    if (!autoNew) return;
+    const cur = Number(currentRent);
+    if (!Number.isFinite(cur)) return;
+    setNewRent(String(calcNew(cur, pct)));
+  }, [pct, currentRent, autoNew]);
+
+  /** Folder/file month-year = fecha de la carta (emisión), not effective date. */
+  const issueParts = useMemo(() => {
+    const [y, m] = letterDate.split("-").map(Number);
+    return {
+      year: y || new Date().getFullYear(),
+      monthIndex: Number.isFinite(m) ? m - 1 : new Date().getMonth(),
+    };
+  }, [letterDate]);
+
+  const savePath = useMemo(() => {
+    if (!selected) return null;
+    return buildNotificationSavePath({
+      tenantName: selected.fullName,
+      kind,
+      year: issueParts.year,
+      monthIndex: issueParts.monthIndex,
+    });
+  }, [selected, issueParts, kind]);
+
+  const previewUnit = selected
+    ? unitAddress(selected, landlord.address)
+    : "—";
+
+  async function printAndSave() {
+    if (!selected || !savePath) {
+      toast.error("Selecciona un inquilino");
+      return;
+    }
+    const cur = Number(currentRent);
+    const nxt = Number(newRent);
+    if (kind === "aumento" && (!Number.isFinite(cur) || !Number.isFinite(nxt))) {
+      toast.error("Revisa los montos de alquiler");
+      return;
+    }
+
+    setBusy(true);
+    const resolvedLogo = await resolveReceiptLogoDataUrl(logoSrc);
+    const idLine = includeId
+      ? `${landlordIdLabel(landlord.idType)} No. ${landlord.idNumber}`
+      : null;
+
+    const html = buildNotificationPrintHtml({
+      kind,
+      logoSrc: resolvedLogo,
+      siteName: branding.residentialName,
+      tagline: branding.tagline,
+      landlordName: landlord.name,
+      landlordIdLine: idLine,
+      landlordAddress: landlord.address,
+      landlordPhone: landlord.phone,
+      city: city || landlord.city,
+      letterDateText: fmtEsDate(letterDate),
+      tenantName: selected.fullName,
+      unitAddress: previewUnit,
+      contractDateText: fmtEsDate(contractDate),
+      percent: pct,
+      currentAmountText: moneyPlain(Number.isFinite(cur) ? cur : 0),
+      newAmountText: moneyPlain(Number.isFinite(nxt) ? nxt : 0),
+      effectiveDateText: fmtEsDate(effectiveDate),
+      vacateByDateText: fmtEsDate(effectiveDate),
+    });
+
+    const result = await printReceiptHtml(html, {
+      token,
+      save: {
+        kind: "notification",
+        tenantFolder: savePath.tenantFolder,
+        fileBase: savePath.fileBase,
+      },
+    });
+    setBusy(false);
+
+    if (!window.habitare?.printHtml) {
+      toast.info(
+        "En el navegador no se guarda en Documentos · usa la app de escritorio",
+      );
+    }
+    if (!result.ok) {
+      if (result.reason && result.reason !== "Impresión cancelada") {
+        toast.error(result.reason);
+      }
+      if (result.savedPath) {
+        toast.info(`PDF guardado · ${result.savedPath}`);
+      }
+      return;
+    }
+    toast.success(
+      result.savedPath
+        ? `Impresión OK · PDF en Documentos\\Habitare\\Notificaciones`
+        : "Impresión OK",
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="Notificaciones"
+        description={`${NOTIFICATION_KIND_LABEL[kind]} · datos desde DB · PDF en Documentos`}
+        actions={
+          <BtnPrimary type="button" disabled={busy || !selected} onClick={() => void printAndSave()}>
+            {busy ? "Preparando…" : "Imprimir / guardar PDF"}
+          </BtnPrimary>
+        }
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
+        <Panel>
+          <PanelHead title="Datos dinámicos" />
+          <PanelBody className="grid gap-3">
+            <Field label="Tipo de notificación" htmlFor="n-kind">
+              <select
+                id="n-kind"
+                className={selectClassName()}
+                value={kind}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (isNotificationKind(v)) setKind(v);
+                }}
+              >
+                <option value="aumento">{NOTIFICATION_KIND_LABEL.aumento}</option>
+                <option value="desalojo">{NOTIFICATION_KIND_LABEL.desalojo}</option>
+              </select>
+            </Field>
+
+            <Field label="Inquilino" htmlFor="n-tenant" hint="DB">
+              <select
+                id="n-tenant"
+                className={selectClassName()}
+                value={tenantId}
+                onChange={(e) => setTenantId(e.target.value)}
+              >
+                {tenants.length === 0 ? (
+                  <option value="">Sin inquilinos activos</option>
+                ) : null}
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.fullName} · {t.section}-{t.apartment}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Unidad" htmlFor="n-unit" hint="Se sincroniza con el inquilino">
+              <input
+                id="n-unit"
+                className={inputClassName()}
+                readOnly
+                value={selected ? unitLabel(selected) : ""}
+              />
+            </Field>
+
+            <Field label="Arrendador" htmlFor="n-landlord" hint="Configuración">
+              <input
+                id="n-landlord"
+                className={inputClassName()}
+                readOnly
+                value={landlord.name}
+              />
+            </Field>
+
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1 h-[18px] w-[18px] accent-[var(--green-700)]"
+                checked={includeId}
+                onChange={(e) => setIncludeId(e.target.checked)}
+              />
+              <span>
+                <span className="font-semibold">Incluir cédula / documento</span>
+                <span className="mt-0.5 block text-[0.78rem] text-[var(--muted)]">
+                  Opcional · si lo desmarcas no sale en la carta
+                </span>
+              </span>
+            </label>
+
+            <Field label="Ciudad" htmlFor="n-city">
+              <input
+                id="n-city"
+                className={inputClassName()}
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+              />
+            </Field>
+
+            {selected ? (
+              <div className="grid gap-2 rounded-xl border border-[var(--line)] bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
+                <div>
+                  <div className="text-[0.72rem] uppercase tracking-wide text-[var(--muted)]">
+                    Teléfono
+                  </div>
+                  <div className="font-semibold">{selected.phone || "—"}</div>
+                </div>
+                <div>
+                  <div className="text-[0.72rem] uppercase tracking-wide text-[var(--muted)]">
+                    Unidad DB
+                  </div>
+                  <div className="font-semibold">{unitLabel(selected)}</div>
+                </div>
+              </div>
+            ) : null}
+
+            {kind === "aumento" ? (
+              <>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--cream-50)] p-2 text-center dark:bg-black/20">
+                    <div className="text-[0.72rem] text-[var(--muted)]">
+                      Monto alquiler actual
+                    </div>
+                    <div className="font-brand text-lg font-semibold">
+                      {currentRent
+                        ? `RD$${moneyPlain(Number(currentRent) || 0)}`
+                        : "—"}
+                    </div>
+                  </div>
+                  <div className="grid h-10 w-10 place-items-center rounded-full bg-[var(--green-800)] text-xs font-bold text-[var(--gold-100)]">
+                    +{pct}%
+                  </div>
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--cream-50)] p-2 text-center dark:bg-black/20">
+                    <div className="text-[0.72rem] text-[var(--muted)]">
+                      Nuevo monto alquiler
+                    </div>
+                    <div className="font-brand text-lg font-semibold text-[var(--green-700)]">
+                      {newRent
+                        ? `RD$${moneyPlain(Number(newRent) || 0)}`
+                        : "—"}
+                    </div>
+                  </div>
+                </div>
+
+                <Field
+                  label="% ajuste"
+                  htmlFor="n-pct"
+                  hint="Slider o escribe el % · default 10"
+                >
+                  <div className="grid grid-cols-[1fr_5.5rem] items-center gap-2.5">
+                    <input
+                      id="n-pct"
+                      type="range"
+                      min={1}
+                      max={20}
+                      value={Math.min(20, Math.max(1, Math.round(pct)))}
+                      onChange={(e) => {
+                        setPct(Number(e.target.value));
+                        setAutoNew(true);
+                      }}
+                    />
+                    <input
+                      type="number"
+                      className={inputClassName()}
+                      min={0}
+                      max={100}
+                      step={0.1}
+                      value={pct}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setPct(Number.isFinite(v) ? v : 10);
+                        setAutoNew(true);
+                      }}
+                    />
+                  </div>
+                </Field>
+
+                <Field label="Monto alquiler actual" htmlFor="n-cur">
+                  <input
+                    id="n-cur"
+                    type="number"
+                    className={inputClassName()}
+                    value={currentRent}
+                    onChange={(e) => {
+                      setCurrentRent(e.target.value);
+                      setAutoNew(true);
+                    }}
+                  />
+                </Field>
+
+                <Field
+                  label="Nuevo monto alquiler"
+                  htmlFor="n-new"
+                  hint="Calculado · editable"
+                >
+                  <input
+                    id="n-new"
+                    type="number"
+                    className={inputClassName()}
+                    value={newRent}
+                    onChange={(e) => {
+                      setNewRent(e.target.value);
+                      setAutoNew(false);
+                    }}
+                  />
+                </Field>
+              </>
+            ) : (
+              <p className="rounded-xl border border-dashed border-[var(--line)] bg-[#fff4e5] px-3 py-2 text-xs text-[#7a4d00]">
+                Desalojo: texto modelo provisional. El contenido legal definitivo
+                se cargará después. Usa “Efectivo desde” como fecha límite de
+                entrega.
+              </p>
+            )}
+
+            <Field label="Fecha de la carta" htmlFor="n-letter">
+              <input
+                id="n-letter"
+                type="date"
+                className={inputClassName()}
+                value={letterDate}
+                onChange={(e) => setLetterDate(e.target.value)}
+              />
+            </Field>
+
+            <Field label="Fecha del contrato" htmlFor="n-contract" hint="DB (alta)">
+              <input
+                id="n-contract"
+                type="date"
+                className={inputClassName()}
+                value={contractDate}
+                onChange={(e) => setContractDate(e.target.value)}
+              />
+            </Field>
+
+            <Field
+              label={kind === "desalojo" ? "Desalojar a más tardar" : "Efectivo desde"}
+              htmlFor="n-eff"
+            >
+              <input
+                id="n-eff"
+                type="date"
+                className={inputClassName()}
+                value={effectiveDate}
+                onChange={(e) => setEffectiveDate(e.target.value)}
+              />
+            </Field>
+
+            {savePath ? (
+              <div className="rounded-xl border border-dashed border-[var(--line)] p-3">
+                <div className="field-label font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                  Al imprimir se guarda en
+                </div>
+                <code className="mt-2 block break-all font-mono text-xs leading-relaxed">
+                  {savePath.fullPath}
+                </code>
+                <p className="mt-2 text-xs text-[var(--muted)]">
+                  Carpeta por inquilino · archivo: {savePath.fileName}
+                </p>
+              </div>
+            ) : null}
+
+            <p className="rounded-xl bg-[#e7f6ee] px-3 py-2 text-xs text-[var(--green-800)]">
+              Firma: espacio en blanco · firmar a mano tras imprimir
+            </p>
+
+            <BtnPrimary
+              type="button"
+              disabled={busy || !selected}
+              onClick={() => void printAndSave()}
+            >
+              Imprimir (firmar a mano)
+            </BtnPrimary>
+          </PanelBody>
+        </Panel>
+
+        <Panel>
+          <PanelHead title="Preview A4" meta={<span className="text-xs text-[var(--muted)]">1 página · justificado</span>} />
+          <PanelBody className="bg-[#cfdad3] dark:bg-[#1a2822]">
+            <article
+              className="mx-auto max-w-[740px] bg-white px-10 py-9 text-[12.4px] leading-[1.7] text-[#141414] shadow-[0_24px_60px_rgba(0,0,0,0.18)]"
+              style={{
+                fontFamily: '"Times New Roman", Times, serif',
+                textAlign: "justify",
+              }}
+            >
+              <header className="mb-3 grid grid-cols-[78px_1fr] items-center gap-3 text-left">
+                <img
+                  src={logoSrc}
+                  alt="Logo"
+                  className="h-[78px] w-[78px] rounded-full border border-[var(--line)] object-contain bg-white p-1"
+                />
+                <div>
+                  <p className="font-brand m-0 text-[1.25rem] font-semibold leading-tight">
+                    {branding.residentialName}
+                  </p>
+                  <div className="mt-1 text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                    {branding.tagline}
+                  </div>
+                </div>
+              </header>
+
+              <h2 className="font-brand mb-3.5 mt-1 text-center text-[1.18rem] font-semibold leading-tight">
+                {kind === "desalojo"
+                  ? "NOTIFICACIÓN FORMAL DE PETICIÓN DE DESALOJO"
+                  : `NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL ${pct}% DE ARRENDAMIENTO`}
+              </h2>
+
+              <p className="mb-4">
+                {landlord.name}
+                <br />
+                {includeId ? (
+                  <>
+                    {landlordIdLabel(landlord.idType)} No. {landlord.idNumber}
+                    <br />
+                  </>
+                ) : null}
+                Domicilio: {landlord.address}
+                <br />
+                Teléfono: {landlord.phone}
+              </p>
+
+              <p className="mb-4">
+                <strong>ACTO DE NOTIFICACIÓN</strong>
+                <br />
+                {city || landlord.city}, República Dominicana ·{" "}
+                <strong>{fmtEsDate(letterDate)}</strong>
+              </p>
+
+              <p className="mb-4">
+                Señor(a): <strong>{selected?.fullName ?? "—"}</strong>
+                <br />
+                Domicilio en el inmueble arrendado: {previewUnit}
+              </p>
+
+              {kind === "desalojo" ? (
+                <>
+                  <p className="mb-4">
+                    <strong>Asunto:</strong> Petición de desalojo del inmueble
+                    arrendado
+                  </p>
+                  <p className="mb-4">Distinguido(a) señor(a):</p>
+                  <p className="mb-4">
+                    Por medio de la presente, quien suscribe, {landlord.name}, en
+                    su calidad de propietario(a) y arrendador(a) del inmueble
+                    ubicado en {previewUnit}, le notifica formalmente la petición
+                    de desalojo, en relación con el Contrato de Arrendamiento de
+                    fecha <strong>{fmtEsDate(contractDate)}</strong>.
+                  </p>
+                  <p className="mb-4">
+                    Se solicita desalojar y entregar el inmueble a más tardar el
+                    día <strong>{fmtEsDate(effectiveDate)}</strong>.
+                  </p>
+                  <p className="mb-4 rounded-lg border border-dashed border-[#cfc6b6] bg-[#fbf8f1] px-3 py-2 text-[11px] text-[#5c6b64]">
+                    Texto modelo provisional — el contenido legal definitivo se
+                    cargará después.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mb-4">
+                    <strong>Asunto:</strong> Notificación de incremento del
+                    alquiler en un {pct}%
+                  </p>
+                  <p className="mb-4">Distinguido(a) señor(a):</p>
+                  <p className="mb-4">
+                    Por medio de la presente, quien suscribe, {landlord.name}, en
+                    su calidad de propietario(a) y arrendador(a) del inmueble
+                    ubicado en {previewUnit}, le notifica formalmente que, en
+                    virtud del Contrato de Arrendamiento suscrito entre las partes
+                    en fecha <strong>{fmtEsDate(contractDate)}</strong>, se
+                    procederá a realizar un ajuste del alquiler correspondiente al
+                    próximo período anual.
+                  </p>
+                  <p className="mb-4">
+                    En consecuencia, el monto del alquiler mensual actualmente
+                    pagado, ascendente a RD$
+                    <strong>
+                      {currentRent
+                        ? moneyPlain(Number(currentRent) || 0)
+                        : "—"}
+                    </strong>
+                    , será incrementado en un {pct}%, por lo que el nuevo monto
+                    del alquiler mensual será de RD$
+                    <strong>
+                      {newRent ? moneyPlain(Number(newRent) || 0) : "—"}
+                    </strong>
+                    , efectivo a partir del día{" "}
+                    <strong>{fmtEsDate(effectiveDate)}</strong>.
+                  </p>
+                  <p className="mb-4">
+                    La presente notificación se realiza con la debida antelación.
+                    Las demás cláusulas, condiciones, obligaciones y derechos del
+                    contrato permanecen vigentes e inalterables.
+                  </p>
+                </>
+              )}
+
+              <p className="mb-4">
+                Sin otro particular, reitero mis sentimientos de consideración y
+                estima.
+              </p>
+
+              <p className="mb-3 text-left">Atentamente,</p>
+
+              <div className="mt-7 w-[240px] text-center">
+                <div className="relative h-16 border-b border-[#222]">
+                  <div className="absolute inset-0 grid place-items-center border border-b-0 border-dashed border-[#cfc6b6] rounded-t-lg bg-[repeating-linear-gradient(-45deg,transparent,transparent_6px,rgba(0,0,0,0.025)_6px,rgba(0,0,0,0.025)_12px)] px-2 text-center text-[11px] text-[#8a968f] no-print">
+                    Espacio en blanco · firmar a mano en el papel
+                  </div>
+                </div>
+                <div className="mt-2 text-[12.5px] leading-snug">
+                  {landlord.name}
+                  <br />
+                  Arrendador(a)
+                </div>
+              </div>
+            </article>
+          </PanelBody>
+        </Panel>
+      </div>
+    </div>
+  );
+}

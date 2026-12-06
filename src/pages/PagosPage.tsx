@@ -269,7 +269,7 @@ export function PagosPage() {
       : scope === "Sección"
         ? "Todos los inquilinos de la sección seleccionada"
         : selected
-          ? `Apt ${selected.apartment} · Sección ${selected.section} · Alquiler RD$ ${selected.rentAmount.toLocaleString("es-DO")} · Vence el día ${selected.paymentDay} del mes siguiente`
+          ? `Apt ${selected.apartment} · Sección ${selected.section} · Monto alquiler RD$ ${selected.rentAmount.toLocaleString("es-DO")} · Vence el día ${selected.paymentDay} del mes siguiente`
           : "—";
 
   const typeLabel = typeFilter === "alquiler" ? "Alquiler" : "Todos los tipos";

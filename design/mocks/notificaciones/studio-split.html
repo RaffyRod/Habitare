@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Habitare · Studio split · Notificación dinámica</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_tokens.css" />
+  <style>
+    .topbar {
+      background: linear-gradient(180deg, var(--green-900), var(--green-800));
+      color: var(--cream-100); padding: 12px 18px;
+      display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap;
+    }
+    .brand { display: flex; gap: 10px; align-items: center; }
+    .brand img {
+      width: 38px; height: 38px; border-radius: 50%; background: #fff;
+      border: 1px solid rgba(201,168,76,.5);
+    }
+    .wrap {
+      display: grid; grid-template-columns: 380px 1fr; min-height: calc(100vh - 64px);
+    }
+    @media (max-width: 980px) { .wrap { grid-template-columns: 1fr; } }
+    .side {
+      border-right: 1px solid var(--line); background: rgba(255,255,255,.78);
+      padding: 18px; overflow: auto;
+    }
+    .side h1 { margin: 0 0 4px; font-size: 1.65rem; }
+    .stage {
+      background: #cfdad3; padding: 22px 16px 40px;
+      display: flex; justify-content: center; align-items: flex-start;
+    }
+    .a4 {
+      width: min(740px, 100%); background: #fff; padding: 32px 40px 36px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.18);
+      font-family: var(--font-legal); font-size: 12.4px; line-height: 1.7; color: #141414;
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
+    }
+    .a4 h2 {
+      font-family: var(--font-brand); text-align: center; font-size: 1.18rem;
+      margin: 4px 0 14px; line-height: 1.2;
+    }
+    .a4 p {
+      margin: 0 0 1em;
+      text-align: justify;
+      text-justify: inter-word;
+      word-spacing: 0.04em;
+    }
+    .a4 .letterhead {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .a4 .letterhead img { width: 78px; height: 78px; }
+    .a4 .sign-block {
+      margin-top: 28px;
+      text-align: center;
+    }
+    .a4 .sign-space { height: 64px; }
+    .a4 .closing {
+      margin-top: 1.15em !important;
+      text-align: left;
+    }
+    .live { font-weight: 700; color: var(--green-800); }
+    .db-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--green-700); background: var(--green-100);
+      border-radius: 999px; padding: 3px 8px; margin-left: 6px;
+    }
+    .source {
+      margin: 0 0 14px; padding: 10px 12px; border-radius: 12px;
+      background: #eef5f0; font-size: .8rem; color: var(--muted);
+    }
+    .source strong { color: var(--ink); }
+    .row-read {
+      display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px;
+      background: #fff; border: 1px solid var(--line); margin-bottom: 8px;
+    }
+    .row-read .k { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .row-read .v { font-weight: 600; }
+    .money-mini {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center;
+      margin: 10px 0 14px;
+    }
+    .money-mini .box {
+      text-align: center; border: 1px solid var(--line); border-radius: 12px;
+      padding: 8px; background: var(--cream-50);
+    }
+    .money-mini .box strong { display: block; font-family: var(--font-brand); font-size: 1.15rem; }
+    .money-mini .pct {
+      width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--green-800); color: var(--gold-100); font-size: .78rem; font-weight: 700;
+    }
+    .override {
+      margin-top: 4px; font-size: .75rem; color: var(--muted);
+    }
+    @page {
+      size: letter;
+      margin: 12mm 14mm;
+    }
+    @media print {
+      html, body {
+        background: #fff !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .topbar, .side, .no-print { display: none !important; }
+      .wrap {
+        display: block !important;
+        min-height: 0 !important;
+      }
+      .stage {
+        background: #fff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .a4 {
+        box-shadow: none !important;
+        width: 100% !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 11pt;
+        line-height: 1.62;
+        color: #000;
+        text-align: justify;
+      }
+      .a4 h2 {
+        font-size: 13.5pt;
+        margin: 2mm 0 4mm;
+        text-align: center;
+      }
+      .a4 p {
+        margin: 0 0 3.2mm;
+        text-align: justify;
+        orphans: 3;
+        widows: 3;
+      }
+      .a4 .closing,
+      .a4 .letterhead,
+      .a4 .sign-block {
+        text-align: left;
+      }
+      .a4 .sign-block { text-align: center; }
+      .a4 .letterhead {
+        margin-bottom: 3mm;
+        grid-template-columns: 18mm 1fr;
+        gap: 3mm;
+      }
+      .a4 .letterhead img {
+        width: 18mm;
+        height: 18mm;
+      }
+      .a4 .letterhead .site { font-size: 14pt; }
+      .a4 .letterhead .tag { font-size: 8pt; }
+      .a4 .closing { margin-top: 4mm !important; }
+      .a4 .sign-block {
+        margin-top: 8mm;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .a4 .sign-space { height: 18mm; }
+      .a4 .sign-caption { font-size: 10.5pt; }
+      #letter {
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <img src="../logo.png" alt="" />
+      <div>
+        <strong>Studio split</strong>
+        <div class="tiny" style="opacity:.75">Dropdowns desde DB · preview en vivo · firma a mano</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <a class="btn btn-soft" href="index.html" style="text-decoration:none">Galería</a>
+      <button class="btn btn-gold" type="button" onclick="print()">Imprimir</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <aside class="side no-print">
+      <h1>Datos dinámicos</h1>
+      <p class="source">
+        Mock con el <strong>mismo shape</strong> que Habitare
+        (<code>tenants</code> + perfil arrendador de Configuración).
+        En producción estos dropdowns llaman a la API.
+      </p>
+
+      <div class="field">
+        <label>Inquilino <span class="db-badge">DB</span></label>
+        <select id="tenantId"></select>
+      </div>
+
+      <div class="field">
+        <label>Unidad <span class="db-badge">DB</span></label>
+        <select id="unitId"></select>
+        <div class="override">Se sincroniza con el inquilino; puedes corregir si hace falta.</div>
+      </div>
+
+      <div class="field">
+        <label>Arrendador <span class="db-badge">Config</span></label>
+        <select id="landlordId"></select>
+      </div>
+
+      <div class="field">
+        <label class="toggle-id" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-family:var(--font-ui);font-weight:500">
+          <input type="checkbox" id="includeId" style="width:18px;height:18px;margin-top:2px;accent-color:var(--green-700)" />
+          <span>
+            Incluir cédula / documento en la carta
+            <span class="override" style="display:block;margin-top:2px">Opcional · si lo desmarcas no aparece en el preview ni al imprimir</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label>Ciudad <span class="db-badge">Config</span></label>
+        <select id="cityId"></select>
+      </div>
+
+      <div id="tenantSnapshot"></div>
+
+      <div class="money-mini">
+        <div class="box"><span class="tiny muted">Monto alquiler actual</span><strong id="curCard">—</strong></div>
+        <div class="pct" id="pctBadge">+10%</div>
+        <div class="box"><span class="tiny muted">Nuevo monto alquiler</span><strong id="nxtCard" style="color:var(--green-700)">—</strong></div>
+      </div>
+
+      <div class="field">
+        <label>% ajuste</label>
+        <div style="display:grid;grid-template-columns:1fr 88px;gap:10px;align-items:center">
+          <input type="range" id="pct" min="1" max="20" value="10" />
+          <input type="number" id="pctInput" min="1" max="100" step="0.1" value="10" title="Escribir % a mano" />
+        </div>
+        <div class="override">Slider o escribe el % · default 10</div>
+      </div>
+
+      <div class="field">
+        <label>Monto alquiler actual</label>
+        <input type="number" id="currentRent" step="0.01" />
+        <div class="override">Precargado del inquilino · editable</div>
+      </div>
+
+      <div class="field">
+        <label>Nuevo monto alquiler</label>
+        <input type="number" id="newRent" step="0.01" />
+        <div class="override">Calculado · editable si quieres redondear</div>
+      </div>
+
+      <div class="field">
+        <label>Fecha de la carta</label>
+        <input type="date" id="letterDate" value="2026-12-06" />
+      </div>
+      <div class="field">
+        <label>Fecha del contrato <span class="db-badge">DB</span></label>
+        <input type="date" id="contractDate" />
+        <div class="override">Precargada del inquilino (alta / contrato)</div>
+      </div>
+      <div class="field">
+        <label>Efectivo desde</label>
+        <input type="date" id="effectiveDate" value="2027-01-01" />
+      </div>
+
+      <p class="chip ok">Firma: espacio en blanco · a mano tras imprimir</p>
+    </aside>
+
+    <div class="stage">
+      <article class="a4" id="letter">
+        <header class="letterhead">
+          <img src="../logo.png" alt="Logo Moreta Reyes Residencial" />
+          <div>
+            <p class="site">Moreta Reyes Residencial</p>
+            <div class="tag">Tu espacio, tu hogar</div>
+          </div>
+        </header>
+
+        <h2>NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL <span class="live" id="oPct">10</span>% DE ARRENDAMIENTO</h2>
+
+        <p>
+          <span id="oLandlord">—</span><br />
+          <span id="oLandlordIdLine"><span id="oLandlordId">—</span><br /></span>
+          Domicilio: <span id="oLandlordAddress">—</span><br />
+          Teléfono: <span id="oLandlordPhone">—</span>
+        </p>
+
+        <p>
+          <strong>ACTO DE NOTIFICACIÓN</strong><br />
+          <span id="oCity">—</span>, República Dominicana ·
+          <strong id="oLetterDate">—</strong>
+        </p>
+
+        <p>
+          Señor(a): <strong id="oTenant">—</strong><br />
+          Domicilio en el inmueble arrendado: <span id="oUnit">—</span>
+        </p>
+
+        <p><strong>Asunto:</strong> Notificación de incremento del alquiler en un <span class="live" id="oPct2">10</span>%</p>
+
+        <p>Distinguido(a) señor(a):</p>
+
+        <p>
+          Por medio de la presente, quien suscribe, <span id="oLandlord2">—</span>,
+          en su calidad de propietario(a) y arrendador(a) del inmueble ubicado en
+          <span id="oUnit2">—</span>, le notifica formalmente que, en virtud del Contrato de Arrendamiento
+          suscrito entre las partes en fecha <strong id="oContract">—</strong>, se procederá a realizar un
+          ajuste del alquiler correspondiente al próximo período anual.
+        </p>
+
+        <p>
+          En consecuencia, el monto del alquiler mensual actualmente pagado, ascendente a
+          RD$<strong id="oCurrent">—</strong>, será incrementado en un
+          <span class="live" id="oPct3">10</span>%, por lo que el nuevo monto del alquiler mensual será de
+          RD$<strong id="oNext">—</strong>, efectivo a partir del día
+          <strong id="oEffective">—</strong>.
+        </p>
+
+        <p>
+          La presente notificación se realiza con la debida antelación. Las demás cláusulas, condiciones,
+          obligaciones y derechos del contrato permanecen vigentes e inalterables.
+        </p>
+
+        <p>Sin otro particular, reitero mis sentimientos de consideración y estima.</p>
+        <p class="closing">Atentamente,</p>
+
+        <div class="sign-block">
+          <div class="sign-space">
+            <div class="sign-hint no-print">Espacio en blanco · firmar a mano en el papel</div>
+          </div>
+          <div class="sign-caption">
+            <span id="oSign">—</span><br />Arrendador(a)
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    /** Seed data aligned with Habitare server seed + DEFAULT_LANDLORD (not invented names). */
+    const landlords = [
+      {
+        id: "cfg-default",
+        name: "Mariel Moreta",
+        idType: "cedula",
+        idNumber: "40220532820",
+        phone: "8495815572",
+        city: "Santo Domingo Norte",
+        address: "Calle Penetración No. 65",
+      },
+    ];
+
+    const cities = [
+      { id: "sdn", label: "Santo Domingo Norte" },
+      { id: "sd", label: "Santo Domingo" },
+      { id: "sde", label: "Santo Domingo Este" },
+    ];
+
+    const units = [
+      { id: "A-1A", section: "A", apartment: "1A", label: "Sección A · Apto 1A" },
+      { id: "B-4B", section: "B", apartment: "4B", label: "Sección B · Apto 4B" },
+      { id: "C-3C", section: "C", apartment: "3C", label: "Sección C · Apto 3C" },
+      { id: "A-2A", section: "A", apartment: "2A", label: "Sección A · Apto 2A (disponible)" },
+      { id: "B-1B", section: "B", apartment: "1B", label: "Sección B · Apto 1B (disponible)" },
+      { id: "D-1D", section: "D", apartment: "1D", label: "Sección D · Apto 1D (disponible)" },
+    ];
+
+    const tenants = [
+      {
+        id: "t1",
+        fullName: "Frank Encarnacion Pérez",
+        section: "A",
+        apartment: "1A",
+        unitId: "A-1A",
+        phone: "8297084228",
+        rentAmount: 10000,
+        contractDate: "2025-03-08",
+        isActive: true,
+      },
+      {
+        id: "t2",
+        fullName: "Karla Noely Mateo Herrera",
+        section: "B",
+        apartment: "4B",
+        unitId: "B-4B",
+        phone: "8494068359",
+        rentAmount: 11000,
+        contractDate: "2025-06-01",
+        isActive: true,
+      },
+      {
+        id: "t3",
+        fullName: "Emily Zamora",
+        section: "C",
+        apartment: "3C",
+        unitId: "C-3C",
+        phone: "8099075003",
+        rentAmount: 8500,
+        contractDate: "2026-10-01",
+        isActive: true,
+      },
+    ];
+
+    const months = [
+      "enero","febrero","marzo","abril","mayo","junio",
+      "julio","agosto","septiembre","octubre","noviembre","diciembre",
+    ];
+
+    const els = {
+      tenantId: document.getElementById("tenantId"),
+      unitId: document.getElementById("unitId"),
+      landlordId: document.getElementById("landlordId"),
+      includeId: document.getElementById("includeId"),
+      cityId: document.getElementById("cityId"),
+      pct: document.getElementById("pct"),
+      pctInput: document.getElementById("pctInput"),
+      currentRent: document.getElementById("currentRent"),
+      newRent: document.getElementById("newRent"),
+      letterDate: document.getElementById("letterDate"),
+      contractDate: document.getElementById("contractDate"),
+      effectiveDate: document.getElementById("effectiveDate"),
+      tenantSnapshot: document.getElementById("tenantSnapshot"),
+      curCard: document.getElementById("curCard"),
+      nxtCard: document.getElementById("nxtCard"),
+      pctBadge: document.getElementById("pctBadge"),
+    };
+
+    let autoNew = true;
+
+    function fmtDate(iso, empty) {
+      if (!iso) return empty || "—";
+      const [y, m, d] = iso.split("-").map(Number);
+      return `${d} de ${months[m - 1]} de ${y}`;
+    }
+
+    function money(n) {
+      if (n == null || n === "" || Number.isNaN(Number(n))) return "—";
+      return Number(n).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+
+    function fillSelect(select, items, getValue, getLabel) {
+      select.innerHTML = "";
+      for (const item of items) {
+        const opt = document.createElement("option");
+        opt.value = getValue(item);
+        opt.textContent = getLabel(item);
+        select.appendChild(opt);
+      }
+    }
+
+    function selectedTenant() {
+      return tenants.find((t) => t.id === els.tenantId.value) || null;
+    }
+
+    function selectedUnit() {
+      return units.find((u) => u.id === els.unitId.value) || null;
+    }
+
+    function selectedLandlord() {
+      return landlords.find((l) => l.id === els.landlordId.value) || landlords[0];
+    }
+
+    function selectedCity() {
+      return cities.find((c) => c.id === els.cityId.value)?.label || "—";
+    }
+
+    function unitAddress(unit) {
+      if (!unit) return "—";
+      const landlord = selectedLandlord();
+      return `${landlord.address}, Moreta Reyes Residencial, Sección ${unit.section}, Apto ${unit.apartment}`;
+    }
+
+    function calcNew(current, pct) {
+      return Math.round(Number(current) * (1 + Number(pct) / 100) * 100) / 100;
+    }
+
+    function renderSnapshot(tenant) {
+      if (!tenant) {
+        els.tenantSnapshot.innerHTML = "";
+        return;
+      }
+      els.tenantSnapshot.innerHTML = `
+        <div class="row-read"><span class="k">Teléfono</span><span class="v">${tenant.phone}</span></div>
+        <div class="row-read"><span class="k">Unidad DB</span><span class="v">Sección ${tenant.section} · Apto ${tenant.apartment}</span></div>
+        <div class="row-read"><span class="k">Estado</span><span class="v">${tenant.isActive ? "Activo" : "Inactivo"}</span></div>
+      `;
+    }
+
+    function applyTenant(resetMoney = true) {
+      const tenant = selectedTenant();
+      if (!tenant) return;
+      els.unitId.value = tenant.unitId;
+      els.contractDate.value = tenant.contractDate;
+      if (resetMoney) {
+        els.currentRent.value = String(tenant.rentAmount);
+        autoNew = true;
+        els.newRent.value = String(calcNew(tenant.rentAmount, els.pct.value));
+      }
+      renderSnapshot(tenant);
+      syncLetter();
+    }
+
+    function syncLetter() {
+      const tenant = selectedTenant();
+      const unit = selectedUnit();
+      const landlord = selectedLandlord();
+      const pct = Number(els.pctInput.value) || 0;
+      const current = Number(els.currentRent.value);
+      if (autoNew && !Number.isNaN(current)) {
+        els.newRent.value = String(calcNew(current, pct));
+      }
+      const next = Number(els.newRent.value);
+
+      els.pctBadge.textContent = "+" + pct + "%";
+      els.curCard.textContent = money(current) === "—" ? "—" : "RD$" + money(current);
+      els.nxtCard.textContent = money(next) === "—" ? "—" : "RD$" + money(next);
+
+      oPct.textContent = pct;
+      oPct2.textContent = pct;
+      oPct3.textContent = pct;
+
+      oLandlord.textContent = landlord.name;
+      oLandlord2.textContent = landlord.name;
+      oSign.textContent = landlord.name;
+      const showId = els.includeId.checked;
+      oLandlordIdLine.hidden = !showId;
+      oLandlordId.textContent = showId
+        ? (landlord.idType === "rnc" ? "RNC" : "Cédula") + " No. " + landlord.idNumber
+        : "";
+      oLandlordAddress.textContent = landlord.address;
+      oLandlordPhone.textContent = landlord.phone;
+      oCity.textContent = selectedCity();
+      oLetterDate.textContent = fmtDate(els.letterDate.value);
+      oTenant.textContent = tenant ? tenant.fullName : "—";
+      oUnit.textContent = unitAddress(unit);
+      oUnit2.textContent = unitAddress(unit);
+      oContract.textContent = fmtDate(els.contractDate.value, "[fecha del contrato]");
+      oEffective.textContent = fmtDate(els.effectiveDate.value);
+      oCurrent.textContent = money(current);
+      oNext.textContent = money(next);
+    }
+
+    function boot() {
+      fillSelect(
+        els.tenantId,
+        tenants,
+        (t) => t.id,
+        (t) => `${t.fullName} · ${t.section}-${t.apartment}`,
+      );
+      fillSelect(
+        els.unitId,
+        units,
+        (u) => u.id,
+        (u) => u.label,
+      );
+      fillSelect(
+        els.landlordId,
+        landlords,
+        (l) => l.id,
+        (l) => `${l.name} · Configuración`,
+      );
+      fillSelect(
+        els.cityId,
+        cities,
+        (c) => c.id,
+        (c) => c.label,
+      );
+
+      // Match landlord city default
+      els.cityId.value = "sdn";
+      els.tenantId.value = tenants[0].id;
+      applyTenant(true);
+
+      els.tenantId.addEventListener("change", () => applyTenant(true));
+      els.unitId.addEventListener("change", syncLetter);
+      els.landlordId.addEventListener("change", () => {
+        const landlord = selectedLandlord();
+        const match = cities.find((c) => c.label === landlord.city);
+        if (match) els.cityId.value = match.id;
+        syncLetter();
+      });
+      els.cityId.addEventListener("change", syncLetter);
+      els.includeId.addEventListener("change", syncLetter);
+      els.pct.addEventListener("input", () => {
+        els.pctInput.value = els.pct.value;
+        autoNew = true;
+        syncLetter();
+      });
+      els.pctInput.addEventListener("input", () => {
+        let v = Number(els.pctInput.value);
+        if (Number.isNaN(v)) v = 10;
+        v = Math.min(100, Math.max(0, v));
+        els.pctInput.value = String(v);
+        // Keep slider in sync when value is within its range
+        if (v >= 1 && v <= 20) els.pct.value = String(Math.round(v));
+        autoNew = true;
+        syncLetter();
+      });
+      els.currentRent.addEventListener("input", () => {
+        autoNew = true;
+        syncLetter();
+      });
+      els.newRent.addEventListener("input", () => {
+        autoNew = false;
+        syncLetter();
+      });
+      els.letterDate.addEventListener("change", syncLetter);
+      els.contractDate.addEventListener("change", syncLetter);
+      els.effectiveDate.addEventListener("change", syncLetter);
+    }
+
+    boot();
+  </script>
+</body>
+</html>

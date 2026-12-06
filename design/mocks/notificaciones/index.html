@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Habitare · Mocks notificación 10%</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_tokens.css" />
+  <style>
+    .hero { max-width: 980px; margin: 0 auto; padding: 28px 20px 8px; }
+    .hero h1 { margin: 0 0 8px; font-size: 2.35rem; }
+    .top {
+      background: linear-gradient(180deg, var(--green-900), var(--green-800));
+      color: var(--cream-100); padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand img {
+      width: 44px; height: 44px; border-radius: 50%; background: #fff;
+      border: 1px solid rgba(201,168,76,.55);
+    }
+    .cards {
+      max-width: 980px; margin: 0 auto; padding: 12px 20px 48px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;
+    }
+    .card {
+      display: flex; flex-direction: column; gap: 10px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+      padding: 18px; box-shadow: var(--shadow); text-decoration: none; color: inherit;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 22px 48px rgba(6,38,28,.16); }
+    .card img {
+      width: 56px; height: 56px; border-radius: 50%; object-fit: contain;
+      border: 1px solid var(--line); background: #fff; padding: 3px;
+    }
+    .card h2 { margin: 0; font-size: 1.3rem; }
+    .card p { margin: 0; color: var(--muted); flex: 1; }
+    .rules {
+      max-width: 980px; margin: 0 auto 8px; padding: 0 20px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;
+    }
+    .rules div {
+      background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+      font-size: .86rem;
+    }
+    .rules b { display: block; font-family: var(--font-brand); font-size: 1.05rem; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="../logo.png" alt="Moreta Reyes" />
+      <div>
+        <strong class="font-brand" style="font-size:1.4rem;display:block">Habitare</strong>
+        <span class="tiny" style="opacity:.75">Mocks mejorados · notificación ajuste 10%</span>
+      </div>
+    </div>
+    <span class="chip">3 propuestas</span>
+  </header>
+
+  <section class="hero">
+    <h1>Notificación formal de aumento</h1>
+    <p class="muted">
+      Versiones refinadas de Impresión-first y Studio. Logo del residencial, date pickers,
+      datos solo por placeholders/DB y espacio en blanco para firma a mano.
+    </p>
+  </section>
+
+  <section class="rules">
+    <div><b>Logo</b>Membrete con logo Moreta Reyes</div>
+    <div><b>Fechas</b>Carta · contrato · efectividad</div>
+    <div><b>Datos</b>Sin personas inventadas</div>
+    <div><b>Firma</b>Solo a mano en el papel</div>
+  </section>
+
+  <section class="cards">
+    <a class="card" href="impresion-first.html">
+      <img src="../logo.png" alt="" />
+      <h2>Impresión-first</h2>
+      <p>Hoja A4 formal centrada. Date pickers en la barra. Ideal para imprimir y firmar.</p>
+      <div class="toolbar"><span class="chip ok">recomendado print</span><span class="chip">legal</span></div>
+    </a>
+    <a class="card" href="studio.html">
+      <img src="../logo.png" alt="" />
+      <h2>Studio</h2>
+      <p>Panel de controles + preview. Diff de montos, % slider y placeholders de Configuración/DB.</p>
+      <div class="toolbar"><span class="chip ok">recomendado UX</span><span class="chip"> Habitare UI</span></div>
+    </a>
+    <a class="card" href="studio-split.html" style="outline:2px solid var(--gold-500)">
+      <img src="../logo.png" alt="" />
+      <h2>Studio split ★</h2>
+      <p>Dropdowns de inquilino, unidad, arrendador y ciudad (seed DB). Carta en vivo + date pickers + firma a mano.</p>
+      <div class="toolbar"><span class="chip ok">elegido</span><span class="chip ok">dinámico</span></div>
+    </a>
+  </section>
+</body>
+</html>

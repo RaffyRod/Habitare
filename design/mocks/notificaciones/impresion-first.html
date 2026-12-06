@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Habitare · Impresión-first · Notificación 10%</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_tokens.css" />
+  <style>
+    body { background: #c5d4cb; }
+    .dock {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 12px 18px;
+      background: linear-gradient(180deg, rgba(6,38,28,.96), rgba(11,61,46,.94));
+      color: var(--cream-100);
+      border-bottom: 1px solid rgba(201,168,76,.35);
+    }
+    .dock .brand { display: flex; gap: 12px; align-items: center; }
+    .dock .brand img {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 1px solid rgba(201,168,76,.5); background: #fff;
+    }
+    .dates {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: end;
+    }
+    .dates label {
+      display: grid; gap: 4px; font-size: .72rem; opacity: .9;
+    }
+    .dates input[type="date"] {
+      border: 0; border-radius: 10px; padding: 8px 10px;
+      background: #fff; color: var(--ink); min-width: 148px;
+    }
+    .sheet-wrap { padding: 28px 16px 64px; display: flex; justify-content: center; }
+    .sheet {
+      width: min(820px, 100%);
+      min-height: 1100px;
+      background: #fff;
+      padding: 44px 56px 52px;
+      box-shadow: 0 28px 70px rgba(0,0,0,.22);
+      font-family: var(--font-legal);
+      font-size: 13.1px;
+      line-height: 1.72;
+      color: #141414;
+      animation: rise .35s ease;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+    .sheet h1 {
+      font-family: var(--font-brand);
+      font-size: 1.32rem;
+      text-align: center;
+      margin: 6px 0 22px;
+      letter-spacing: .03em;
+      line-height: 1.25;
+    }
+    .hair {
+      height: 1px; background: #222; margin: 18px 0; opacity: .22;
+    }
+    .acto {
+      text-align: center;
+      font-weight: 700;
+      letter-spacing: .08em;
+      font-size: 12px;
+      margin: 0 0 14px;
+    }
+    .callout {
+      margin: 16px 0;
+      padding: 12px 14px;
+      border-left: 3px solid var(--gold-500);
+      background: #fbf8f1;
+      font-size: 12.8px;
+    }
+    .hint-bar {
+      margin-top: 24px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #eef5f0;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sheet [contenteditable]:focus {
+      outline: 2px solid var(--gold-500);
+      background: #fffbeb;
+    }
+    @media print {
+      body { background: #fff; }
+      .sheet-wrap { padding: 0; }
+      .sheet {
+        box-shadow: none; width: 100%; min-height: auto;
+        padding: 10mm 12mm; animation: none;
+      }
+      .callout { background: transparent; border-left-color: #999; }
+      .hint-bar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dock no-print">
+    <div class="brand">
+      <img src="../logo.png" alt="" />
+      <div>
+        <strong>Impresión-first</strong>
+        <div class="tiny" style="opacity:.78">Logo · date pickers · placeholders DB · firma a mano</div>
+      </div>
+    </div>
+    <div class="dates">
+      <label>Fecha de la carta
+        <input type="date" id="letterDate" value="2026-12-06" />
+      </label>
+      <label>Fecha del contrato
+        <input type="date" id="contractDate" value="" />
+      </label>
+      <label>Efectivo desde
+        <input type="date" id="effectiveDate" value="2027-01-01" />
+      </label>
+      <button class="btn btn-soft" type="button" onclick="location.href='index.html'">Galería</button>
+      <button class="btn btn-gold" type="button" onclick="print()">Imprimir / PDF</button>
+    </div>
+  </div>
+
+  <div class="sheet-wrap">
+    <article class="sheet">
+      <header class="letterhead">
+        <img src="../logo.png" alt="Logo Moreta Reyes Residencial" />
+        <div>
+          <p class="site">Moreta Reyes Residencial</p>
+          <div class="tag">Tu espacio, tu hogar</div>
+        </div>
+      </header>
+
+      <h1>NOTIFICACIÓN FORMAL DE AJUSTE ANUAL<br />DEL 10% DE ARRENDAMIENTO</h1>
+
+      <p>
+        <span class="ph" contenteditable="true">[Nombre del arrendador — Configuración]</span><br />
+        <span class="ph" contenteditable="true">[Tipo y número de documento — Configuración]</span><br />
+        Domicilio: <span class="ph" contenteditable="true">[Domicilio del arrendador]</span><br />
+        Teléfono: <span class="ph" contenteditable="true">[Teléfono]</span> ·
+        Correo: <span class="ph" contenteditable="true">[Correo]</span>
+      </p>
+
+      <div class="hair"></div>
+      <p class="acto">ACTO DE NOTIFICACIÓN</p>
+
+      <p>
+        <span class="ph" contenteditable="true">[Ciudad — Configuración]</span>, República Dominicana<br />
+        <strong id="letterDateText">—</strong>
+      </p>
+
+      <p>
+        Señor(a):<br />
+        <strong class="ph" contenteditable="true">[Nombre completo del inquilino — DB]</strong><br />
+        Domicilio en el inmueble arrendado:
+        <span class="ph" contenteditable="true">[Dirección / sección / apto — DB]</span>
+      </p>
+
+      <p><strong>Asunto:</strong> Notificación de incremento del alquiler en un diez por ciento (10%)</p>
+      <p>Distinguido(a) señor(a):</p>
+
+      <p>
+        Por medio de la presente, quien suscribe,
+        <span class="ph" contenteditable="true">[Nombre del arrendador]</span>,
+        en su calidad de propietario(a) y arrendador(a) del inmueble ubicado en
+        <span class="ph" contenteditable="true">[Dirección del inmueble]</span>,
+        le notifica formalmente que, en virtud del Contrato de Arrendamiento suscrito entre las partes en fecha
+        <strong id="contractDateText">[fecha del contrato]</strong>, y de conformidad con los principios de autonomía
+        de la voluntad, fuerza obligatoria de los contratos y buena fe contractual consagrados en el ordenamiento
+        jurídico dominicano, se procederá a realizar un ajuste del alquiler correspondiente al próximo
+        período anual.
+      </p>
+
+      <div class="callout">
+        El monto del alquiler mensual actualmente pagado, ascendente a
+        RD$<span class="ph" contenteditable="true">[monto alquiler actual — DB]</span>,
+        será incrementado en un diez por ciento (10%). El nuevo monto del alquiler mensual será de
+        RD$<span class="ph" contenteditable="true">[nuevo monto alquiler = actual × 1.10]</span>,
+        efectivo a partir del día <strong id="effectiveDateText">—</strong>.
+      </div>
+
+      <p>
+        La presente notificación se realiza con la debida antelación y tiene como finalidad comunicar de manera
+        expresa y fehaciente la modificación indicada, manteniéndose vigentes e inalterables todas las demás
+        cláusulas, condiciones, obligaciones y derechos contenidos en el contrato de arrendamiento.
+      </p>
+
+      <p>
+        Se agradece tomar las previsiones correspondientes para que, a partir de la fecha señalada, los pagos se
+        efectúen conforme al nuevo monto establecido.
+      </p>
+
+      <p>
+        La presente comunicación se emite en observancia de los principios de equidad, razonabilidad y buena fe
+        que deben regir las relaciones contractuales entre las partes.
+      </p>
+
+      <p>Sin otro particular, reitero mis sentimientos de consideración y estima.</p>
+      <p style="margin-top:28px">Atentamente,</p>
+
+      <div class="sign-block">
+        <div class="sign-space">
+          <div class="sign-hint no-print">Espacio en blanco<br />Firmar a mano después de imprimir</div>
+        </div>
+        <div class="sign-caption">
+          <span class="ph" contenteditable="true">[Nombre del arrendador]</span><br />
+          Arrendador(a)
+        </div>
+      </div>
+
+      <div class="hint-bar no-print">
+        No hay firma digital ni imagen de firma. Imprime la carta y firma con bolígrafo / tinta.
+        Los campos en beige son placeholders de Configuración e Inquilinos — no uses nombres inventados.
+      </div>
+    </article>
+  </div>
+
+  <script>
+    const months = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+    function fmt(iso, empty) {
+      if (!iso) return empty || "[fecha]";
+      const [y, m, d] = iso.split("-").map(Number);
+      return `${d} de ${months[m - 1]} de ${y}`;
+    }
+    function sync() {
+      letterDateText.textContent = fmt(letterDate.value, "[fecha de la carta]");
+      contractDateText.textContent = fmt(contractDate.value, "[fecha del contrato]");
+      effectiveDateText.textContent = fmt(effectiveDate.value, "[fecha de efectividad]");
+    }
+    [letterDate, contractDate, effectiveDate].forEach((el) => el.addEventListener("change", sync));
+    sync();
+  </script>
+</body>
+</html>

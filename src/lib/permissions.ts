@@ -2,7 +2,9 @@
 export const PERMISSION_KEYS = [
   "pages.dashboard",
   "pages.tenants",
+  "pages.contracts",
   "pages.receipts_new",
+  "pages.notifications",
   "pages.receipts_history",
   "pages.payments",
   "pages.maintenance",
@@ -36,7 +38,13 @@ export type PermissionDefinition = {
 export const PERMISSION_CATALOG: PermissionDefinition[] = [
   { key: "pages.dashboard", label: "Dashboard", group: "Páginas" },
   { key: "pages.tenants", label: "Inquilinos", group: "Páginas" },
+  { key: "pages.contracts", label: "Contratos", group: "Páginas" },
   { key: "pages.receipts_new", label: "Generar recibo", group: "Páginas" },
+  {
+    key: "pages.notifications",
+    label: "Notificaciones",
+    group: "Páginas",
+  },
   {
     key: "pages.receipts_history",
     label: "Historial de recibos",
@@ -104,11 +112,13 @@ export const PAGE_IMPLIED_PERMISSIONS: Partial<
 > = {
   "pages.dashboard": ["tenants.view", "receipts.view"],
   "pages.tenants": ["tenants.view", "units.view"],
+  "pages.contracts": ["tenants.view", "tenants.update"],
   "pages.receipts_new": [
     "receipts.generate",
     "receipts.view",
     "tenants.view",
   ],
+  "pages.notifications": ["tenants.view", "receipts.generate"],
   "pages.receipts_history": ["receipts.view", "tenants.view"],
   "pages.payments": ["receipts.view", "tenants.view"],
   "pages.maintenance": ["maintenance.view", "tenants.view"],
@@ -141,7 +151,9 @@ export function defaultPermissionsForRole(
     return expandPermissionsWithPageImplies([
       "pages.dashboard",
       "pages.tenants",
+      "pages.contracts",
       "pages.receipts_new",
+      "pages.notifications",
       "pages.receipts_history",
       "pages.payments",
       "pages.maintenance",
@@ -158,8 +170,10 @@ export function defaultPermissionsForRole(
   return expandPermissionsWithPageImplies([
     "pages.dashboard",
     "pages.receipts_new",
+    "pages.notifications",
     "pages.receipts_history",
     "pages.tenants",
+    "pages.contracts",
     "receipts.generate",
     "receipts.view",
     "tenants.view",

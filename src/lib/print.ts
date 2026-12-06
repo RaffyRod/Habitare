@@ -9,11 +9,18 @@ export type HabitarePrintApi = {
   }) => Promise<{ ok: boolean; reason?: string }>;
   printHtml?: (payload: {
     html: string;
-    save?: {
-      tenantFolder: string;
-      monthFolder: string;
-      fileBase: string;
-    };
+    save?:
+      | {
+          kind?: "receipt";
+          tenantFolder: string;
+          monthFolder: string;
+          fileBase: string;
+        }
+      | {
+          kind: "notification";
+          tenantFolder: string;
+          fileBase: string;
+        };
   }) => Promise<{
     ok: boolean;
     reason?: string;
@@ -34,6 +41,12 @@ export type HabitarePrintApi = {
     documentsPath: string;
     habitareDir?: string;
     backupsDir: string;
+  }>;
+  detectPriorInstall?: () => Promise<{
+    hasAppData: boolean;
+    hasPgData: boolean;
+    hasDbBackups: boolean;
+    hasDocumentsHabitare: boolean;
   }>;
   ensureBackupsDir?: () => Promise<{
     ok: boolean;
@@ -139,15 +152,24 @@ function printHtmlInIframe(
  * Electron: PDF → SumatraPDF print dialog (real printers).
  * Browser: hidden iframe + system print dialog (no popup window).
  */
+export type PrintHtmlSave =
+  | {
+      kind?: "receipt";
+      tenantFolder: string;
+      monthFolder: string;
+      fileBase: string;
+    }
+  | {
+      kind: "notification";
+      tenantFolder: string;
+      fileBase: string;
+    };
+
 export async function printReceiptHtml(
   html: string,
   options?: {
     token?: string | null;
-    save?: {
-      tenantFolder: string;
-      monthFolder: string;
-      fileBase: string;
-    };
+    save?: PrintHtmlSave;
   },
 ): Promise<{
   ok: boolean;

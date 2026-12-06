@@ -2,7 +2,25 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { homePathFor } from "../lib/pageAccess";
+import {
+  detectPriorInstall,
+  hasPriorInstall,
+  isSetupComplete,
+  markSetupComplete,
+} from "../lib/setupState";
 import appIconUrl from "../../assets/habitare-icon.svg";
+
+async function postLoginPath(
+  user: NonNullable<ReturnType<typeof useAuth>["user"]>,
+): Promise<string> {
+  const prior = await detectPriorInstall();
+  if (hasPriorInstall(prior)) {
+    markSetupComplete();
+    return homePathFor(user);
+  }
+  if (!isSetupComplete()) return "/setup";
+  return homePathFor(user);
+}
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -24,7 +42,8 @@ export function LoginPage() {
       setError(result.error);
       return;
     }
-    navigate(homePathFor(result.user), { replace: true });
+    const next = await postLoginPath(result.user);
+    navigate(next, { replace: true });
   }
 
   return (
