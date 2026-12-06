@@ -5,8 +5,10 @@ const path = require("path");
 const { startLocalRuntime } = require("./runtime.cjs");
 const {
   writeBackupFile,
+  writeReceiptPdf,
   habitareDirectory,
   ensureBackupsDirectory,
+  ensureHabitareDirectory,
 } = require("./backup.cjs");
 
 const isDev = !app.isPackaged;
@@ -32,7 +34,11 @@ function createWindow() {
   });
 
   if (isDev) {
-    mainWindow.loadURL("http://localhost:5173/login");
+    // Prefer IPv4 — Vite may not bind ::1-only; blank window if 127.0.0.1 refused.
+    mainWindow.loadURL("http://127.0.0.1:5173/login");
+    mainWindow.webContents.on("did-fail-load", (_e, code, desc, url) => {
+      console.error("Habitare load failed", { code, desc, url });
+    });
   } else {
     mainWindow.loadFile(path.join(__dirname, "../dist/index.html"), {
       hash: "/login",
@@ -115,10 +121,11 @@ ipcMain.handle("habitare:runtime-info", async () => ({
 
 ipcMain.handle("habitare:get-paths", async () => {
   const documentsPath = app.getPath("documents");
+  const habitareDir = ensureHabitareDirectory(documentsPath);
   const backupsDir = ensureBackupsDirectory(documentsPath);
   return {
     documentsPath,
-    habitareDir: habitareDirectory(documentsPath),
+    habitareDir,
     backupsDir,
   };
 });
@@ -222,20 +229,38 @@ ipcMain.handle("habitare:print-html", async (_event, payload = {}) => {
     return { ok: false, reason: "Recibo vacío" };
   }
 
-  let pdf;
+  let pdfRaw;
   try {
-    pdf = await renderReceiptPdf(html);
+    pdfRaw = await renderReceiptPdf(html);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { ok: false, reason: `No se pudo preparar el recibo: ${message}` };
   }
 
-  if (
-    !Buffer.isBuffer(pdf) ||
-    pdf.length < 5 ||
-    pdf.subarray(0, 4).toString() !== "%PDF"
-  ) {
+  const pdf = Buffer.isBuffer(pdfRaw) ? pdfRaw : Buffer.from(pdfRaw);
+  if (pdf.length < 5 || pdf.subarray(0, 4).toString() !== "%PDF") {
     return { ok: false, reason: "El PDF del recibo no es válido" };
+  }
+
+  const documentsPath = app.getPath("documents");
+  ensureHabitareDirectory(documentsPath);
+
+  /** @type {{ ok: boolean, filePath?: string } | null} */
+  let saved = null;
+  const save =
+    payload.save && typeof payload.save === "object"
+      ? payload.save
+      : {
+          tenantFolder: "Sin clasificar",
+          monthFolder: "Sin mes",
+          fileBase: "Recibo",
+        };
+
+  try {
+    saved = writeReceiptPdf(documentsPath, save, pdf);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, reason: `No se pudo guardar el PDF: ${message}` };
   }
 
   const pdfPath = path.join(
@@ -252,14 +277,25 @@ ipcMain.handle("habitare:print-html", async (_event, payload = {}) => {
       orientation: "portrait",
       scale: "fit",
     });
-    return { ok: true };
+    return {
+      ok: true,
+      savedPath: saved.filePath,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    // User cancel or Sumatra failure — do not treat cancel as hard crash.
+    // User cancel or Sumatra failure — PDF already kept under Documents.
     if (/cancel/i.test(message)) {
-      return { ok: false, reason: "Impresión cancelada" };
+      return {
+        ok: false,
+        reason: "Impresión cancelada",
+        savedPath: saved.filePath,
+      };
     }
-    return { ok: false, reason: `No se pudo imprimir: ${message}` };
+    return {
+      ok: false,
+      reason: `No se pudo imprimir: ${message}`,
+      savedPath: saved.filePath,
+    };
   } finally {
     try {
       fs.unlinkSync(pdfPath);
@@ -270,7 +306,7 @@ ipcMain.handle("habitare:print-html", async (_event, payload = {}) => {
 });
 
 app.whenReady().then(async () => {
-  ensureBackupsDirectory(app.getPath("documents"));
+  ensureHabitareDirectory(app.getPath("documents"));
 
   if (!isDev) {
     try {

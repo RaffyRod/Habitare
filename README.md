@@ -1,144 +1,166 @@
 # Habitare
 
-App de escritorio Windows para administrar recibos, inquilinos, pagos y mantenimientos de un residencial (p. ej. **Moreta Reyes Residencial**).
+Aplicación de escritorio para Windows que ayuda a administrar un residencial: inquilinos, recibos, pagos y mantenimientos.
 
-## Qué incluye
+Pensada para uso diario en la oficina — no hace falta abrir el navegador ni instalar bases de datos a mano.
 
-- Login local con roles (`admin` / `subadmin` / `operator`) y permisos por página
-- Dashboard, inquilinos (alta/edición/baja, CSV), unidades
-- Generar recibo con vista previa e **impresión nativa** (cualquier impresora del sistema o PDF)
-- Historial de recibos y de pagos
-- Mantenimientos por apto / área / inquilino
-- Perfil de usuario (usuario de login, nombre, correo, foto, contraseña)
-- Configuración: branding, logo, usuarios, grupos, auditoría, tema
-- Importar inquilinos desde Excel / CSV / JSON (upsert por sección + apto)
-- Instalador Windows (NSIS) con Postgres embebido: la app y la DB corren solas
-- Toasts de feedback en guardar / editar / eliminar / imprimir
+---
 
-## Stack
+## Para empezar (usuario)
 
-| Capa | Tecnología |
-|------|------------|
-| UI | React 19 + TypeScript + Vite + Tailwind |
-| Desktop | Electron (impresión vía diálogo del SO) |
-| API | Fastify en `127.0.0.1` |
-| DB | PostgreSQL (Docker en dev · embebido en instalador) + Drizzle ORM |
-| Auth | Argon2id + JWT |
-| Package manager | **pnpm** |
-| Tests | Vitest + Testing Library · Playwright E2E · Allure |
+### Instalador
 
-## Requisitos
+1. Instala `Habitare Setup *.exe` (carpeta `release/` tras empaquetar).
+2. Abre **Habitare** desde el menú Inicio.
+3. Inicia sesión con tu usuario.
+4. En el primer arranque se crea el administrador local — cámbialo en **Mi perfil**.
+
+La app arranca sola: base de datos incluida, API local y pantalla de trabajo.
+
+### Qué puedes hacer
+
+| Área | Acciones |
+|------|----------|
+| **Dashboard** | Resumen del residencial |
+| **Inquilinos** | Alta, edición, baja e importación CSV/Excel |
+| **Recibo** | Generar, ver monto en letras, imprimir y guardar PDF |
+| **Historial** | Buscar recibos; el admin puede editarlos (con contraseña) |
+| **Pagos / Mantenimientos** | Seguimiento por inquilino o unidad |
+| **Configuración** | Logo, branding, usuarios, permisos, tema, importar datos |
+
+### Dónde se guardan los PDF
+
+Al imprimir desde la app de escritorio, el recibo se guarda también en:
+
+```text
+Documentos\Habitare\{Nombre del inquilino}\{Mes Año}\{Nombre} - {Mes} - 01.pdf
+```
+
+- Se crea una carpeta por inquilino y por mes.
+- Cada impresión nueva usa la secuencia `01`, `02`, `03`…
+- Como máximo **5 PDF por mes** por inquilino (al llegar al `06` se elimina el más antiguo).
+
+En el navegador solo se imprime; el guardado en Documentos es de la app de escritorio.
+
+### Editar un recibo
+
+1. Ve a **Historial**.
+2. Abre el recibo y elige editar (rol admin).
+3. Corrige tipo, estado, fechas, monto o período.
+4. Confirma con la **contraseña de administrador**.
+5. Verás un aviso al guardar.
+
+---
+
+## Para desarrollar
+
+### Requisitos
 
 - Node 20+
 - pnpm 10+
-- Docker Desktop (PostgreSQL)
+- Docker Desktop (PostgreSQL en desarrollo)
 
-## Setup
+### Arranque rápido
 
 ```bash
 pnpm install
-cp .env.example .env   # Windows: copy .env.example .env
-pnpm db:setup          # docker up + migrate + seed
-pnpm dev:all           # API :8787 + UI :5173
-```
-
-Escritorio (Electron + API + UI):
-
-```bash
+copy .env.example .env
+pnpm db:setup
 pnpm electron:dev
 ```
 
-## Scripts
+También puedes usar solo web + API:
 
 ```bash
-pnpm test
-pnpm test:e2e          # Playwright chromium-web (API+UI deben estar arriba)
-pnpm test:e2e:allure   # E2E + genera allure-report/
-pnpm allure:generate   # regenera reporte desde allure-results/
-pnpm allure:open       # abre el reporte HTML
-pnpm lint
-pnpm build
-pnpm build:app
-pnpm dist:win          # genera instalador en release/
-pnpm db:up
-pnpm db:migrate
-pnpm db:seed
-pnpm db:down
+pnpm dev:all
 ```
 
-## E2E (Playwright + Allure)
+- UI: `http://127.0.0.1:5173`
+- API: `http://127.0.0.1:8787`
 
-Suite web en `e2e/web/`: casos **positivos y negativos** por feature (login, dashboard, inquilinos, recibos, historial, pagos, mantenimientos, configuración).
+> En desarrollo, Vite y Electron usan `127.0.0.1` (no solo `localhost`) para evitar ventana en blanco en Windows.
+
+### Scripts útiles
+
+| Comando | Para qué |
+|---------|----------|
+| `pnpm test` | Tests unitarios |
+| `pnpm test:e2e` | Playwright (UI + API arriba) |
+| `pnpm test:e2e:allure` | E2E + reporte Allure |
+| `pnpm allure:open` | Abrir el reporte HTML |
+| `pnpm lint` | Linter |
+| `pnpm build` | Build web |
+| `pnpm dist:win` | Instalador en `release/` |
+| `pnpm db:up` / `db:migrate` / `db:seed` | Base de datos |
+
+### E2E con Allure
 
 ```bash
-pnpm dev:all           # en otra terminal
-pnpm test:e2e:allure   # corre tests y escribe allure-report/
+pnpm dev:all
+pnpm test:e2e:allure
 ```
 
-Si API/UI ya corren:
+Si API y UI ya están corriendo:
 
-```bash
-# PowerShell
+```powershell
 $env:HABITARE_E2E_SKIP_WEBSERVER='1'
 pnpm test:e2e:allure
 ```
 
-Reporter Allure vía `allure-playwright`; resultados en `allure-results/` (gitignored) y HTML en `allure-report/`.
+Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, mantenimientos y configuración (casos positivos y negativos).
 
-## Instalador Windows
+### Empaquetar Windows
 
 ```bash
 pnpm dist:win
 ```
 
-Salida: `release/Habitare Setup *.exe`. Al abrir la app instalada:
+Al abrir la app instalada:
 
-1. Arranca Postgres embebido en `%APPDATA%/habitare/pgdata`
+1. Arranca Postgres en `%APPDATA%/habitare/pgdata`
 2. Aplica migraciones y crea el admin si la DB está vacía
-3. Levanta el API local en `127.0.0.1:8787`
-4. Abre la UI de Electron
+3. Levanta la API en `127.0.0.1:8787`
+4. Abre la ventana de Electron
 
-Crea el admin seed al primer arranque — cámbialo en **Mi perfil**.
+### Importar inquilinos
 
-## Importar datos
+**Configuración → Importar base de datos** acepta `.xlsx`, `.xls`, `.csv` o `.json`.
 
-En **Configuración → Importar base de datos** acepta `.xlsx`, `.xls`, `.csv` o `.json`.
+Columnas típicas: Seccion, Apt, Nombre, Nuevo alquiler, Actual Alquiler, Numero de Telefono, Vencimiento.
 
-Columnas típicas del Excel Habitare (`Inquilinos`): Seccion, Apt, Nombre, Nuevo alquiler, Actual Alquiler, Numero de Telefono, Vencimiento.
+### Stack
 
-## Impresión
+| Capa | Tecnología |
+|------|------------|
+| UI | React 19 + TypeScript + Vite + Tailwind |
+| Desktop | Electron |
+| API | Fastify (`127.0.0.1`) |
+| DB | PostgreSQL + Drizzle |
+| Auth | Argon2id + JWT |
+| Tests | Vitest · Playwright · Allure |
 
-- En Electron, **Imprimir / PDF** abre el diálogo nativo de Windows (`webContents.print`) para elegir cualquier impresora conectada o Guardar como PDF.
-- En el navegador se usa `window.print()` con CSS que imprime solo la vista previa del recibo.
+### Estructura
 
-## Estructura
-
-```
-server/src/
-  domain/           # entidades + puertos
-  application/      # casos de uso
-  infrastructure/   # Postgres, Argon2, env
-  http/             # Fastify routes
-  composition/      # wiring (DIP)
-src/                # React UI
-e2e/web/            # Playwright E2E + helpers
-electron/           # main + preload
-assets/             # icono Habitare (insignia hexagonal)
-design/mocks/       # logo + mock Kanban mantenimiento
-public/             # favicon
+```text
+server/src/     # dominio, casos de uso, HTTP, Postgres
+src/            # UI React
+e2e/web/        # Playwright
+electron/       # app de escritorio + PDF en Documentos
 ```
 
-## Variables
+### Variables de entorno
 
-Copia `.env.example` → `.env`. Defaults de desarrollo:
+Copia `.env.example` → `.env`. Lo habitual en desarrollo:
 
 - `DATABASE_URL` — Postgres local
-- `JWT_SECRET` — secreto JWT (cámbialo)
+- `JWT_SECRET` — cámbialo en entornos reales
 - `API_HOST` / `API_PORT` — `127.0.0.1:8787`
 - `VITE_API_URL` — URL de la API para la UI
 
-No subas `.env` con secretos reales.
+No subas un `.env` con secretos reales.
+
+---
 
 ## Licencia
 
-Uso privado / residencial. Ajusta según tu necesidad.
+Uso privado / residencial.

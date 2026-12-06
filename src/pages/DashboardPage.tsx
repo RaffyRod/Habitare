@@ -21,7 +21,7 @@ const activity = [
   },
   {
     title: "PDF guardado · Frank · Noviembre 2026",
-    hint: "Mis Documentos\\Habitare\\Noviembre 2026\\…",
+    hint: "Mis Documentos\\Habitare\\Diciembre 2026\\…",
   },
   {
     title: "Backup semanal enviado",

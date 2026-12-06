@@ -28,6 +28,16 @@ export type CreateReceiptInput = {
   createdByUserId?: string | null;
 };
 
+export type UpdateReceiptInput = {
+  type: Receipt["type"];
+  issueDate: string;
+  periodYear: number;
+  periodMonth: number;
+  amount: number;
+  status: Receipt["status"];
+  isHistoric: boolean;
+};
+
 export interface ReceiptRepository {
   countByTenantId(tenantId: string): Promise<number>;
   findById(id: string): Promise<Receipt | null>;
@@ -43,5 +53,6 @@ export interface ReceiptRepository {
     type: Receipt["type"],
   ): Promise<Receipt | null>;
   create(input: CreateReceiptInput): Promise<Receipt>;
+  update(id: string, input: UpdateReceiptInput): Promise<Receipt | null>;
   list(): Promise<Receipt[]>;
 }

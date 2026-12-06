@@ -21,6 +21,7 @@ import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
 import type { ListReceipts } from "../application/receipts/ListReceipts.js";
+import type { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
 import type { CreateTenant } from "../application/tenants/CreateTenant.js";
 import type { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
@@ -62,6 +63,7 @@ import {
   setUserPermissionsBodySchema,
   updateMaintenanceBodySchema,
   updateOwnProfileBodySchema,
+  updateReceiptBodySchema,
   updateTenantBodySchema,
   updateUnitBodySchema,
 } from "./schemas.js";
@@ -76,6 +78,7 @@ export type AppServices = {
   deactivateTenant: DeactivateTenant;
   getNextReceiptNumber: GetNextReceiptNumber;
   createReceipt: CreateReceipt;
+  updateReceipt: UpdateReceipt;
   getReceipt: GetReceipt;
   listReceipts: ListReceipts;
   listUsers: ListUsers;
@@ -438,6 +441,33 @@ export async function createServer(
       ...receipt,
       createdAt: receipt.createdAt.toISOString(),
     });
+  });
+
+  app.patch("/api/receipts/:id", { preHandler: auth }, async (request) => {
+    assertHasPermission(
+      holder(request),
+      "receipts.generate",
+      "No tiene permiso para editar recibos",
+    );
+    const { id } = request.params as { id: string };
+    const body = updateReceiptBodySchema.parse(request.body);
+    const receipt = await services.updateReceipt.execute({
+      receiptId: id,
+      type: body.type,
+      issueDate: body.issueDate,
+      periodYear: body.periodYear,
+      periodMonth: body.periodMonth,
+      amount: body.amount,
+      status: body.status,
+      adminPassword: body.adminPassword,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    return {
+      ...receipt,
+      createdAt: receipt.createdAt.toISOString(),
+    };
   });
 
   /**

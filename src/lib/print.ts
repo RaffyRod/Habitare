@@ -9,7 +9,18 @@ export type HabitarePrintApi = {
   }) => Promise<{ ok: boolean; reason?: string }>;
   printHtml?: (payload: {
     html: string;
-  }) => Promise<{ ok: boolean; reason?: string; previewed?: boolean }>;
+    save?: {
+      tenantFolder: string;
+      monthFolder: string;
+      fileBase: string;
+    };
+  }) => Promise<{
+    ok: boolean;
+    reason?: string;
+    previewed?: boolean;
+    savedPath?: string;
+  }>;
+
   getPrinters?: () => Promise<
     Array<{
       name: string;
@@ -130,10 +141,25 @@ function printHtmlInIframe(
  */
 export async function printReceiptHtml(
   html: string,
-  _options?: { token?: string | null },
-): Promise<{ ok: boolean; reason?: string; previewed?: boolean }> {
+  options?: {
+    token?: string | null;
+    save?: {
+      tenantFolder: string;
+      monthFolder: string;
+      fileBase: string;
+    };
+  },
+): Promise<{
+  ok: boolean;
+  reason?: string;
+  previewed?: boolean;
+  savedPath?: string;
+}> {
   if (window.habitare?.printHtml) {
-    return window.habitare.printHtml({ html });
+    return window.habitare.printHtml({
+      html,
+      save: options?.save,
+    });
   }
 
   return printHtmlInIframe(html);

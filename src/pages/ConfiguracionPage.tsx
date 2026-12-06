@@ -697,8 +697,12 @@ export function ConfiguracionPage() {
               </div>
               <code className="mt-2 block break-all font-mono text-xs">
                 {(habitareDir ?? "Documentos\\Habitare") +
-                  "\\Noviembre 2026\\Frank Encarnacion Pérez - Noviembre\\Frank Encarnacion Pérez - Noviembre - 2026.pdf"}
+                  "\\Frank Encarnacion Pérez\\Diciembre 2026\\Frank Encarnacion Pérez - Diciembre - 01.pdf"}
               </code>
+              <p className="mt-2 text-xs text-[var(--muted)]">
+                Habitare\Inquilino\Mes · secuencia 01… · al 06 borra el 01 (máx.
+                5 PDFs por mes del inquilino)
+              </p>
             </div>
             <BtnGhost
               type="button"

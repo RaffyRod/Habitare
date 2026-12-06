@@ -3,6 +3,7 @@ import type {
   CreateReceiptInput,
   Receipt,
   ReceiptRepository,
+  UpdateReceiptInput,
 } from "../../domain/receipt.js";
 import type { Db } from "./client.js";
 import { receipts } from "./schema.js";
@@ -105,6 +106,26 @@ export class PostgresReceiptRepository implements ReceiptRepository {
       })
       .returning();
     return toReceipt(rows[0]!);
+  }
+
+  async update(
+    id: string,
+    input: UpdateReceiptInput,
+  ): Promise<Receipt | null> {
+    const rows = await this.db
+      .update(receipts)
+      .set({
+        type: input.type,
+        issueDate: input.issueDate,
+        periodYear: input.periodYear,
+        periodMonth: input.periodMonth,
+        amount: String(input.amount),
+        status: input.status,
+        isHistoric: input.isHistoric,
+      })
+      .where(eq(receipts.id, id))
+      .returning();
+    return rows[0] ? toReceipt(rows[0]) : null;
   }
 
   async list(): Promise<Receipt[]> {

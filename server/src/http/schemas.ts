@@ -44,6 +44,16 @@ export const createReceiptBodySchema = z.object({
   status: z.enum(["pagado", "parcial", "pendiente"]).default("pagado"),
 });
 
+export const updateReceiptBodySchema = z.object({
+  type: z.enum(["alquiler", "mantenimiento", "servicios", "otro"]),
+  issueDate: z.string().date(),
+  periodYear: z.number().int().min(2000).max(2100),
+  periodMonth: z.number().int().min(1).max(12),
+  amount: z.number().nonnegative(),
+  status: z.enum(["pagado", "parcial", "pendiente"]),
+  adminPassword: z.string().min(1).max(128),
+});
+
 export const createUserBodySchema = z.object({
   username: z.string().min(1).max(64),
   displayName: z.string().min(1).max(160),

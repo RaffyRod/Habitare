@@ -11,6 +11,7 @@ import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import { GetReceipt } from "../application/receipts/GetReceipt.js";
 import { ListReceipts } from "../application/receipts/ListReceipts.js";
+import { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
 import { ListTenants } from "../application/tenants/ListTenants.js";
@@ -88,6 +89,12 @@ export async function buildApp(env: Env) {
       "Moreta Reyes",
     ),
     createReceipt: new CreateReceipt(tenantRepo, receiptRepo),
+    updateReceipt: new UpdateReceipt(
+      receiptRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
     getReceipt: new GetReceipt(receiptRepo),
     listReceipts: new ListReceipts(receiptRepo),
     listUsers: new ListUsers(userRepo),

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildReceiptFileBase,
   buildReceiptSavePath,
+  formatReceiptPdfSequence,
   isHistoricPeriod,
   monthNameEs,
   sanitizePathSegment,
@@ -16,22 +18,40 @@ describe("sanitizePathSegment", () => {
   });
 });
 
+describe("formatReceiptPdfSequence", () => {
+  it("pads to two digits", () => {
+    expect(formatReceiptPdfSequence(1)).toBe("01");
+    expect(formatReceiptPdfSequence(6)).toBe("06");
+  });
+});
+
 describe("buildReceiptSavePath", () => {
-  it("builds Documents Habitare hierarchy", () => {
+  it("builds Habitare\\tenant\\month with sequence file", () => {
     const path = buildReceiptSavePath({
       tenantName: "Frank Encarnacion Pérez",
-      monthIndex: 10,
+      monthIndex: 11,
       year: 2026,
+      sequence: 1,
     });
 
-    expect(path.monthFolder).toBe("Noviembre 2026");
-    expect(path.tenantFolder).toBe("Frank Encarnacion Pérez - Noviembre");
+    expect(path.tenantFolder).toBe("Frank Encarnacion Pérez");
+    expect(path.monthFolder).toBe("Diciembre 2026");
+    expect(path.fileBase).toBe("Frank Encarnacion Pérez - Diciembre");
     expect(path.fileName).toBe(
-      "Frank Encarnacion Pérez - Noviembre - 2026.pdf",
+      "Frank Encarnacion Pérez - Diciembre - 01.pdf",
     );
     expect(path.fullPath).toBe(
-      "Mis Documentos\\Habitare\\Noviembre 2026\\Frank Encarnacion Pérez - Noviembre\\Frank Encarnacion Pérez - Noviembre - 2026.pdf",
+      "Mis Documentos\\Habitare\\Frank Encarnacion Pérez\\Diciembre 2026\\Frank Encarnacion Pérez - Diciembre - 01.pdf",
     );
+  });
+
+  it("builds file base without sequence", () => {
+    expect(
+      buildReceiptFileBase({
+        tenantName: "Frank Encarnacion Pérez",
+        monthIndex: 11,
+      }),
+    ).toBe("Frank Encarnacion Pérez - Diciembre");
   });
 
   it("rejects invalid month index via monthNameEs", () => {

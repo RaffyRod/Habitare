@@ -43,6 +43,7 @@ function makeRepos(
         createdByUserId: input.createdByUserId ?? null,
         createdAt: new Date(),
       }) satisfies Receipt,
+    update: async () => null,
     list: async () => [],
     ...overrides,
   };

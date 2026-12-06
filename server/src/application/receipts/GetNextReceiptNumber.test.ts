@@ -30,6 +30,7 @@ function emptyReceipts(
     create: async () => {
       throw new Error("not used");
     },
+    update: async () => null,
     list: async () => [],
     ...overrides,
   };

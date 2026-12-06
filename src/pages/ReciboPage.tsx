@@ -24,6 +24,7 @@ import {
   landlordIdLabel,
   loadLandlordProfile,
 } from "../lib/landlordProfile";
+import { amountToDominicanPesosWords } from "../lib/amountWords";
 import { formatRd } from "../lib/money";
 import { resolveReceiptLogoDataUrl } from "../lib/receiptLogo";
 import {
@@ -107,8 +108,8 @@ export function ReciboPage() {
   const [maintenance, setMaintenance] = useState("0");
   const [services, setServices] = useState("0");
   const [discount, setDiscount] = useState("0");
-  const [amountWords, setAmountWords] = useState(
-    "Diez mil pesos dominicanos con 00/100",
+  const [amountWords, setAmountWords] = useState(() =>
+    amountToDominicanPesosWords(10000),
   );
   const [payMethod, setPayMethod] = useState("Transferencia bancaria");
   const [payStatus, setPayStatus] = useState("Pagado");
@@ -258,12 +259,13 @@ export function ReciboPage() {
     };
   }, [tenantId, token, issueYear, numberTick, viewingExistingId]);
 
-  const path = useMemo(() => {
+  const savePathInfo = useMemo(() => {
     if (!selected) return null;
     return buildReceiptSavePath({
       tenantName: selected.fullName,
       monthIndex,
       year,
+      sequence: 1,
     });
   }, [selected, monthIndex, year]);
 
@@ -274,6 +276,10 @@ export function ReciboPage() {
     Number(discount || 0);
   const periodText = formatPeriodRange(periodFrom, periodTo);
   const periodLine = `${periodText} · ${monthNameEs(monthIndex)}`;
+
+  useEffect(() => {
+    setAmountWords(amountToDominicanPesosWords(total));
+  }, [total]);
 
   function applyMonth(
     nextYear: number,
@@ -338,6 +344,13 @@ export function ReciboPage() {
   );
 
   function printReceipt() {
+    const save = savePathInfo
+      ? {
+          tenantFolder: savePathInfo.tenantFolder,
+          monthFolder: savePathInfo.monthFolder,
+          fileBase: savePathInfo.fileBase,
+        }
+      : undefined;
     void resolveLogoSrc()
       .then((logoSrc) =>
         printReceiptHtml(
@@ -362,17 +375,29 @@ export function ReciboPage() {
             bankRef,
             notes,
           }),
-          { token },
+          { token, save },
         ),
       )
       .then((result) => {
+        if (!window.habitare?.printHtml) {
+          toast.info(
+            "En el navegador no se guarda en Documentos · usa la app de escritorio",
+          );
+        }
         if (!result.ok) {
           if (result.reason && result.reason !== "Impresión cancelada") {
             toast.error(result.reason);
           }
+          if (result.savedPath) {
+            toast.info(`PDF guardado · ${result.savedPath}`);
+          }
           return;
         }
-        toast.success(`Impresión · ${periodText}`);
+        toast.success(
+          result.savedPath
+            ? `Impresión OK · PDF guardado en Documentos\\Habitare`
+            : `Impresión · ${periodText}`,
+        );
       })
       .catch((err: Error) => {
         toast.error(err.message || "No se pudo preparar la impresión");
@@ -607,14 +632,18 @@ export function ReciboPage() {
                 Elige año/mes y completa las fechas de inicio y fin del
                 período. Meses futuros no están permitidos.
               </p>
-              {path ? (
+              {savePathInfo ? (
                 <div className="rounded-xl border border-dashed border-[var(--line)] bg-black/[0.03] p-4 dark:bg-white/[0.04]">
                   <div className="field-label font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
                     Al imprimir se guarda en
                   </div>
                   <code className="mt-2 block break-all font-mono text-xs leading-relaxed">
-                    {path.fullPath}
+                    {savePathInfo.fullPath}
                   </code>
+                  <p className="mt-2 text-xs text-[var(--muted)]">
+                    Habitare\Inquilino\Mes · secuencia 01… · máx. 5 PDFs por mes
+                    (al 06 borra el 01)
+                  </p>
                 </div>
               ) : null}
             </FormSection>
