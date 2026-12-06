@@ -571,7 +571,7 @@ export function HistorialPage() {
                 <BtnPrimary type="submit" disabled={editBusy}>
                   {editBusy ? "Guardando…" : "Guardar cambios"}
                 </BtnPrimary>
-                <BtnGhost type="button" disabled={editBusy} onClick={closeEdit}>
+                <BtnGhost type="button" disabled={editBusy} onClick={() => closeEdit()}>
                   Cancelar
                 </BtnGhost>
               </div>
