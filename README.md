@@ -83,7 +83,7 @@ $env:HABITARE_E2E_SKIP_WEBSERVER='1'
 pnpm test:e2e:allure
 ```
 
-Credenciales seed: `admin` / `admin123`. Reporter Allure vía `allure-playwright`; resultados en `allure-results/` (gitignored) y HTML en `allure-report/`.
+Reporter Allure vía `allure-playwright`; resultados en `allure-results/` (gitignored) y HTML en `allure-report/`.
 
 ## Instalador Windows
 
@@ -98,22 +98,13 @@ Salida: `release/Habitare Setup *.exe`. Al abrir la app instalada:
 3. Levanta el API local en `127.0.0.1:8787`
 4. Abre la UI de Electron
 
-Login inicial: `admin` / `admin123` — cámbialos en **Mi perfil**.
+Crea el admin seed al primer arranque — cámbialo en **Mi perfil**.
 
 ## Importar datos
 
 En **Configuración → Importar base de datos** acepta `.xlsx`, `.xls`, `.csv` o `.json`.
 
 Columnas típicas del Excel Habitare (`Inquilinos`): Seccion, Apt, Nombre, Nuevo alquiler, Actual Alquiler, Numero de Telefono, Vencimiento.
-
-## Login seed
-
-| Campo | Valor |
-|-------|--------|
-| Usuario | `admin` |
-| Contraseña | `admin123` |
-
-Cambiar en producción. El seed también crea inquilinos de ejemplo.
 
 ## Impresión
 
