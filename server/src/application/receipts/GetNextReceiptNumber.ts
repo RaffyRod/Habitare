@@ -16,12 +16,27 @@ function siteInitials(label: string): string {
   return (parts[0]![0]! + parts[1]![0]!).toUpperCase();
 }
 
+function unitPart(value: string): string {
+  const cleaned = value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase();
+  return cleaned || "X";
+}
+
+/**
+ * Format: {SITE}/{section}-{apartment}/{seq:03d}{year}
+ * Example: MR/A-1A/0012026
+ */
 function buildReceiptNumber(
   initials: string,
+  section: string,
+  apartment: string,
   sequence: number,
   year: number,
 ): string {
-  return `${initials}/${String(sequence).padStart(3, "0")}${year}`;
+  return `${initials}/${unitPart(section)}-${unitPart(apartment)}/${String(sequence).padStart(3, "0")}${year}`;
 }
 
 export class GetNextReceiptNumber {
@@ -43,16 +58,19 @@ export class GetNextReceiptNumber {
     const existing = await this.receipts.countByTenantId(input.tenantId);
     const sequence = existing + 1;
     const initials = siteInitials(this.siteLabel);
-    const number = buildReceiptNumber(initials, sequence, input.year);
-
-    const clash = await this.receipts.findByTenantAndNumber(
-      input.tenantId,
-      number,
+    const number = buildReceiptNumber(
+      initials,
+      tenant.section,
+      tenant.apartment,
+      sequence,
+      input.year,
     );
+
+    const clash = await this.receipts.findByNumber(number);
     if (clash) {
       throw new DomainError(
         "RECEIPT_NUMBER_EXISTS",
-        "Ese número de recibo ya existe para este inquilino",
+        "Ese número de recibo ya existe",
         409,
       );
     }

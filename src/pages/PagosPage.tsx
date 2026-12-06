@@ -269,7 +269,7 @@ export function PagosPage() {
       : scope === "Sección"
         ? "Todos los inquilinos de la sección seleccionada"
         : selected
-          ? `Apt ${selected.apartment} · Sección ${selected.section} · Alquiler RD$ ${selected.rentAmount.toLocaleString("es-DO")} · Día de pago: ${selected.paymentDay} de cada mes`
+          ? `Apt ${selected.apartment} · Sección ${selected.section} · Alquiler RD$ ${selected.rentAmount.toLocaleString("es-DO")} · Vence el día ${selected.paymentDay} del mes siguiente`
           : "—";
 
   const typeLabel = typeFilter === "alquiler" ? "Alquiler" : "Todos los tipos";
@@ -496,7 +496,7 @@ export function PagosPage() {
           <p className="mt-3 text-xs text-[var(--muted)]">
             Solo recibos guardados en la base de datos
             {selected && scope === "Inquilino"
-              ? ` · día de pago ${selected.paymentDay}`
+              ? ` · vence día ${selected.paymentDay} del mes siguiente`
               : ""}{" "}
             · {periodLabel}
           </p>

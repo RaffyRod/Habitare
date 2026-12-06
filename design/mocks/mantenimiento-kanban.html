@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Habitare · Kanban Mantenimientos (Propuesta D)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --green-950: #052018;
+      --green-900: #0b3d2e;
+      --green-800: #145239;
+      --green-700: #1a6b4a;
+      --green-100: #e4f1ea;
+      --gold-500: #c9a84c;
+      --gold-100: #f7efd9;
+      --ink: #13201b;
+      --muted: #5a6a63;
+      --line: #d5cec0;
+      --cream: #f6f1e7;
+      --todo: #9a5b12;
+      --todo-bg: #fff4e5;
+      --todo-col: #fffaf2;
+      --prog: #1d5f8a;
+      --prog-bg: #e8f3fa;
+      --prog-col: #f3f9fc;
+      --done: #1f6b45;
+      --done-bg: #e6f5ee;
+      --done-col: #f2faf6;
+      --ui: "Manrope", system-ui, sans-serif;
+      --brand: "Cormorant Garamond", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--ui);
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 10% -10%, rgba(201,168,76,.18), transparent 55%),
+        radial-gradient(700px 380px at 95% 0%, rgba(26,107,74,.14), transparent 50%),
+        linear-gradient(165deg, #fbf8f1 0%, #eef5f0 48%, #f3eee4 100%);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.35rem;
+      color: #f4faf6;
+      background: linear-gradient(180deg, var(--green-950), var(--green-900));
+      border-bottom: 2px solid rgba(201,168,76,.45);
+    }
+    .top h1 {
+      margin: 0;
+      font-family: var(--brand);
+      font-size: 1.7rem;
+      letter-spacing: 0.02em;
+    }
+    .top p { margin: 0.2rem 0 0; opacity: 0.78; font-size: 0.86rem; }
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 0.65rem 1rem;
+      background: var(--gold-500);
+      color: var(--green-900);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,.18);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.4fr 0.78fr;
+      gap: 1rem;
+      padding: 1rem 1.35rem 1.5rem;
+      min-height: calc(100vh - 78px);
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+    .col {
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      padding: 0.7rem;
+      min-height: 580px;
+      box-shadow: 0 10px 28px rgba(11,61,46,.06);
+    }
+    .col-todo { background: linear-gradient(180deg, var(--todo-col), #fff); border-top: 4px solid var(--todo); }
+    .col-prog { background: linear-gradient(180deg, var(--prog-col), #fff); border-top: 4px solid var(--prog); }
+    .col-done { background: linear-gradient(180deg, var(--done-col), #fff); border-top: 4px solid var(--done); }
+    .col-h {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.7rem;
+      padding: 0 0.15rem;
+    }
+    .col-h h2 {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .col-todo .dot { background: var(--todo); }
+    .col-prog .dot { background: var(--prog); }
+    .col-done .dot { background: var(--done); }
+    .count {
+      min-width: 1.5rem;
+      text-align: center;
+      border-radius: 999px;
+      padding: 0.12rem 0.45rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .col-todo .count { background: var(--todo-bg); color: var(--todo); }
+    .col-prog .count { background: var(--prog-bg); color: var(--prog); }
+    .col-done .count { background: var(--done-bg); color: var(--done); }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 0.75rem;
+      margin-bottom: 0.55rem;
+      cursor: pointer;
+      transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+    }
+    .card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(19,32,27,.08);
+    }
+    .card.sel {
+      border-color: var(--gold-500);
+      box-shadow: 0 0 0 2px rgba(201,168,76,.28), 0 10px 22px rgba(11,61,46,.1);
+    }
+    .pill {
+      display: inline-block;
+      margin-bottom: 0.35rem;
+      padding: 0.14rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .pill-estructura { background: #efe8ff; color: #4c3d7a; }
+    .pill-plomeria { background: #e8f3fa; color: #1d5f8a; }
+    .pill-pintura { background: #fff4e5; color: #9a5b12; }
+    .pill-limpieza { background: #e6f5ee; color: #1f6b45; }
+    .pill-seguridad { background: #fdeceb; color: #8f2d22; }
+    .card h3 { margin: 0 0 0.25rem; font-size: 0.94rem; }
+    .card p { margin: 0; font-size: 0.78rem; color: var(--muted); }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.55rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #fff;
+      box-shadow: 0 16px 36px rgba(11,61,46,.1);
+    }
+    .panel-head {
+      padding: 1.15rem 1.2rem 1rem;
+      color: #f4faf6;
+      background:
+        linear-gradient(135deg, rgba(201,168,76,.22), transparent 42%),
+        linear-gradient(180deg, #0a3428, #145239);
+    }
+    .panel-head .badge {
+      display: inline-block;
+      margin-bottom: 0.45rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(232,243,250,.95);
+      color: var(--prog);
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-family: var(--brand);
+      font-size: 1.7rem;
+      line-height: 1.1;
+    }
+    .panel-head p { margin: 0.35rem 0 0; opacity: 0.82; font-size: 0.86rem; }
+    .panel-body { padding: 1.05rem 1.2rem 1.2rem; }
+    .field { margin-bottom: 0.85rem; }
+    .field label {
+      display: block;
+      margin-bottom: 0.2rem;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .field div {
+      font-weight: 650;
+      font-size: 0.95rem;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .chip {
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      background: var(--green-100);
+      color: var(--green-900);
+      font-size: 0.75rem;
+      font-weight: 750;
+    }
+    .money {
+      display: inline-block;
+      padding: 0.35rem 0.65rem;
+      border-radius: 10px;
+      background: var(--gold-100);
+      color: #7a5b16;
+      font-weight: 800;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .actions button {
+      border: 0;
+      border-radius: 11px;
+      padding: 0.65rem 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .primary { background: var(--done); color: #fff; }
+    .secondary { background: var(--gold-500); color: var(--green-900); }
+    .ghost { background: #f1ebe1; color: var(--ink); }
+    .history {
+      margin-top: 1.15rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--line);
+    }
+    .history h3 {
+      margin: 0 0 0.65rem;
+      font-family: var(--brand);
+      font-size: 1.25rem;
+      color: var(--green-900);
+    }
+    .history ul { list-style: none; margin: 0; padding: 0; }
+    .history li {
+      position: relative;
+      padding: 0 0 0.75rem 0.9rem;
+      border-left: 2px solid #cfe0d7;
+    }
+    .history li::before {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: 0.35rem;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-700);
+    }
+    .history strong { display: block; font-size: 0.88rem; }
+    .history span { color: var(--muted); font-size: 0.72rem; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .board { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Mantenimientos · Tablero</h1>
+      <p>Propuesta D elegida · tablero + detalle · Habitare</p>
+    </div>
+    <button class="btn" type="button">+ Nuevo incidente</button>
+  </header>
+
+  <div class="layout">
+    <div class="board">
+      <section class="col col-todo">
+        <div class="col-h">
+          <h2><span class="dot"></span>Por hacer</h2>
+          <span class="count">2</span>
+        </div>
+        <article class="card">
+          <span class="pill pill-plomeria">Plomería</span>
+          <h3>Fuga pasillo B</h3>
+          <p>Goteo cerca de la cisterna auxiliar.</p>
+          <div class="meta"><span>Área común</span><span>Hoy</span></div>
+        </article>
+        <article class="card">
+          <span class="pill pill-pintura">Pintura</span>
+          <h3>Retoque muro 1A</h3>
+          <p>Mancha de humedad ya seca.</p>
+          <div class="meta"><span>Apto 1A</span><span>Semana</span></div>
+        </article>
+      </section>
+
+      <section class="col col-prog">
+        <div class="col-h">
+          <h2><span class="dot"></span>En progreso</h2>
+          <span class="count">2</span>
+        </div>
+        <article class="card sel">
+          <span class="pill pill-estructura">Estructura</span>
+          <h3>Portón eléctrico</h3>
+          <p>Motor cambia piezas · técnico en sitio.</p>
+          <div class="meta"><span>Infraestructura</span><span>RD$ 8,500</span></div>
+        </article>
+        <article class="card">
+          <span class="pill pill-limpieza">Limpieza</span>
+          <h3>Tanque superior</h3>
+          <p>Lavado programado con proveedor.</p>
+          <div class="meta"><span>Infraestructura</span><span>RD$ 3,200</span></div>
+        </article>
+      </section>
+
+      <section class="col col-done">
+        <div class="col-h">
+          <h2><span class="dot"></span>Finalizado</h2>
+          <span class="count">1</span>
+        </div>
+        <article class="card">
+          <span class="pill pill-seguridad">Seguridad</span>
+          <h3>Cámara estacionamiento</h3>
+          <p>Reposición de cámara 3.</p>
+          <div class="meta"><span>Área común</span><span>Hecho</span></div>
+        </article>
+      </section>
+    </div>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <span class="badge">En progreso</span>
+        <h2>Portón eléctrico</h2>
+        <p>Seleccionado en el tablero · listo para avanzar o editar</p>
+      </div>
+      <div class="panel-body">
+        <div class="field">
+          <label>Categoría</label>
+          <div class="chip-row"><span class="chip">Estructura</span></div>
+        </div>
+        <div class="field">
+          <label>Ubicación</label>
+          <div>Infraestructura · acceso vehicular</div>
+        </div>
+        <div class="field">
+          <label>Inversión estimada</label>
+          <div><span class="money">RD$ 8,500.00</span></div>
+        </div>
+        <div class="field">
+          <label>Descripción</label>
+          <div>Motor cambia piezas. Técnico en sitio desde ayer. Coordinar cierre temporal del acceso.</div>
+        </div>
+        <div class="field">
+          <label>Estado</label>
+          <div>En progreso</div>
+        </div>
+        <div class="actions">
+          <button class="primary" type="button">Mover a Finalizado</button>
+          <button class="secondary" type="button">Editar</button>
+          <button class="ghost" type="button">Volver a Por hacer</button>
+        </div>
+        <div class="history">
+          <h3>Historial del incidente</h3>
+          <ul>
+            <li>
+              <strong>Estado: Por hacer → En progreso</strong>
+              <span>06/12/2026 9:12 · admin</span>
+            </li>
+            <li>
+              <strong>Categoría: general → estructura</strong>
+              <span>06/12/2026 9:10 · admin</span>
+            </li>
+            <li>
+              <strong>Incidente creado · todo · estructura</strong>
+              <span>05/12/2026 16:40 · admin</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

@@ -47,6 +47,9 @@ class MemoryMaintenance implements MaintenanceRepository {
       periodMonth: input.periodMonth ?? null,
       periodWeek: input.periodWeek ?? null,
       performedOn: input.performedOn,
+      status: input.status ?? "todo",
+      category: input.category ?? "general",
+      boardOrder: input.boardOrder ?? 0,
       createdByUserId: input.createdByUserId ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -60,11 +63,41 @@ class MemoryMaintenance implements MaintenanceRepository {
   async findById(id: string) {
     return this.rows.find((r) => r.id === id) ?? null;
   }
+  async update(id: string, input: Partial<MaintenanceReport>) {
+    const row = this.rows.find((r) => r.id === id);
+    if (!row) return null;
+    Object.assign(row, input, { updatedAt: new Date() });
+    return row;
+  }
   async delete(id: string) {
     const idx = this.rows.findIndex((r) => r.id === id);
     if (idx < 0) return false;
     this.rows.splice(idx, 1);
     return true;
+  }
+  async addEvent(input: {
+    maintenanceId: string;
+    eventType: "created" | "status_changed" | "category_changed" | "updated" | "note";
+    summary: string;
+    fromValue?: string | null;
+    toValue?: string | null;
+    actorUserId?: string | null;
+    actorUsername?: string | null;
+  }) {
+    return {
+      id: crypto.randomUUID(),
+      maintenanceId: input.maintenanceId,
+      eventType: input.eventType,
+      summary: input.summary,
+      fromValue: input.fromValue ?? null,
+      toValue: input.toValue ?? null,
+      actorUserId: input.actorUserId ?? null,
+      actorUsername: input.actorUsername ?? null,
+      createdAt: new Date(),
+    };
+  }
+  async listEvents() {
+    return [];
   }
 }
 
@@ -148,6 +181,29 @@ describe("CreateMaintenanceReport", () => {
     });
     expect(report.areaName).toBe("Pasillo sección B");
     expect(report.periodWeek).toBe(49);
+  });
+
+  it("saves infrastructure scope with name", async () => {
+    const useCase = new CreateMaintenanceReport(
+      new MemoryMaintenance(),
+      tenants,
+      new MemoryAudit(),
+    );
+    const report = await useCase.execute({
+      title: "Reparación techo",
+      cost: 15000,
+      scope: "infrastructure",
+      areaName: "Techo principal",
+      periodKind: "month",
+      periodYear: 2026,
+      periodMonth: 12,
+      performedOn: "2026-12-06",
+      actorRole: "admin",
+      actorUserId: "a1",
+      actorUsername: "admin",
+    });
+    expect(report.scope).toBe("infrastructure");
+    expect(report.areaName).toBe("Techo principal");
   });
 
   it("links tenant scope to apartment from tenant record", async () => {

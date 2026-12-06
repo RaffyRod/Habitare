@@ -7,7 +7,7 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest,
 } from "fastify";
-import { DomainError } from "../domain/errors.js";
+import { ConflictError, DomainError } from "../domain/errors.js";
 import type { LoginUser } from "../application/auth/LoginUser.js";
 import type { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
 import type { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
@@ -15,8 +15,11 @@ import type { RecordAudit } from "../application/audit/RecordAudit.js";
 import type { CreateMaintenanceReport } from "../application/maintenance/CreateMaintenanceReport.js";
 import type { DeleteMaintenanceReport } from "../application/maintenance/DeleteMaintenanceReport.js";
 import type { ListMaintenanceReports } from "../application/maintenance/ListMaintenanceReports.js";
+import type { ListMaintenanceIssueHistory } from "../application/maintenance/ListMaintenanceIssueHistory.js";
+import type { UpdateMaintenanceReport } from "../application/maintenance/UpdateMaintenanceReport.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
+import type { GetReceipt } from "../application/receipts/GetReceipt.js";
 import type { ListReceipts } from "../application/receipts/ListReceipts.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
 import type { CreateTenant } from "../application/tenants/CreateTenant.js";
@@ -44,6 +47,7 @@ import {
 import type { AuthTokenPayload } from "../domain/security.js";
 import type { UserRole } from "../domain/user.js";
 import type { UserPermissionRepository } from "../domain/userPermission.js";
+import { z } from "zod";
 import {
   assignUserToGroupBodySchema,
   createMaintenanceBodySchema,
@@ -56,6 +60,7 @@ import {
   importTenantsBodySchema,
   loginBodySchema,
   setUserPermissionsBodySchema,
+  updateMaintenanceBodySchema,
   updateOwnProfileBodySchema,
   updateTenantBodySchema,
   updateUnitBodySchema,
@@ -71,6 +76,7 @@ export type AppServices = {
   deactivateTenant: DeactivateTenant;
   getNextReceiptNumber: GetNextReceiptNumber;
   createReceipt: CreateReceipt;
+  getReceipt: GetReceipt;
   listReceipts: ListReceipts;
   listUsers: ListUsers;
   createUser: CreateUser;
@@ -82,6 +88,8 @@ export type AppServices = {
   recordAudit: RecordAudit;
   listMaintenanceReports: ListMaintenanceReports;
   createMaintenanceReport: CreateMaintenanceReport;
+  updateMaintenanceReport: UpdateMaintenanceReport;
+  listMaintenanceIssueHistory: ListMaintenanceIssueHistory;
   deleteMaintenanceReport: DeleteMaintenanceReport;
   listUnits: ListUnits;
   createUnit: CreateUnit;
@@ -197,9 +205,12 @@ export async function createServer(
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof DomainError) {
+      const details =
+        error instanceof ConflictError ? error.details : undefined;
       reply.code(error.statusCode).send({
         error: error.code,
         message: error.message,
+        ...(details ? { details } : {}),
       });
       return;
     }
@@ -219,7 +230,8 @@ export async function createServer(
   app.post("/api/auth/login", {
     config: {
       rateLimit: {
-        max: 10,
+        // Local desktop API; keep headroom for Playwright E2E login per test.
+        max: 120,
         timeWindow: "1 minute",
       },
     },
@@ -387,6 +399,16 @@ export async function createServer(
     };
   });
 
+  app.get("/api/receipts/:id", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "receipts.view");
+    const { id } = request.params as { id: string };
+    const receipt = await services.getReceipt.execute(id);
+    return {
+      ...receipt,
+      createdAt: receipt.createdAt.toISOString(),
+    };
+  });
+
   app.post("/api/receipts", { preHandler: auth }, async (request, reply) => {
     assertHasPermission(
       holder(request),
@@ -417,6 +439,47 @@ export async function createServer(
       createdAt: receipt.createdAt.toISOString(),
     });
   });
+
+  /**
+   * Build a Letter PDF from frozen receipt HTML (browser/Vite preview path).
+   * Electron uses printToPDF locally and does not call this route.
+   */
+  app.post(
+    "/api/print/pdf",
+    {
+      preHandler: auth,
+      bodyLimit: 12 * 1024 * 1024,
+    },
+    async (request, reply) => {
+      assertHasPermission(
+        holder(request),
+        "receipts.view",
+        "No tiene permiso para vista previa de recibos",
+      );
+      const body = z
+        .object({
+          html: z.string().min(1).max(12_000_000),
+        })
+        .parse(request.body);
+      try {
+        const { renderHtmlToPdf } = await import(
+          "../application/print/RenderHtmlToPdf.js"
+        );
+        const pdf = await renderHtmlToPdf(body.html);
+        return reply
+          .header("Content-Type", "application/pdf")
+          .header("Content-Disposition", 'inline; filename="recibo-habitare.pdf"')
+          .send(pdf);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "No se pudo generar el PDF";
+        reply.code(503).send({
+          error: "PDF_RENDER_UNAVAILABLE",
+          message: `Vista previa PDF no disponible: ${message}`,
+        });
+      }
+    },
+  );
 
   app.get("/api/users", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "users.manage");
@@ -545,7 +608,12 @@ export async function createServer(
     const items = await services.listMaintenanceReports.execute(
       request.user.role,
       {
-        scope: query.scope as "apartment" | "area" | "tenant" | undefined,
+        scope: query.scope as
+          | "apartment"
+          | "area"
+          | "tenant"
+          | "infrastructure"
+          | undefined,
         periodKind: query.periodKind as "week" | "month" | "year" | undefined,
         periodYear: query.periodYear ? Number(query.periodYear) : undefined,
         periodMonth: query.periodMonth ? Number(query.periodMonth) : undefined,
@@ -577,6 +645,47 @@ export async function createServer(
       updatedAt: report.updatedAt.toISOString(),
     });
   });
+
+  app.patch(
+    "/api/maintenance/:id",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "maintenance.create");
+      const { id } = request.params as { id: string };
+      const body = updateMaintenanceBodySchema.parse(request.body);
+      const report = await services.updateMaintenanceReport.execute({
+        id,
+        ...body,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      return {
+        ...report,
+        createdAt: report.createdAt.toISOString(),
+        updatedAt: report.updatedAt.toISOString(),
+      };
+    },
+  );
+
+  app.get(
+    "/api/maintenance/:id/history",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "maintenance.view");
+      const { id } = request.params as { id: string };
+      const items = await services.listMaintenanceIssueHistory.execute(
+        request.user.role,
+        id,
+      );
+      return {
+        items: items.map((e) => ({
+          ...e,
+          createdAt: e.createdAt.toISOString(),
+        })),
+      };
+    },
+  );
 
   app.delete(
     "/api/maintenance/:id",

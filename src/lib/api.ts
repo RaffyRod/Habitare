@@ -11,12 +11,19 @@ function resolveApiUrl(): string {
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly details?: Record<string, unknown>;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -50,11 +57,13 @@ export async function apiRequest<T>(
     const payload = (await response.json().catch(() => null)) as {
       error?: string;
       message?: string;
+      details?: Record<string, unknown>;
     } | null;
     throw new ApiError(
       response.status,
       payload?.error ?? "HTTP_ERROR",
       payload?.message ?? "Error de red",
+      payload?.details,
     );
   }
 

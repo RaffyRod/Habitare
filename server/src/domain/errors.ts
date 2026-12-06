@@ -32,9 +32,12 @@ export class NotFoundError extends DomainError {
 }
 
 export class ConflictError extends DomainError {
-  constructor(message: string) {
+  readonly details?: Record<string, unknown>;
+
+  constructor(message: string, details?: Record<string, unknown>) {
     super("CONFLICT", message, 409);
     this.name = "ConflictError";
+    this.details = details;
   }
 }
 

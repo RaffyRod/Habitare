@@ -30,6 +30,8 @@ export type CreateReceiptInput = {
 
 export interface ReceiptRepository {
   countByTenantId(tenantId: string): Promise<number>;
+  findById(id: string): Promise<Receipt | null>;
+  findByNumber(number: string): Promise<Receipt | null>;
   findByTenantAndNumber(
     tenantId: string,
     number: string,

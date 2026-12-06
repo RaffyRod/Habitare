@@ -7,6 +7,9 @@ export type HabitarePrintApi = {
     landscape?: boolean;
     pageSize?: string;
   }) => Promise<{ ok: boolean; reason?: string }>;
+  printHtml?: (payload: {
+    html: string;
+  }) => Promise<{ ok: boolean; reason?: string; previewed?: boolean }>;
   getPrinters?: () => Promise<
     Array<{
       name: string;
@@ -34,6 +37,7 @@ export type HabitarePrintApi = {
     ok: boolean;
     reason?: string;
     documentsPath?: string;
+    habitareDir?: string;
     backupsDir?: string;
     filePath?: string;
     fileName?: string;
@@ -49,10 +53,95 @@ declare global {
 }
 
 /**
- * Opens the system print dialog using the page @media print CSS
- * (hides form chrome, prints only the receipt). Prefer window.print so
- * real printers receive the styled receipt; Electron IPC print often
- * shows an empty preview and fails on some drivers.
+ * Browser print via hidden iframe (no window.open → no popup blocker).
+ */
+function printHtmlInIframe(
+  html: string,
+): Promise<{ ok: boolean; reason?: string }> {
+  return new Promise((resolve) => {
+    const frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.position = "fixed";
+    frame.style.right = "0";
+    frame.style.bottom = "0";
+    frame.style.width = "0";
+    frame.style.height = "0";
+    frame.style.border = "0";
+    document.body.appendChild(frame);
+
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    if (!win || !doc) {
+      frame.remove();
+      resolve({ ok: false, reason: "No se pudo preparar la impresión" });
+      return;
+    }
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const cleanup = () => {
+      frame.remove();
+    };
+
+    win.addEventListener(
+      "afterprint",
+      () => {
+        cleanup();
+        resolve({ ok: true });
+      },
+      { once: true },
+    );
+
+    const waitForImages = () =>
+      new Promise<void>((done) => {
+        const imgs = Array.from(doc.images ?? []);
+        if (imgs.length === 0) {
+          done();
+          return;
+        }
+        let left = imgs.length;
+        const tick = () => {
+          left -= 1;
+          if (left <= 0) done();
+        };
+        imgs.forEach((img) => {
+          if (img.complete && img.naturalWidth > 0) tick();
+          else {
+            img.addEventListener("load", tick, { once: true });
+            img.addEventListener("error", tick, { once: true });
+          }
+        });
+        window.setTimeout(() => done(), 2500);
+      });
+
+    void waitForImages().then(() => {
+      win.focus();
+      win.print();
+    });
+  });
+}
+
+/**
+ * Print a frozen receipt HTML document.
+ * Electron: PDF → SumatraPDF print dialog (real printers).
+ * Browser: hidden iframe + system print dialog (no popup window).
+ */
+export async function printReceiptHtml(
+  html: string,
+  _options?: { token?: string | null },
+): Promise<{ ok: boolean; reason?: string; previewed?: boolean }> {
+  if (window.habitare?.printHtml) {
+    return window.habitare.printHtml({ html });
+  }
+
+  return printHtmlInIframe(html);
+}
+
+/**
+ * Opens the system print dialog using the page @media print CSS.
+ * Prefer printReceiptHtml for receipts so dates match the form snapshot.
  */
 export async function openSystemPrint(_options?: {
   printBackground?: boolean;

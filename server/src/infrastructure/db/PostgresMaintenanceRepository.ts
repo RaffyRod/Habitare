@@ -1,12 +1,15 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type {
+  CreateMaintenanceIssueEventInput,
   CreateMaintenanceReportInput,
   ListMaintenanceFilter,
+  MaintenanceIssueEvent,
   MaintenanceReport,
   MaintenanceRepository,
+  UpdateMaintenanceReportInput,
 } from "../../domain/maintenance.js";
 import type { Db } from "./client.js";
-import { maintenanceReports } from "./schema.js";
+import { maintenanceIssueEvents, maintenanceReports } from "./schema.js";
 
 function toReport(
   row: typeof maintenanceReports.$inferSelect,
@@ -26,6 +29,9 @@ function toReport(
     periodMonth: row.periodMonth,
     periodWeek: row.periodWeek,
     performedOn: row.performedOn,
+    status: row.status,
+    category: row.category as MaintenanceReport["category"],
+    boardOrder: row.boardOrder,
     createdByUserId: row.createdByUserId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -54,6 +60,9 @@ export class PostgresMaintenanceRepository implements MaintenanceRepository {
         periodMonth: input.periodMonth ?? null,
         periodWeek: input.periodWeek ?? null,
         performedOn: input.performedOn,
+        status: input.status ?? "todo",
+        category: input.category ?? "general",
+        boardOrder: input.boardOrder ?? 0,
         createdByUserId: input.createdByUserId ?? null,
       })
       .returning();
@@ -81,16 +90,28 @@ export class PostgresMaintenanceRepository implements MaintenanceRepository {
     if (filter.periodKind) {
       conditions.push(eq(maintenanceReports.periodKind, filter.periodKind));
     }
+    if (filter.status) {
+      conditions.push(eq(maintenanceReports.status, filter.status));
+    }
+    if (filter.category) {
+      conditions.push(eq(maintenanceReports.category, filter.category));
+    }
 
     const query = this.db.select().from(maintenanceReports).$dynamic();
     const rows =
       conditions.length > 0
         ? await query
             .where(and(...conditions))
-            .orderBy(desc(maintenanceReports.performedOn))
+            .orderBy(
+              asc(maintenanceReports.boardOrder),
+              desc(maintenanceReports.performedOn),
+            )
             .limit(limit)
         : await query
-            .orderBy(desc(maintenanceReports.performedOn))
+            .orderBy(
+              asc(maintenanceReports.boardOrder),
+              desc(maintenanceReports.performedOn),
+            )
             .limit(limit);
 
     return rows.map(toReport);
@@ -105,11 +126,81 @@ export class PostgresMaintenanceRepository implements MaintenanceRepository {
     return rows[0] ? toReport(rows[0]) : null;
   }
 
+  async update(
+    id: string,
+    input: UpdateMaintenanceReportInput,
+  ): Promise<MaintenanceReport | null> {
+    const values: Partial<typeof maintenanceReports.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+    if (input.status !== undefined) values.status = input.status;
+    if (input.category !== undefined) values.category = input.category;
+    if (input.boardOrder !== undefined) values.boardOrder = input.boardOrder;
+    if (input.title !== undefined) values.title = input.title;
+    if (input.description !== undefined) values.description = input.description;
+    if (input.cost !== undefined) values.cost = String(input.cost);
+
+    const rows = await this.db
+      .update(maintenanceReports)
+      .set(values)
+      .where(eq(maintenanceReports.id, id))
+      .returning();
+    return rows[0] ? toReport(rows[0]) : null;
+  }
+
   async delete(id: string): Promise<boolean> {
     const rows = await this.db
       .delete(maintenanceReports)
       .where(eq(maintenanceReports.id, id))
       .returning({ id: maintenanceReports.id });
     return rows.length > 0;
+  }
+
+  async addEvent(
+    input: CreateMaintenanceIssueEventInput,
+  ): Promise<MaintenanceIssueEvent> {
+    const rows = await this.db
+      .insert(maintenanceIssueEvents)
+      .values({
+        maintenanceId: input.maintenanceId,
+        eventType: input.eventType,
+        summary: input.summary,
+        fromValue: input.fromValue ?? null,
+        toValue: input.toValue ?? null,
+        actorUserId: input.actorUserId ?? null,
+        actorUsername: input.actorUsername ?? null,
+      })
+      .returning();
+    const row = rows[0]!;
+    return {
+      id: row.id,
+      maintenanceId: row.maintenanceId,
+      eventType: row.eventType as MaintenanceIssueEvent["eventType"],
+      summary: row.summary,
+      fromValue: row.fromValue,
+      toValue: row.toValue,
+      actorUserId: row.actorUserId,
+      actorUsername: row.actorUsername,
+      createdAt: row.createdAt,
+    };
+  }
+
+  async listEvents(maintenanceId: string): Promise<MaintenanceIssueEvent[]> {
+    const rows = await this.db
+      .select()
+      .from(maintenanceIssueEvents)
+      .where(eq(maintenanceIssueEvents.maintenanceId, maintenanceId))
+      .orderBy(desc(maintenanceIssueEvents.createdAt));
+    return rows.map((row) => ({
+      id: row.id,
+      maintenanceId: row.maintenanceId,
+      eventType: row.eventType as MaintenanceIssueEvent["eventType"],
+      summary: row.summary,
+      fromValue: row.fromValue,
+      toValue: row.toValue,
+      actorUserId: row.actorUserId,
+      actorUsername: row.actorUsername,
+      createdAt: row.createdAt,
+    }));
   }
 }

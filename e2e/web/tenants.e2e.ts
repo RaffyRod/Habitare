@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+import * as allure from "allure-js-commons";
+import { goTo, loginAsAdmin } from "./helpers/auth";
+
+test.describe("Inquilinos", () => {
+  test.beforeEach(async ({ page }) => {
+    await allure.epic("Habitare");
+    await allure.feature("Inquilinos");
+    await loginAsAdmin(page);
+    await goTo(page, "/inquilinos");
+    await expect(page.getByRole("heading", { name: "Inquilinos" })).toBeVisible();
+  });
+
+  test("positivo: lista inquilinos y abre formulario nuevo", async ({
+    page,
+  }) => {
+    await allure.story("Alta visible");
+    await allure.severity("critical");
+    await expect(page.getByRole("button", { name: /Nuevo inquilino/i })).toBeVisible();
+    await page.getByRole("button", { name: /Nuevo inquilino/i }).click();
+    await expect(
+      page.getByRole("heading", { name: "Nuevo inquilino" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Nombre completo")).toBeVisible();
+    await expect(page.getByLabel("Apartamento")).toBeVisible();
+  });
+
+  test("positivo: crea inquilino único de prueba", async ({ page }) => {
+    await allure.story("Crear inquilino");
+    await allure.severity("critical");
+    const stamp = Date.now().toString().slice(-6);
+    const apt = `E${stamp.slice(-3)}`;
+    await page.getByRole("button", { name: /Nuevo inquilino/i }).click();
+    await page.getByLabel("Sección").selectOption("E");
+    await page.getByLabel("Apartamento").fill(apt);
+    await page.getByLabel("Nombre completo").fill(`E2E Tenant ${stamp}`);
+    await page.getByLabel("Alquiler").fill("8500");
+    await page.getByLabel(/Día de pago/i).fill("5");
+    await page.getByRole("button", { name: /Guardar inquilino/i }).click();
+    await expect(
+      page.getByRole("cell", { name: `E2E Tenant ${stamp}` }),
+    ).toBeVisible();
+  });
+
+  test("negativo: no guarda sin nombre completo", async ({ page }) => {
+    await allure.story("Validación formulario");
+    await allure.severity("normal");
+    await page.getByRole("button", { name: /Nuevo inquilino/i }).click();
+    await page.getByLabel("Sección").selectOption("E");
+    await page.getByLabel("Apartamento").fill("ZZ9");
+    await page.getByLabel("Alquiler").fill("1000");
+    await page.getByLabel(/Día de pago/i).fill("5");
+    await page.getByRole("button", { name: /Guardar inquilino/i }).click();
+    await expect(
+      page.getByRole("heading", { name: "Nuevo inquilino" }),
+    ).toBeVisible();
+  });
+});

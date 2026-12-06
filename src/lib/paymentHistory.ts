@@ -56,6 +56,24 @@ function dueIso(year: number, monthIndex: number, paymentDay: number): string {
   return `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
 }
 
+/**
+ * Rent for period month M is due by paymentDay of month M+1
+ * (e.g. Nov 1–30 → due Dec 5 when paymentDay is 5).
+ */
+export function dueDateForPeriod(
+  periodYear: number,
+  periodMonthIndex: number,
+  paymentDay: number,
+): string {
+  let dueYear = periodYear;
+  let dueMonthIndex = periodMonthIndex + 1;
+  if (dueMonthIndex > 11) {
+    dueMonthIndex = 0;
+    dueYear += 1;
+  }
+  return dueIso(dueYear, dueMonthIndex, paymentDay);
+}
+
 function dayDiff(fromIso: string, toIso: string): number {
   const a = new Date(`${fromIso}T12:00:00`);
   const b = new Date(`${toIso}T12:00:00`);
@@ -78,8 +96,10 @@ function rowFromReceipt(
   const year = receipt.periodYear;
   const monthIndex = receipt.periodMonth - 1;
   const key = `${year}-${receipt.periodMonth}`;
-  const due = dueIso(year, monthIndex, paymentDay);
+  const due = dueDateForPeriod(year, monthIndex, paymentDay);
   const periodLabel = `${shortMonth(monthIndex)} ${year}`;
+  const dueDayLabel = Number(due.slice(8, 10));
+  const dueMonthLabel = shortMonth(Number(due.slice(5, 7)) - 1);
 
   if (receipt.status === "pendiente") {
     return {
@@ -149,9 +169,9 @@ function rowFromReceipt(
     late: !onTime,
     note: onTime
       ? delayDays < 0
-        ? `Pagó ${Math.abs(delayDays)} día${Math.abs(delayDays) === 1 ? "" : "s"} antes del vencimiento.`
-        : "Pagó el día de vencimiento."
-      : `Le tocaba el día ${paymentDay}; pagó el día ${Number(receipt.issueDate.slice(8, 10))}.`,
+        ? `Pagó ${Math.abs(delayDays)} día${Math.abs(delayDays) === 1 ? "" : "s"} antes del vencimiento (${dueDayLabel} ${dueMonthLabel}).`
+        : `Pagó el día de vencimiento (${dueDayLabel} ${dueMonthLabel}).`
+      : `Vencía el ${dueDayLabel} ${dueMonthLabel}; pagó el ${Number(receipt.issueDate.slice(8, 10))} ${shortMonth(Number(receipt.issueDate.slice(5, 7)) - 1)}.`,
     node: onTime ? "ok" : "late",
     tone: onTime ? "ok" : "warn",
     receiptId: receipt.id,

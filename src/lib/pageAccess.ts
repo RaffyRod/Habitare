@@ -48,7 +48,7 @@ export const APP_NAV: AppNavItem[] = [
     id: "receipts_history",
     to: "/historial",
     label: "Historial recibos",
-    short: "Recibos",
+    short: "Historial",
     icon: "◷",
     pagePermission: "pages.receipts_history",
   },

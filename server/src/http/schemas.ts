@@ -85,11 +85,29 @@ export const updateUnitBodySchema = z.object({
   isActive: z.boolean().optional(),
 });
 
+export const maintenanceCategorySchema = z.enum([
+  "plomeria",
+  "electricidad",
+  "pintura",
+  "limpieza",
+  "seguridad",
+  "estructura",
+  "general",
+  "otro",
+]);
+
+export const maintenanceStatusSchema = z.enum([
+  "todo",
+  "in_progress",
+  "done",
+  "archived",
+]);
+
 export const createMaintenanceBodySchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().max(2000).nullable().optional(),
   cost: z.number().nonnegative(),
-  scope: z.enum(["apartment", "area", "tenant"]),
+  scope: z.enum(["apartment", "area", "tenant", "infrastructure"]),
   section: z.string().max(8).nullable().optional(),
   apartment: z.string().max(16).nullable().optional(),
   areaName: z.string().max(120).nullable().optional(),
@@ -99,6 +117,18 @@ export const createMaintenanceBodySchema = z.object({
   periodMonth: z.number().int().min(1).max(12).nullable().optional(),
   periodWeek: z.number().int().min(1).max(53).nullable().optional(),
   performedOn: z.string().date(),
+  status: maintenanceStatusSchema.optional(),
+  category: maintenanceCategorySchema.optional(),
+  boardOrder: z.number().int().optional(),
+});
+
+export const updateMaintenanceBodySchema = z.object({
+  status: maintenanceStatusSchema.optional(),
+  category: maintenanceCategorySchema.optional(),
+  boardOrder: z.number().int().optional(),
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(2000).nullable().optional(),
+  cost: z.number().nonnegative().optional(),
 });
 
 export const importTenantsBodySchema = z.object({

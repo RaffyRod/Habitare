@@ -33,3 +33,5 @@ pnpm-lock.yaml.bak
 
 # Test / coverage
 coverage
+allure-results
+allure-report

@@ -50,5 +50,6 @@ describe("availablePeriods", () => {
     expect(formatPeriodRange("2026-12-01", "2026-12-15")).toBe(
       "Del 01/12/2026 al 15/12/2026",
     );
+    expect(formatPeriodRange("", "")).toBe("—");
   });
 });

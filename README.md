@@ -25,7 +25,7 @@ App de escritorio Windows para administrar recibos, inquilinos, pagos y mantenim
 | DB | PostgreSQL (Docker en dev · embebido en instalador) + Drizzle ORM |
 | Auth | Argon2id + JWT |
 | Package manager | **pnpm** |
-| Tests | Vitest + Testing Library |
+| Tests | Vitest + Testing Library · Playwright E2E · Allure |
 
 ## Requisitos
 
@@ -52,6 +52,10 @@ pnpm electron:dev
 
 ```bash
 pnpm test
+pnpm test:e2e          # Playwright chromium-web (API+UI deben estar arriba)
+pnpm test:e2e:allure   # E2E + genera allure-report/
+pnpm allure:generate   # regenera reporte desde allure-results/
+pnpm allure:open       # abre el reporte HTML
 pnpm lint
 pnpm build
 pnpm build:app
@@ -61,6 +65,25 @@ pnpm db:migrate
 pnpm db:seed
 pnpm db:down
 ```
+
+## E2E (Playwright + Allure)
+
+Suite web en `e2e/web/`: casos **positivos y negativos** por feature (login, dashboard, inquilinos, recibos, historial, pagos, mantenimientos, configuración).
+
+```bash
+pnpm dev:all           # en otra terminal
+pnpm test:e2e:allure   # corre tests y escribe allure-report/
+```
+
+Si API/UI ya corren:
+
+```bash
+# PowerShell
+$env:HABITARE_E2E_SKIP_WEBSERVER='1'
+pnpm test:e2e:allure
+```
+
+Credenciales seed: `admin` / `admin123`. Reporter Allure vía `allure-playwright`; resultados en `allure-results/` (gitignored) y HTML en `allure-report/`.
 
 ## Instalador Windows
 
@@ -107,9 +130,10 @@ server/src/
   http/             # Fastify routes
   composition/      # wiring (DIP)
 src/                # React UI
+e2e/web/            # Playwright E2E + helpers
 electron/           # main + preload
 assets/             # icono Habitare (insignia hexagonal)
-design/mocks/       # mocks HTML de diseño
+design/mocks/       # logo + mock Kanban mantenimiento
 public/             # favicon
 ```
 

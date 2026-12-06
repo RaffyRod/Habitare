@@ -4,9 +4,12 @@ import { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
 import { RecordAudit } from "../application/audit/RecordAudit.js";
 import { CreateMaintenanceReport } from "../application/maintenance/CreateMaintenanceReport.js";
 import { DeleteMaintenanceReport } from "../application/maintenance/DeleteMaintenanceReport.js";
+import { ListMaintenanceIssueHistory } from "../application/maintenance/ListMaintenanceIssueHistory.js";
 import { ListMaintenanceReports } from "../application/maintenance/ListMaintenanceReports.js";
+import { UpdateMaintenanceReport } from "../application/maintenance/UpdateMaintenanceReport.js";
 import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
+import { GetReceipt } from "../application/receipts/GetReceipt.js";
 import { ListReceipts } from "../application/receipts/ListReceipts.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
@@ -85,6 +88,7 @@ export async function buildApp(env: Env) {
       "Moreta Reyes",
     ),
     createReceipt: new CreateReceipt(tenantRepo, receiptRepo),
+    getReceipt: new GetReceipt(receiptRepo),
     listReceipts: new ListReceipts(receiptRepo),
     listUsers: new ListUsers(userRepo),
     createUser: new CreateUser(
@@ -112,6 +116,13 @@ export async function buildApp(env: Env) {
       maintenanceRepo,
       tenantRepo,
       auditRepo,
+    ),
+    updateMaintenanceReport: new UpdateMaintenanceReport(
+      maintenanceRepo,
+      auditRepo,
+    ),
+    listMaintenanceIssueHistory: new ListMaintenanceIssueHistory(
+      maintenanceRepo,
     ),
     deleteMaintenanceReport: new DeleteMaintenanceReport(
       maintenanceRepo,

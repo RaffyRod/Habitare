@@ -102,7 +102,14 @@ export class CreateReceipt {
     );
     if (existingPeriod) {
       throw new ConflictError(
-        `Ya existe un recibo de ${input.type} para ${input.periodMonth}/${input.periodYear} de este inquilino`,
+        `Ya existe el recibo ${existingPeriod.number} de ${input.type} para ${input.periodMonth}/${input.periodYear} de este inquilino`,
+        {
+          existingReceiptId: existingPeriod.id,
+          existingNumber: existingPeriod.number,
+          periodYear: existingPeriod.periodYear,
+          periodMonth: existingPeriod.periodMonth,
+          type: existingPeriod.type,
+        },
       );
     }
 

@@ -25,11 +25,38 @@ class MemoryMaintenance implements MaintenanceRepository {
   async findById(id: string) {
     return this.rows.find((r) => r.id === id) ?? null;
   }
+  async update() {
+    return null;
+  }
   async delete(id: string) {
     const idx = this.rows.findIndex((r) => r.id === id);
     if (idx < 0) return false;
     this.rows.splice(idx, 1);
     return true;
+  }
+  async addEvent(input: {
+    maintenanceId: string;
+    eventType: "created" | "status_changed" | "category_changed" | "updated" | "note";
+    summary: string;
+    fromValue?: string | null;
+    toValue?: string | null;
+    actorUserId?: string | null;
+    actorUsername?: string | null;
+  }) {
+    return {
+      id: crypto.randomUUID(),
+      maintenanceId: input.maintenanceId,
+      eventType: input.eventType,
+      summary: input.summary,
+      fromValue: input.fromValue ?? null,
+      toValue: input.toValue ?? null,
+      actorUserId: input.actorUserId ?? null,
+      actorUsername: input.actorUsername ?? null,
+      createdAt: new Date(),
+    };
+  }
+  async listEvents() {
+    return [];
   }
 }
 
@@ -70,6 +97,9 @@ const existing: MaintenanceReport = {
   periodMonth: 12,
   periodWeek: null,
   performedOn: "2026-12-01",
+  status: "todo",
+  category: "general",
+  boardOrder: 0,
   createdByUserId: "u1",
   createdAt: new Date(),
   updatedAt: new Date(),

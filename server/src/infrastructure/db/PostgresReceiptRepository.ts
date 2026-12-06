@@ -36,6 +36,24 @@ export class PostgresReceiptRepository implements ReceiptRepository {
     return Number(rows[0]?.value ?? 0);
   }
 
+  async findById(id: string): Promise<Receipt | null> {
+    const rows = await this.db
+      .select()
+      .from(receipts)
+      .where(eq(receipts.id, id))
+      .limit(1);
+    return rows[0] ? toReceipt(rows[0]) : null;
+  }
+
+  async findByNumber(number: string): Promise<Receipt | null> {
+    const rows = await this.db
+      .select()
+      .from(receipts)
+      .where(eq(receipts.number, number))
+      .limit(1);
+    return rows[0] ? toReceipt(rows[0]) : null;
+  }
+
   async findByTenantAndNumber(
     tenantId: string,
     number: string,

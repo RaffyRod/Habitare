@@ -14,6 +14,10 @@ contextBridge.exposeInMainWorld("habitare", {
    */
   print: (options) => ipcRenderer.invoke("habitare:print", options ?? {}),
   /**
+   * Print a self-contained receipt HTML snapshot in a dedicated window.
+   */
+  printHtml: (payload) => ipcRenderer.invoke("habitare:print-html", payload),
+  /**
    * Returns printers registered in the OS.
    */
   getPrinters: () => ipcRenderer.invoke("habitare:get-printers"),

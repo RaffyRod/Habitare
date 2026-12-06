@@ -142,11 +142,18 @@ export const maintenanceScopeEnum = pgEnum("maintenance_scope", [
   "apartment",
   "area",
   "tenant",
+  "infrastructure",
 ]);
 export const maintenancePeriodKindEnum = pgEnum("maintenance_period_kind", [
   "week",
   "month",
   "year",
+]);
+export const maintenanceStatusEnum = pgEnum("maintenance_status", [
+  "todo",
+  "in_progress",
+  "done",
+  "archived",
 ]);
 
 export const maintenanceReports = pgTable("maintenance_reports", {
@@ -164,11 +171,30 @@ export const maintenanceReports = pgTable("maintenance_reports", {
   periodMonth: integer("period_month"),
   periodWeek: integer("period_week"),
   performedOn: date("performed_on").notNull(),
+  status: maintenanceStatusEnum("status").notNull().default("todo"),
+  category: varchar("category", { length: 40 }).notNull().default("general"),
+  boardOrder: integer("board_order").notNull().default(0),
   createdByUserId: uuid("created_by_user_id").references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const maintenanceIssueEvents = pgTable("maintenance_issue_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  maintenanceId: uuid("maintenance_id")
+    .notNull()
+    .references(() => maintenanceReports.id, { onDelete: "cascade" }),
+  eventType: varchar("event_type", { length: 40 }).notNull(),
+  summary: varchar("summary", { length: 400 }).notNull(),
+  fromValue: varchar("from_value", { length: 120 }),
+  toValue: varchar("to_value", { length: 120 }),
+  actorUserId: uuid("actor_user_id").references(() => users.id),
+  actorUsername: varchar("actor_username", { length: 64 }),
+  createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
@@ -247,7 +273,7 @@ export const receipts = pgTable(
   "receipts",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    number: varchar("number", { length: 32 }).notNull(),
+    number: varchar("number", { length: 48 }).notNull(),
     tenantId: uuid("tenant_id")
       .notNull()
       .references(() => tenants.id),
@@ -264,7 +290,5 @@ export const receipts = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [
-    uniqueIndex("receipts_tenant_number_uidx").on(table.tenantId, table.number),
-  ],
+  (table) => [uniqueIndex("receipts_number_uidx").on(table.number)],
 );

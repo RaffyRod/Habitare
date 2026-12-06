@@ -50,6 +50,41 @@
       "when": 1796610000000,
       "tag": "0006_user_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796620000000,
+      "tag": "0007_maintenance_scope_infrastructure",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796630000000,
+      "tag": "0008_maintenance_kanban",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796640000000,
+      "tag": "0009_maintenance_issue_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796650000000,
+      "tag": "0010_maintenance_archived",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796660000000,
+      "tag": "0011_receipt_number_unit_unique",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 /**
- * Receipt number format: {SITE}/{seq:03d}{year}
- * Example: Moreta Reyes → MR/0012026 (1st receipt for that tenant, issue year 2026).
- * Uniqueness is per tenant (same display number can exist for different tenants).
+ * Receipt number format: {SITE}/{section}-{apartment}/{seq:03d}{year}
+ * Example: Moreta Reyes, sección A, apt 1A → MR/A-1A/0012026
+ * Globally unique (unit + sequence + year).
  */
 
 export function siteInitials(label: string): string {
@@ -18,8 +18,20 @@ export function siteInitials(label: string): string {
   return (parts[0]![0]! + parts[1]![0]!).toUpperCase();
 }
 
+/** Keep only letters/digits for stable number segments. */
+export function receiptUnitPart(value: string): string {
+  const cleaned = value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase();
+  return cleaned || "X";
+}
+
 export function buildReceiptNumber(input: {
   initials: string;
+  section: string;
+  apartment: string;
   sequence: number;
   year: number;
 }): string {
@@ -30,8 +42,10 @@ export function buildReceiptNumber(input: {
     throw new RangeError("year must be a 4-digit year");
   }
   const initials = input.initials.trim().toUpperCase() || "XX";
+  const section = receiptUnitPart(input.section);
+  const apartment = receiptUnitPart(input.apartment);
   const seq = String(input.sequence).padStart(3, "0");
-  return `${initials}/${seq}${input.year}`;
+  return `${initials}/${section}-${apartment}/${seq}${input.year}`;
 }
 
 /** Next sequence for a tenant = existing receipt count + 1 */

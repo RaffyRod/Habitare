@@ -23,6 +23,8 @@ function makeRepos(
 ): ReceiptRepository {
   return {
     countByTenantId: async () => 0,
+    findById: async () => null,
+    findByNumber: async () => null,
     findByTenantAndNumber: async () => null,
     findByTenantPeriod: async () => null,
     create: async (input) =>
@@ -70,7 +72,7 @@ describe("CreateReceipt", () => {
       amount: 10000,
       status: "pagado",
     });
-    expect(receipt.number).toBe("MR/0012026");
+    expect(receipt.number).toBe("MR/A-1A/0012026");
     expect(receipt.isHistoric).toBe(true);
     expect(receipt.periodMonth).toBe(11);
   });
@@ -116,6 +118,47 @@ describe("CreateReceipt", () => {
         status: "pagado",
       }),
     ).rejects.toMatchObject({ code: "TENANT_INACTIVE_FROM" });
+  });
+
+  it("rejects duplicate period and exposes existing receipt id", async () => {
+    const existing = {
+      id: "r-existing",
+      number: "MR/A-1A/0012026",
+      tenantId: "t1",
+      type: "alquiler" as const,
+      issueDate: "2026-12-01",
+      periodYear: 2026,
+      periodMonth: 12,
+      amount: 10000,
+      status: "pagado" as const,
+      filePath: null,
+      isHistoric: false,
+      createdByUserId: null,
+      createdAt: new Date(),
+    };
+    const useCase = new CreateReceipt(
+      tenants,
+      makeRepos({
+        findByTenantPeriod: async () => existing,
+      }),
+    );
+    await expect(
+      useCase.execute({
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-12-06",
+        periodYear: 2026,
+        periodMonth: 12,
+        amount: 10500,
+        status: "pagado",
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      details: {
+        existingReceiptId: "r-existing",
+        existingNumber: "MR/A-1A/0012026",
+      },
+    });
   });
 
   it("allows historic receipt before baja date", async () => {

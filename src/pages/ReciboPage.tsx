@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   BtnGhost,
   BtnPrimary,
@@ -17,13 +17,15 @@ import {
 import { StatusPill } from "../components/StatusPill";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { openSystemPrint } from "../lib/print";
+import { printReceiptHtml } from "../lib/print";
 import { apiRequest, ApiError } from "../lib/api";
+import { loadStoredLogoDataUrl } from "../lib/brandingStorage";
 import {
   landlordIdLabel,
   loadLandlordProfile,
 } from "../lib/landlordProfile";
 import { formatRd } from "../lib/money";
+import { resolveReceiptLogoDataUrl } from "../lib/receiptLogo";
 import {
   availableMonthsForYear,
   availablePeriods,
@@ -33,12 +35,12 @@ import {
   monthDateBounds,
 } from "../lib/periodRange";
 import {
-  buildReceiptSavePath,
-  isHistoricPeriod,
-  monthNameEs,
-} from "../lib/receiptPath";
+  buildReceiptLines,
+  buildReceiptPrintHtml,
+} from "../lib/receiptPrintHtml";
+import { buildReceiptSavePath, monthNameEs } from "../lib/receiptPath";
 import type { TenantDto } from "../types/tenant";
-import logoUrl from "../../design/mocks/logo.png";
+import defaultLogoUrl from "../../design/mocks/logo.png";
 
 function toApiReceiptType(
   type: string,
@@ -57,23 +59,40 @@ function toApiStatus(status: string): "pagado" | "parcial" | "pendiente" {
   return "pagado";
 }
 
+function typeFromApi(
+  type: "alquiler" | "mantenimiento" | "servicios" | "otro",
+): string {
+  if (type === "mantenimiento") return "Mantenimiento";
+  if (type === "servicios") return "Servicios";
+  if (type === "otro") return "Otro";
+  return "Alquiler";
+}
+
+function statusFromApi(status: "pagado" | "parcial" | "pendiente"): string {
+  if (status === "parcial") return "Parcial";
+  if (status === "pendiente") return "Pendiente";
+  return "Pagado";
+}
+
 export function ReciboPage() {
   const { token } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const receiptIdParam = searchParams.get("receiptId");
+  const shouldAutoPrint = searchParams.get("print") === "1";
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [tenantId, setTenantId] = useState(
     () => searchParams.get("tenantId") ?? "",
   );
+  const [viewingExistingId, setViewingExistingId] = useState<string | null>(
+    null,
+  );
   const [year, setYear] = useState(new Date().getFullYear());
   const [monthIndex, setMonthIndex] = useState(new Date().getMonth());
-  const initialBounds = monthDateBounds(
-    new Date().getFullYear(),
-    new Date().getMonth(),
-  );
-  const [periodFrom, setPeriodFrom] = useState(initialBounds.from);
-  const [periodTo, setPeriodTo] = useState(initialBounds.to);
-  const [week, setWeek] = useState("2");
+  /** Left blank on new receipts so the user picks period dates. */
+  const [periodFrom, setPeriodFrom] = useState("");
+  const [periodTo, setPeriodTo] = useState("");
   const [receiptType, setReceiptType] = useState("Alquiler");
   const [receiptNumber, setReceiptNumber] = useState("—");
   const [issueDate, setIssueDate] = useState(
@@ -98,7 +117,23 @@ export function ReciboPage() {
   const [saving, setSaving] = useState(false);
   const [numberTick, setNumberTick] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [logoSrc, setLogoSrc] = useState(
+    () => loadStoredLogoDataUrl() ?? defaultLogoUrl,
+  );
   const landlord = loadLandlordProfile();
+
+  useEffect(() => {
+    const refreshLogo = () => {
+      setLogoSrc(loadStoredLogoDataUrl() ?? defaultLogoUrl);
+    };
+    refreshLogo();
+    window.addEventListener("storage", refreshLogo);
+    window.addEventListener("focus", refreshLogo);
+    return () => {
+      window.removeEventListener("storage", refreshLogo);
+      window.removeEventListener("focus", refreshLogo);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,14 +145,52 @@ export function ReciboPage() {
         });
         if (cancelled) return;
         setTenants(data.items);
-        const fromQuery = searchParams.get("tenantId");
-        if (fromQuery && data.items.some((t) => t.id === fromQuery)) {
-          setTenantId(fromQuery);
-        } else if (!tenantId && data.items[0]) {
-          setTenantId(data.items[0].id);
+
+        if (receiptIdParam) {
+          const receipt = await apiRequest<{
+            id: string;
+            number: string;
+            tenantId: string;
+            type: "alquiler" | "mantenimiento" | "servicios" | "otro";
+            issueDate: string;
+            periodYear: number;
+            periodMonth: number;
+            amount: number;
+            status: "pagado" | "parcial" | "pendiente";
+          }>(`/api/receipts/${receiptIdParam}`, { token });
+          if (cancelled) return;
+          setViewingExistingId(receipt.id);
+          setTenantId(receipt.tenantId);
+          setReceiptNumber(receipt.number);
+          setReceiptType(typeFromApi(receipt.type));
+          setIssueDate(receipt.issueDate);
+          setPayStatus(statusFromApi(receipt.status));
+          setRent(String(receipt.amount));
+          setMaintenance("0");
+          setServices("0");
+          setDiscount("0");
+          applyMonth(receipt.periodYear, receipt.periodMonth - 1, true);
+          const tenant = data.items.find((t) => t.id === receipt.tenantId);
+          if (tenant) {
+            setAddress(`Apartamento ${tenant.apartment}, Calle Penetración No. 65`);
+          }
+        } else {
+          setViewingExistingId(null);
+          const fromQuery = searchParams.get("tenantId");
+          if (fromQuery && data.items.some((t) => t.id === fromQuery)) {
+            setTenantId(fromQuery);
+          } else if (!tenantId && data.items[0]) {
+            setTenantId(data.items[0].id);
+          }
         }
-      } catch {
-        if (!cancelled) toast.error("No se pudieron cargar los inquilinos");
+      } catch (err) {
+        if (!cancelled) {
+          toast.error(
+            err instanceof Error
+              ? err.message
+              : "No se pudieron cargar los datos del recibo",
+          );
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -126,22 +199,8 @@ export function ReciboPage() {
     return () => {
       cancelled = true;
     };
-  }, [token, searchParams, tenantId]);
-
-  useEffect(() => {
-    if (searchParams.get("print") !== "1") return;
-    const timer = window.setTimeout(() => {
-      toast.info("Abriendo impresoras del sistema…");
-      void openSystemPrint({ pageSize: "Letter" }).then((result) => {
-        if (result.ok) {
-          toast.success("Recibo enviado a impresión / PDF");
-        } else if (result.reason && result.reason !== "Impresión cancelada") {
-          toast.error(result.reason);
-        }
-      });
-    }, 500);
-    return () => window.clearTimeout(timer);
-  }, [searchParams, toast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load on receipt/tenant query change
+  }, [token, receiptIdParam]);
 
   const selected = tenants.find((t) => t.id === tenantId) ?? null;
 
@@ -163,23 +222,20 @@ export function ReciboPage() {
   useEffect(() => {
     if (periods.length === 0) return;
     const next = clampPeriod(periods, year, monthIndex);
-    if (next.year !== year) setYear(next.year);
-    if (next.monthIndex !== monthIndex) setMonthIndex(next.monthIndex);
+    if (next.year !== year || next.monthIndex !== monthIndex) {
+      setYear(next.year);
+      setMonthIndex(next.monthIndex);
+    }
   }, [periods, year, monthIndex]);
 
   useEffect(() => {
-    const bounds = monthDateBounds(year, monthIndex);
-    setPeriodFrom(bounds.from);
-    setPeriodTo(bounds.to);
-  }, [year, monthIndex]);
-
-  useEffect(() => {
-    if (!selected) return;
+    if (!selected || viewingExistingId) return;
     setRent(String(selected.rentAmount));
     setAddress(`Apartamento ${selected.apartment}, Calle Penetración No. 65`);
-  }, [selected]);
+  }, [selected, viewingExistingId]);
 
   useEffect(() => {
+    if (viewingExistingId) return;
     if (!tenantId || !token || !Number.isFinite(issueYear)) {
       setReceiptNumber("—");
       return;
@@ -200,7 +256,7 @@ export function ReciboPage() {
     return () => {
       cancelled = true;
     };
-  }, [tenantId, token, issueYear, numberTick]);
+  }, [tenantId, token, issueYear, numberTick, viewingExistingId]);
 
   const path = useMemo(() => {
     if (!selected) return null;
@@ -211,26 +267,32 @@ export function ReciboPage() {
     });
   }, [selected, monthIndex, year]);
 
-  const historic = isHistoricPeriod(monthIndex, year);
   const total =
     Number(rent || 0) +
     Number(maintenance || 0) +
     Number(services || 0) -
     Number(discount || 0);
   const periodText = formatPeriodRange(periodFrom, periodTo);
+  const periodLine = `${periodText} · ${monthNameEs(monthIndex)}`;
 
-  function applyMonth(nextYear: number, nextMonthIndex: number) {
+  function applyMonth(
+    nextYear: number,
+    nextMonthIndex: number,
+    fillDates = false,
+  ) {
     setYear(nextYear);
     setMonthIndex(nextMonthIndex);
-    const bounds = monthDateBounds(nextYear, nextMonthIndex);
-    setPeriodFrom(bounds.from);
-    setPeriodTo(bounds.to);
+    if (fillDates) {
+      const bounds = monthDateBounds(nextYear, nextMonthIndex);
+      setPeriodFrom(bounds.from);
+      setPeriodTo(bounds.to);
+    }
   }
 
   function resetForm() {
+    setViewingExistingId(null);
     setReceiptType("Alquiler");
     setIssueDate(new Date().toISOString().slice(0, 10));
-    setWeek("2");
     setMaintenance("0");
     setServices("0");
     setDiscount("0");
@@ -238,6 +300,8 @@ export function ReciboPage() {
     setPayStatus("Pagado");
     setBankRef("");
     setNotes("");
+    setPeriodFrom("");
+    setPeriodTo("");
     if (selected) {
       setRent(String(selected.rentAmount));
       const next = clampPeriod(
@@ -249,20 +313,70 @@ export function ReciboPage() {
         new Date().getFullYear(),
         new Date().getMonth(),
       );
-      applyMonth(next.year, next.monthIndex);
+      applyMonth(next.year, next.monthIndex, false);
     }
     setNumberTick((n) => n + 1);
+    navigate("/recibo", { replace: true });
   }
 
+  async function resolveLogoSrc(): Promise<string> {
+    return resolveReceiptLogoDataUrl(logoSrc);
+  }
+
+  const receiptLines = useMemo(
+    () =>
+      buildReceiptLines({
+        monthLabel: monthNameEs(monthIndex),
+        year,
+        rent: Number(rent || 0),
+        maintenance: Number(maintenance || 0),
+        services: Number(services || 0),
+        discount: Number(discount || 0),
+        formatAmount: formatRd,
+      }),
+    [monthIndex, year, rent, maintenance, services, discount],
+  );
+
   function printReceipt() {
-    toast.info("Abriendo impresoras del sistema…");
-    void openSystemPrint({ pageSize: "Letter" }).then((result) => {
-      if (result.ok) {
-        toast.success("Recibo enviado a impresión / PDF");
-      } else if (result.reason && result.reason !== "Impresión cancelada") {
-        toast.error(result.reason);
-      }
-    });
+    void resolveLogoSrc()
+      .then((logoSrc) =>
+        printReceiptHtml(
+          buildReceiptPrintHtml({
+            logoSrc,
+            receiptType,
+            receiptNumber,
+            issueDateDisplay: issueDate.split("-").reverse().join("/"),
+            landlordName: landlord.name,
+            landlordIdLabel: landlordIdLabel(landlord.idType),
+            landlordIdNumber: landlord.idNumber,
+            landlordPhone: landlord.phone,
+            tenantName: selected?.fullName ?? "—",
+            apartment: selected?.apartment ?? "—",
+            address,
+            periodLine,
+            lines: receiptLines,
+            totalFormatted: formatRd(total),
+            amountWords,
+            payMethod,
+            payStatus,
+            bankRef,
+            notes,
+          }),
+          { token },
+        ),
+      )
+      .then((result) => {
+        if (!result.ok) {
+          if (result.reason && result.reason !== "Impresión cancelada") {
+            toast.error(result.reason);
+          }
+          return;
+        }
+        toast.success(`Impresión · ${periodText}`);
+      })
+      .catch((err: Error) => {
+        toast.error(err.message || "No se pudo preparar la impresión");
+      });
   }
 
   async function saveReceipt() {
@@ -270,9 +384,14 @@ export function ReciboPage() {
       toast.error("Selecciona un inquilino");
       return;
     }
+    if (viewingExistingId) {
+      toast.info("Este recibo ya está guardado · usa Nuevo / Limpiar para otro");
+      return;
+    }
     setSaving(true);
     try {
       const saved = await apiRequest<{
+        id: string;
         number: string;
         isHistoric: boolean;
         periodMonth: number;
@@ -291,41 +410,72 @@ export function ReciboPage() {
         },
       });
       setReceiptNumber(saved.number);
+      setViewingExistingId(saved.id);
       toast.success(
         saved.isHistoric
           ? `Recibo histórico ${saved.number} guardado (${monthNameEs(saved.periodMonth - 1)} ${saved.periodYear})`
           : `Recibo ${saved.number} guardado`,
       );
+      navigate(`/recibo?receiptId=${saved.id}`, { replace: true });
       setNumberTick((n) => n + 1);
     } catch (err) {
-      const msg =
-        err instanceof ApiError ? err.message : "No se pudo guardar el recibo";
-      toast.error(msg);
+      if (err instanceof ApiError && err.code === "CONFLICT") {
+        const existingId = err.details?.existingReceiptId;
+        toast.error(err.message);
+        if (typeof existingId === "string") {
+          navigate(`/recibo?receiptId=${existingId}`, { replace: true });
+        }
+      } else {
+        toast.error(
+          err instanceof ApiError ? err.message : "No se pudo guardar el recibo",
+        );
+      }
     } finally {
       setSaving(false);
     }
   }
 
+  useEffect(() => {
+    if (!shouldAutoPrint || loading || !viewingExistingId) return;
+    const timer = window.setTimeout(() => {
+      printReceipt();
+    }, 400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- print once after load
+  }, [shouldAutoPrint, loading, viewingExistingId]);
+
   return (
     <div>
       <div className="no-print">
         <PageHeader
-          title="Generar recibo"
-          description="Meses actuales o pasados (hasta 5 años) · elige fechas de período · imprime en cualquier impresora"
+          title={viewingExistingId ? "Ver recibo" : "Generar recibo"}
+          description={
+            viewingExistingId
+              ? `Recibo guardado ${receiptNumber} · puedes imprimir o crear uno nuevo`
+              : "Meses actuales o pasados (hasta 5 años) · elige fechas de período · imprime en cualquier impresora"
+          }
           actions={
             <>
               <BtnGhost type="button" onClick={resetForm}>
                 Nuevo / Limpiar
               </BtnGhost>
-              <BtnPrimary type="button" disabled={saving} onClick={() => void saveReceipt()}>
-                {saving ? "Guardando…" : "Guardar recibo"}
+              <BtnPrimary
+                type="button"
+                disabled={saving || Boolean(viewingExistingId)}
+                onClick={() => void saveReceipt()}
+              >
+                {viewingExistingId
+                  ? "Ya guardado"
+                  : saving
+                    ? "Guardando…"
+                    : "Guardar recibo"}
               </BtnPrimary>
               <button
                 type="button"
                 className="rounded-xl bg-[var(--gold-500)] px-4 py-2.5 text-sm font-bold text-[var(--green-900)] hover:bg-[var(--gold-600)]"
                 onClick={printReceipt}
               >
-                Imprimir / PDF
+                Imprimir
               </button>
             </>
           }
@@ -388,7 +538,7 @@ export function ReciboPage() {
                       const nextMonth = allowed.includes(monthIndex)
                         ? monthIndex
                         : (allowed[allowed.length - 1] ?? monthIndex);
-                      applyMonth(nextYear, nextMonth);
+                      applyMonth(nextYear, nextMonth, false);
                     }}
                     disabled={years.length === 0}
                   >
@@ -405,7 +555,7 @@ export function ReciboPage() {
                     className={selectClassName()}
                     value={monthIndex}
                     onChange={(e) =>
-                      applyMonth(year, Number(e.target.value))
+                      applyMonth(year, Number(e.target.value), false)
                     }
                     disabled={months.length === 0}
                   >
@@ -422,8 +572,16 @@ export function ReciboPage() {
                     type="date"
                     className={inputClassName()}
                     value={periodFrom}
-                    max={periodTo}
-                    onChange={(e) => setPeriodFrom(e.target.value)}
+                    max={periodTo || undefined}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setPeriodFrom(next);
+                      const [y, m] = next.split("-").map(Number);
+                      if (Number.isFinite(y) && Number.isFinite(m)) {
+                        setYear(y);
+                        setMonthIndex(m - 1);
+                      }
+                    }}
                   />
                 </Field>
                 <Field label="Fecha final período" htmlFor="period-to">
@@ -432,23 +590,9 @@ export function ReciboPage() {
                     type="date"
                     className={inputClassName()}
                     value={periodTo}
-                    min={periodFrom}
+                    min={periodFrom || undefined}
                     onChange={(e) => setPeriodTo(e.target.value)}
                   />
-                </Field>
-                <Field label="Semana del mes" htmlFor="week">
-                  <select
-                    id="week"
-                    className={selectClassName()}
-                    value={week}
-                    onChange={(e) => setWeek(e.target.value)}
-                  >
-                    {[1, 2, 3, 4, 5].map((w) => (
-                      <option key={w} value={String(w)}>
-                        Semana {w}
-                      </option>
-                    ))}
-                  </select>
                 </Field>
                 <Field label="Período pagado" htmlFor="period">
                   <input
@@ -460,8 +604,8 @@ export function ReciboPage() {
                 </Field>
               </div>
               <p className="text-xs text-[var(--muted)]">
-                Elige año/mes (incluye meses viejos) o ajusta las fechas de
-                inicio y fin. Meses futuros no están permitidos.
+                Elige año/mes y completa las fechas de inicio y fin del
+                período. Meses futuros no están permitidos.
               </p>
               {path ? (
                 <div className="rounded-xl border border-dashed border-[var(--line)] bg-black/[0.03] p-4 dark:bg-white/[0.04]">
@@ -591,45 +735,6 @@ export function ReciboPage() {
                 onChange={(e) => setNotes(e.target.value)}
               />
             </Field>
-
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
-              <div>
-                <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                  Recibo histórico / atrasado
-                </strong>
-                <span className="text-xs text-[var(--muted)]">
-                  {historic
-                    ? "Activo · período anterior al mes actual (puedes cambiar año/mes)"
-                    : "Apagado · mes actual · actívalo para ir al mes anterior"}
-                </span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={historic}
-                aria-label="Recibo histórico o atrasado"
-                onClick={() => {
-                  const now = new Date();
-                  if (historic) {
-                    applyMonth(now.getFullYear(), now.getMonth());
-                    return;
-                  }
-                  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-                  applyMonth(prev.getFullYear(), prev.getMonth());
-                }}
-                className={`inline-flex h-7 w-12 items-center rounded-full px-1 transition ${
-                  historic
-                    ? "bg-[var(--green-700)]"
-                    : "bg-black/15 dark:bg-white/20"
-                }`}
-              >
-                <span
-                  className={`h-5 w-5 rounded-full bg-white shadow transition ${
-                    historic ? "translate-x-5" : ""
-                  }`}
-                />
-              </button>
-            </div>
             </FormSection>
           </PanelBody>
         </Panel>
@@ -652,14 +757,12 @@ export function ReciboPage() {
             <article className="receipt-preview" aria-label="Vista previa del recibo">
               <div className="receipt-preview__head">
                 <img
-                  src={logoUrl}
-                  alt="Logo"
+                  src={logoSrc}
+                  alt="Logo del negocio"
                   className="receipt-preview__logo"
                 />
                 <h3 className="receipt-preview__title">
-                  RECIBO DE PAGO
-                  <br />
-                  DE {receiptType.toUpperCase()}
+                  RECIBO DE PAGO DE {receiptType.toUpperCase()}
                 </h3>
               </div>
 
@@ -690,11 +793,11 @@ export function ReciboPage() {
                 </div>
               </div>
 
-              <div className="receipt-preview__box" style={{ marginBottom: "0.95rem" }}>
+              <div className="receipt-preview__box" style={{ marginBottom: "0.55rem" }}>
                 <strong>Inmueble y período</strong>
                 {address}
                 <br />
-                {periodText} · {monthNameEs(monthIndex)} · Semana {week}
+                {periodLine}
               </div>
 
               <table className="receipt-preview__table">
@@ -706,17 +809,17 @@ export function ReciboPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>Pago de alquiler</td>
-                    <td>
-                      Alquiler {monthNameEs(monthIndex).toLowerCase()} {year}
-                    </td>
-                    <td>
-                      <span className="receipt-preview__amount">
-                        {formatRd(Number(rent || 0))}
-                      </span>
-                    </td>
-                  </tr>
+                  {receiptLines.map((line) => (
+                    <tr key={`${line.concept}-${line.description}`}>
+                      <td>{line.concept}</td>
+                      <td>{line.description}</td>
+                      <td>
+                        <span className="receipt-preview__amount">
+                          {line.amountFormatted}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                   <tr className="total-row">
                     <td colSpan={2}>TOTAL RECIBIDO</td>
                     <td>
@@ -729,34 +832,45 @@ export function ReciboPage() {
               </table>
 
               <div className="receipt-preview__footer">
-                <p className="receipt-preview__words">
-                  <span className="receipt-preview__caption">
-                    Cantidad en letras
-                  </span>
-                  {amountWords}
-                </p>
-                <dl className="receipt-preview__meta-list">
-                  <div>
-                    <dt>Método de pago</dt>
-                    <dd>{payMethod}</dd>
-                  </div>
-                  <div>
-                    <dt>Estado</dt>
-                    <dd>{payStatus}</dd>
-                  </div>
-                  {bankRef.trim() ? (
-                    <div>
-                      <dt>Banco / referencia</dt>
-                      <dd>{bankRef.trim()}</dd>
-                    </div>
-                  ) : null}
-                  {notes.trim() ? (
-                    <div className="receipt-preview__meta-full">
-                      <dt>Observaciones</dt>
-                      <dd>{notes.trim()}</dd>
-                    </div>
-                  ) : null}
-                </dl>
+                {amountWords.trim() ? (
+                  <p className="receipt-preview__words">
+                    <span className="receipt-preview__caption">
+                      Cantidad en letras
+                    </span>
+                    {amountWords.trim()}
+                  </p>
+                ) : null}
+                {payMethod.trim() ||
+                payStatus.trim() ||
+                bankRef.trim() ||
+                notes.trim() ? (
+                  <dl className="receipt-preview__meta-list">
+                    {payMethod.trim() ? (
+                      <div>
+                        <dt>Método de pago</dt>
+                        <dd>{payMethod.trim()}</dd>
+                      </div>
+                    ) : null}
+                    {payStatus.trim() ? (
+                      <div>
+                        <dt>Estado</dt>
+                        <dd>{payStatus.trim()}</dd>
+                      </div>
+                    ) : null}
+                    {bankRef.trim() ? (
+                      <div>
+                        <dt>Banco / referencia</dt>
+                        <dd>{bankRef.trim()}</dd>
+                      </div>
+                    ) : null}
+                    {notes.trim() ? (
+                      <div className="receipt-preview__meta-full">
+                        <dt>Observaciones</dt>
+                        <dd>{notes.trim()}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                ) : null}
               </div>
 
               <div className="receipt-preview__signs">

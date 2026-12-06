@@ -1,6 +1,15 @@
 export const BRANDING_KEY = "habitare-branding";
 export const LOGO_KEY = "habitare-logo-dataurl";
 
+/**
+ * Logo saved in Configuración, or empty when using the bundled default asset.
+ */
+export function loadStoredLogoDataUrl(): string | null {
+  const raw = localStorage.getItem(LOGO_KEY);
+  if (!raw || !raw.startsWith("data:image/")) return null;
+  return raw;
+}
+
 export type Branding = {
   loginSubtitle: string;
   residentialName: string;

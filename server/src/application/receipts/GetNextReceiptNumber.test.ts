@@ -18,8 +18,25 @@ const tenant: Tenant = {
   updatedAt: new Date(),
 };
 
+function emptyReceipts(
+  overrides: Partial<ReceiptRepository> = {},
+): ReceiptRepository {
+  return {
+    countByTenantId: async () => 0,
+    findById: async () => null,
+    findByNumber: async () => null,
+    findByTenantAndNumber: async () => null,
+    findByTenantPeriod: async () => null,
+    create: async () => {
+      throw new Error("not used");
+    },
+    list: async () => [],
+    ...overrides,
+  };
+}
+
 describe("GetNextReceiptNumber", () => {
-  it("builds MR/0012026 for first receipt of existing tenant", async () => {
+  it("builds MR/A-1A/0012026 for first receipt of tenant", async () => {
     const tenants: TenantRepository = {
       list: async () => [tenant],
       findById: async (id) => (id === "t1" ? tenant : null),
@@ -28,21 +45,16 @@ describe("GetNextReceiptNumber", () => {
       update: async () => tenant,
       deactivate: async () => tenant,
     };
-    const receipts: ReceiptRepository = {
-      countByTenantId: async () => 0,
-      findByTenantAndNumber: async () => null,
-      findByTenantPeriod: async () => null,
-      create: async () => {
-        throw new Error("not used");
-      },
-      list: async () => [],
-    };
 
-    const useCase = new GetNextReceiptNumber(tenants, receipts, "Moreta Reyes");
+    const useCase = new GetNextReceiptNumber(
+      tenants,
+      emptyReceipts(),
+      "Moreta Reyes",
+    );
     await expect(
       useCase.execute({ tenantId: "t1", year: 2026 }),
     ).resolves.toEqual({
-      number: "MR/0012026",
+      number: "MR/A-1A/0012026",
       sequence: 1,
       initials: "MR",
     });
@@ -57,17 +69,8 @@ describe("GetNextReceiptNumber", () => {
       update: async () => tenant,
       deactivate: async () => tenant,
     };
-    const receipts: ReceiptRepository = {
-      countByTenantId: async () => 0,
-      findByTenantAndNumber: async () => null,
-      findByTenantPeriod: async () => null,
-      create: async () => {
-        throw new Error("not used");
-      },
-      list: async () => [],
-    };
 
-    const useCase = new GetNextReceiptNumber(tenants, receipts);
+    const useCase = new GetNextReceiptNumber(tenants, emptyReceipts());
     await expect(
       useCase.execute({ tenantId: "missing", year: 2026 }),
     ).rejects.toMatchObject({ code: "TENANT_NOT_FOUND" });

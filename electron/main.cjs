@@ -1,4 +1,6 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
+const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { startLocalRuntime } = require("./runtime.cjs");
 const {
@@ -153,6 +155,118 @@ ipcMain.handle("habitare:save-backup", async (_event, payload = {}) => {
 ipcMain.handle("habitare:open-path", async (_event, targetPath) => {
   const opened = await shell.openPath(String(targetPath ?? ""));
   return { ok: !opened, reason: opened || undefined };
+});
+
+/**
+ * Render receipt HTML to a Letter PDF buffer.
+ */
+async function renderReceiptPdf(html) {
+  const stamp = `${Date.now()}-${process.pid}`;
+  const htmlPath = path.join(os.tmpdir(), `habitare-recibo-${stamp}.html`);
+  fs.writeFileSync(htmlPath, html, "utf8");
+
+  const renderWin = new BrowserWindow({
+    width: 900,
+    height: 1200,
+    show: false,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  try {
+    await renderWin.loadFile(htmlPath);
+    await renderWin.webContents.executeJavaScript(
+      `new Promise((resolve) => {
+        const imgs = Array.from(document.images || []);
+        if (imgs.length === 0) { resolve(true); return; }
+        let left = imgs.length;
+        const done = () => { left -= 1; if (left <= 0) resolve(true); };
+        imgs.forEach((img) => {
+          if (img.complete && img.naturalWidth > 0) done();
+          else {
+            img.addEventListener("load", done, { once: true });
+            img.addEventListener("error", done, { once: true });
+          }
+        });
+        setTimeout(() => resolve(true), 2500);
+      })`,
+    );
+    const pdf = await renderWin.webContents.printToPDF({
+      printBackground: true,
+      preferCSSPageSize: true,
+      pageSize: "Letter",
+      margins: { marginType: "default" },
+    });
+    return pdf;
+  } finally {
+    if (!renderWin.isDestroyed()) renderWin.destroy();
+    try {
+      fs.unlinkSync(htmlPath);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
+ * Print receipt HTML: render PDF → open real Windows print dialog via SumatraPDF
+ * (pdf-to-printer). Electron's own dialog cannot show print preview on Windows;
+ * Sumatra's -print-dialog is an actual print UI (printer selection), not a save dialog.
+ */
+ipcMain.handle("habitare:print-html", async (_event, payload = {}) => {
+  const html = String(payload.html ?? "");
+  if (!html) {
+    return { ok: false, reason: "Recibo vacío" };
+  }
+
+  let pdf;
+  try {
+    pdf = await renderReceiptPdf(html);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, reason: `No se pudo preparar el recibo: ${message}` };
+  }
+
+  if (
+    !Buffer.isBuffer(pdf) ||
+    pdf.length < 5 ||
+    pdf.subarray(0, 4).toString() !== "%PDF"
+  ) {
+    return { ok: false, reason: "El PDF del recibo no es válido" };
+  }
+
+  const pdfPath = path.join(
+    os.tmpdir(),
+    `habitare-recibo-print-${Date.now()}-${process.pid}.pdf`,
+  );
+  fs.writeFileSync(pdfPath, pdf);
+
+  try {
+    const { print } = require("pdf-to-printer");
+    await print(pdfPath, {
+      printDialog: true,
+      paperSize: "letter",
+      orientation: "portrait",
+      scale: "fit",
+    });
+    return { ok: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    // User cancel or Sumatra failure — do not treat cancel as hard crash.
+    if (/cancel/i.test(message)) {
+      return { ok: false, reason: "Impresión cancelada" };
+    }
+    return { ok: false, reason: `No se pudo imprimir: ${message}` };
+  } finally {
+    try {
+      fs.unlinkSync(pdfPath);
+    } catch {
+      /* ignore */
+    }
+  }
 });
 
 app.whenReady().then(async () => {

@@ -84,6 +84,13 @@ export class CreateMaintenanceReport {
       section = null;
       apartment = null;
       tenantId = null;
+    } else if (input.scope === "infrastructure") {
+      if (!areaName) {
+        throw new ValidationError("Nombre de infraestructura es obligatorio");
+      }
+      section = null;
+      apartment = null;
+      tenantId = null;
     } else if (input.scope === "tenant") {
       if (!tenantId) {
         throw new ValidationError("Inquilino es obligatorio");
@@ -113,15 +120,20 @@ export class CreateMaintenanceReport {
       periodWeek:
         input.periodKind === "week" ? (input.periodWeek ?? null) : null,
       performedOn: input.performedOn,
+      status: input.status ?? "todo",
+      category: input.category ?? "general",
+      boardOrder: input.boardOrder ?? Date.now() % 1_000_000,
       createdByUserId: input.actorUserId,
     });
 
     const where =
       report.scope === "area"
         ? `área ${report.areaName}`
-        : report.scope === "tenant"
-          ? `inquilino ${report.apartment}`
-          : `apto ${report.apartment}`;
+        : report.scope === "infrastructure"
+          ? `infraestructura ${report.areaName}`
+          : report.scope === "tenant"
+            ? `inquilino ${report.apartment}`
+            : `apto ${report.apartment}`;
 
     await this.audit.create({
       actorUserId: input.actorUserId,
@@ -135,7 +147,18 @@ export class CreateMaintenanceReport {
         periodKind: report.periodKind,
         periodYear: report.periodYear,
         cost: report.cost,
+        status: report.status,
+        category: report.category,
       },
+    });
+
+    await this.maintenance.addEvent({
+      maintenanceId: report.id,
+      eventType: "created",
+      summary: `Incidente creado · ${report.status} · ${report.category} · ${where}`,
+      toValue: report.status,
+      actorUserId: input.actorUserId,
+      actorUsername: input.actorUsername,
     });
 
     return report;

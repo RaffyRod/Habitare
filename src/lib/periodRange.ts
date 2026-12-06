@@ -101,8 +101,9 @@ export function monthDateBounds(
 
 /** Human label for a custom paid period. */
 export function formatPeriodRange(from: string, to: string): string {
+  if (!from.trim() || !to.trim()) return "—";
   const [fy, fm, fd] = from.split("-");
   const [ty, tm, td] = to.split("-");
-  if (!fy || !fm || !fd || !ty || !tm || !td) return from;
+  if (!fy || !fm || !fd || !ty || !tm || !td) return "—";
   return `Del ${fd}/${fm}/${fy} al ${td}/${tm}/${ty}`;
 }
