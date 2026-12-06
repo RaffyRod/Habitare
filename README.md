@@ -1,8 +1,10 @@
 # Habitare
 
-Aplicación de escritorio para Windows que ayuda a administrar un residencial: inquilinos, recibos, pagos y mantenimientos.
+Aplicación de escritorio para Windows que ayuda a administrar un residencial: inquilinos, recibos, pagos, contratos, notificaciones y mantenimientos.
 
 Pensada para uso diario en la oficina — no hace falta abrir el navegador ni instalar bases de datos a mano.
+
+**Versión actual:** `0.1.10`
 
 ---
 
@@ -10,29 +12,40 @@ Pensada para uso diario en la oficina — no hace falta abrir el navegador ni in
 
 ### Instalador
 
-1. Instala `Habitare Setup *.exe` (carpeta `release/` tras empaquetar).
+1. Instala `Habitare Setup 0.1.10.exe` (carpeta `release/` tras empaquetar).
 2. Abre **Habitare** desde el menú Inicio.
 3. Inicia sesión con tu usuario.
-4. En el primer arranque se crea el administrador local — cámbialo en **Mi perfil**.
+4. En el **primer arranque** (sin instalación previa) verás **Setup**: logo, datos de la empresa e importación opcional de base de datos.
+5. El administrador local se crea solo — cámbialo en **Mi perfil**.
 
 La app arranca sola: base de datos incluida, API local y pantalla de trabajo.
 
-### Qué puedes hacer
+### Funciones
 
-| Área | Acciones |
-|------|----------|
-| **Dashboard** | Resumen del residencial |
-| **Inquilinos** | Alta, edición, baja e importación CSV/Excel |
-| **Recibo** | Generar, ver monto en letras, imprimir y guardar PDF |
-| **Contratos** | Tabla de inquilinos con / sin contrato o vencidos |
-| **Notificaciones** | Aumento de alquiler o petición de desalojo (Studio) + PDF |
-| **Historial** | Buscar recibos; el admin puede editarlos (con contraseña) |
-| **Pagos / Mantenimientos** | Seguimiento por inquilino o unidad |
-| **Configuración** | Logo, branding, usuarios, permisos, tema, importar datos |
+| Área               | Qué hace                                                           |
+| ------------------ | ------------------------------------------------------------------ |
+| **Dashboard**      | Resumen del residencial                                            |
+| **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                        |
+| **Contratos**      | Inquilinos con / sin contrato o vencidos                           |
+| **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF           |
+| **Notificaciones** | Carta de aumento de alquiler o petición de desalojo (Studio) + PDF |
+| **Historial**      | Buscar recibos; el admin puede editarlos (con contraseña)          |
+| **Pagos**          | Seguimiento de pagos por inquilino o unidad                        |
+| **Mantenimientos** | Inversión / mantenimientos por unidad                              |
+| **Configuración**  | Logo, branding, usuarios, permisos, tema, importar datos           |
+| **Setup inicial**  | Primera configuración si no hay instalación previa                 |
+
+### Impresión y vista previa
+
+Al imprimir un recibo o notificación, Habitare abre su propia **ventana de vista previa** (no el diálogo de Windows sin preview):
+
+1. Ves el PDF en pantalla.
+2. Eliges impresora.
+3. **Imprimir** envía el trabajo en silencio a impresoras físicas.
+4. Si eliges “Microsoft Print to PDF” / XPS, se abre la carpeta: el PDF **ya está guardado** en Documentos.
+5. **Abrir carpeta** muestra el archivo en el Explorador.
 
 ### Dónde se guardan los PDF
-
-Al imprimir desde la app de escritorio:
 
 **Recibos**
 
@@ -42,7 +55,7 @@ Documentos\Habitare\{Inquilino}\{Mes Año}\{Inquilino} - {Mes} - 01.pdf
 
 - Secuencia `01`…`05` por mes (al `06` se borra el más antiguo).
 
-**Notificaciones de aumento**
+**Notificaciones**
 
 ```text
 Documentos\Habitare\Notificaciones\{Inquilino}\{Inquilino} - {Mes} {Año}.pdf
@@ -61,6 +74,42 @@ En el navegador solo se imprime; el guardado en Documentos es de la app de escri
 3. Corrige tipo, estado, fechas, monto o período.
 4. Confirma con la **contraseña de administrador**.
 5. Verás un aviso al guardar.
+
+### Backup al desinstalar
+
+Al desinstalar Habitare, el instalador guarda automáticamente un snapshot en:
+
+```text
+Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
+  appdata\              ← pgdata + runtime + perfil Electron
+  documents-Habitare\   ← recibos PDF, notificaciones, backups JSON
+  README.txt
+```
+
+Esa lógica viaja en el instalador que instalas ahora; se ejecuta la próxima vez que desinstales **esa** versión.
+
+---
+
+## Cambios
+
+### 0.1.10
+
+- **Notificaciones:** Studio de aumento de alquiler / desalojo, logo, firma a mano, % configurable, PDF en Documentos.
+- **Contratos:** página con estado de contrato por inquilino.
+- **Setup inicial:** primer arranque si no hay instalación previa (logo, empresa, importar DB).
+- **Vista previa de impresión** propia de Habitare (evita el diálogo de Windows “doesn't support print preview”).
+- Impresión silenciosa a impresoras físicas; “Print to PDF” abre la carpeta del PDF ya guardado.
+- **Backup automático al desinstalar** → `Documentos\Habitare\DB Backups\…`.
+- Wording RD: “Monto alquiler actual” / “Nuevo monto alquiler”.
+- Permisos de página: Contratos y Notificaciones.
+- Husky + lint-staged + Prettier en cada commit.
+
+### 0.1.9 y anteriores
+
+- App de escritorio Windows (Electron) con Postgres embebido.
+- Recibos, historial editable (admin), pagos, mantenimientos, importación CSV/Excel.
+- Branding, usuarios, permisos y tema.
+- E2E Playwright + Allure; tests Vitest.
 
 ---
 
@@ -94,16 +143,20 @@ pnpm dev:all
 
 ### Scripts útiles
 
-| Comando | Para qué |
-|---------|----------|
-| `pnpm test` | Tests unitarios |
-| `pnpm test:e2e` | Playwright (UI + API arriba) |
-| `pnpm test:e2e:allure` | E2E + reporte Allure |
-| `pnpm allure:open` | Abrir el reporte HTML |
-| `pnpm lint` | Linter |
-| `pnpm build` | Build web |
-| `pnpm dist:win` | Instalador en `release/` |
-| `pnpm db:up` / `db:migrate` / `db:seed` | Base de datos |
+| Comando                                 | Para qué                     |
+| --------------------------------------- | ---------------------------- |
+| `pnpm test`                             | Tests unitarios              |
+| `pnpm test:e2e`                         | Playwright (UI + API arriba) |
+| `pnpm test:e2e:allure`                  | E2E + reporte Allure         |
+| `pnpm allure:open`                      | Abrir el reporte HTML        |
+| `pnpm lint`                             | Chequeo TypeScript           |
+| `pnpm format`                           | Formatear con Prettier       |
+| `pnpm format:check`                     | Verificar formato            |
+| `pnpm build`                            | Build web                    |
+| `pnpm dist:win`                         | Instalador en `release/`     |
+| `pnpm db:up` / `db:migrate` / `db:seed` | Base de datos                |
+
+En cada `git commit`, Husky ejecuta **lint-staged** → Prettier solo sobre los archivos staged.
 
 ### E2E con Allure
 
@@ -134,35 +187,24 @@ Al abrir la app instalada:
 3. Levanta la API en `127.0.0.1:8787`
 4. Abre la ventana de Electron
 
-### Backup al desinstalar
-
-Al desinstalar Habitare, el instalador guarda automáticamente un snapshot en:
-
-```text
-Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
-  appdata\              ← pgdata + runtime + perfil Electron
-  documents-Habitare\   ← recibos PDF, notificaciones, backups JSON
-  README.txt
-```
-
-Importante: esa lógica viaja en el instalador que estás instalando ahora; se ejecuta la próxima vez que desinstales **esa** versión (ciclo normal de NSIS/electron-builder).
-
 ### Importar inquilinos
 
-**Configuración → Importar base de datos** acepta `.xlsx`, `.xls`, `.csv` o `.json`.
+**Configuración → Importar base de datos** (o Setup inicial) acepta `.xlsx`, `.xls`, `.csv` o `.json`.
 
 Columnas típicas: Seccion, Apt, Nombre, Nuevo alquiler, Actual Alquiler, Numero de Telefono, Vencimiento.
 
 ### Stack
 
-| Capa | Tecnología |
-|------|------------|
-| UI | React 19 + TypeScript + Vite + Tailwind |
-| Desktop | Electron |
-| API | Fastify (`127.0.0.1`) |
-| DB | PostgreSQL + Drizzle |
-| Auth | Argon2id + JWT |
-| Tests | Vitest · Playwright · Allure |
+| Capa    | Tecnología                              |
+| ------- | --------------------------------------- |
+| UI      | React 19 + TypeScript + Vite + Tailwind |
+| Desktop | Electron                                |
+| API     | Fastify (`127.0.0.1`)                   |
+| DB      | PostgreSQL + Drizzle                    |
+| Auth    | Argon2id + JWT                          |
+| Print   | Vista previa Habitare + pdf-to-printer  |
+| Format  | Prettier · Husky · lint-staged          |
+| Tests   | Vitest · Playwright · Allure            |
 
 ### Estructura
 
@@ -170,7 +212,8 @@ Columnas típicas: Seccion, Apt, Nombre, Nuevo alquiler, Actual Alquiler, Numero
 server/src/     # dominio, casos de uso, HTTP, Postgres
 src/            # UI React
 e2e/web/        # Playwright
-electron/       # app de escritorio + PDF en Documentos
+electron/       # app de escritorio + PDF + vista previa
+build/          # NSIS + backup al desinstalar
 ```
 
 ### Variables de entorno
