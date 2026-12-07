@@ -1,0 +1,154 @@
+:root {
+  --green-900: #06261c;
+  --green-800: #0b3d2e;
+  --green-700: #1a6b4a;
+  --green-100: #e8f2ec;
+  --gold-500: #c9a84c;
+  --gold-600: #b8923f;
+  --gold-100: #f7efd9;
+  --cream-50: #fbf8f1;
+  --cream-100: #f4efe4;
+  --ink: #14211c;
+  --muted: #5c6b64;
+  --line: #e2d9c8;
+  --surface: rgba(255, 255, 255, 0.9);
+  --shadow: 0 18px 50px rgba(6, 38, 28, 0.12);
+  --font-ui: "Manrope", system-ui, sans-serif;
+  --font-brand: "Cormorant Garamond", Georgia, serif;
+  --sys-desk: linear-gradient(160deg, #eef4f0 0%, #d7e4dc 48%, #c9d8cf 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+body {
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: linear-gradient(165deg, #fbf8f1 0%, #eef5f0 45%, #f4efe4 100%);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+body.desk {
+  background: var(--sys-desk);
+  min-height: 100vh;
+}
+h1,
+h2,
+h3,
+.font-brand {
+  font-family: var(--font-brand);
+  font-weight: 600;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+.btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.btn-primary {
+  background: var(--green-800);
+  color: #fff;
+}
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold-500), var(--gold-600));
+  color: var(--green-900);
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.btn-soft {
+  background: var(--green-100);
+  color: var(--green-800);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--gold-100);
+  color: var(--green-800);
+}
+.chip.warn {
+  background: #fff4e5;
+  color: #9a6700;
+}
+.muted {
+  color: var(--muted);
+}
+.tiny {
+  font-size: 0.78rem;
+}
+
+.app-shell {
+  max-width: 1100px;
+  margin: 28px auto;
+  min-height: 640px;
+  border-radius: 18px;
+  border: 1px solid rgba(6, 38, 28, 0.12);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0.35)
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M0 40h80M40 0v80' stroke='%230b3d2e' stroke-opacity='.04'/%3E%3C/svg%3E");
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.app-shell::before {
+  content: "Habitare · escritorio (mock)";
+  position: absolute;
+  left: 18px;
+  top: 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.demo-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, var(--green-900), var(--green-800));
+  color: var(--cream-100);
+}
+.demo-bar a {
+  color: #fff;
+  opacity: 0.85;
+  text-decoration: none;
+  font-size: 0.86rem;
+}
+.demo-bar a:hover {
+  opacity: 1;
+}
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

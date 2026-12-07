@@ -3,7 +3,9 @@ export const PAYMENT_DAY_MIN = 1;
 export const PAYMENT_DAY_MAX = 30;
 
 export function isValidPaymentDay(day: number): boolean {
-  return Number.isInteger(day) && day >= PAYMENT_DAY_MIN && day <= PAYMENT_DAY_MAX;
+  return (
+    Number.isInteger(day) && day >= PAYMENT_DAY_MIN && day <= PAYMENT_DAY_MAX
+  );
 }
 
 /** Clamp invalid values into 1–30 for form recovery. */
@@ -13,7 +15,7 @@ export function clampPaymentDay(day: number): number {
 }
 
 /**
- * Reminder fires at 12:00 AM on the agreed day.
+ * Payment-day calendar date (tray window starts 8:00 AM that day).
  * For months with fewer days than `day`, uses the last day of that month.
  */
 export function resolveReminderDate(

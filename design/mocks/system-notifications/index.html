@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · System notifications (cobro)</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .hero {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 28px 20px 8px;
+      }
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: 2.2rem;
+      }
+      .top {
+        background: linear-gradient(180deg, var(--green-900), var(--green-800));
+        color: var(--cream-100);
+        padding: 14px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .brand img {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #fff;
+        border: 1px solid rgba(201, 168, 76, 0.55);
+      }
+      .cards {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 12px 20px 40px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: var(--shadow);
+        text-decoration: none;
+        color: inherit;
+        transition:
+          transform 0.18s ease,
+          box-shadow 0.18s ease;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 22px 48px rgba(6, 38, 28, 0.16);
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 1.25rem;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        flex: 1;
+        font-size: 0.92rem;
+      }
+      .preview {
+        height: 92px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: linear-gradient(135deg, #eef4f0, #f7f3ea);
+        position: relative;
+        overflow: hidden;
+      }
+      .rules {
+        max-width: 980px;
+        margin: 0 auto 8px;
+        padding: 0 20px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+      }
+      .rules div {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px;
+        font-size: 0.86rem;
+      }
+      .rules b {
+        display: block;
+        font-family: var(--font-brand);
+        font-size: 1.05rem;
+        margin-bottom: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="Habitare" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.35rem; display: block"
+            >Habitare</strong
+          >
+          <span class="tiny" style="opacity: 0.75"
+            >System notifications · cobro de alquiler</span
+          >
+        </div>
+      </div>
+      <button type="button" class="btn btn-gold" data-play-chime>
+        Probar sonido leve
+      </button>
+    </header>
+
+    <section class="hero">
+      <h1>Aviso: toca cobrar a un inquilino</h1>
+      <p class="muted">
+        Cuatro propuestas de notificación de sistema (día de pago). Todas
+        incluyen un
+        <strong>chime suave</strong> al aparecer. Elige la que prefieras.
+      </p>
+    </section>
+
+    <section class="rules">
+      <div>
+        <b>Cuándo</b>Día de pago · desde 8:00 AM · cada 2 h (o hora en Luego)
+      </div>
+      <div><b>Qué dice</b>Nombre · apto · monto · día</div>
+      <div><b>Sonido</b>Triada suave (Web Audio), volumen bajo</div>
+      <div><b>Acción</b>Ir a Pagos / Recibo / Descartar</div>
+    </section>
+
+    <section class="cards">
+      <a class="card" href="a-toast-corner.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              right: 10px;
+              bottom: 10px;
+              width: 58%;
+              height: 52px;
+              border-radius: 10px;
+              background: #fff;
+              border: 1px solid #e2d9c8;
+              box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            "
+          ></div>
+        </div>
+        <h2>A · Toast esquina</h2>
+        <p>Estilo Windows toast abajo a la derecha. Compacto, no bloquea.</p>
+        <span class="chip">Recomendado desktop</span>
+      </a>
+      <a class="card" href="b-tray-card.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              right: 12px;
+              bottom: 12px;
+              width: 46%;
+              height: 70px;
+              border-radius: 14px;
+              background: #0b3d2e;
+              box-shadow: 0 10px 24px rgba(6, 38, 28, 0.25);
+            "
+          ></div>
+        </div>
+        <h2>B · Tray card</h2>
+        <p>Tarjeta oscura tipo bandeja / tray, más “sistema”.</p>
+        <span class="chip">Elegante</span>
+      </a>
+      <a class="card" href="b-tray-snooze.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              right: 12px;
+              bottom: 12px;
+              width: 46%;
+              height: 70px;
+              border-radius: 14px;
+              background: #0b3d2e;
+              box-shadow: 0 10px 24px rgba(6, 38, 28, 0.25);
+            "
+          ></div>
+          <div
+            style="
+              position: absolute;
+              right: 18px;
+              bottom: 22px;
+              width: 38%;
+              height: 48px;
+              border-radius: 12px;
+              background: #fff;
+              border: 1px solid #e2d9c8;
+            "
+          ></div>
+        </div>
+        <h2>B · Luego + hora</h2>
+        <p>
+          Desde 8:00 AM, cada 2 h. Luego abre hoja para elegir cuándo volver.
+        </p>
+        <span class="chip">Nuevo flujo</span>
+      </a>
+      <a class="card" href="c-banner-top.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 8%;
+              right: 8%;
+              top: 14px;
+              height: 36px;
+              border-radius: 999px;
+              background: #fff;
+              border: 1px solid #e2d9c8;
+            "
+          ></div>
+        </div>
+        <h2>C · Banner superior</h2>
+        <p>Franja fina arriba del app shell. Ideal si hay varios cobros.</p>
+        <span class="chip">Discreto</span>
+      </a>
+      <a class="card" href="d-center-stack.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 22%;
+              right: 22%;
+              top: 18px;
+              height: 64px;
+              border-radius: 14px;
+              background: #fff;
+              border: 1px solid #e2d9c8;
+              box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
+            "
+          ></div>
+        </div>
+        <h2>D · Centro / cola</h2>
+        <p>Stack centrado: uno o varios inquilinos a cobrar hoy.</p>
+        <span class="chip">Multi-cobro</span>
+      </a>
+    </section>
+
+    <script type="module">
+      import { wireChimeControls } from "./_sound.js";
+      wireChimeControls();
+    </script>
+  </body>
+</html>

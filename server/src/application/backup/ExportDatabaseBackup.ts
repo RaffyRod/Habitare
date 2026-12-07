@@ -3,6 +3,7 @@ import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
   auditLogs,
+  maintenanceIssueEvents,
   maintenanceReports,
   receipts,
   tenants,
@@ -27,6 +28,7 @@ export type DatabaseBackupPayload = {
     units: unknown[];
     receipts: unknown[];
     maintenanceReports: unknown[];
+    maintenanceIssueEvents: unknown[];
     users: unknown[];
     userPermissions: unknown[];
     workGroups: unknown[];
@@ -53,6 +55,7 @@ export class ExportDatabaseBackup {
       unitRows,
       receiptRows,
       maintenanceRows,
+      maintenanceEventRows,
       userRows,
       permissionRows,
       groupRows,
@@ -64,6 +67,7 @@ export class ExportDatabaseBackup {
       this.db.select().from(units),
       this.db.select().from(receipts),
       this.db.select().from(maintenanceReports),
+      this.db.select().from(maintenanceIssueEvents),
       this.db.select().from(users),
       this.db.select().from(userPermissions),
       this.db.select().from(workGroups),
@@ -80,6 +84,7 @@ export class ExportDatabaseBackup {
         units: unitRows.length,
         receipts: receiptRows.length,
         maintenanceReports: maintenanceRows.length,
+        maintenanceIssueEvents: maintenanceEventRows.length,
         users: userRows.length,
         userPermissions: permissionRows.length,
         workGroups: groupRows.length,
@@ -92,6 +97,7 @@ export class ExportDatabaseBackup {
         units: unitRows,
         receipts: receiptRows,
         maintenanceReports: maintenanceRows,
+        maintenanceIssueEvents: maintenanceEventRows,
         users: userRows,
         userPermissions: permissionRows,
         workGroups: groupRows,

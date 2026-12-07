@@ -8,7 +8,9 @@ test.describe("Inquilinos", () => {
     await allure.feature("Inquilinos");
     await loginAsAdmin(page);
     await goTo(page, "/inquilinos");
-    await expect(page.getByRole("heading", { name: "Inquilinos" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Inquilinos" }),
+    ).toBeVisible();
   });
 
   test("positivo: lista inquilinos y abre formulario nuevo", async ({
@@ -16,7 +18,9 @@ test.describe("Inquilinos", () => {
   }) => {
     await allure.story("Alta visible");
     await allure.severity("critical");
-    await expect(page.getByRole("button", { name: /Nuevo inquilino/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Nuevo inquilino/i }),
+    ).toBeVisible();
     await page.getByRole("button", { name: /Nuevo inquilino/i }).click();
     await expect(
       page.getByRole("heading", { name: "Nuevo inquilino" }),
@@ -34,7 +38,7 @@ test.describe("Inquilinos", () => {
     await page.getByLabel("Sección").selectOption("E");
     await page.getByLabel("Apartamento").fill(apt);
     await page.getByLabel("Nombre completo").fill(`E2E Tenant ${stamp}`);
-    await page.getByLabel("Alquiler").fill("8500");
+    await page.getByLabel(/Monto alquiler/i).fill("8500");
     await page.getByLabel(/Día de pago/i).fill("5");
     await page.getByRole("button", { name: /Guardar inquilino/i }).click();
     await expect(
@@ -48,7 +52,7 @@ test.describe("Inquilinos", () => {
     await page.getByRole("button", { name: /Nuevo inquilino/i }).click();
     await page.getByLabel("Sección").selectOption("E");
     await page.getByLabel("Apartamento").fill("ZZ9");
-    await page.getByLabel("Alquiler").fill("1000");
+    await page.getByLabel(/Monto alquiler/i).fill("1000");
     await page.getByLabel(/Día de pago/i).fill("5");
     await page.getByRole("button", { name: /Guardar inquilino/i }).click();
     await expect(

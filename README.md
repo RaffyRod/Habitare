@@ -1,53 +1,78 @@
-# Habitare
+# 🏠 Habitare
 
-Aplicación de escritorio para Windows que ayuda a administrar un residencial: inquilinos, recibos, pagos, contratos, notificaciones y mantenimientos.
+App de escritorio para Windows que te ayuda a administrar un residencial: inquilinos, recibos, pagos, contratos, notificaciones y cobros del día.
 
-Pensada para uso diario en la oficina — no hace falta abrir el navegador ni instalar bases de datos a mano.
+Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
-**Versión actual:** `0.1.10`
+**Versión actual:** `0.1.11` ✨
 
 ---
 
-## Para empezar (usuario)
+## 🚀 Para empezar
 
-### Instalador
+### 1. Instalar
 
-1. Instala `Habitare Setup 0.1.10.exe` (carpeta `release/` tras empaquetar).
-2. Abre **Habitare** desde el menú Inicio.
-3. Inicia sesión con tu usuario.
-4. En el **primer arranque** (sin instalación previa) verás **Setup**: logo, datos de la empresa e importación opcional de base de datos.
-5. El administrador local se crea solo — cámbialo en **Mi perfil**.
+1. Abre el instalador `Habitare Setup 0.1.11.exe` (queda en la carpeta `release/` al empaquetar).
+2. Sigue el asistente (puedes elegir la carpeta).
+3. Abre **Habitare** desde el menú Inicio o el acceso directo.
 
-La app arranca sola: base de datos incluida, API local y pantalla de trabajo.
+### 2. Primer uso
 
-### Funciones
+1. Inicia sesión con tu usuario.
+2. Si es la **primera vez**, verás **Setup**: logo, datos de la empresa e importación opcional.
+3. El administrador local se crea solo — cámbialo después en **Mi perfil**.
 
-| Área               | Qué hace                                                           |
-| ------------------ | ------------------------------------------------------------------ |
-| **Dashboard**      | Resumen del residencial                                            |
-| **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                        |
-| **Contratos**      | Inquilinos con / sin contrato o vencidos                           |
-| **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF           |
-| **Notificaciones** | Carta de aumento de alquiler o petición de desalojo (Studio) + PDF |
-| **Historial**      | Buscar recibos; el admin puede editarlos (con contraseña)          |
-| **Pagos**          | Seguimiento de pagos por inquilino o unidad                        |
-| **Mantenimientos** | Inversión / mantenimientos por unidad                              |
-| **Configuración**  | Logo, branding, usuarios, permisos, tema, importar datos           |
-| **Setup inicial**  | Primera configuración si no hay instalación previa                 |
+La app arranca sola: base de datos incluida + API local + pantalla de trabajo. 💪
 
-### Impresión y vista previa
+---
 
-Al imprimir un recibo o notificación, Habitare abre su propia **ventana de vista previa** (no el diálogo de Windows sin preview):
+## ✨ Qué puedes hacer
+
+| Área                  | Para qué sirve                                                     |
+| --------------------- | ------------------------------------------------------------------ |
+| 📊 **Dashboard**      | Resumen rápido del residencial                                     |
+| 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                        |
+| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                      |
+| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF           |
+| ✉️ **Notificaciones** | Carta de aumento o petición de desalojo + PDF                      |
+| 🔔 **Aviso de cobro** | Tray el día de pago (desde 8:00 AM, cada 2 h; Luego = elegir hora) |
+| 🗂️ **Historial**      | Buscar recibos; el admin puede editarlos (con contraseña)          |
+| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad                        |
+| 🔧 **Mantenimientos** | Inversión / mantenimientos por unidad                              |
+| ⚙️ **Configuración**  | Logo, branding, usuarios, backup/restore, tema                     |
+| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                 |
+
+---
+
+## 🔔 Recordatorio de cobro (nuevo)
+
+El día de pago de un inquilino:
+
+1. A partir de las **8:00 AM** aparece una tarjeta tipo bandeja (tray) con el cobro.
+2. Suena un **chime suave**.
+3. Si no atiendes, vuelve a avisar **cada 2 horas**.
+4. **Generar recibo** → abre el recibo de ese inquilino.
+5. **Luego** → eliges a qué hora te lo recuerda otra vez.
+
+También puedes probarlo en **Configuración → Probar aviso de cobro + sonido**.
+
+---
+
+## 🖨️ Impresión y vista previa
+
+Al imprimir un recibo o notificación, Habitare abre su **propia vista previa** (no el diálogo vacío de Windows):
 
 1. Ves el PDF en pantalla.
 2. Eliges impresora.
 3. **Imprimir** envía el trabajo en silencio a impresoras físicas.
 4. Si eliges “Microsoft Print to PDF” / XPS, se abre la carpeta: el PDF **ya está guardado** en Documentos.
-5. **Abrir carpeta** muestra el archivo en el Explorador.
+5. **Abrir carpeta** lo muestra en el Explorador.
 
-### Dónde se guardan los PDF
+---
 
-**Recibos**
+## 📁 Dónde se guardan los PDF
+
+### Recibos
 
 ```text
 Documentos\Habitare\{Inquilino}\{Mes Año}\{Inquilino} - {Mes} - 01.pdf
@@ -55,29 +80,35 @@ Documentos\Habitare\{Inquilino}\{Mes Año}\{Inquilino} - {Mes} - 01.pdf
 
 - Secuencia `01`…`05` por mes (al `06` se borra el más antiguo).
 
-**Notificaciones**
+### Notificaciones
 
 ```text
 Documentos\Habitare\Notificaciones\{Inquilino}\{Inquilino} - {Mes} {Año}.pdf
 ```
 
-El mes/año del archivo es el de **emisión** de la carta (hoy), no la fecha en que entra el aumento.
+El mes/año del archivo es el de **emisión** de la carta (hoy).
 
-La carpeta `Documentos` / `Documents` / `Mis documentos` depende del idioma del Windows.
+> 💡 La carpeta puede llamarse `Documentos`, `Documents` o `Mis documentos` según el idioma de Windows.
 
-En el navegador solo se imprime; el guardado en Documentos es de la app de escritorio.
+En el navegador solo se imprime; el guardado en Documentos es de la **app de escritorio**.
 
-### Editar un recibo
+---
+
+## ✏️ Editar un recibo
 
 1. Ve a **Historial**.
 2. Abre el recibo y elige editar (rol admin).
 3. Corrige tipo, estado, fechas, monto o período.
 4. Confirma con la **contraseña de administrador**.
-5. Verás un aviso al guardar.
+5. Verás un aviso al guardar. ✅
 
-### Backup al desinstalar
+---
 
-Al desinstalar Habitare, el instalador guarda automáticamente un snapshot en:
+## 💾 Backup y restore
+
+- Puedes **exportar** un backup completo desde Configuración.
+- Puedes **restaurar** ese backup (incluye preferencias del cliente cuando aplica).
+- Al **desinstalar**, el instalador guarda un snapshot automático en:
 
 ```text
 Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
@@ -86,34 +117,37 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
   README.txt
 ```
 
-Esa lógica viaja en el instalador que instalas ahora; se ejecuta la próxima vez que desinstales **esa** versión.
-
 ---
 
-## Cambios
+## 📝 Cambios
+
+### 0.1.11
+
+- 🔔 **Tray de cobro:** desde 8:00 AM, cada 2 h, Luego con elegir hora + sonido suave.
+- 💾 **Restore de backup** completo (no solo importar inquilinos).
+- 🧪 E2E del tray de cobro, backups y notificaciones.
+- 📄 Notificaciones: ID único, wording de contrato de alquiler / 10%, espaciado de impresión.
+- 🎨 Mocks de system notifications (estilo tray B).
 
 ### 0.1.10
 
-- **Notificaciones:** Studio de aumento de alquiler / desalojo, logo, firma a mano, % configurable, PDF en Documentos.
-- **Contratos:** página con estado de contrato por inquilino.
-- **Setup inicial:** primer arranque si no hay instalación previa (logo, empresa, importar DB).
-- **Vista previa de impresión** propia de Habitare (evita el diálogo de Windows “doesn't support print preview”).
-- Impresión silenciosa a impresoras físicas; “Print to PDF” abre la carpeta del PDF ya guardado.
-- **Backup automático al desinstalar** → `Documentos\Habitare\DB Backups\…`.
-- Wording RD: “Monto alquiler actual” / “Nuevo monto alquiler”.
-- Permisos de página: Contratos y Notificaciones.
-- Husky + lint-staged + Prettier en cada commit.
+- Studio de notificaciones (aumento / desalojo), logo, firma, % configurable, PDF.
+- Página de **Contratos**.
+- **Setup inicial** en el primer arranque.
+- Vista previa de impresión propia de Habitare.
+- Backup automático al desinstalar.
+- Husky + Prettier en cada commit.
 
 ### 0.1.9 y anteriores
 
-- App de escritorio Windows (Electron) con Postgres embebido.
-- Recibos, historial editable (admin), pagos, mantenimientos, importación CSV/Excel.
+- App Windows (Electron) con Postgres embebido.
+- Recibos, historial editable, pagos, mantenimientos, importación CSV/Excel.
 - Branding, usuarios, permisos y tema.
 - E2E Playwright + Allure; tests Vitest.
 
 ---
 
-## Para desarrollar
+## 🛠️ Para desarrollar
 
 ### Requisitos
 
@@ -130,7 +164,7 @@ pnpm db:setup
 pnpm electron:dev
 ```
 
-También puedes usar solo web + API:
+Solo web + API:
 
 ```bash
 pnpm dev:all
@@ -143,18 +177,16 @@ pnpm dev:all
 
 ### Scripts útiles
 
-| Comando                                 | Para qué                     |
-| --------------------------------------- | ---------------------------- |
-| `pnpm test`                             | Tests unitarios              |
-| `pnpm test:e2e`                         | Playwright (UI + API arriba) |
-| `pnpm test:e2e:allure`                  | E2E + reporte Allure         |
-| `pnpm allure:open`                      | Abrir el reporte HTML        |
-| `pnpm lint`                             | Chequeo TypeScript           |
-| `pnpm format`                           | Formatear con Prettier       |
-| `pnpm format:check`                     | Verificar formato            |
-| `pnpm build`                            | Build web                    |
-| `pnpm dist:win`                         | Instalador en `release/`     |
-| `pnpm db:up` / `db:migrate` / `db:seed` | Base de datos                |
+| Comando                                 | Para qué                 |
+| --------------------------------------- | ------------------------ |
+| `pnpm test`                             | Tests unitarios          |
+| `pnpm test:e2e`                         | Playwright (UI + API)    |
+| `pnpm test:e2e:allure`                  | E2E + reporte Allure     |
+| `pnpm allure:open`                      | Abrir el reporte HTML    |
+| `pnpm lint`                             | Chequeo TypeScript       |
+| `pnpm format`                           | Formatear con Prettier   |
+| `pnpm dist:win`                         | Instalador en `release/` |
+| `pnpm db:up` / `db:migrate` / `db:seed` | Base de datos            |
 
 En cada `git commit`, Husky ejecuta **lint-staged** → Prettier solo sobre los archivos staged.
 
@@ -172,7 +204,7 @@ $env:HABITARE_E2E_SKIP_WEBSERVER='1'
 pnpm test:e2e:allure
 ```
 
-Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, mantenimientos y configuración (casos positivos y negativos).
+Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, mantenimientos, configuración, notificaciones, backup y **tray de cobro**.
 
 ### Empaquetar Windows
 
@@ -189,7 +221,7 @@ Al abrir la app instalada:
 
 ### Importar inquilinos
 
-**Configuración → Importar base de datos** (o Setup inicial) acepta `.xlsx`, `.xls`, `.csv` o `.json`.
+**Configuración → Importar** (o Setup inicial) acepta `.xlsx`, `.xls`, `.csv` o `.json`.
 
 Columnas típicas: Seccion, Apt, Nombre, Nuevo alquiler, Actual Alquiler, Numero de Telefono, Vencimiento.
 
@@ -213,6 +245,7 @@ server/src/     # dominio, casos de uso, HTTP, Postgres
 src/            # UI React
 e2e/web/        # Playwright
 electron/       # app de escritorio + PDF + vista previa
+design/mocks/   # prototipos UI (system notifications, etc.)
 build/          # NSIS + backup al desinstalar
 ```
 
@@ -225,10 +258,10 @@ Copia `.env.example` → `.env`. Lo habitual en desarrollo:
 - `API_HOST` / `API_PORT` — `127.0.0.1:8787`
 - `VITE_API_URL` — URL de la API para la UI
 
-No subas un `.env` con secretos reales.
+⚠️ No subas un `.env` con secretos reales.
 
 ---
 
-## Licencia
+## 📜 Licencia
 
 Uso privado / residencial.

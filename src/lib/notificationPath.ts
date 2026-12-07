@@ -5,8 +5,8 @@ import {
 import { monthNameEs, sanitizePathSegment } from "./receiptPath";
 
 /**
- * Documents\Habitare\Notificaciones\{Inquilino}\{Inquilino} - {tipo} - {Mes} {Año}.pdf
- * Mes/Año = fecha de emisión de la carta.
+ * Documents\Habitare\Notificaciones\{Inquilino}\{Inquilino} - {tipo} - {Mes} {Año} - {id}.pdf
+ * Mes/Año = fecha de emisión de la carta. Id = filtro único (NTF-…).
  */
 export type NotificationPathInput = {
   tenantName: string;
@@ -14,14 +14,21 @@ export type NotificationPathInput = {
   /** 0–11 — month of letter issue / generation */
   monthIndex: number;
   year: number;
+  /** Unique id for filtering, e.g. NTF-20261206-A3F9 */
+  notificationId: string;
 };
 
-/** File base: `{Inquilino} - {tipo} - {Mes} {Año}` */
-export function buildNotificationFileBase(input: NotificationPathInput): string {
+/** File base: `{Inquilino} - {tipo} - {Mes} {Año} - {id}` */
+export function buildNotificationFileBase(
+  input: NotificationPathInput,
+): string {
   const name = sanitizePathSegment(input.tenantName) || "Inquilino";
   const month = monthNameEs(input.monthIndex);
   const slug = NOTIFICATION_KIND_FILE_SLUG[input.kind];
-  return sanitizePathSegment(`${name} - ${slug} - ${month} ${input.year}`);
+  const id = sanitizePathSegment(input.notificationId) || "NTF";
+  return sanitizePathSegment(
+    `${name} - ${slug} - ${month} ${input.year} - ${id}`,
+  );
 }
 
 export function buildNotificationSavePath(input: NotificationPathInput): {

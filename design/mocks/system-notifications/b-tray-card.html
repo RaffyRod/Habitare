@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Tray card · Habitare</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .tray {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        width: min(340px, calc(100% - 24px));
+        background: linear-gradient(165deg, var(--green-900), var(--green-800));
+        color: var(--cream-100);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: 0 22px 50px rgba(6, 38, 28, 0.35);
+        animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      .tray .row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .tray img {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: #fff;
+        object-fit: contain;
+        border: 1px solid rgba(201, 168, 76, 0.55);
+      }
+      .tray h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        line-height: 1.2;
+      }
+      .tray p {
+        margin: 6px 0 0;
+        opacity: 0.82;
+        font-size: 0.86rem;
+      }
+      .tray .amt {
+        margin-top: 10px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.08);
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+      .tray .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .tray .btn-ghost {
+        border-color: rgba(255, 255, 255, 0.28);
+        color: #fff;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="desk" data-auto-chime>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <button type="button" class="btn btn-gold" data-play-chime>
+          Sonido
+        </button>
+        <button type="button" class="btn btn-soft" id="replay">
+          Mostrar de nuevo
+        </button>
+      </div>
+    </div>
+    <div class="app-shell" id="stage"></div>
+    <template id="tpl">
+      <aside class="tray" role="status" aria-live="polite">
+        <div class="row">
+          <img src="logo.png" alt="" />
+          <div>
+            <span class="chip">Cobrar hoy</span>
+            <h2 class="font-brand">Karla Noely Mateo Herrera</h2>
+            <p>Sección B · Apto 2B · día de pago 5</p>
+          </div>
+        </div>
+        <div class="amt">Monto alquiler · RD$ 12,500.00</div>
+        <div class="actions">
+          <button type="button" class="btn btn-gold">Generar recibo</button>
+          <button type="button" class="btn btn-ghost" data-dismiss>
+            Luego
+          </button>
+        </div>
+      </aside>
+    </template>
+    <script type="module">
+      import { playSoftChime, wireChimeControls } from "./_sound.js";
+      wireChimeControls();
+      const stage = document.getElementById("stage");
+      const tpl = document.getElementById("tpl");
+      function show() {
+        stage.innerHTML = "";
+        stage.appendChild(tpl.content.cloneNode(true));
+        playSoftChime(0.06);
+        stage.querySelector("[data-dismiss]")?.addEventListener("click", () => {
+          stage.querySelector(".tray")?.remove();
+        });
+      }
+      document.getElementById("replay").addEventListener("click", show);
+      show();
+    </script>
+  </body>
+</html>

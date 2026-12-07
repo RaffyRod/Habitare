@@ -13,15 +13,13 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { loadStoredLogoDataUrl } from "../lib/brandingStorage";
-import {
-  landlordIdLabel,
-  loadLandlordProfile,
-} from "../lib/landlordProfile";
+import { landlordIdLabel, loadLandlordProfile } from "../lib/landlordProfile";
 import { loadBranding } from "../lib/brandingStorage";
 import { buildNotificationSavePath } from "../lib/notificationPath";
 import { buildNotificationPrintHtml } from "../lib/notificationPrintHtml";
 import {
   NOTIFICATION_KIND_LABEL,
+  createNotificationId,
   isNotificationKind,
   type NotificationKind,
 } from "../lib/notificationTypes";
@@ -92,6 +90,7 @@ export function NotificacionesPage() {
   const [kind, setKind] = useState<NotificationKind>("aumento");
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [tenantId, setTenantId] = useState("");
+  const [notificationId, setNotificationId] = useState(createNotificationId);
   const [includeId, setIncludeId] = useState(false);
   const [city, setCity] = useState(landlord.city);
   const [pct, setPct] = useState(10);
@@ -159,12 +158,11 @@ export function NotificacionesPage() {
       kind,
       year: issueParts.year,
       monthIndex: issueParts.monthIndex,
+      notificationId,
     });
-  }, [selected, issueParts, kind]);
+  }, [selected, issueParts, kind, notificationId]);
 
-  const previewUnit = selected
-    ? unitAddress(selected, landlord.address)
-    : "—";
+  const previewUnit = selected ? unitAddress(selected, landlord.address) : "—";
 
   async function printAndSave() {
     if (!selected || !savePath) {
@@ -173,7 +171,10 @@ export function NotificacionesPage() {
     }
     const cur = Number(currentRent);
     const nxt = Number(newRent);
-    if (kind === "aumento" && (!Number.isFinite(cur) || !Number.isFinite(nxt))) {
+    if (
+      kind === "aumento" &&
+      (!Number.isFinite(cur) || !Number.isFinite(nxt))
+    ) {
       toast.error("Revisa los montos de alquiler");
       return;
     }
@@ -186,6 +187,7 @@ export function NotificacionesPage() {
 
     const html = buildNotificationPrintHtml({
       kind,
+      notificationId,
       logoSrc: resolvedLogo,
       siteName: branding.residentialName,
       tagline: branding.tagline,
@@ -214,6 +216,9 @@ export function NotificacionesPage() {
       },
     });
     setBusy(false);
+    if (result.ok) {
+      setNotificationId(createNotificationId());
+    }
 
     if (!window.habitare?.printHtml) {
       toast.info(
@@ -242,7 +247,11 @@ export function NotificacionesPage() {
         title="Notificaciones"
         description={`${NOTIFICATION_KIND_LABEL[kind]} · datos desde DB · PDF en Documentos`}
         actions={
-          <BtnPrimary type="button" disabled={busy || !selected} onClick={() => void printAndSave()}>
+          <BtnPrimary
+            type="button"
+            disabled={busy || !selected}
+            onClick={() => void printAndSave()}
+          >
             {busy ? "Preparando…" : "Imprimir / guardar PDF"}
           </BtnPrimary>
         }
@@ -259,11 +268,18 @@ export function NotificacionesPage() {
                 value={kind}
                 onChange={(e) => {
                   const v = e.target.value;
-                  if (isNotificationKind(v)) setKind(v);
+                  if (isNotificationKind(v)) {
+                    setKind(v);
+                    setNotificationId(createNotificationId());
+                  }
                 }}
               >
-                <option value="aumento">{NOTIFICATION_KIND_LABEL.aumento}</option>
-                <option value="desalojo">{NOTIFICATION_KIND_LABEL.desalojo}</option>
+                <option value="aumento">
+                  {NOTIFICATION_KIND_LABEL.aumento}
+                </option>
+                <option value="desalojo">
+                  {NOTIFICATION_KIND_LABEL.desalojo}
+                </option>
               </select>
             </Field>
 
@@ -272,7 +288,10 @@ export function NotificacionesPage() {
                 id="n-tenant"
                 className={selectClassName()}
                 value={tenantId}
-                onChange={(e) => setTenantId(e.target.value)}
+                onChange={(e) => {
+                  setTenantId(e.target.value);
+                  setNotificationId(createNotificationId());
+                }}
               >
                 {tenants.length === 0 ? (
                   <option value="">Sin inquilinos activos</option>
@@ -285,7 +304,24 @@ export function NotificacionesPage() {
               </select>
             </Field>
 
-            <Field label="Unidad" htmlFor="n-unit" hint="Se sincroniza con el inquilino">
+            <Field
+              label="ID de notificación"
+              htmlFor="n-id"
+              hint="Único · va en la carta y en el nombre del PDF (filtro)"
+            >
+              <input
+                id="n-id"
+                className={inputClassName()}
+                readOnly
+                value={notificationId}
+              />
+            </Field>
+
+            <Field
+              label="Unidad"
+              htmlFor="n-unit"
+              hint="Se sincroniza con el inquilino"
+            >
               <input
                 id="n-unit"
                 className={inputClassName()}
@@ -311,7 +347,9 @@ export function NotificacionesPage() {
                 onChange={(e) => setIncludeId(e.target.checked)}
               />
               <span>
-                <span className="font-semibold">Incluir cédula / documento</span>
+                <span className="font-semibold">
+                  Incluir cédula / documento
+                </span>
                 <span className="mt-0.5 block text-[0.78rem] text-[var(--muted)]">
                   Opcional · si lo desmarcas no sale en la carta
                 </span>
@@ -365,9 +403,7 @@ export function NotificacionesPage() {
                       Nuevo monto alquiler
                     </div>
                     <div className="font-brand text-lg font-semibold text-[var(--green-700)]">
-                      {newRent
-                        ? `RD$${moneyPlain(Number(newRent) || 0)}`
-                        : "—"}
+                      {newRent ? `RD$${moneyPlain(Number(newRent) || 0)}` : "—"}
                     </div>
                   </div>
                 </div>
@@ -437,9 +473,9 @@ export function NotificacionesPage() {
               </>
             ) : (
               <p className="rounded-xl border border-dashed border-[var(--line)] bg-[#fff4e5] px-3 py-2 text-xs text-[#7a4d00]">
-                Desalojo: texto modelo provisional. El contenido legal definitivo
-                se cargará después. Usa “Efectivo desde” como fecha límite de
-                entrega.
+                Desalojo: texto modelo provisional. El contenido legal
+                definitivo se cargará después. Usa “Efectivo desde” como fecha
+                límite de entrega.
               </p>
             )}
 
@@ -453,7 +489,11 @@ export function NotificacionesPage() {
               />
             </Field>
 
-            <Field label="Fecha del contrato" htmlFor="n-contract" hint="DB (alta)">
+            <Field
+              label="Fecha del contrato"
+              htmlFor="n-contract"
+              hint="DB (alta)"
+            >
               <input
                 id="n-contract"
                 type="date"
@@ -464,7 +504,11 @@ export function NotificacionesPage() {
             </Field>
 
             <Field
-              label={kind === "desalojo" ? "Desalojar a más tardar" : "Efectivo desde"}
+              label={
+                kind === "desalojo"
+                  ? "Desalojar a más tardar"
+                  : "Efectivo desde"
+              }
               htmlFor="n-eff"
             >
               <input
@@ -505,38 +549,45 @@ export function NotificacionesPage() {
         </Panel>
 
         <Panel>
-          <PanelHead title="Preview A4" meta={<span className="text-xs text-[var(--muted)]">1 página · justificado</span>} />
+          <PanelHead
+            title="Preview A4"
+            meta={
+              <span className="text-xs text-[var(--muted)]">
+                1 página · justificado
+              </span>
+            }
+          />
           <PanelBody className="bg-[#cfdad3] dark:bg-[#1a2822]">
             <article
-              className="mx-auto max-w-[740px] bg-white px-10 py-9 text-[12.4px] leading-[1.7] text-[#141414] shadow-[0_24px_60px_rgba(0,0,0,0.18)]"
+              className="mx-auto max-w-[740px] bg-white px-9 py-8 text-[12.2px] leading-[1.62] text-[#141414] shadow-[0_24px_60px_rgba(0,0,0,0.18)]"
               style={{
                 fontFamily: '"Times New Roman", Times, serif',
                 textAlign: "justify",
               }}
             >
-              <header className="mb-3 grid grid-cols-[78px_1fr] items-center gap-3 text-left">
+              <header className="mb-3 grid grid-cols-[68px_1fr] items-center gap-3 text-left">
                 <img
                   src={logoSrc}
                   alt="Logo"
-                  className="h-[78px] w-[78px] rounded-full border border-[var(--line)] object-contain bg-white p-1"
+                  className="h-[68px] w-[68px] rounded-full border border-[var(--line)] object-contain bg-white p-1"
                 />
                 <div>
-                  <p className="font-brand m-0 text-[1.25rem] font-semibold leading-tight">
+                  <p className="font-brand m-0 text-[1.15rem] font-semibold leading-tight">
                     {branding.residentialName}
                   </p>
-                  <div className="mt-1 text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                  <div className="mt-1 text-[10.5px] uppercase tracking-wide text-[var(--muted)]">
                     {branding.tagline}
                   </div>
                 </div>
               </header>
 
-              <h2 className="font-brand mb-3.5 mt-1 text-center text-[1.18rem] font-semibold leading-tight">
+              <h2 className="font-brand mb-3 mt-1 text-center text-[1.1rem] font-semibold leading-tight">
                 {kind === "desalojo"
                   ? "NOTIFICACIÓN FORMAL DE PETICIÓN DE DESALOJO"
-                  : `NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL ${pct}% DE ARRENDAMIENTO`}
+                  : `NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL ${pct}% DE ALQUILER`}
               </h2>
 
-              <p className="mb-4">
+              <p className="mb-3.5">
                 {landlord.name}
                 <br />
                 {includeId ? (
@@ -550,14 +601,17 @@ export function NotificacionesPage() {
                 Teléfono: {landlord.phone}
               </p>
 
-              <p className="mb-4">
+              <p className="mb-3.5">
                 <strong>ACTO DE NOTIFICACIÓN</strong>
                 <br />
                 {city || landlord.city}, República Dominicana ·{" "}
                 <strong>{fmtEsDate(letterDate)}</strong>
               </p>
+              <p className="mb-3.5 text-left text-[11px] text-[#444]">
+                <strong>Ref.</strong> {notificationId}
+              </p>
 
-              <p className="mb-4">
+              <p className="mb-3.5">
                 Señor(a): <strong>{selected?.fullName ?? "—"}</strong>
                 <br />
                 Domicilio en el inmueble arrendado: {previewUnit}
@@ -571,11 +625,12 @@ export function NotificacionesPage() {
                   </p>
                   <p className="mb-4">Distinguido(a) señor(a):</p>
                   <p className="mb-4">
-                    Por medio de la presente, quien suscribe, {landlord.name}, en
-                    su calidad de propietario(a) y arrendador(a) del inmueble
-                    ubicado en {previewUnit}, le notifica formalmente la petición
-                    de desalojo, en relación con el Contrato de Arrendamiento de
-                    fecha <strong>{fmtEsDate(contractDate)}</strong>.
+                    Por medio de la presente, quien suscribe, {landlord.name},
+                    en su calidad de propietario(a) y arrendador(a) del inmueble
+                    ubicado en {previewUnit}, le notifica formalmente la
+                    petición de desalojo, en relación con el Contrato de
+                    Alquiler de fecha <strong>{fmtEsDate(contractDate)}</strong>
+                    .
                   </p>
                   <p className="mb-4">
                     Se solicita desalojar y entregar el inmueble a más tardar el
@@ -588,61 +643,72 @@ export function NotificacionesPage() {
                 </>
               ) : (
                 <>
-                  <p className="mb-4">
+                  <p className="mb-3.5">
                     <strong>Asunto:</strong> Notificación de incremento del
                     alquiler en un {pct}%
                   </p>
-                  <p className="mb-4">Distinguido(a) señor(a):</p>
-                  <p className="mb-4">
-                    Por medio de la presente, quien suscribe, {landlord.name}, en
-                    su calidad de propietario(a) y arrendador(a) del inmueble
+                  <p className="mb-3.5">Distinguido(a) señor(a):</p>
+                  <p className="mb-3.5">
+                    Por medio de la presente, quien suscribe, {landlord.name},
+                    en su calidad de propietario(a) y arrendador(a) del inmueble
                     ubicado en {previewUnit}, le notifica formalmente que, en
-                    virtud del Contrato de Arrendamiento suscrito entre las partes
-                    en fecha <strong>{fmtEsDate(contractDate)}</strong>, se
-                    procederá a realizar un ajuste del alquiler correspondiente al
-                    próximo período anual.
+                    virtud del Contrato de Alquiler suscrito entre las partes en
+                    fecha <strong>{fmtEsDate(contractDate)}</strong> —el cual
+                    contempla el aumento anual del {pct}% del monto de
+                    alquiler—, se procederá a realizar dicho ajuste del próximo
+                    período anual.
                   </p>
-                  <p className="mb-4">
+                  <p className="mb-3.5">
                     En consecuencia, el monto del alquiler mensual actualmente
                     pagado, ascendente a RD$
                     <strong>
-                      {currentRent
-                        ? moneyPlain(Number(currentRent) || 0)
-                        : "—"}
+                      {currentRent ? moneyPlain(Number(currentRent) || 0) : "—"}
                     </strong>
-                    , será incrementado en un {pct}%, por lo que el nuevo monto
-                    del alquiler mensual será de RD$
+                    , será incrementado en un {pct}% conforme a lo estipulado en
+                    el contrato, por lo que el nuevo monto del alquiler mensual
+                    será de RD$
                     <strong>
                       {newRent ? moneyPlain(Number(newRent) || 0) : "—"}
                     </strong>
                     , efectivo a partir del día{" "}
                     <strong>{fmtEsDate(effectiveDate)}</strong>.
                   </p>
-                  <p className="mb-4">
-                    La presente notificación se realiza con la debida antelación.
-                    Las demás cláusulas, condiciones, obligaciones y derechos del
-                    contrato permanecen vigentes e inalterables.
+                  <p className="mb-3.5">
+                    La presente notificación se realiza con la debida
+                    antelación. Las demás cláusulas, condiciones, obligaciones y
+                    derechos del contrato permanecen vigentes e inalterables.
+                  </p>
+                  <p className="mb-3.5">
+                    Este ajuste se fundamenta en la cláusula contractual del
+                    aumento anual del {pct}% y en los principios de autonomía de
+                    la voluntad, fuerza obligatoria de los contratos y buena fe
+                    contractual del derecho dominicano.
+                  </p>
+                  <p className="mb-3.5">
+                    Se agradece tomar las previsiones de pago conforme al nuevo
+                    monto; la comunicación se emite bajo principios de equidad,
+                    razonabilidad y buena fe contractual.
                   </p>
                 </>
               )}
 
-              <p className="mb-4">
-                Sin otro particular, reitero mis sentimientos de consideración y
-                estima.
-              </p>
-
-              <p className="mb-3 text-left">Atentamente,</p>
-
-              <div className="mt-7 w-[240px] text-center">
-                <div className="relative h-16 border-b border-[#222]">
-                  <div className="absolute inset-0 grid place-items-center border border-b-0 border-dashed border-[#cfc6b6] rounded-t-lg bg-[repeating-linear-gradient(-45deg,transparent,transparent_6px,rgba(0,0,0,0.025)_6px,rgba(0,0,0,0.025)_12px)] px-2 text-center text-[11px] text-[#8a968f] no-print">
-                    Espacio en blanco · firmar a mano en el papel
+              <div>
+                <p className="mb-3.5">
+                  Sin otro particular, reitero mis sentimientos de consideración
+                  y estima.
+                </p>
+                <p className="mb-2 text-left">Atentamente,</p>
+                <div className="mt-5 w-[230px] text-center">
+                  <div className="relative h-14 border-b border-[#222]">
+                    <div className="absolute inset-0 grid place-items-center border border-b-0 border-dashed border-[#cfc6b6] rounded-t-lg bg-[repeating-linear-gradient(-45deg,transparent,transparent_6px,rgba(0,0,0,0.025)_6px,rgba(0,0,0,0.025)_12px)] px-2 text-center text-[10.5px] text-[#8a968f] no-print">
+                      Espacio en blanco · firmar a mano
+                    </div>
                   </div>
-                </div>
-                <div className="mt-2 text-[12.5px] leading-snug">
-                  {landlord.name}
-                  <br />
-                  Arrendador(a)
+                  <div className="mt-2 text-[12px] leading-snug">
+                    {landlord.name}
+                    <br />
+                    Arrendador(a)
+                  </div>
                 </div>
               </div>
             </article>

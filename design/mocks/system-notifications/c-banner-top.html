@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C · Banner superior · Habitare</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .banner {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        top: 42px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 1px solid var(--line);
+        box-shadow: 0 12px 28px rgba(6, 38, 28, 0.12);
+        animation: drop 0.4s ease both;
+      }
+      .banner strong {
+        font-family: var(--font-brand);
+        font-size: 1.05rem;
+      }
+      .banner span.detail {
+        color: var(--muted);
+        font-size: 0.84rem;
+        flex: 1;
+        min-width: 160px;
+      }
+      .banner .actions {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+      }
+      @keyframes drop {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="desk" data-auto-chime>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <button type="button" class="btn btn-gold" data-play-chime>
+          Sonido
+        </button>
+        <button type="button" class="btn btn-soft" id="replay">
+          Mostrar de nuevo
+        </button>
+      </div>
+    </div>
+    <div class="app-shell" id="stage"></div>
+    <template id="tpl">
+      <div class="banner" role="status" aria-live="polite">
+        <span class="chip warn">Cobro</span>
+        <strong>3 inquilinos con pago hoy</strong>
+        <span class="detail"
+          >Incluye Frank Encarnación Pérez · RD$ 10,000 · A-1A</span
+        >
+        <div class="actions">
+          <button type="button" class="btn btn-primary">Ver lista</button>
+          <button type="button" class="btn btn-ghost" data-dismiss>
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </template>
+    <script type="module">
+      import { playSoftChime, wireChimeControls } from "./_sound.js";
+      wireChimeControls();
+      const stage = document.getElementById("stage");
+      const tpl = document.getElementById("tpl");
+      function show() {
+        stage.innerHTML = "";
+        stage.appendChild(tpl.content.cloneNode(true));
+        playSoftChime(0.055);
+        stage.querySelector("[data-dismiss]")?.addEventListener("click", () => {
+          stage.querySelector(".banner")?.remove();
+        });
+      }
+      document.getElementById("replay").addEventListener("click", show);
+      show();
+    </script>
+  </body>
+</html>

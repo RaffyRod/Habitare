@@ -1,8 +1,7 @@
 import { apiRequest } from "./api";
 import { backupFileName } from "./backupPaths";
 import { LAST_BACKUP_KEY } from "./backupSettings";
-import { loadBranding } from "./brandingStorage";
-import { loadLandlordProfile } from "./landlordProfile";
+import { collectClientBackupState } from "./clientBackup";
 
 export type LocalBackupInfo = {
   at: string;
@@ -32,10 +31,7 @@ export async function runLocalBackup(input: {
   const content = JSON.stringify(
     {
       ...payload,
-      client: {
-        landlord: loadLandlordProfile(),
-        branding: loadBranding(),
-      },
+      client: collectClientBackupState(),
     },
     null,
     2,

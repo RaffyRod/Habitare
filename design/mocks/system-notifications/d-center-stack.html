@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>D · Centro / cola · Habitare</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .stack {
+        position: absolute;
+        left: 50%;
+        top: 56px;
+        transform: translateX(-50%);
+        width: min(420px, calc(100% - 28px));
+        display: grid;
+        gap: 10px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 16px 36px rgba(6, 38, 28, 0.14);
+        animation: pop 0.45s ease both;
+      }
+      .card:nth-child(2) {
+        animation-delay: 0.08s;
+        opacity: 0.96;
+        transform: scale(0.985);
+      }
+      .card:nth-child(3) {
+        animation-delay: 0.14s;
+        opacity: 0.9;
+        transform: scale(0.97);
+      }
+      .card header {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: start;
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 1.15rem;
+      }
+      .card p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+      .card .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: translateY(12px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="desk" data-auto-chime>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <button type="button" class="btn btn-gold" data-play-chime>
+          Sonido
+        </button>
+        <button type="button" class="btn btn-soft" id="replay">
+          Mostrar de nuevo
+        </button>
+      </div>
+    </div>
+    <div class="app-shell" id="stage"></div>
+    <template id="tpl">
+      <div class="stack" role="region" aria-label="Cobros de hoy">
+        <article class="card">
+          <header>
+            <div>
+              <span class="chip warn">1 de 3</span>
+              <h2 class="font-brand">Frank Encarnación Pérez</h2>
+              <p>A-1A · Monto alquiler RD$ 10,000.00 · día 5</p>
+            </div>
+          </header>
+          <div class="actions">
+            <button type="button" class="btn btn-primary">
+              Cobrar / recibo
+            </button>
+            <button type="button" class="btn btn-ghost" data-dismiss>
+              Siguiente
+            </button>
+          </div>
+        </article>
+        <article class="card" aria-hidden="true">
+          <h2 class="font-brand">Karla Noely Mateo Herrera</h2>
+          <p>B-2B · RD$ 12,500.00</p>
+        </article>
+        <article class="card" aria-hidden="true">
+          <h2 class="font-brand">Luis Alberto Reyes</h2>
+          <p>C-3A · RD$ 9,800.00</p>
+        </article>
+      </div>
+    </template>
+    <script type="module">
+      import { playSoftChime, wireChimeControls } from "./_sound.js";
+      wireChimeControls();
+      const stage = document.getElementById("stage");
+      const tpl = document.getElementById("tpl");
+      function show() {
+        stage.innerHTML = "";
+        stage.appendChild(tpl.content.cloneNode(true));
+        playSoftChime(0.07);
+        stage.querySelector("[data-dismiss]")?.addEventListener("click", () => {
+          stage.querySelector(".stack")?.remove();
+        });
+      }
+      document.getElementById("replay").addEventListener("click", show);
+      show();
+    </script>
+  </body>
+</html>

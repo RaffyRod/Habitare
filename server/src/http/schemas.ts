@@ -146,3 +146,8 @@ export const importTenantsBodySchema = z.object({
   contentBase64: z.string().min(1),
   defaultPaymentDay: z.number().int().min(1).max(30).optional(),
 });
+
+export const restoreBackupBodySchema = z.object({
+  filename: z.string().min(1).max(260),
+  contentBase64: z.string().min(1),
+});

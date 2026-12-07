@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { CollectionTrayCard } from "../components/CollectionTrayCard";
+import { CollectionTraySnoozeSheet } from "../components/CollectionTraySnoozeSheet";
 import { RoleIcon } from "../components/RoleIcon";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { roleDisplayLabel } from "../lib/auth";
 import { visibleNavFor } from "../lib/pageAccess";
 import { useAutoLocalBackup } from "../lib/useAutoLocalBackup";
+import { useCollectionReminders } from "../lib/useCollectionReminders";
 import { AVATAR_CHANGED_EVENT, loadUserAvatar } from "../lib/userAvatar";
 import appIconUrl from "../../assets/habitare-icon.svg";
 
@@ -26,6 +29,7 @@ export function AppShell() {
   );
 
   useAutoLocalBackup(token, user);
+  const collection = useCollectionReminders(token);
 
   const initials =
     user?.displayName
@@ -89,7 +93,10 @@ export function AppShell() {
             </div>
           </div>
 
-          <div className="relative flex shrink-0 items-center gap-3" ref={menuRef}>
+          <div
+            className="relative flex shrink-0 items-center gap-3"
+            ref={menuRef}
+          >
             <div className="hidden text-right sm:block">
               <strong className="inline-flex items-center justify-end gap-1.5 text-sm">
                 {user?.displayName}
@@ -103,14 +110,10 @@ export function AppShell() {
               aria-expanded={menuOpen}
               aria-controls={menuId}
               aria-label={
-                user
-                  ? `Cuenta · ${roleDisplayLabel(user.role)}`
-                  : "Cuenta"
+                user ? `Cuenta · ${roleDisplayLabel(user.role)}` : "Cuenta"
               }
               title={
-                user
-                  ? `Cuenta · ${roleDisplayLabel(user.role)}`
-                  : "Cuenta"
+                user ? `Cuenta · ${roleDisplayLabel(user.role)}` : "Cuenta"
               }
               onClick={() => setMenuOpen((v) => !v)}
             >
@@ -165,9 +168,7 @@ export function AppShell() {
           className="mx-auto mt-3 flex max-w-6xl flex-nowrap gap-1 overflow-x-auto rounded-[14px] p-1"
           style={{
             background:
-              theme === "dark"
-                ? "rgba(255,255,255,0.06)"
-                : "rgba(0,0,0,0.22)",
+              theme === "dark" ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.22)",
           }}
           aria-label="Secciones"
         >
@@ -209,6 +210,22 @@ export function AppShell() {
           <Outlet />
         </div>
       </main>
+
+      {collection.current ? (
+        <CollectionTrayCard
+          tenant={collection.current}
+          logoSrc={collection.logoSrc}
+          nextLabel={collection.nextLabel}
+          onGenerateReceipt={collection.generateReceipt}
+          onLater={collection.openSnooze}
+        />
+      ) : null}
+      {collection.current && collection.snoozeOpen ? (
+        <CollectionTraySnoozeSheet
+          onConfirm={collection.confirmSnooze}
+          onCancel={collection.cancelSnooze}
+        />
+      ) : null}
     </div>
   );
 }

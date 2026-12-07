@@ -25,10 +25,12 @@ import {
   saveBranding,
   type Branding,
 } from "../lib/brandingStorage";
+import { applyClientBackupState } from "../lib/clientBackup";
 import {
-  runLocalBackup,
-  type LocalBackupInfo,
-} from "../lib/runLocalBackup";
+  loadRemindersEnabled,
+  saveRemindersEnabled,
+} from "../lib/collectionReminders";
+import { runLocalBackup, type LocalBackupInfo } from "../lib/runLocalBackup";
 import { StatusPill } from "../components/StatusPill";
 import { UsersAdminSection } from "../components/UsersAdminSection";
 import {
@@ -54,6 +56,13 @@ type ImportTenantsResult = {
   errors: { row: number; message: string }[];
 };
 
+type RestoreBackupResult = {
+  ok: true;
+  format: "habitare-backup-v1";
+  exportedAt: string | null;
+  counts: Record<string, number>;
+};
+
 function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -73,8 +82,11 @@ export function ConfiguracionPage() {
   const toast = useToast();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const restoreInputRef = useRef<HTMLInputElement>(null);
   const initialBrand = loadBranding();
-  const [loginSubtitle, setLoginSubtitle] = useState(initialBrand.loginSubtitle);
+  const [loginSubtitle, setLoginSubtitle] = useState(
+    initialBrand.loginSubtitle,
+  );
   const [residentialName, setResidentialName] = useState(
     initialBrand.residentialName,
   );
@@ -83,7 +95,7 @@ export function ConfiguracionPage() {
   const [logoSrc, setLogoSrc] = useState(
     () => localStorage.getItem(LOGO_KEY) ?? defaultLogoUrl,
   );
-  const [remindersOn, setRemindersOn] = useState(true);
+  const [remindersOn, setRemindersOn] = useState(() => loadRemindersEnabled());
   const [backupSettings, setBackupSettings] = useState<BackupSettings>(() =>
     loadBackupSettings(),
   );
@@ -94,6 +106,9 @@ export function ConfiguracionPage() {
     null,
   );
   const [importPaymentDay, setImportPaymentDay] = useState(5);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [restoreResult, setRestoreResult] =
+    useState<RestoreBackupResult | null>(null);
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupsDir, setBackupsDir] = useState<string | null>(null);
   const [habitareDir, setHabitareDir] = useState<string | null>(null);
@@ -136,9 +151,7 @@ export function ConfiguracionPage() {
     setLastBackup(result);
     if (result.backupsDir) setBackupsDir(result.backupsDir);
     if (result.mode === "electron") {
-      toast.success(
-        `Backup guardado en local · ${result.tenants} inquilinos`,
-      );
+      toast.success(`Backup guardado en local · ${result.tenants} inquilinos`);
     } else {
       toast.info(
         "Backup descargado · en la app de escritorio se guarda en Documentos/Mis documentos",
@@ -162,6 +175,7 @@ export function ConfiguracionPage() {
       tagline,
     } satisfies Branding);
     saveBackupSettings(backupSettings);
+    saveRemindersEnabled(remindersOn);
     toast.success("Configuración guardada · branding, backup y arrendador");
   }
 
@@ -208,6 +222,58 @@ export function ConfiguracionPage() {
       .finally(() => setImportBusy(false));
   }
 
+  async function onRestoreBackup(file: File) {
+    if (!token) {
+      toast.error("Sesión no disponible");
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith(".json")) {
+      toast.error("El backup debe ser un JSON (habitare-backup-… .json)");
+      return;
+    }
+    if (file.size > 32 * 1024 * 1024) {
+      toast.error("El backup supera 32 MB");
+      return;
+    }
+    const confirmed = window.confirm(
+      "Esto reemplaza TODOS los datos actuales (inquilinos, recibos, usuarios, etc.) por el contenido del backup.\n\n¿Continuar?",
+    );
+    if (!confirmed) return;
+
+    setRestoreBusy(true);
+    setRestoreResult(null);
+    const text = await file.text();
+    let clientBlock: unknown = null;
+    try {
+      const parsed = JSON.parse(text) as { client?: unknown };
+      clientBlock = parsed.client ?? null;
+    } catch {
+      toast.error("JSON de backup inválido");
+      setRestoreBusy(false);
+      return;
+    }
+    const contentBase64 = await fileToBase64(file);
+    void apiRequest<RestoreBackupResult>("/api/backup/restore", {
+      method: "POST",
+      token,
+      body: {
+        filename: file.name,
+        contentBase64,
+      },
+    })
+      .then((result) => {
+        applyClientBackupState(clientBlock);
+        setRestoreResult(result);
+        toast.success(
+          `Backup restaurado · ${result.counts.tenants ?? 0} inquilinos · ${result.counts.receipts ?? 0} recibos`,
+        );
+      })
+      .catch((err: Error) => {
+        toast.error(err.message);
+      })
+      .finally(() => setRestoreBusy(false));
+  }
+
   function onLogoFile(file: File) {
     if (!file.type.startsWith("image/")) {
       toast.error("El logo debe ser PNG o JPG");
@@ -241,15 +307,67 @@ export function ConfiguracionPage() {
 
       <Panel className="mb-4">
         <PanelHead
-          title="Importar base de datos"
+          title="Restaurar backup completo"
+          meta={<StatusPill tone="warn">habitare-backup-v1</StatusPill>}
+        />
+        <PanelBody className="grid gap-3">
+          <p className="text-sm text-[var(--muted)]">
+            Carga un JSON de <strong>Generar backup ahora</strong> desde{" "}
+            <code>Documentos\Habitare\backups</code>. Restaura toda la base
+            (inquilinos, recibos, usuarios, mantenimientos, auditoría…) más
+            logo, branding, arrendador, tema y avatares. Los PDF quedan en
+            Documentos; no van dentro del JSON. Reemplaza los datos actuales.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={restoreInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void onRestoreBackup(file);
+              }}
+            />
+            <BtnPrimary
+              type="button"
+              disabled={restoreBusy || !token}
+              onClick={() => restoreInputRef.current?.click()}
+            >
+              {restoreBusy ? "Restaurando…" : "Cargar backup…"}
+            </BtnPrimary>
+          </div>
+          {restoreResult ? (
+            <div className="rounded-xl border border-[var(--line)] px-4 py-3 text-sm">
+              <p>
+                Restaurado · inquilinos{" "}
+                <strong>{restoreResult.counts.tenants ?? 0}</strong> · recibos{" "}
+                <strong>{restoreResult.counts.receipts ?? 0}</strong> · usuarios{" "}
+                <strong>{restoreResult.counts.users ?? 0}</strong>
+              </p>
+              {restoreResult.exportedAt ? (
+                <p className="mt-1 text-[var(--muted)]">
+                  Emitido:{" "}
+                  {new Date(restoreResult.exportedAt).toLocaleString("es-DO")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </PanelBody>
+      </Panel>
+
+      <Panel className="mb-4">
+        <PanelHead
+          title="Importar inquilinos"
           meta={<StatusPill tone="info">Excel · CSV · JSON</StatusPill>}
         />
         <PanelBody className="grid gap-3">
           <p className="text-sm text-[var(--muted)]">
-            Carga tu archivo de inquilinos aquí. Crea o actualiza por sección +
-            apartamento. Columnas: Seccion, Apt, Nombre, Nuevo alquiler /
-            Actual Alquiler, Numero de Telefono, Vencimiento, Día de pago. Hoja
-            preferida: Inquilinos.
+            Solo lista de inquilinos (no es el backup completo). Crea o
+            actualiza por sección + apartamento. Columnas: Seccion, Apt, Nombre,
+            Nuevo alquiler / Actual Alquiler, Numero de Telefono, Vencimiento,
+            Día de pago. Hoja preferida: Inquilinos.
           </p>
           <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
             <Field label="Día de pago por defecto" htmlFor="import-pay-day">
@@ -447,7 +565,9 @@ export function ConfiguracionPage() {
                       className="h-11 w-11 rounded-full border-[1.5px] border-[var(--gold-500)] object-cover"
                     />
                     <div>
-                      <strong className="block font-brand text-xl">Habitare</strong>
+                      <strong className="block font-brand text-xl">
+                        Habitare
+                      </strong>
                       <span className="text-[0.72rem] uppercase tracking-[0.08em] opacity-75">
                         {sidebarLabel}
                       </span>
@@ -593,7 +713,11 @@ export function ConfiguracionPage() {
                   Siempre Alquiler al abrir el generador
                 </span>
               </div>
-              <select className={inputClassName()} defaultValue="Alquiler" style={{ width: "auto" }}>
+              <select
+                className={inputClassName()}
+                defaultValue="Alquiler"
+                style={{ width: "auto" }}
+              >
                 <option>Alquiler</option>
                 <option>Mantenimiento</option>
               </select>
@@ -622,10 +746,7 @@ export function ConfiguracionPage() {
                   className={selectClassName()}
                   value={landlord.idType}
                   onChange={(e) =>
-                    updateLandlord(
-                      "idType",
-                      e.target.value as LandlordIdType,
-                    )
+                    updateLandlord("idType", e.target.value as LandlordIdType)
                   }
                 >
                   <option value="cedula">Cédula</option>
@@ -669,7 +790,7 @@ export function ConfiguracionPage() {
           <PanelBody className="grid gap-4">
             <Field
               label="Gmail del admin"
-              hint={`Backup semanal + recordatorios de pago a las 12:00 AM · día ${PAYMENT_DAY_MIN}–${PAYMENT_DAY_MAX}`}
+              hint={`Backup semanal + recordatorios de cobro desde 8:00 AM · día ${PAYMENT_DAY_MIN}–${PAYMENT_DAY_MAX}`}
             >
               <input
                 type="email"
@@ -678,11 +799,33 @@ export function ConfiguracionPage() {
               />
             </Field>
             <ToggleRow
-              title="Recordatorio de cobro (12:00 AM)"
-              hint="El día acordado con cada inquilino te avisa por Gmail"
+              title="Recordatorio de cobro (desde 8:00 AM)"
+              hint="Tray en app cada 2 h + sonido leve; Luego deja elegir hora; Gmail opcional después"
               on={remindersOn}
-              onToggle={() => setRemindersOn((v) => !v)}
+              onToggle={() => {
+                setRemindersOn((v) => {
+                  const next = !v;
+                  saveRemindersEnabled(next);
+                  window.dispatchEvent(
+                    new CustomEvent("habitare:reminders-changed", {
+                      detail: { enabled: next },
+                    }),
+                  );
+                  return next;
+                });
+              }}
             />
+            <BtnGhost
+              type="button"
+              className="text-sm"
+              onClick={() => {
+                window.dispatchEvent(
+                  new CustomEvent("habitare:preview-collection-tray"),
+                );
+              }}
+            >
+              Probar aviso de cobro + sonido
+            </BtnGhost>
             <Field
               label="Carpeta de recibos impresos"
               hint="Documents o Mis documentos según el idioma de Windows"
@@ -726,7 +869,9 @@ export function ConfiguracionPage() {
       <Panel className="mt-4">
         <PanelHead
           title="Backup de la base de datos"
-          meta={<StatusPill tone="info">Documentos / Mis documentos</StatusPill>}
+          meta={
+            <StatusPill tone="info">Documentos / Mis documentos</StatusPill>
+          }
         />
         <PanelBody className="grid gap-4">
           <p className="text-sm text-[var(--muted)]">
@@ -860,7 +1005,7 @@ export function ConfiguracionPage() {
           />
           <ToggleRow
             title="Minimizar a bandeja al cerrar"
-            hint="Sigue corriendo backups y recordatorios 12:00 AM"
+            hint="Sigue corriendo backups y recordatorios de cobro"
             on={minimizeTray}
             onToggle={() => setMinimizeTray((v) => !v)}
           />

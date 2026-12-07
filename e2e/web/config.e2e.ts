@@ -10,11 +10,16 @@ test.describe("Configuración", () => {
     await goTo(page, "/configuracion");
   });
 
-  test("positivo: muestra importación y branding", async ({ page }) => {
+  test("positivo: muestra importación, restore y branding", async ({
+    page,
+  }) => {
     await allure.story("Secciones principales");
     await allure.severity("critical");
     await expect(
-      page.getByRole("heading", { name: "Importar base de datos" }),
+      page.getByRole("heading", { name: "Restaurar backup completo" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Importar inquilinos" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Cargar archivo/i }),
@@ -30,7 +35,6 @@ test.describe("Configuración", () => {
   });
 });
 
-
 test.describe("Dashboard", () => {
   test("positivo: dashboard carga métricas tras login", async ({ page }) => {
     await allure.epic("Habitare");
@@ -38,8 +42,12 @@ test.describe("Dashboard", () => {
     await allure.story("Carga inicial");
     await allure.severity("critical");
     await loginAsAdmin(page);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-    await expect(page.getByText(/Inquilinos|Recibos|Cobrado/i).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Inquilinos|Recibos|Cobrado/i).first(),
+    ).toBeVisible();
   });
 
   test("negativo: /dashboard sin auth vuelve a login", async ({ page }) => {

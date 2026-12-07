@@ -38,6 +38,7 @@ import type { CreateWorkGroup } from "../application/workGroups/CreateWorkGroup.
 import type { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js";
 import type { ImportTenants } from "../application/import/ImportTenants.js";
 import type { ExportDatabaseBackup } from "../application/backup/ExportDatabaseBackup.js";
+import type { RestoreDatabaseBackup } from "../application/backup/RestoreDatabaseBackup.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { PERMISSION_CATALOG } from "../domain/permissionCatalog.js";
 import type { PermissionKey } from "../domain/permissionCatalog.js";
@@ -59,6 +60,7 @@ import {
   createWorkGroupBodySchema,
   deactivateTenantBodySchema,
   importTenantsBodySchema,
+  restoreBackupBodySchema,
   loginBodySchema,
   setUserPermissionsBodySchema,
   updateMaintenanceBodySchema,
@@ -99,6 +101,7 @@ export type AppServices = {
   updateUnit: UpdateUnit;
   importTenants: ImportTenants;
   exportDatabaseBackup: ExportDatabaseBackup;
+  restoreDatabaseBackup: RestoreDatabaseBackup;
   userPermissions: UserPermissionRepository;
 };
 
@@ -230,27 +233,31 @@ export async function createServer(
     bind: `${env.API_HOST}:${env.API_PORT}`,
   }));
 
-  app.post("/api/auth/login", {
-    config: {
-      rateLimit: {
-        // Local desktop API; keep headroom for Playwright E2E login per test.
-        max: 120,
-        timeWindow: "1 minute",
+  app.post(
+    "/api/auth/login",
+    {
+      config: {
+        rateLimit: {
+          // Local desktop API; keep headroom for Playwright E2E login per test.
+          max: 120,
+          timeWindow: "1 minute",
+        },
       },
     },
-  }, async (request, reply) => {
-    const body = loginBodySchema.parse(request.body);
-    const session = await services.loginUser.execute(body);
-    await services.recordAudit.execute({
-      actorUserId: session.user.id,
-      actorUsername: session.user.username,
-      action: "login",
-      entityType: "user",
-      entityId: session.user.id,
-      summary: `Inicio de sesión: ${session.user.username}`,
-    });
-    reply.send(session);
-  });
+    async (request, reply) => {
+      const body = loginBodySchema.parse(request.body);
+      const session = await services.loginUser.execute(body);
+      await services.recordAudit.execute({
+        actorUserId: session.user.id,
+        actorUsername: session.user.username,
+        action: "login",
+        entityType: "user",
+        entityId: session.user.id,
+        summary: `Inicio de sesión: ${session.user.username}`,
+      });
+      reply.send(session);
+    },
+  );
 
   app.get("/api/permissions/catalog", { preHandler: auth }, async () => ({
     items: PERMISSION_CATALOG,
@@ -312,32 +319,28 @@ export async function createServer(
     });
   });
 
-  app.patch(
-    "/api/tenants/:tenantId",
-    { preHandler: auth },
-    async (request) => {
-      assertHasPermission(holder(request), "tenants.update");
-      const { tenantId } = request.params as { tenantId: string };
-      const body = updateTenantBodySchema.parse(request.body);
-      const tenant = await services.updateTenant.execute({
-        id: tenantId,
-        ...body,
-      });
-      await services.recordAudit.execute({
-        actorUserId: request.user.sub,
-        actorUsername: request.user.username,
-        action: "update",
-        entityType: "tenant",
-        entityId: tenant.id,
-        summary: `Editó inquilino ${tenant.fullName} (${tenant.apartment})`,
-      });
-      return {
-        ...tenant,
-        createdAt: tenant.createdAt.toISOString(),
-        updatedAt: tenant.updatedAt.toISOString(),
-      };
-    },
-  );
+  app.patch("/api/tenants/:tenantId", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "tenants.update");
+    const { tenantId } = request.params as { tenantId: string };
+    const body = updateTenantBodySchema.parse(request.body);
+    const tenant = await services.updateTenant.execute({
+      id: tenantId,
+      ...body,
+    });
+    await services.recordAudit.execute({
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+      action: "update",
+      entityType: "tenant",
+      entityId: tenant.id,
+      summary: `Editó inquilino ${tenant.fullName} (${tenant.apartment})`,
+    });
+    return {
+      ...tenant,
+      createdAt: tenant.createdAt.toISOString(),
+      updatedAt: tenant.updatedAt.toISOString(),
+    };
+  });
 
   app.post(
     "/api/tenants/:tenantId/deactivate",
@@ -492,13 +495,15 @@ export async function createServer(
         })
         .parse(request.body);
       try {
-        const { renderHtmlToPdf } = await import(
-          "../application/print/RenderHtmlToPdf.js"
-        );
+        const { renderHtmlToPdf } =
+          await import("../application/print/RenderHtmlToPdf.js");
         const pdf = await renderHtmlToPdf(body.html);
         return reply
           .header("Content-Type", "application/pdf")
-          .header("Content-Disposition", 'inline; filename="recibo-habitare.pdf"')
+          .header(
+            "Content-Disposition",
+            'inline; filename="recibo-habitare.pdf"',
+          )
           .send(pdf);
       } catch (error) {
         const message =
@@ -639,11 +644,7 @@ export async function createServer(
       request.user.role,
       {
         scope: query.scope as
-          | "apartment"
-          | "area"
-          | "tenant"
-          | "infrastructure"
-          | undefined,
+          "apartment" | "area" | "tenant" | "infrastructure" | undefined,
         periodKind: query.periodKind as "week" | "month" | "year" | undefined,
         periodYear: query.periodYear ? Number(query.periodYear) : undefined,
         periodMonth: query.periodMonth ? Number(query.periodMonth) : undefined,
@@ -676,27 +677,23 @@ export async function createServer(
     });
   });
 
-  app.patch(
-    "/api/maintenance/:id",
-    { preHandler: auth },
-    async (request) => {
-      assertHasPermission(holder(request), "maintenance.create");
-      const { id } = request.params as { id: string };
-      const body = updateMaintenanceBodySchema.parse(request.body);
-      const report = await services.updateMaintenanceReport.execute({
-        id,
-        ...body,
-        actorRole: request.user.role,
-        actorUserId: request.user.sub,
-        actorUsername: request.user.username,
-      });
-      return {
-        ...report,
-        createdAt: report.createdAt.toISOString(),
-        updatedAt: report.updatedAt.toISOString(),
-      };
-    },
-  );
+  app.patch("/api/maintenance/:id", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "maintenance.create");
+    const { id } = request.params as { id: string };
+    const body = updateMaintenanceBodySchema.parse(request.body);
+    const report = await services.updateMaintenanceReport.execute({
+      id,
+      ...body,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    return {
+      ...report,
+      createdAt: report.createdAt.toISOString(),
+      updatedAt: report.updatedAt.toISOString(),
+    };
+  });
 
   app.get(
     "/api/maintenance/:id/history",
@@ -796,6 +793,17 @@ export async function createServer(
   app.post("/api/backup", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "config.manage");
     return services.exportDatabaseBackup.execute({
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+  });
+
+  app.post("/api/backup/restore", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "config.manage");
+    const body = restoreBackupBodySchema.parse(request.body);
+    return services.restoreDatabaseBackup.execute({
+      filename: body.filename,
+      contentBase64: body.contentBase64,
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
     });

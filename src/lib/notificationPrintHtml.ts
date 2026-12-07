@@ -2,6 +2,8 @@ import type { NotificationKind } from "./notificationTypes";
 
 export type NotificationPrintInput = {
   kind: NotificationKind;
+  /** Unique filterable reference, e.g. NTF-20261206-A3F9 */
+  notificationId: string;
   logoSrc: string;
   siteName: string;
   tagline: string;
@@ -33,33 +35,34 @@ function esc(value: string): string {
 
 function sharedStyles(): string {
   return `
-    @page { size: letter; margin: 12mm 14mm; }
+    @page { size: letter; margin: 11mm 13mm; }
     * { box-sizing: border-box; }
+    html, body { height: auto; }
     body {
       margin: 0;
       color: #141414;
       font-family: "Times New Roman", Times, serif;
-      font-size: 11pt;
-      line-height: 1.62;
+      font-size: 10.75pt;
+      line-height: 1.55;
       text-align: justify;
     }
     .letterhead {
       display: grid;
-      grid-template-columns: 18mm 1fr;
+      grid-template-columns: 16mm 1fr;
       gap: 3mm;
       align-items: center;
-      margin-bottom: 3mm;
+      margin-bottom: 2.5mm;
       text-align: left;
     }
     .letterhead img {
-      width: 18mm;
-      height: 18mm;
+      width: 16mm;
+      height: 16mm;
       object-fit: contain;
       border-radius: 50%;
     }
     .site {
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 14pt;
+      font-size: 13.5pt;
       font-weight: 700;
       margin: 0;
       line-height: 1.15;
@@ -73,34 +76,46 @@ function sharedStyles(): string {
     }
     h1 {
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 13.5pt;
+      font-size: 12.5pt;
       text-align: center;
-      margin: 2mm 0 4mm;
+      margin: 2mm 0 3.5mm;
       line-height: 1.25;
       font-weight: 700;
     }
-    p { margin: 0 0 3.2mm; }
+    p { margin: 0 0 3mm; }
+    .sign-block {
+      margin-top: 4mm;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
     .sign {
-      margin-top: 8mm;
-      width: 65mm;
+      margin-top: 6mm;
+      width: 62mm;
       text-align: center;
       page-break-inside: avoid;
+      break-inside: avoid;
     }
     .sign-space {
-      height: 18mm;
+      height: 14mm;
       border-bottom: 1px solid #222;
     }
     .sign-caption {
       margin-top: 2mm;
-      font-size: 10.5pt;
-      line-height: 1.35;
+      font-size: 10pt;
+      line-height: 1.3;
     }
-    .closing { text-align: left; margin-top: 4mm; }
+    .closing { text-align: left; margin: 0; }
+    .ref {
+      margin: 0 0 3mm;
+      font-size: 9pt;
+      color: #444;
+      text-align: left;
+    }
     .note {
-      margin-top: 4mm;
+      margin-top: 3mm;
       padding: 2mm 3mm;
       border: 1px dashed #999;
-      font-size: 9.5pt;
+      font-size: 9pt;
       color: #555;
     }
   `;
@@ -145,6 +160,7 @@ function letterShell(
     ${esc(input.city)}, República Dominicana ·
     <strong>${esc(input.letterDateText)}</strong>
   </p>
+  <p class="ref"><strong>Ref.</strong> ${esc(input.notificationId)}</p>
 
   <p>
     Señor(a): <strong>${esc(input.tenantName)}</strong><br />
@@ -153,13 +169,14 @@ function letterShell(
 
   ${bodyHtml}
 
-  <p>Sin otro particular, reitero mis sentimientos de consideración y estima.</p>
-  <p class="closing">Atentamente,</p>
-
-  <div class="sign">
-    <div class="sign-space"></div>
-    <div class="sign-caption">
-      ${esc(input.landlordName)}<br />Arrendador(a)
+  <div class="sign-block">
+    <p>Sin otro particular, reitero mis sentimientos de consideración y estima.</p>
+    <p class="closing">Atentamente,</p>
+    <div class="sign">
+      <div class="sign-space"></div>
+      <div class="sign-caption">
+        ${esc(input.landlordName)}<br />Arrendador(a)
+      </div>
     </div>
   </div>
 </body>
@@ -169,7 +186,9 @@ function letterShell(
 /**
  * Self-contained one-page formal notification HTML for Electron print/PDF.
  */
-export function buildNotificationPrintHtml(input: NotificationPrintInput): string {
+export function buildNotificationPrintHtml(
+  input: NotificationPrintInput,
+): string {
   if (input.kind === "desalojo") {
     const vacate = input.vacateByDateText || input.effectiveDateText || "—";
     const title = "NOTIFICACIÓN FORMAL DE PETICIÓN DE DESALOJO";
@@ -180,7 +199,7 @@ export function buildNotificationPrintHtml(input: NotificationPrintInput): strin
     Por medio de la presente, quien suscribe, ${esc(input.landlordName)},
     en su calidad de propietario(a) y arrendador(a) del inmueble ubicado en
     ${esc(input.unitAddress)}, le notifica formalmente la petición de desalojo
-    del referido inmueble, en relación con el Contrato de Arrendamiento suscrito
+    del referido inmueble, en relación con el Contrato de Alquiler suscrito
     en fecha <strong>${esc(input.contractDateText)}</strong>.
   </p>
   <p>
@@ -196,27 +215,37 @@ export function buildNotificationPrintHtml(input: NotificationPrintInput): strin
   }
 
   const pct = String(input.percent);
-  const title = `NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL ${esc(pct)}% DE ARRENDAMIENTO`;
+  const title = `NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL ${esc(pct)}% DE ALQUILER`;
   const body = `
   <p><strong>Asunto:</strong> Notificación de incremento del alquiler en un ${esc(pct)}%</p>
   <p>Distinguido(a) señor(a):</p>
   <p>
     Por medio de la presente, quien suscribe, ${esc(input.landlordName)},
     en su calidad de propietario(a) y arrendador(a) del inmueble ubicado en
-    ${esc(input.unitAddress)}, le notifica formalmente que, en virtud del Contrato de Arrendamiento
-    suscrito entre las partes en fecha <strong>${esc(input.contractDateText)}</strong>, se procederá a realizar un
-    ajuste del alquiler correspondiente al próximo período anual.
+    ${esc(input.unitAddress)}, le notifica formalmente que, en virtud del Contrato de Alquiler
+    suscrito entre las partes en fecha <strong>${esc(input.contractDateText)}</strong>
+    —el cual contempla el aumento anual del ${esc(pct)}% del monto de alquiler—,
+    se procederá a realizar dicho ajuste del próximo período anual.
   </p>
   <p>
     En consecuencia, el monto del alquiler mensual actualmente pagado, ascendente a
     RD$<strong>${esc(input.currentAmountText)}</strong>, será incrementado en un
-    ${esc(pct)}%, por lo que el nuevo monto del alquiler mensual será de
-    RD$<strong>${esc(input.newAmountText)}</strong>, efectivo a partir del día
+    ${esc(pct)}% conforme a lo estipulado en el contrato, por lo que el nuevo monto del alquiler
+    mensual será de RD$<strong>${esc(input.newAmountText)}</strong>, efectivo a partir del día
     <strong>${esc(input.effectiveDateText)}</strong>.
   </p>
   <p>
     La presente notificación se realiza con la debida antelación. Las demás cláusulas, condiciones,
     obligaciones y derechos del contrato permanecen vigentes e inalterables.
+  </p>
+  <p>
+    Este ajuste se fundamenta en la cláusula contractual del aumento anual del ${esc(pct)}% y en los
+    principios de autonomía de la voluntad, fuerza obligatoria de los contratos y buena fe
+    contractual del derecho dominicano.
+  </p>
+  <p>
+    Se agradece tomar las previsiones de pago conforme al nuevo monto; la comunicación se emite bajo
+    principios de equidad, razonabilidad y buena fe contractual.
   </p>`;
   return letterShell(input, title, body);
 }

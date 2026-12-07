@@ -47,10 +47,7 @@ function normalizeKey(key: string): string {
     .replace(/\s+/g, " ");
 }
 
-function pick(
-  row: Record<string, unknown>,
-  aliases: string[],
-): unknown {
+function pick(row: Record<string, unknown>, aliases: string[]): unknown {
   const map = new Map<string, unknown>();
   for (const [k, v] of Object.entries(row)) {
     map.set(normalizeKey(k), v);
@@ -148,9 +145,7 @@ function mapRow(
   };
 }
 
-function rowsFromWorkbook(
-  workbook: XLSX.WorkBook,
-): Record<string, unknown>[] {
+function rowsFromWorkbook(workbook: XLSX.WorkBook): Record<string, unknown>[] {
   const preferred =
     workbook.SheetNames.find(
       (n) => normalizeKey(n) === "inquilinos" || normalizeKey(n) === "tenants",
@@ -189,6 +184,15 @@ function parseJsonBuffer(buffer: Buffer): Record<string, unknown>[] {
   if (
     data &&
     typeof data === "object" &&
+    (data as { format?: unknown }).format === "habitare-backup-v1"
+  ) {
+    throw new ValidationError(
+      "Ese archivo es un backup completo. Usa «Restaurar backup» arriba en Configuración (no Importar inquilinos).",
+    );
+  }
+  if (
+    data &&
+    typeof data === "object" &&
     Array.isArray((data as { tenants?: unknown }).tenants)
   ) {
     return (data as { tenants: Record<string, unknown>[] }).tenants;
@@ -201,7 +205,7 @@ function parseJsonBuffer(buffer: Buffer): Record<string, unknown>[] {
     return (data as { items: Record<string, unknown>[] }).items;
   }
   throw new ValidationError(
-    "JSON inválido: se espera un arreglo o { tenants: [] }",
+    "JSON inválido: se espera un arreglo o { tenants: [] }. Para backup completo usa «Restaurar backup».",
   );
 }
 

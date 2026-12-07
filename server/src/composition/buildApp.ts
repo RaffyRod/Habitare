@@ -28,6 +28,7 @@ import { CreateWorkGroup } from "../application/workGroups/CreateWorkGroup.js";
 import { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js";
 import { ImportTenants } from "../application/import/ImportTenants.js";
 import { ExportDatabaseBackup } from "../application/backup/ExportDatabaseBackup.js";
+import { RestoreDatabaseBackup } from "../application/backup/RestoreDatabaseBackup.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { createDb } from "../infrastructure/db/client.js";
 import { PostgresAuditRepository } from "../infrastructure/db/PostgresAuditRepository.js";
@@ -140,12 +141,12 @@ export async function buildApp(env: Env) {
     updateUnit: new UpdateUnit(unitRepo, auditRepo),
     importTenants: new ImportTenants(tenantRepo, unitRepo, auditRepo),
     exportDatabaseBackup: new ExportDatabaseBackup(db, auditRepo),
+    restoreDatabaseBackup: new RestoreDatabaseBackup(db, auditRepo),
     userPermissions: userPermissionRepo,
   };
 
   const app = await createServer(env, services);
-  deferred.sign = async (payload) =>
-    app.jwt.sign(payload as never);
+  deferred.sign = async (payload) => app.jwt.sign(payload as never);
 
   return {
     app,

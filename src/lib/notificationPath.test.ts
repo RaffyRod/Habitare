@@ -3,22 +3,24 @@ import {
   buildNotificationFileBase,
   buildNotificationSavePath,
 } from "./notificationPath";
+import { createNotificationId } from "./notificationTypes";
 
 describe("buildNotificationSavePath", () => {
-  it("builds path with tipo aumento and issue month/year", () => {
+  it("builds path with tipo, issue month/year and unique id", () => {
     const path = buildNotificationSavePath({
       tenantName: "Frank Encarnacion Pérez",
       kind: "aumento",
       monthIndex: 11,
       year: 2026,
+      notificationId: "NTF-20261206-A3F9",
     });
 
     expect(path.tenantFolder).toBe("Frank Encarnacion Pérez");
     expect(path.fileBase).toBe(
-      "Frank Encarnacion Pérez - aumento - Diciembre 2026",
+      "Frank Encarnacion Pérez - aumento - Diciembre 2026 - NTF-20261206-A3F9",
     );
     expect(path.fullPath).toBe(
-      "Mis Documentos\\Habitare\\Notificaciones\\Frank Encarnacion Pérez\\Frank Encarnacion Pérez - aumento - Diciembre 2026.pdf",
+      "Mis Documentos\\Habitare\\Notificaciones\\Frank Encarnacion Pérez\\Frank Encarnacion Pérez - aumento - Diciembre 2026 - NTF-20261206-A3F9.pdf",
     );
   });
 
@@ -29,7 +31,17 @@ describe("buildNotificationSavePath", () => {
         kind: "desalojo",
         monthIndex: 0,
         year: 2027,
+        notificationId: "NTF-20270101-B1C2",
       }),
-    ).toBe("Karla Noely Mateo Herrera - desalojo - Enero 2027");
+    ).toBe(
+      "Karla Noely Mateo Herrera - desalojo - Enero 2027 - NTF-20270101-B1C2",
+    );
+  });
+});
+
+describe("createNotificationId", () => {
+  it("returns NTF-YYYYMMDD-XXXX pattern", () => {
+    const id = createNotificationId(new Date("2026-12-06T12:00:00"));
+    expect(id).toMatch(/^NTF-20261206-[0-9A-F]{4}$/);
   });
 });

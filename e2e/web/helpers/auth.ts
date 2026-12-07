@@ -29,14 +29,21 @@ const NAV_SHORT: Record<AppPath, string> = {
 };
 
 /**
- * Logs in as admin and waits for Dashboard.
+ * Logs in as admin and waits for Dashboard (skips first-run setup if shown).
  */
 export async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Usuario").fill(ADMIN_USER);
   await page.getByLabel("Contraseña").fill(ADMIN_PASS);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+
+  const setupSkip = page.getByRole("button", { name: "Omitir por ahora" });
+  const dashboard = page.getByRole("heading", { name: "Dashboard" });
+  await expect(setupSkip.or(dashboard)).toBeVisible();
+  if (await setupSkip.isVisible()) {
+    await setupSkip.click();
+  }
+  await expect(dashboard).toBeVisible();
 }
 
 /**
@@ -48,5 +55,7 @@ export async function goTo(page: Page, path: AppPath): Promise<void> {
     .getByRole("navigation", { name: "Secciones" })
     .getByRole("link", { name: short, exact: true })
     .click();
-  await expect(page).toHaveURL(new RegExp(`${path.replace("/", "\\/")}(\\?|$)`));
+  await expect(page).toHaveURL(
+    new RegExp(`${path.replace("/", "\\/")}(\\?|$)`),
+  );
 }

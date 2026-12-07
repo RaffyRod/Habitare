@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Tray + Luego (elegir hora) · Habitare</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .timeline {
+        position: absolute;
+        left: 18px;
+        top: 44px;
+        right: 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .timeline span {
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid var(--line);
+        color: var(--green-800);
+      }
+      .timeline span.on {
+        background: var(--gold-100);
+        border-color: rgba(201, 168, 76, 0.55);
+      }
+      .timeline span.muted-pill {
+        opacity: 0.55;
+        font-weight: 600;
+      }
+
+      .tray {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        width: min(340px, calc(100% - 24px));
+        background: linear-gradient(165deg, var(--green-900), var(--green-800));
+        color: var(--cream-100);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: 0 22px 50px rgba(6, 38, 28, 0.35);
+        animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        z-index: 5;
+      }
+      .tray .row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .tray img {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: #fff;
+        object-fit: contain;
+        border: 1px solid rgba(201, 168, 76, 0.55);
+      }
+      .tray h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        line-height: 1.2;
+      }
+      .tray p {
+        margin: 6px 0 0;
+        opacity: 0.82;
+        font-size: 0.86rem;
+      }
+      .tray .amt {
+        margin-top: 10px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.08);
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+      .tray .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .tray .btn-ghost {
+        border-color: rgba(255, 255, 255, 0.28);
+        color: #fff;
+      }
+      .tray .meta {
+        margin-top: 10px;
+        font-size: 0.75rem;
+        opacity: 0.7;
+      }
+
+      .sheet-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(6, 38, 28, 0.28);
+        animation: fade 0.2s ease both;
+        z-index: 8;
+      }
+      .sheet {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        width: min(340px, calc(100% - 24px));
+        background: #fff;
+        color: var(--ink);
+        border-radius: 18px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        box-shadow: 0 22px 50px rgba(6, 38, 28, 0.28);
+        animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        z-index: 9;
+      }
+      .sheet header {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .sheet h3 {
+        margin: 0;
+        font-size: 1.35rem;
+        line-height: 1.15;
+      }
+      .sheet .sub {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+      .sheet .close {
+        border: 0;
+        background: var(--cream-100);
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--green-800);
+      }
+      .opts {
+        display: grid;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .opt {
+        width: 100%;
+        text-align: left;
+        border: 1px solid var(--line);
+        background: var(--cream-50);
+        border-radius: 12px;
+        padding: 11px 12px;
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--green-900);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .opt:hover,
+      .opt:focus-visible {
+        border-color: var(--green-700);
+        background: var(--green-100);
+        outline: none;
+      }
+      .opt.is-selected {
+        border-color: var(--green-700);
+        background: var(--green-100);
+        box-shadow: inset 0 0 0 1px var(--green-700);
+      }
+      .opt small {
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .custom {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px dashed var(--line);
+        display: grid;
+        gap: 8px;
+      }
+      .custom label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .custom input[type="time"] {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: #fff;
+      }
+      .custom input[type="time"].is-selected {
+        border-color: var(--green-700);
+        background: var(--green-100);
+        box-shadow: inset 0 0 0 1px var(--green-700);
+      }
+      .sheet-footer {
+        margin-top: 14px;
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+      .sheet-footer .btn-ghost {
+        border-color: var(--line);
+      }
+
+      .status {
+        position: absolute;
+        left: 18px;
+        bottom: 18px;
+        max-width: 420px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-size: 0.86rem;
+        color: var(--muted);
+        z-index: 2;
+      }
+      .status strong {
+        color: var(--green-800);
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body class="desk" data-auto-chime>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <button type="button" class="btn btn-gold" data-play-chime>
+          Sonido
+        </button>
+        <button type="button" class="btn btn-soft" id="replay">
+          Mostrar aviso (8:00)
+        </button>
+        <button type="button" class="btn btn-soft" id="simulate2h">
+          Simular +2 h
+        </button>
+      </div>
+    </div>
+
+    <div class="app-shell" id="stage">
+      <div class="timeline" aria-hidden="true">
+        <span class="on">8:00 AM · primera vez</span>
+        <span>10:00</span>
+        <span>12:00</span>
+        <span>2:00 PM</span>
+        <span>4:00 PM</span>
+        <span class="muted-pill">cada 2 h hasta actuar / posponer</span>
+      </div>
+      <div class="status" id="status">
+        Regla: el tray aparece desde las <strong>8:00 AM</strong> del día de
+        cobro y vuelve cada <strong>2 horas</strong> hasta Generar recibo o
+        Luego + hora elegida.
+      </div>
+    </div>
+
+    <template id="tpl-tray">
+      <aside class="tray" role="status" aria-live="polite">
+        <div class="row">
+          <img src="logo.png" alt="" />
+          <div>
+            <span class="chip">Cobrar hoy</span>
+            <h2 class="font-brand">Karla Noely Mateo Herrera</h2>
+            <p>Sección B · Apto 2B · día de pago 5</p>
+          </div>
+        </div>
+        <div class="amt">Monto alquiler · RD$ 12,500.00</div>
+        <div class="actions">
+          <button type="button" class="btn btn-gold" data-receipt>
+            Generar recibo
+          </button>
+          <button type="button" class="btn btn-ghost" data-later>Luego</button>
+        </div>
+        <div class="meta" data-slot-meta>
+          Próximo aviso automático · 10:00 AM
+        </div>
+      </aside>
+    </template>
+
+    <template id="tpl-sheet">
+      <div class="sheet-backdrop" data-close></div>
+      <div class="sheet" role="dialog" aria-labelledby="snooze-title">
+        <header>
+          <div>
+            <h3 class="font-brand" id="snooze-title">¿Cuándo te recuerdo?</h3>
+            <p class="sub">El aviso se oculta y vuelve a la hora que elijas.</p>
+          </div>
+          <button type="button" class="close" data-close aria-label="Cerrar">
+            ×
+          </button>
+        </header>
+        <div class="opts">
+          <button type="button" class="opt is-selected" data-pick="2h">
+            En 2 horas <small>+2:00</small>
+          </button>
+          <button type="button" class="opt" data-pick="4h">
+            En 4 horas <small>+4:00</small>
+          </button>
+          <button type="button" class="opt" data-pick="12:00">
+            A las 12:00 PM <small>mediodía</small>
+          </button>
+          <button type="button" class="opt" data-pick="14:00">
+            A las 2:00 PM
+          </button>
+          <button type="button" class="opt" data-pick="16:00">
+            A las 4:00 PM
+          </button>
+          <button type="button" class="opt" data-pick="18:00">
+            A las 6:00 PM
+          </button>
+        </div>
+        <div class="custom">
+          <label for="custom-time">O elige una hora</label>
+          <input id="custom-time" type="time" value="11:00" data-pick-custom />
+        </div>
+        <div class="sheet-footer">
+          <button type="button" class="btn btn-ghost" data-close>
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-gold" data-confirm>Listo</button>
+        </div>
+      </div>
+    </template>
+
+    <script type="module">
+      import { playSoftChime, wireChimeControls } from "./_sound.js";
+      wireChimeControls();
+
+      const stage = document.getElementById("stage");
+      const status = document.getElementById("status");
+      const tplTray = document.getElementById("tpl-tray");
+      const tplSheet = document.getElementById("tpl-sheet");
+
+      const slots = [
+        "8:00 AM",
+        "10:00 AM",
+        "12:00 PM",
+        "2:00 PM",
+        "4:00 PM",
+        "6:00 PM",
+      ];
+      let slotIndex = 0;
+      let snoozeUntil = null;
+
+      function clearTrayUi() {
+        stage
+          .querySelectorAll(".tray, .sheet, .sheet-backdrop")
+          .forEach((el) => el.remove());
+      }
+
+      function paintTimeline() {
+        const pills = [...stage.querySelectorAll(".timeline span")].filter(
+          (s) => !s.classList.contains("muted-pill"),
+        );
+        pills.forEach((p, i) => p.classList.toggle("on", i === slotIndex));
+      }
+
+      function showTray() {
+        clearTrayUi();
+        paintTimeline();
+        const node = tplTray.content.cloneNode(true);
+        const meta = node.querySelector("[data-slot-meta]");
+        const next = slots[slotIndex + 1] ?? "mañana 8:00 AM";
+        if (snoozeUntil) {
+          meta.textContent = `Pospuesto · vuelve a las ${snoozeUntil}`;
+        } else {
+          meta.textContent = `Próximo aviso automático · ${next}`;
+        }
+        stage.appendChild(node);
+        playSoftChime(0.06);
+
+        stage.querySelector("[data-receipt]")?.addEventListener("click", () => {
+          clearTrayUi();
+          snoozeUntil = null;
+          status.innerHTML =
+            "Listo: el usuario generó el recibo. <strong>No vuelve a molestar</strong> por este cobro hoy.";
+        });
+
+        stage
+          .querySelector("[data-later]")
+          ?.addEventListener("click", openSheet);
+      }
+
+      function formatTimeValue(v) {
+        const [h, m] = v.split(":").map(Number);
+        const ampm = h >= 12 ? "PM" : "AM";
+        const h12 = ((h + 11) % 12) + 1;
+        return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+      }
+
+      function openSheet() {
+        stage
+          .querySelectorAll(".sheet, .sheet-backdrop")
+          .forEach((el) => el.remove());
+        stage.appendChild(tplSheet.content.cloneNode(true));
+
+        let selected = "2h";
+        const opts = [...stage.querySelectorAll("[data-pick]")];
+        const custom = stage.querySelector("[data-pick-custom]");
+
+        function markPreset(value) {
+          selected = value;
+          opts.forEach((btn) => {
+            btn.classList.toggle(
+              "is-selected",
+              btn.getAttribute("data-pick") === value,
+            );
+          });
+          custom?.classList.remove("is-selected");
+        }
+
+        stage.querySelectorAll("[data-close]").forEach((el) => {
+          el.addEventListener("click", () => {
+            stage
+              .querySelectorAll(".sheet, .sheet-backdrop")
+              .forEach((n) => n.remove());
+          });
+        });
+
+        opts.forEach((btn) => {
+          btn.addEventListener("click", () =>
+            markPreset(btn.getAttribute("data-pick")),
+          );
+        });
+
+        custom?.addEventListener("focus", () => {
+          selected = "custom";
+          opts.forEach((btn) => btn.classList.remove("is-selected"));
+          custom.classList.add("is-selected");
+        });
+        custom?.addEventListener("input", () => {
+          selected = "custom";
+          opts.forEach((btn) => btn.classList.remove("is-selected"));
+          custom.classList.add("is-selected");
+        });
+
+        stage.querySelector("[data-confirm]")?.addEventListener("click", () => {
+          if (selected === "custom") {
+            const v = custom?.value;
+            if (!v) return;
+            applySnooze(formatTimeValue(v));
+            return;
+          }
+          applySnooze(selected);
+        });
+      }
+
+      function applySnooze(label) {
+        const map = {
+          "2h": "en 2 horas",
+          "4h": "en 4 horas",
+          "12:00": "12:00 PM",
+          "14:00": "2:00 PM",
+          "16:00": "4:00 PM",
+          "18:00": "6:00 PM",
+        };
+        snoozeUntil = map[label] ?? label;
+        clearTrayUi();
+        status.innerHTML = `Aviso oculto. Te lo mostramos de nuevo a las <strong>${snoozeUntil}</strong>. Hasta entonces no interrumpe cada 2 h.`;
+      }
+
+      document.getElementById("replay").addEventListener("click", () => {
+        slotIndex = 0;
+        snoozeUntil = null;
+        status.innerHTML =
+          "Simulación: son las <strong>8:00 AM</strong>. Primera aparición del día de cobro.";
+        showTray();
+      });
+
+      document.getElementById("simulate2h").addEventListener("click", () => {
+        if (snoozeUntil) {
+          status.innerHTML = `Llegó la hora pospuesta (<strong>${snoozeUntil}</strong>).`;
+          snoozeUntil = null;
+          showTray();
+          return;
+        }
+        slotIndex = Math.min(slotIndex + 1, slots.length - 1);
+        status.innerHTML = `Pasaron 2 horas → son las <strong>${slots[slotIndex]}</strong>. El tray vuelve porque aún no se atendió.`;
+        showTray();
+      });
+
+      showTray();
+    </script>
+  </body>
+</html>
