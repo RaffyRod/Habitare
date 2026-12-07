@@ -9,6 +9,7 @@ export const PERMISSION_KEYS = [
   "pages.receipts_history",
   "pages.payments",
   "pages.maintenance",
+  "pages.ganancias",
   "pages.config",
   // Feature / API capabilities
   "receipts.generate",
@@ -59,7 +60,12 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
   { key: "pages.payments", label: "Historial de pagos", group: "Páginas" },
   {
     key: "pages.maintenance",
-    label: "Inversión en mantenimiento",
+    label: "Inversión (mantenimiento y legales)",
+    group: "Páginas",
+  },
+  {
+    key: "pages.ganancias",
+    label: "Ganancias",
     group: "Páginas",
   },
   { key: "pages.config", label: "Configuración", group: "Páginas" },
@@ -120,15 +126,12 @@ export const PAGE_IMPLIED_PERMISSIONS: Partial<
   "pages.dashboard": ["tenants.view", "receipts.view"],
   "pages.tenants": ["tenants.view", "units.view"],
   "pages.contracts": ["tenants.view", "tenants.update"],
-  "pages.receipts_new": [
-    "receipts.generate",
-    "receipts.view",
-    "tenants.view",
-  ],
+  "pages.receipts_new": ["receipts.generate", "receipts.view", "tenants.view"],
   "pages.notifications": ["tenants.view", "receipts.generate"],
   "pages.receipts_history": ["receipts.view", "tenants.view"],
   "pages.payments": ["receipts.view", "tenants.view"],
   "pages.maintenance": ["maintenance.view", "tenants.view"],
+  "pages.ganancias": ["receipts.view", "maintenance.view", "tenants.view"],
   "pages.config": [
     "config.manage",
     "users.manage",

@@ -5,8 +5,8 @@ import { CollectionTraySnoozeSheet } from "../components/CollectionTraySnoozeShe
 import { RoleIcon } from "../components/RoleIcon";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
-import { roleDisplayLabel } from "../lib/auth";
-import { visibleNavFor } from "../lib/pageAccess";
+import { roleDisplayLabel, userHas } from "../lib/auth";
+import { canAccessPage, visibleNavFor } from "../lib/pageAccess";
 import { useAutoLocalBackup } from "../lib/useAutoLocalBackup";
 import { useCollectionReminders } from "../lib/useCollectionReminders";
 import { AVATAR_CHANGED_EVENT, loadUserAvatar } from "../lib/userAvatar";
@@ -148,6 +148,42 @@ export function AppShell() {
                 >
                   Mi perfil
                 </Link>
+                {canAccessPage(user, "pages.ganancias") ? (
+                  <Link
+                    role="menuitem"
+                    to="/ganancias"
+                    className="block border-t border-[var(--line)] px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="block">Ganancias</span>
+                    <span className="mt-0.5 block text-[0.72rem] font-semibold text-[var(--muted)]">
+                      Solo admin · neto e egresos
+                    </span>
+                  </Link>
+                ) : null}
+                {userHas(user, "audit.view") ? (
+                  <Link
+                    role="menuitem"
+                    to="/acciones"
+                    className="block border-t border-[var(--line)] px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="block">Historial de acciones</span>
+                    <span className="mt-0.5 block text-[0.72rem] font-semibold text-[var(--muted)]">
+                      Solo admin · quién hizo qué
+                    </span>
+                  </Link>
+                ) : null}
+                {canAccessPage(user, "pages.config") ? (
+                  <Link
+                    role="menuitem"
+                    to="/configuracion"
+                    className="block border-t border-[var(--line)] px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Configuración
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   role="menuitem"

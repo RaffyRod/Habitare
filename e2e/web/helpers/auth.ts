@@ -13,10 +13,12 @@ export type AppPath =
   | "/historial"
   | "/pagos"
   | "/mantenimientos"
-  | "/configuracion";
+  | "/ganancias"
+  | "/configuracion"
+  | "/acciones";
 
-/** Nav short labels as rendered in AppShell (Desktop). */
-const NAV_SHORT: Record<AppPath, string> = {
+/** Nav short labels as rendered in AppShell segmented nav (Desktop). */
+const NAV_SHORT: Partial<Record<AppPath, string>> = {
   "/dashboard": "Dashboard",
   "/inquilinos": "Inquilinos",
   "/contratos": "Contratos",
@@ -25,8 +27,21 @@ const NAV_SHORT: Record<AppPath, string> = {
   "/historial": "Historial",
   "/pagos": "Pagos",
   "/mantenimientos": "Inversión",
-  "/configuracion": "Config",
 };
+
+/** Account-menu destinations (avatar dropdown). */
+const ACCOUNT_MENU: Partial<Record<AppPath, string | RegExp>> = {
+  "/ganancias": /Ganancias/i,
+  "/configuracion": "Configuración",
+  "/acciones": /Historial de acciones/i,
+};
+
+/**
+ * Opens the account / avatar menu in the header.
+ */
+export async function openAccountMenu(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /Cuenta/i }).click();
+}
 
 /**
  * Logs in as admin and waits for Dashboard (skips first-run setup if shown).
@@ -50,11 +65,20 @@ export async function loginAsAdmin(page: Page): Promise<void> {
  * Client-side nav after login (auth is in-memory; full reload would drop session).
  */
 export async function goTo(page: Page, path: AppPath): Promise<void> {
-  const short = NAV_SHORT[path];
-  await page
-    .getByRole("navigation", { name: "Secciones" })
-    .getByRole("link", { name: short, exact: true })
-    .click();
+  const accountLabel = ACCOUNT_MENU[path];
+  if (accountLabel) {
+    await openAccountMenu(page);
+    await page.getByRole("menuitem", { name: accountLabel }).click();
+  } else {
+    const short = NAV_SHORT[path];
+    if (!short) {
+      throw new Error(`No nav helper for path ${path}`);
+    }
+    await page
+      .getByRole("navigation", { name: "Secciones" })
+      .getByRole("link", { name: short, exact: true })
+      .click();
+  }
   await expect(page).toHaveURL(
     new RegExp(`${path.replace("/", "\\/")}(\\?|$)`),
   );

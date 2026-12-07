@@ -43,14 +43,19 @@ test.describe("Habitare packaged app", () => {
     await page.getByLabel("Contraseña").fill("admin123");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
 
     await openProfile(page);
-    await expect(page.getByRole("heading", { name: "Mi perfil" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Mi perfil" }),
+    ).toBeVisible();
     await expect(page.getByLabel("Usuario (login)")).toBeEditable();
     await expect(page.getByLabel("Nombre completo")).toBeVisible();
 
-    await page.getByRole("link", { name: /Config/i }).click();
+    await page.getByRole("button", { name: /Cuenta/i }).click();
+    await page.getByRole("menuitem", { name: "Configuración" }).click();
     await expect(
       page.getByRole("heading", { name: "Importar base de datos" }),
     ).toBeVisible();
@@ -73,7 +78,9 @@ test.describe("Habitare packaged app", () => {
     await page.getByLabel("Usuario").fill("admin");
     await page.getByLabel("Contraseña").fill("admin123");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
 
     await openProfile(page);
     const username = page.getByLabel("Usuario (login)");

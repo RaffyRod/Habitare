@@ -20,10 +20,7 @@ import { useToast } from "../context/ToastContext";
 import { printReceiptHtml } from "../lib/print";
 import { apiRequest, ApiError } from "../lib/api";
 import { loadStoredLogoDataUrl } from "../lib/brandingStorage";
-import {
-  landlordIdLabel,
-  loadLandlordProfile,
-} from "../lib/landlordProfile";
+import { landlordIdLabel, loadLandlordProfile } from "../lib/landlordProfile";
 import { amountToDominicanPesosWords } from "../lib/amountWords";
 import { formatRd } from "../lib/money";
 import { resolveReceiptLogoDataUrl } from "../lib/receiptLogo";
@@ -96,14 +93,12 @@ export function ReciboPage() {
   const [periodTo, setPeriodTo] = useState("");
   const [receiptType, setReceiptType] = useState("Alquiler");
   const [receiptNumber, setReceiptNumber] = useState("—");
-  const [issueDate, setIssueDate] = useState(
-    () => new Date().toISOString().slice(0, 10),
+  const [issueDate, setIssueDate] = useState(() =>
+    new Date().toISOString().slice(0, 10),
   );
   const issueYear = Number(issueDate.slice(0, 4));
   const [city, setCity] = useState(() => loadLandlordProfile().city);
-  const [address, setAddress] = useState(
-    () => loadLandlordProfile().address,
-  );
+  const [address, setAddress] = useState(() => loadLandlordProfile().address);
   const [rent, setRent] = useState("10000");
   const [maintenance, setMaintenance] = useState("0");
   const [services, setServices] = useState("0");
@@ -115,6 +110,7 @@ export function ReciboPage() {
   const [payStatus, setPayStatus] = useState("Pagado");
   const [bankRef, setBankRef] = useState("");
   const [notes, setNotes] = useState("");
+  const [includeTenantSignature, setIncludeTenantSignature] = useState(false);
   const [saving, setSaving] = useState(false);
   const [numberTick, setNumberTick] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -173,7 +169,9 @@ export function ReciboPage() {
           applyMonth(receipt.periodYear, receipt.periodMonth - 1, true);
           const tenant = data.items.find((t) => t.id === receipt.tenantId);
           if (tenant) {
-            setAddress(`Apartamento ${tenant.apartment}, Calle Penetración No. 65`);
+            setAddress(
+              `Apartamento ${tenant.apartment}, Calle Penetración No. 65`,
+            );
           }
         } else {
           setViewingExistingId(null);
@@ -375,6 +373,7 @@ export function ReciboPage() {
             payStatus,
             bankRef,
             notes,
+            includeTenantSignature,
           }),
           { token, save },
         ),
@@ -411,7 +410,9 @@ export function ReciboPage() {
       return;
     }
     if (viewingExistingId) {
-      toast.info("Este recibo ya está guardado · usa Nuevo / Limpiar para otro");
+      toast.info(
+        "Este recibo ya está guardado · usa Nuevo / Limpiar para otro",
+      );
       return;
     }
     setSaving(true);
@@ -453,7 +454,9 @@ export function ReciboPage() {
         }
       } else {
         toast.error(
-          err instanceof ApiError ? err.message : "No se pudo guardar el recibo",
+          err instanceof ApiError
+            ? err.message
+            : "No se pudo guardar el recibo",
         );
       }
     } finally {
@@ -630,8 +633,8 @@ export function ReciboPage() {
                 </Field>
               </div>
               <p className="text-xs text-[var(--muted)]">
-                Elige año/mes y completa las fechas de inicio y fin del
-                período. Meses futuros no están permitidos.
+                Elige año/mes y completa las fechas de inicio y fin del período.
+                Meses futuros no están permitidos.
               </p>
               {savePathInfo ? (
                 <div className="rounded-xl border border-dashed border-[var(--line)] bg-black/[0.03] p-4 dark:bg-white/[0.04]">
@@ -678,11 +681,7 @@ export function ReciboPage() {
             <FormSection title="Montos">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Pago de alquiler" htmlFor="rent">
-                  <MoneyInput
-                    id="rent"
-                    value={rent}
-                    onChange={setRent}
-                  />
+                  <MoneyInput id="rent" value={rent} onChange={setRent} />
                 </Field>
                 <Field label="Mantenimiento" htmlFor="maint">
                   <MoneyInput
@@ -719,52 +718,68 @@ export function ReciboPage() {
             </FormSection>
 
             <FormSection title="Pago">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Método" htmlFor="method">
-                <select
-                  id="method"
-                  className={selectClassName()}
-                  value={payMethod}
-                  onChange={(e) => setPayMethod(e.target.value)}
-                >
-                  <option>Transferencia bancaria</option>
-                  <option>Efectivo</option>
-                  <option>Cheque</option>
-                  <option>Otro</option>
-                </select>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Método" htmlFor="method">
+                  <select
+                    id="method"
+                    className={selectClassName()}
+                    value={payMethod}
+                    onChange={(e) => setPayMethod(e.target.value)}
+                  >
+                    <option>Transferencia bancaria</option>
+                    <option>Efectivo</option>
+                    <option>Cheque</option>
+                    <option>Otro</option>
+                  </select>
+                </Field>
+                <Field label="Estado" htmlFor="status">
+                  <select
+                    id="status"
+                    className={selectClassName()}
+                    value={payStatus}
+                    onChange={(e) => setPayStatus(e.target.value)}
+                  >
+                    <option>Pagado</option>
+                    <option>Parcial</option>
+                    <option>Pendiente</option>
+                  </select>
+                </Field>
+              </div>
+              <Field label="Banco / referencia" htmlFor="ref">
+                <input
+                  id="ref"
+                  className={inputClassName()}
+                  placeholder="Opcional"
+                  value={bankRef}
+                  onChange={(e) => setBankRef(e.target.value)}
+                />
               </Field>
-              <Field label="Estado" htmlFor="status">
-                <select
-                  id="status"
-                  className={selectClassName()}
-                  value={payStatus}
-                  onChange={(e) => setPayStatus(e.target.value)}
-                >
-                  <option>Pagado</option>
-                  <option>Parcial</option>
-                  <option>Pendiente</option>
-                </select>
+              <Field label="Observaciones" htmlFor="notes">
+                <textarea
+                  id="notes"
+                  rows={2}
+                  className={inputClassName()}
+                  placeholder="Notas opcionales"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
               </Field>
-            </div>
-            <Field label="Banco / referencia" htmlFor="ref">
-              <input
-                id="ref"
-                className={inputClassName()}
-                placeholder="Opcional"
-                value={bankRef}
-                onChange={(e) => setBankRef(e.target.value)}
-              />
-            </Field>
-            <Field label="Observaciones" htmlFor="notes">
-              <textarea
-                id="notes"
-                rows={2}
-                className={inputClassName()}
-                placeholder="Notas opcionales"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </Field>
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-[18px] w-[18px] accent-[var(--green-700)]"
+                  checked={includeTenantSignature}
+                  onChange={(e) => setIncludeTenantSignature(e.target.checked)}
+                />
+                <span>
+                  <span className="font-semibold">
+                    Incluir firma del inquilino
+                  </span>
+                  <span className="mt-0.5 block text-[0.78rem] text-[var(--muted)]">
+                    Opcional · si lo desmarcas solo sale la firma del arrendador
+                  </span>
+                </span>
+              </label>
             </FormSection>
           </PanelBody>
         </Panel>
@@ -784,7 +799,10 @@ export function ReciboPage() {
             />
           </div>
           <PanelBody className="receipt-print-sheet">
-            <article className="receipt-preview" aria-label="Vista previa del recibo">
+            <article
+              className="receipt-preview"
+              aria-label="Vista previa del recibo"
+            >
               <div className="receipt-preview__head">
                 <img
                   src={logoSrc}
@@ -823,7 +841,10 @@ export function ReciboPage() {
                 </div>
               </div>
 
-              <div className="receipt-preview__box" style={{ marginBottom: "0.55rem" }}>
+              <div
+                className="receipt-preview__box"
+                style={{ marginBottom: "0.55rem" }}
+              >
                 <strong>Inmueble y período</strong>
                 {address}
                 <br />
@@ -903,15 +924,23 @@ export function ReciboPage() {
                 ) : null}
               </div>
 
-              <div className="receipt-preview__signs">
+              <div
+                className={`receipt-preview__signs${
+                  includeTenantSignature
+                    ? ""
+                    : " receipt-preview__signs--single"
+                }`}
+              >
                 <div>
                   <div className="line" />
                   Firma del Arrendador
                 </div>
-                <div>
-                  <div className="line" />
-                  Firma del Arrendatario
-                </div>
+                {includeTenantSignature ? (
+                  <div>
+                    <div className="line" />
+                    Firma del Arrendatario
+                  </div>
+                ) : null}
               </div>
             </article>
           </PanelBody>

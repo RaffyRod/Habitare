@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthUser } from "./auth";
-import {
-  canAccessPath,
-  homePathFor,
-  visibleNavFor,
-} from "./pageAccess";
+import { canAccessPath, homePathFor, visibleNavFor } from "./pageAccess";
 
 describe("pageAccess", () => {
   const historyOnly: AuthUser = {
@@ -35,7 +31,23 @@ describe("pageAccess", () => {
 
   it("allows admin every page", () => {
     expect(visibleNavFor(admin).length).toBeGreaterThan(5);
+    expect(visibleNavFor(admin).map((n) => n.to)).not.toContain(
+      "/configuracion",
+    );
     expect(canAccessPath(admin, "/configuracion")).toBe(true);
+    expect(canAccessPath(admin, "/acciones")).toBe(true);
+    expect(canAccessPath(admin, "/ganancias")).toBe(true);
     expect(homePathFor(admin)).toBe("/dashboard");
+  });
+
+  it("keeps config, audit and ganancias out of segmented nav", () => {
+    const paths = visibleNavFor(admin).map((n) => n.to);
+    expect(paths).not.toContain("/configuracion");
+    expect(paths).not.toContain("/acciones");
+    expect(paths).not.toContain("/ganancias");
+  });
+
+  it("denies ganancias to operators without the page grant", () => {
+    expect(canAccessPath(historyOnly, "/ganancias")).toBe(false);
   });
 });

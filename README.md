@@ -1,10 +1,10 @@
 # 🏠 Habitare
 
-App de escritorio para Windows que te ayuda a administrar un residencial: inquilinos, recibos, pagos, contratos, notificaciones y cobros del día.
+App de escritorio para Windows que te ayuda a administrar un residencial: inquilinos, recibos, pagos, contratos, notificaciones, inversión, ganancias y cobros del día.
 
 Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
-**Versión actual:** `0.1.11` ✨
+**Versión actual:** `2.0.0` ✨
 
 ---
 
@@ -12,7 +12,7 @@ Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
 ### 1. Instalar
 
-1. Abre el instalador `Habitare Setup 0.1.11.exe` (queda en la carpeta `release/` al empaquetar).
+1. Abre el instalador `Habitare Setup 2.0.0.exe` (queda en la carpeta `release/` al empaquetar).
 2. Sigue el asistente (puedes elegir la carpeta).
 3. Abre **Habitare** desde el menú Inicio o el acceso directo.
 
@@ -28,23 +28,47 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 
 ## ✨ Qué puedes hacer
 
-| Área                  | Para qué sirve                                                     |
-| --------------------- | ------------------------------------------------------------------ |
-| 📊 **Dashboard**      | Resumen rápido del residencial                                     |
-| 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                        |
-| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                      |
-| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF           |
-| ✉️ **Notificaciones** | Carta de aumento o petición de desalojo + PDF                      |
-| 🔔 **Aviso de cobro** | Tray el día de pago (desde 8:00 AM, cada 2 h; Luego = elegir hora) |
-| 🗂️ **Historial**      | Buscar recibos; el admin puede editarlos (con contraseña)          |
-| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad                        |
-| 🔧 **Mantenimientos** | Inversión / mantenimientos por unidad                              |
-| ⚙️ **Configuración**  | Logo, branding, usuarios, backup/restore, tema                     |
-| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                 |
+| Área                  | Para qué sirve                                                                 |
+| --------------------- | ------------------------------------------------------------------------------ |
+| 📊 **Dashboard**      | Resumen rápido del residencial                                                 |
+| 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                                    |
+| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                  |
+| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                       |
+| ✉️ **Notificaciones** | Carta de aumento o petición de desalojo + PDF + historial                      |
+| 🔔 **Aviso de cobro** | Tray el día de pago (desde 8:00 AM, cada 2 h; Luego = elegir hora)             |
+| 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)               |
+| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad                                    |
+| 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                    |
+| 💰 **Ganancias**      | Neto vs egresos (solo admin · menú de cuenta); suma en centavos en el servidor |
+| 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                      |
+| ⚙️ **Configuración**  | Logo, branding, usuarios, backup/restore, tema                                 |
+| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                             |
 
 ---
 
-## 🔔 Recordatorio de cobro (nuevo)
+## 💰 Ganancias (2.0)
+
+Solo **admin** (menú del avatar → **Ganancias**):
+
+- Dúo **Ganancia neta** + **Total egresos** (mant. aptos + áreas + legales).
+- Tabla por apartamento: ingreso − legales − mant. = neto.
+- Alcance **mes** o **año entero** (“Valores de los 12 meses”).
+- La UI **no recalcula**: el API valida `ingresos − egresos = neto` en centavos.
+
+---
+
+## 🔧 Inversión y gastos legales
+
+En **Inversión** eliges:
+
+1. **Mantenimientos** — registro + tablero kanban.
+2. **Gastos legales** — abogado, notario, demanda, etc., por inquilino (alta / edición / borrado con contraseña).
+
+Esos legales entran en el cálculo de **Ganancias**.
+
+---
+
+## 🔔 Recordatorio de cobro
 
 El día de pago de un inquilino:
 
@@ -121,13 +145,22 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 
 ## 📝 Cambios
 
+### 2.0.0
+
+- 💰 **Ganancias** (admin): neto + egresos, tabla por apto, mes/año; math en centavos en el servidor.
+- ⚖️ **Gastos legales** dentro de Inversión (CRUD + auditoría).
+- 🕘 **Historial de acciones** en menú de cuenta.
+- ✉️ Notificaciones persistidas + Historial con pestañas Recibos / Notificaciones / Todos.
+- 🔧 Inversión con tabs Mantenimientos / Gastos legales.
+- 🛡️ Rate limit: respuesta `429 RATE_LIMIT` (no 500 falso); más headroom en desktop.
+- 🧪 Unit + E2E ampliados (Ganancias, legales, acciones, notificaciones, historial).
+
 ### 0.1.11
 
-- 🔔 **Tray de cobro:** desde 8:00 AM, cada 2 h, Luego con elegir hora + sonido suave.
-- 💾 **Restore de backup** completo (no solo importar inquilinos).
+- 🔔 Tray de cobro: desde 8:00 AM, cada 2 h, Luego con elegir hora + sonido suave.
+- 💾 Restore de backup completo (no solo importar inquilinos).
 - 🧪 E2E del tray de cobro, backups y notificaciones.
-- 📄 Notificaciones: ID único, wording de contrato de alquiler / 10%, espaciado de impresión.
-- 🎨 Mocks de system notifications (estilo tray B).
+- 📄 Notificaciones: ID único, wording de contrato / 10%, espaciado de impresión.
 
 ### 0.1.10
 
@@ -204,7 +237,7 @@ $env:HABITARE_E2E_SKIP_WEBSERVER='1'
 pnpm test:e2e:allure
 ```
 
-Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, mantenimientos, configuración, notificaciones, backup y **tray de cobro**.
+Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, inversión, ganancias, acciones, notificaciones, backup y tray de cobro.
 
 ### Empaquetar Windows
 
@@ -245,7 +278,7 @@ server/src/     # dominio, casos de uso, HTTP, Postgres
 src/            # UI React
 e2e/web/        # Playwright
 electron/       # app de escritorio + PDF + vista previa
-design/mocks/   # prototipos UI (system notifications, etc.)
+design/mocks/   # prototipos UI
 build/          # NSIS + backup al desinstalar
 ```
 

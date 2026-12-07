@@ -19,6 +19,20 @@
   --sidebar: 248px;
   --font-ui: "Manrope", system-ui, sans-serif;
   --font-brand: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --loss: #e11d48;
+  --gain: #059669;
+  --loss-soft: color-mix(in srgb, #fb7185 22%, transparent);
+  --gain-soft: color-mix(in srgb, #34d399 22%, transparent);
+  --hero-net-from: #1f7a54;
+  --hero-net-to: #0f3d2c;
+  --hero-out-from: #e11d48;
+  --hero-out-to: #9f1239;
+  --hero-fg: #ffffff;
+  --hero-chip-bg: #ffffff;
+  --hero-chip-net: #0f3d2c;
+  --hero-chip-out: #9f1239;
+  --hero-panel: rgba(0, 0, 0, 0.28);
+  --hero-ring: rgba(255, 255, 255, 0.14);
 }
 
 [data-theme="dark"] {
@@ -27,6 +41,18 @@
   --line: #2a3a32;
   --surface: rgba(18, 28, 24, 0.92);
   --page: linear-gradient(165deg, #0b1210 0%, #101a16 50%, #0d1612 100%);
+  --loss: #fb7185;
+  --gain: #34d399;
+  --loss-soft: color-mix(in srgb, #fb7185 28%, transparent);
+  --gain-soft: color-mix(in srgb, #34d399 26%, transparent);
+  --hero-net-from: #12a36d;
+  --hero-net-to: #0b4f36;
+  --hero-out-from: #f43f5e;
+  --hero-out-to: #9f1239;
+  --hero-chip-net: #064e3b;
+  --hero-chip-out: #9f1239;
+  --hero-panel: rgba(0, 0, 0, 0.4);
+  --hero-ring: rgba(255, 255, 255, 0.2);
 }
 
 html,
@@ -92,6 +118,70 @@ input[type="email"],
 input[type="password"],
 select {
   min-height: 2.75rem;
+}
+
+/* Ganancias · E1 dúo neto + egresos */
+.ganancias-hero {
+  color: var(--hero-fg);
+  border: 1px solid color-mix(in srgb, var(--hero-fg) 12%, transparent);
+}
+
+.ganancias-hero--net {
+  background: linear-gradient(160deg, var(--hero-net-from), var(--hero-net-to));
+}
+
+.ganancias-hero--out {
+  background: linear-gradient(160deg, var(--hero-out-from), var(--hero-out-to));
+}
+
+.ganancias-hero__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--hero-chip-bg);
+  color: var(--hero-chip-net);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ganancias-hero__chip--out {
+  color: var(--hero-chip-out);
+}
+
+.ganancias-hero__lead {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hero-fg) 16%, transparent);
+  border: 1px solid var(--hero-ring);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--hero-fg);
+}
+
+.ganancias-hero__rows {
+  margin-top: 1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  background: var(--hero-panel);
+  border: 1px solid var(--hero-ring);
+}
+
+.ganancias-table {
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.ganancias-table th,
+.ganancias-table td {
+  text-align: left;
 }
 
 /* Recibo / PDF preview: siempre claro para máxima legibilidad al imprimir */
@@ -299,6 +389,11 @@ select {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--rp-muted);
+}
+
+.receipt-preview__signs--single {
+  grid-template-columns: minmax(0, 12rem);
+  justify-content: center;
 }
 
 .receipt-preview__signs > div {

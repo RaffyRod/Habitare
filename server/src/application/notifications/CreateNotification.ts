@@ -1,0 +1,74 @@
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "../../domain/errors.js";
+import type {
+  Notification,
+  NotificationRepository,
+} from "../../domain/notification.js";
+import type { TenantRepository } from "../../domain/tenant.js";
+
+export type CreateNotificationCommand = {
+  number: string;
+  tenantId: string;
+  kind: Notification["kind"];
+  issueDate: string;
+  currentRentAmount?: number | null;
+  newRentAmount?: number | null;
+  percent?: number | null;
+  effectiveDate: string;
+  contractDate?: string | null;
+  letterCity?: string | null;
+  filePath?: string | null;
+  createdByUserId?: string | null;
+};
+
+/**
+ * Persist a printed/saved tenant notification letter.
+ */
+export class CreateNotification {
+  constructor(
+    private readonly tenants: TenantRepository,
+    private readonly notifications: NotificationRepository,
+  ) {}
+
+  async execute(input: CreateNotificationCommand): Promise<Notification> {
+    if (!/^NTF-\d{8}-[0-9A-F]{4}$/i.test(input.number)) {
+      throw new ValidationError("ID de notificación inválido");
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.issueDate)) {
+      throw new ValidationError("Fecha de emisión inválida");
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.effectiveDate)) {
+      throw new ValidationError("Fecha efectiva inválida");
+    }
+
+    const tenant = await this.tenants.findById(input.tenantId);
+    if (!tenant) throw new NotFoundError("Inquilino no existe");
+
+    const existing = await this.notifications.findByNumber(input.number);
+    if (existing) {
+      throw new ConflictError("Ya existe una notificación con ese ID");
+    }
+
+    const [y, m] = input.issueDate.split("-").map(Number);
+    return this.notifications.create({
+      number: input.number.toUpperCase(),
+      tenantId: input.tenantId,
+      kind: input.kind,
+      issueDate: input.issueDate,
+      periodYear: y,
+      periodMonth: m,
+      currentRentAmount: input.currentRentAmount ?? null,
+      newRentAmount: input.newRentAmount ?? null,
+      percent: input.percent ?? null,
+      effectiveDate: input.effectiveDate,
+      contractDate: input.contractDate ?? null,
+      letterCity: input.letterCity ?? null,
+      status: "emitida",
+      filePath: input.filePath ?? null,
+      createdByUserId: input.createdByUserId ?? null,
+    });
+  }
+}

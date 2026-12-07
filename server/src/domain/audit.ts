@@ -1,10 +1,5 @@
 export type AuditAction =
-  | "create"
-  | "update"
-  | "delete"
-  | "deactivate"
-  | "assign"
-  | "login";
+  "create" | "update" | "delete" | "deactivate" | "assign" | "login";
 
 export type AuditEntityType =
   | "user"
@@ -13,6 +8,7 @@ export type AuditEntityType =
   | "receipt"
   | "unit"
   | "maintenance"
+  | "legal_expense"
   | "settings";
 
 export type AuditLogEntry = {

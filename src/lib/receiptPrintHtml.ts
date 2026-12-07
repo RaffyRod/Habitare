@@ -24,6 +24,8 @@ export type ReceiptPrintModel = {
   payStatus: string;
   bankRef: string;
   notes: string;
+  /** When false, only landlord signature line is printed (default). */
+  includeTenantSignature?: boolean;
 };
 
 /**
@@ -237,6 +239,10 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     color: #5a675f;
     font-weight: 600;
   }
+  .signs.signs--single {
+    grid-template-columns: minmax(0, 280px);
+    justify-content: center;
+  }
   .signs > div {
     display: flex;
     min-height: 72px;
@@ -296,9 +302,13 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     </table>
     ${wordsBlock}
     ${metaBlock}
-    <div class="signs">
+    <div class="signs${model.includeTenantSignature ? "" : " signs--single"}">
       <div><div class="line"></div>Firma del Arrendador</div>
-      <div><div class="line"></div>Firma del Arrendatario</div>
+      ${
+        model.includeTenantSignature
+          ? `<div><div class="line"></div>Firma del Arrendatario</div>`
+          : ""
+      }
     </div>
   </div>
 </body>

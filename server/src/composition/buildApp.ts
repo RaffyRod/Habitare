@@ -2,11 +2,20 @@ import { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
 import { LoginUser } from "../application/auth/LoginUser.js";
 import { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
 import { RecordAudit } from "../application/audit/RecordAudit.js";
+import { GetGanancias } from "../application/ganancias/GetGanancias.js";
+import { CreateLegalExpense } from "../application/legalExpenses/CreateLegalExpense.js";
+import { DeleteLegalExpense } from "../application/legalExpenses/DeleteLegalExpense.js";
+import { ListLegalExpenses } from "../application/legalExpenses/ListLegalExpenses.js";
+import { UpdateLegalExpense } from "../application/legalExpenses/UpdateLegalExpense.js";
 import { CreateMaintenanceReport } from "../application/maintenance/CreateMaintenanceReport.js";
 import { DeleteMaintenanceReport } from "../application/maintenance/DeleteMaintenanceReport.js";
 import { ListMaintenanceIssueHistory } from "../application/maintenance/ListMaintenanceIssueHistory.js";
 import { ListMaintenanceReports } from "../application/maintenance/ListMaintenanceReports.js";
 import { UpdateMaintenanceReport } from "../application/maintenance/UpdateMaintenanceReport.js";
+import { CreateNotification } from "../application/notifications/CreateNotification.js";
+import { GetNotification } from "../application/notifications/GetNotification.js";
+import { ListNotifications } from "../application/notifications/ListNotifications.js";
+import { UpdateNotification } from "../application/notifications/UpdateNotification.js";
 import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -32,7 +41,9 @@ import { RestoreDatabaseBackup } from "../application/backup/RestoreDatabaseBack
 import type { Env } from "../infrastructure/config/env.js";
 import { createDb } from "../infrastructure/db/client.js";
 import { PostgresAuditRepository } from "../infrastructure/db/PostgresAuditRepository.js";
+import { PostgresLegalExpenseRepository } from "../infrastructure/db/PostgresLegalExpenseRepository.js";
 import { PostgresMaintenanceRepository } from "../infrastructure/db/PostgresMaintenanceRepository.js";
+import { PostgresNotificationRepository } from "../infrastructure/db/PostgresNotificationRepository.js";
 import { PostgresReceiptRepository } from "../infrastructure/db/PostgresReceiptRepository.js";
 import { PostgresTenantRepository } from "../infrastructure/db/PostgresTenantRepository.js";
 import { PostgresUnitRepository } from "../infrastructure/db/PostgresUnitRepository.js";
@@ -50,9 +61,11 @@ export async function buildApp(env: Env) {
   const userRepo = new PostgresUserRepository(db);
   const tenantRepo = new PostgresTenantRepository(db);
   const receiptRepo = new PostgresReceiptRepository(db);
+  const notificationRepo = new PostgresNotificationRepository(db);
   const workGroupRepo = new PostgresWorkGroupRepository(db);
   const auditRepo = new PostgresAuditRepository(db);
   const maintenanceRepo = new PostgresMaintenanceRepository(db);
+  const legalExpenseRepo = new PostgresLegalExpenseRepository(db);
   const unitRepo = new PostgresUnitRepository(db);
   const userPermissionRepo = new PostgresUserPermissionRepository(db);
   const passwords = new Argon2PasswordHasher();
@@ -98,6 +111,15 @@ export async function buildApp(env: Env) {
     ),
     getReceipt: new GetReceipt(receiptRepo),
     listReceipts: new ListReceipts(receiptRepo),
+    createNotification: new CreateNotification(tenantRepo, notificationRepo),
+    getNotification: new GetNotification(notificationRepo),
+    listNotifications: new ListNotifications(notificationRepo),
+    updateNotification: new UpdateNotification(
+      notificationRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
     listUsers: new ListUsers(userRepo),
     createUser: new CreateUser(
       userRepo,
@@ -119,6 +141,12 @@ export async function buildApp(env: Env) {
     ),
     listAuditLogs: new ListAuditLogs(auditRepo),
     recordAudit: new RecordAudit(auditRepo),
+    getGanancias: new GetGanancias(
+      tenantRepo,
+      receiptRepo,
+      maintenanceRepo,
+      legalExpenseRepo,
+    ),
     listMaintenanceReports: new ListMaintenanceReports(maintenanceRepo),
     createMaintenanceReport: new CreateMaintenanceReport(
       maintenanceRepo,
@@ -134,6 +162,24 @@ export async function buildApp(env: Env) {
     ),
     deleteMaintenanceReport: new DeleteMaintenanceReport(
       maintenanceRepo,
+      auditRepo,
+    ),
+    listLegalExpenses: new ListLegalExpenses(legalExpenseRepo),
+    createLegalExpense: new CreateLegalExpense(
+      legalExpenseRepo,
+      tenantRepo,
+      auditRepo,
+    ),
+    updateLegalExpense: new UpdateLegalExpense(
+      legalExpenseRepo,
+      tenantRepo,
+      auditRepo,
+    ),
+    deleteLegalExpense: new DeleteLegalExpense(
+      legalExpenseRepo,
+      tenantRepo,
+      userRepo,
+      passwords,
       auditRepo,
     ),
     listUnits: new ListUnits(unitRepo),

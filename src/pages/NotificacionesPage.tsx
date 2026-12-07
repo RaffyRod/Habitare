@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   BtnPrimary,
   Field,
@@ -81,9 +82,24 @@ function toIsoDate(value: string | null | undefined): string {
   return value.slice(0, 10);
 }
 
+type NotificationDto = {
+  id: string;
+  number: string;
+  tenantId: string;
+  kind: NotificationKind;
+  issueDate: string;
+  currentRentAmount: number | null;
+  newRentAmount: number | null;
+  percent: number | null;
+  effectiveDate: string;
+  contractDate: string | null;
+  letterCity: string | null;
+};
+
 export function NotificacionesPage() {
   const { token } = useAuth();
   const toast = useToast();
+  const [searchParams] = useSearchParams();
   const landlord = loadLandlordProfile();
   const branding = loadBranding();
 
@@ -111,14 +127,41 @@ export function NotificacionesPage() {
 
   useEffect(() => {
     if (!token) return;
-    void apiRequest<{ items: TenantDto[] }>("/api/tenants", { token }).then(
-      (data) => {
+    void apiRequest<{ items: TenantDto[] }>("/api/tenants", { token })
+      .then((data) => {
         const active = data.items.filter((t) => t.isActive);
         setTenants(active);
         setTenantId((prev) => prev || active[0]?.id || "");
-      },
-    );
-  }, [token]);
+      })
+      .catch((err: Error) => toast.error(err.message));
+  }, [token, toast]);
+
+  useEffect(() => {
+    const id = searchParams.get("notificationId");
+    if (!token || !id) return;
+    void apiRequest<NotificationDto>(`/api/notifications/${id}`, { token })
+      .then((n) => {
+        setNotificationId(n.number);
+        setKind(n.kind);
+        setTenantId(n.tenantId);
+        setLetterDate(n.issueDate);
+        setEffectiveDate(n.effectiveDate);
+        setContractDate(n.contractDate ?? "");
+        setCity(n.letterCity || landlord.city);
+        setPct(n.percent ?? 10);
+        setCurrentRent(
+          n.currentRentAmount !== null ? String(n.currentRentAmount) : "",
+        );
+        setNewRent(n.newRentAmount !== null ? String(n.newRentAmount) : "");
+        setAutoNew(false);
+        if (searchParams.get("print") === "1") {
+          window.setTimeout(() => {
+            document.getElementById("n-print-primary")?.click();
+          }, 400);
+        }
+      })
+      .catch((err: Error) => toast.error(err.message));
+  }, [token, searchParams, landlord.city, toast]);
 
   const selected = useMemo(
     () => tenants.find((t) => t.id === tenantId) ?? null,
@@ -127,6 +170,7 @@ export function NotificacionesPage() {
 
   useEffect(() => {
     if (!selected) return;
+    if (searchParams.get("notificationId")) return;
     setCurrentRent(String(selected.rentAmount));
     setContractDate(toIsoDate(selected.createdAt));
     setAutoNew(true);
@@ -216,9 +260,6 @@ export function NotificacionesPage() {
       },
     });
     setBusy(false);
-    if (result.ok) {
-      setNotificationId(createNotificationId());
-    }
 
     if (!window.habitare?.printHtml) {
       toast.info(
@@ -234,6 +275,33 @@ export function NotificacionesPage() {
       }
       return;
     }
+
+    const alreadySaved = Boolean(searchParams.get("notificationId"));
+    if (token && !alreadySaved) {
+      void apiRequest("/api/notifications", {
+        method: "POST",
+        token,
+        body: {
+          number: notificationId,
+          tenantId: selected.id,
+          kind,
+          issueDate: letterDate,
+          currentRentAmount: Number.isFinite(cur) ? cur : null,
+          newRentAmount: Number.isFinite(nxt) ? nxt : null,
+          percent: kind === "aumento" ? pct : null,
+          effectiveDate,
+          contractDate: contractDate || null,
+          letterCity: city || landlord.city,
+          filePath: result.savedPath ?? null,
+        },
+      }).catch((err: Error) => {
+        toast.error(`PDF OK, pero no se guardó en historial: ${err.message}`);
+      });
+    }
+
+    if (!alreadySaved) {
+      setNotificationId(createNotificationId());
+    }
     toast.success(
       result.savedPath
         ? `Impresión OK · PDF en Documentos\\Habitare\\Notificaciones`
@@ -248,6 +316,7 @@ export function NotificacionesPage() {
         description={`${NOTIFICATION_KIND_LABEL[kind]} · datos desde DB · PDF en Documentos`}
         actions={
           <BtnPrimary
+            id="n-print-primary"
             type="button"
             disabled={busy || !selected}
             onClick={() => void printAndSave()}

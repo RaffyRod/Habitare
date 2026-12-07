@@ -70,7 +70,7 @@ export class PostgresMaintenanceRepository implements MaintenanceRepository {
   }
 
   async list(filter: ListMaintenanceFilter = {}): Promise<MaintenanceReport[]> {
-    const limit = Math.min(Math.max(filter.limit ?? 200, 1), 500);
+    const limit = Math.min(Math.max(filter.limit ?? 200, 1), 5000);
     const conditions = [];
     if (filter.scope) {
       conditions.push(eq(maintenanceReports.scope, filter.scope));

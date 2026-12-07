@@ -112,6 +112,44 @@ describe("buildReceiptPrintHtml", () => {
     expect(html).not.toContain("Observaciones");
     expect(html).not.toContain("Cantidad en letras");
     expect(html).toContain("Método de pago");
-    expect(html).toContain("Estado");
+    expect(html).toContain("Firma del Arrendador");
+    expect(html).not.toContain("Firma del Arrendatario");
+    expect(html).toContain('class="signs signs--single"');
+  });
+
+  it("includes tenant signature line when opted in", () => {
+    const html = buildReceiptPrintHtml({
+      logoSrc: "data:image/png;base64,logo",
+      receiptType: "Alquiler",
+      receiptNumber: "MR/0012026",
+      issueDateDisplay: "02/12/2026",
+      landlordName: "Mariel",
+      landlordIdLabel: "Cédula",
+      landlordIdNumber: "001",
+      landlordPhone: "809",
+      tenantName: "Frank",
+      apartment: "1A",
+      address: "Apt 1A",
+      periodLine: "Del 01/11/2026 al 30/11/2026 · Noviembre",
+      lines: [
+        {
+          concept: "Pago de alquiler",
+          description: "Alquiler noviembre 2026",
+          amountFormatted: "RD$ 10,000",
+        },
+      ],
+      totalFormatted: "RD$ 10,000",
+      amountWords: "",
+      payMethod: "Efectivo",
+      payStatus: "Pagado",
+      bankRef: "",
+      notes: "",
+      includeTenantSignature: true,
+    });
+
+    expect(html).toContain("Firma del Arrendador");
+    expect(html).toContain("Firma del Arrendatario");
+    expect(html).toContain('class="signs"');
+    expect(html).not.toContain('class="signs signs--single"');
   });
 });

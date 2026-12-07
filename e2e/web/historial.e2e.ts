@@ -2,31 +2,60 @@ import { expect, test } from "@playwright/test";
 import * as allure from "allure-js-commons";
 import { goTo, loginAsAdmin } from "./helpers/auth";
 
-test.describe("Historial de recibos", () => {
+test.describe("Historial", () => {
   test.beforeEach(async ({ page }) => {
     await allure.epic("Habitare");
     await allure.feature("Historial");
     await loginAsAdmin(page);
     await goTo(page, "/historial");
     await expect(
-      page.getByRole("heading", { name: "Historial de recibos" }),
+      page.getByRole("heading", { name: "Historial" }),
     ).toBeVisible();
   });
 
-  test("positivo: muestra listado y filtros", async ({ page }) => {
-    await allure.story("Listado y filtros");
+  test("positivo: segmented muestra Recibos / Notificaciones / Todos", async ({
+    page,
+  }) => {
+    await allure.story("Segmented documentos");
     await allure.severity("critical");
-    await expect(page.getByRole("searchbox", { name: "Buscar recibos" })).toBeVisible();
-    await expect(page.getByLabel("Año")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Nuevo recibo" })).toBeVisible();
+
+    const tabs = page.getByRole("tablist", { name: "Tipo de documento" });
+    await expect(tabs.getByRole("tab", { name: "Recibos" })).toBeVisible();
+    await expect(
+      tabs.getByRole("tab", { name: "Notificaciones" }),
+    ).toBeVisible();
+    await expect(tabs.getByRole("tab", { name: "Todos" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Nuevo recibo" }),
+    ).toBeVisible();
+  });
+
+  test("positivo: cambia a Notificaciones y actualiza CTA", async ({
+    page,
+  }) => {
+    await allure.story("Vista notificaciones");
+    await allure.severity("critical");
+
+    await page
+      .getByRole("tablist", { name: "Tipo de documento" })
+      .getByRole("tab", { name: "Notificaciones" })
+      .click();
+
+    await expect(
+      page.getByRole("link", { name: "Nueva notificación" }),
+    ).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Buscar" })).toBeVisible();
+    await expect(
+      page.getByText(/notificaciones visibles|No hay documentos/i).first(),
+    ).toBeVisible();
   });
 
   test("positivo: buscar por texto no rompe la página", async ({ page }) => {
     await allure.story("Búsqueda");
     await allure.severity("normal");
-    await page.getByRole("searchbox", { name: "Buscar recibos" }).fill("Frank");
+    await page.getByRole("searchbox", { name: "Buscar" }).fill("Frank");
     await expect(
-      page.getByRole("heading", { name: "Historial de recibos" }),
+      page.getByRole("heading", { name: "Historial" }),
     ).toBeVisible();
   });
 
@@ -36,13 +65,13 @@ test.describe("Historial de recibos", () => {
     await allure.story("Búsqueda vacía");
     await allure.severity("normal");
     await page
-      .getByRole("searchbox", { name: "Buscar recibos" })
+      .getByRole("searchbox", { name: "Buscar" })
       .fill("zzz-no-existe-e2e-999");
     await expect(
-      page.getByRole("heading", { name: "Historial de recibos" }),
+      page.getByRole("heading", { name: "Historial" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("searchbox", { name: "Buscar recibos" }),
+      page.getByRole("searchbox", { name: "Buscar" }),
     ).toBeEditable();
   });
 });

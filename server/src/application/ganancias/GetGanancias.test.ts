@@ -1,0 +1,429 @@
+import { describe, expect, it } from "vitest";
+import { ForbiddenError } from "../../domain/errors.js";
+import type {
+  CreateLegalExpenseInput,
+  LegalExpense,
+  LegalExpenseRepository,
+  ListLegalExpensesFilter,
+  UpdateLegalExpenseInput,
+} from "../../domain/legalExpense.js";
+import type {
+  CreateMaintenanceReportInput,
+  ListMaintenanceFilter,
+  MaintenanceReport,
+  MaintenanceRepository,
+} from "../../domain/maintenance.js";
+import type {
+  CreateReceiptInput,
+  Receipt,
+  ReceiptRepository,
+  UpdateReceiptInput,
+} from "../../domain/receipt.js";
+import type {
+  CreateTenantInput,
+  DeactivateTenantInput,
+  Tenant,
+  TenantRepository,
+} from "../../domain/tenant.js";
+import { toCents } from "../../domain/gananciasMath.js";
+import { GetGanancias } from "./GetGanancias.js";
+
+const tenantA: Tenant = {
+  id: "t-a",
+  section: "A",
+  apartment: "1A",
+  fullName: "Ana Pérez",
+  phone: null,
+  rentAmount: 10_000,
+  paymentDay: 5,
+  contractExpiresOn: null,
+  isActive: true,
+  inactiveFrom: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+const tenantB: Tenant = {
+  ...tenantA,
+  id: "t-b",
+  section: "B",
+  apartment: "2B",
+  fullName: "Bruno Díaz",
+  rentAmount: 12_000,
+};
+
+class MemoryTenants implements TenantRepository {
+  constructor(private readonly rows: Tenant[]) {}
+  async list() {
+    return [...this.rows];
+  }
+  async findById(id: string) {
+    return this.rows.find((t) => t.id === id) ?? null;
+  }
+  async findBySectionApartment() {
+    return null;
+  }
+  async create(_input: CreateTenantInput): Promise<Tenant> {
+    throw new Error("not used");
+  }
+  async update() {
+    return null;
+  }
+  async deactivate(_id: string, _input: DeactivateTenantInput) {
+    return null;
+  }
+}
+
+class MemoryReceipts implements ReceiptRepository {
+  constructor(private readonly rows: Receipt[]) {}
+  async list() {
+    return [...this.rows];
+  }
+  async countByTenantId() {
+    return 0;
+  }
+  async findById() {
+    return null;
+  }
+  async findByNumber() {
+    return null;
+  }
+  async findByTenantAndNumber() {
+    return null;
+  }
+  async findByTenantPeriod() {
+    return null;
+  }
+  async create(_input: CreateReceiptInput): Promise<Receipt> {
+    throw new Error("not used");
+  }
+  async update(_id: string, _input: UpdateReceiptInput) {
+    return null;
+  }
+}
+
+class MemoryMaintenance implements MaintenanceRepository {
+  constructor(private readonly rows: MaintenanceReport[]) {}
+  async list(filter?: ListMaintenanceFilter) {
+    let rows = [...this.rows];
+    if (filter?.periodYear != null) {
+      rows = rows.filter((r) => r.periodYear === filter.periodYear);
+    }
+    return rows.slice(0, filter?.limit ?? 5000);
+  }
+  async create(
+    _input: CreateMaintenanceReportInput,
+  ): Promise<MaintenanceReport> {
+    throw new Error("not used");
+  }
+  async findById() {
+    return null;
+  }
+  async update() {
+    return null;
+  }
+  async delete() {
+    return false;
+  }
+  async addEvent(input: {
+    maintenanceId: string;
+    eventType:
+      "created" | "status_changed" | "category_changed" | "updated" | "note";
+    summary: string;
+    fromValue?: string | null;
+    toValue?: string | null;
+    actorUserId?: string | null;
+    actorUsername?: string | null;
+  }) {
+    return {
+      id: crypto.randomUUID(),
+      maintenanceId: input.maintenanceId,
+      eventType: input.eventType,
+      summary: input.summary,
+      fromValue: input.fromValue ?? null,
+      toValue: input.toValue ?? null,
+      actorUserId: input.actorUserId ?? null,
+      actorUsername: input.actorUsername ?? null,
+      createdAt: new Date(),
+    };
+  }
+  async listEvents() {
+    return [];
+  }
+}
+
+class MemoryLegal implements LegalExpenseRepository {
+  constructor(private readonly rows: LegalExpense[]) {}
+  async list(filter?: ListLegalExpensesFilter) {
+    let rows = [...this.rows];
+    if (filter?.year != null) {
+      rows = rows.filter((e) => e.expenseDate.startsWith(String(filter.year)));
+    }
+    if (filter?.month != null) {
+      const mm = String(filter.month).padStart(2, "0");
+      rows = rows.filter((e) => e.expenseDate.slice(5, 7) === mm);
+    }
+    return rows.slice(0, filter?.limit ?? 5000);
+  }
+  async create(_input: CreateLegalExpenseInput): Promise<LegalExpense> {
+    throw new Error("not used");
+  }
+  async update(_id: string, _input: UpdateLegalExpenseInput) {
+    return null;
+  }
+  async findById() {
+    return null;
+  }
+  async delete() {
+    return false;
+  }
+}
+
+function receipt(
+  partial: Pick<Receipt, "tenantId" | "amount" | "periodMonth" | "status"> &
+    Partial<Receipt>,
+): Receipt {
+  return {
+    id: crypto.randomUUID(),
+    number: `R-${Math.random()}`,
+    type: "alquiler",
+    issueDate: "2026-03-01",
+    periodYear: 2026,
+    filePath: null,
+    isHistoric: false,
+    createdByUserId: null,
+    createdAt: new Date(),
+    ...partial,
+  };
+}
+
+function maint(
+  partial: Pick<
+    MaintenanceReport,
+    "cost" | "scope" | "periodMonth" | "section" | "apartment" | "tenantId"
+  > &
+    Partial<MaintenanceReport>,
+): MaintenanceReport {
+  return {
+    id: crypto.randomUUID(),
+    title: "Gasto",
+    description: null,
+    areaName: null,
+    periodKind: "month",
+    periodYear: 2026,
+    periodWeek: null,
+    performedOn: "2026-03-10",
+    status: "done",
+    category: "general",
+    boardOrder: 0,
+    createdByUserId: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...partial,
+  };
+}
+
+function legal(
+  partial: Pick<LegalExpense, "tenantId" | "amount" | "expenseDate"> &
+    Partial<LegalExpense>,
+): LegalExpense {
+  return {
+    id: crypto.randomUUID(),
+    kind: "abogado",
+    detail: "Honorarios",
+    notes: null,
+    status: "pagado",
+    createdByUserId: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...partial,
+  };
+}
+
+describe("GetGanancias", () => {
+  const receipts: Receipt[] = [
+    receipt({
+      tenantId: tenantA.id,
+      amount: 10_000.1,
+      periodMonth: 3,
+      status: "pagado",
+    }),
+    receipt({
+      tenantId: tenantB.id,
+      amount: 12_000.2,
+      periodMonth: 3,
+      status: "parcial",
+    }),
+    receipt({
+      tenantId: tenantA.id,
+      amount: 9_999,
+      periodMonth: 2,
+      status: "pagado",
+    }),
+    receipt({
+      tenantId: tenantA.id,
+      amount: 500,
+      periodMonth: 3,
+      status: "pendiente",
+      type: "alquiler",
+    }),
+  ];
+
+  const maintenance: MaintenanceReport[] = [
+    maint({
+      cost: 1_100.3,
+      scope: "apartment",
+      section: "A",
+      apartment: "1A",
+      tenantId: null,
+      periodMonth: 3,
+    }),
+    maint({
+      cost: 2_200.4,
+      scope: "area",
+      section: null,
+      apartment: null,
+      tenantId: null,
+      periodMonth: 3,
+      areaName: "Lobby",
+    }),
+    maint({
+      cost: 999,
+      scope: "apartment",
+      section: "A",
+      apartment: "1A",
+      tenantId: null,
+      periodMonth: 3,
+      status: "archived",
+    }),
+  ];
+
+  const legales: LegalExpense[] = [
+    legal({
+      tenantId: tenantA.id,
+      amount: 850.05,
+      expenseDate: "2026-03-15",
+    }),
+    legal({
+      tenantId: tenantB.id,
+      amount: 100,
+      expenseDate: "2026-02-01",
+    }),
+  ];
+
+  function useCase() {
+    return new GetGanancias(
+      new MemoryTenants([tenantA, tenantB]),
+      new MemoryReceipts(receipts),
+      new MemoryMaintenance(maintenance),
+      new MemoryLegal(legales),
+    );
+  }
+
+  it("aggregates month income/egresos with cent-safe identity", async () => {
+    const report = await useCase().execute("admin", [], {
+      year: 2026,
+      month: 3,
+    });
+
+    expect(report.mode).toBe("month");
+    expect(report.month).toBe(3);
+    expect(report.formula).toMatch(/Ingresos/);
+
+    const income = 10_000.1 + 12_000.2;
+    const maintApts = 1_100.3;
+    const maintAreas = 2_200.4;
+    const legalTotal = 850.05;
+    const egresos = maintApts + maintAreas + legalTotal;
+
+    expect(toCents(report.structure.income)).toBe(toCents(income));
+    expect(toCents(report.structure.maintApts)).toBe(toCents(maintApts));
+    expect(toCents(report.structure.maintAreas)).toBe(toCents(maintAreas));
+    expect(toCents(report.structure.legal)).toBe(toCents(legalTotal));
+    expect(toCents(report.structure.egresos)).toBe(toCents(egresos));
+    expect(toCents(report.structure.net)).toBe(
+      toCents(report.structure.income) - toCents(report.structure.egresos),
+    );
+    expect(toCents(report.structure.income - report.structure.egresos)).toBe(
+      toCents(report.structure.net),
+    );
+  });
+
+  it("keeps per-apartment net = income − legales − mant", async () => {
+    const report = await useCase().execute("admin", [], {
+      year: 2026,
+      month: 3,
+    });
+    const aptA = report.apartments.find((r) => r.key === "A|1A");
+    expect(aptA).toBeTruthy();
+    expect(toCents(aptA!.net)).toBe(
+      toCents(aptA!.income) - toCents(aptA!.legal) - toCents(aptA!.maint),
+    );
+    expect(toCents(aptA!.income)).toBe(toCents(10_000.1));
+    expect(toCents(aptA!.maint)).toBe(toCents(1_100.3));
+    expect(toCents(aptA!.legal)).toBe(toCents(850.05));
+  });
+
+  it("year mode labels formula lead and ignores other months for structure", async () => {
+    const report = await useCase().execute("admin", [], {
+      year: 2026,
+      month: null,
+    });
+    expect(report.mode).toBe("year");
+    expect(report.formulaLead).toBe("Valores de los 12 meses");
+    expect(report.monthly).toHaveLength(12);
+    expect(toCents(report.structure.income)).toBe(
+      toCents(10_000.1 + 12_000.2 + 9_999),
+    );
+    expect(toCents(report.structure.legal)).toBe(toCents(850.05 + 100));
+  });
+
+  it("forbids operators without pages.ganancias", async () => {
+    await expect(
+      useCase().execute("operator", ["pages.dashboard"], {
+        year: 2026,
+        month: 3,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("allows subadmin when pages.ganancias is granted", async () => {
+    const report = await useCase().execute("subadmin", ["pages.ganancias"], {
+      year: 2026,
+      month: 3,
+    });
+    expect(report.structure.income).toBeGreaterThan(0);
+  });
+
+  it("keeps year structure net equal to sum of monthly nets", async () => {
+    const withYearMaint: MaintenanceReport[] = [
+      ...maintenance,
+      maint({
+        cost: 3_000,
+        scope: "area",
+        section: null,
+        apartment: null,
+        tenantId: null,
+        periodMonth: null,
+        periodKind: "year",
+        performedOn: "2026-06-15",
+        areaName: "Fachada",
+      }),
+    ];
+    const report = await new GetGanancias(
+      new MemoryTenants([tenantA, tenantB]),
+      new MemoryReceipts(receipts),
+      new MemoryMaintenance(withYearMaint),
+      new MemoryLegal(legales),
+    ).execute("admin", [], { year: 2026, month: null });
+
+    const monthlyNetCents = report.monthly.reduce(
+      (s, p) => s + toCents(p.net),
+      0,
+    );
+    expect(monthlyNetCents).toBe(toCents(report.structure.net));
+    expect(toCents(report.monthly[5]!.egresos)).toBeGreaterThanOrEqual(
+      toCents(3_000),
+    );
+  });
+});

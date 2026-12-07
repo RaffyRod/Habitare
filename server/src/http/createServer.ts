@@ -8,15 +8,25 @@ import Fastify, {
   type FastifyRequest,
 } from "fastify";
 import { ConflictError, DomainError } from "../domain/errors.js";
+import { mapHttpError } from "./mapHttpError.js";
 import type { LoginUser } from "../application/auth/LoginUser.js";
 import type { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
 import type { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
 import type { RecordAudit } from "../application/audit/RecordAudit.js";
+import type { GetGanancias } from "../application/ganancias/GetGanancias.js";
+import type { CreateLegalExpense } from "../application/legalExpenses/CreateLegalExpense.js";
+import type { DeleteLegalExpense } from "../application/legalExpenses/DeleteLegalExpense.js";
+import type { ListLegalExpenses } from "../application/legalExpenses/ListLegalExpenses.js";
+import type { UpdateLegalExpense } from "../application/legalExpenses/UpdateLegalExpense.js";
 import type { CreateMaintenanceReport } from "../application/maintenance/CreateMaintenanceReport.js";
 import type { DeleteMaintenanceReport } from "../application/maintenance/DeleteMaintenanceReport.js";
 import type { ListMaintenanceReports } from "../application/maintenance/ListMaintenanceReports.js";
 import type { ListMaintenanceIssueHistory } from "../application/maintenance/ListMaintenanceIssueHistory.js";
 import type { UpdateMaintenanceReport } from "../application/maintenance/UpdateMaintenanceReport.js";
+import type { CreateNotification } from "../application/notifications/CreateNotification.js";
+import type { GetNotification } from "../application/notifications/GetNotification.js";
+import type { ListNotifications } from "../application/notifications/ListNotifications.js";
+import type { UpdateNotification } from "../application/notifications/UpdateNotification.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -52,19 +62,24 @@ import type { UserPermissionRepository } from "../domain/userPermission.js";
 import { z } from "zod";
 import {
   assignUserToGroupBodySchema,
+  createLegalExpenseBodySchema,
   createMaintenanceBodySchema,
+  createNotificationBodySchema,
   createReceiptBodySchema,
   createTenantBodySchema,
   createUnitBodySchema,
   createUserBodySchema,
   createWorkGroupBodySchema,
   deactivateTenantBodySchema,
+  deleteLegalExpenseBodySchema,
   importTenantsBodySchema,
   restoreBackupBodySchema,
   loginBodySchema,
   setUserPermissionsBodySchema,
+  updateLegalExpenseBodySchema,
   updateMaintenanceBodySchema,
   updateOwnProfileBodySchema,
+  updateNotificationBodySchema,
   updateReceiptBodySchema,
   updateTenantBodySchema,
   updateUnitBodySchema,
@@ -83,6 +98,10 @@ export type AppServices = {
   updateReceipt: UpdateReceipt;
   getReceipt: GetReceipt;
   listReceipts: ListReceipts;
+  createNotification: CreateNotification;
+  updateNotification: UpdateNotification;
+  getNotification: GetNotification;
+  listNotifications: ListNotifications;
   listUsers: ListUsers;
   createUser: CreateUser;
   setUserPermissions: SetUserPermissions;
@@ -91,11 +110,16 @@ export type AppServices = {
   assignUserToGroup: AssignUserToGroup;
   listAuditLogs: ListAuditLogs;
   recordAudit: RecordAudit;
+  getGanancias: GetGanancias;
   listMaintenanceReports: ListMaintenanceReports;
   createMaintenanceReport: CreateMaintenanceReport;
   updateMaintenanceReport: UpdateMaintenanceReport;
   listMaintenanceIssueHistory: ListMaintenanceIssueHistory;
   deleteMaintenanceReport: DeleteMaintenanceReport;
+  listLegalExpenses: ListLegalExpenses;
+  createLegalExpense: CreateLegalExpense;
+  updateLegalExpense: UpdateLegalExpense;
+  deleteLegalExpense: DeleteLegalExpense;
   listUnits: ListUnits;
   createUnit: CreateUnit;
   updateUnit: UpdateUnit;
@@ -182,8 +206,10 @@ export async function createServer(
   });
 
   await app.register(rateLimit, {
-    max: 100,
+    // Desktop/local API: headroom for SPA + Playwright without false 429 storms.
+    max: 1_000,
     timeWindow: "1 minute",
+    allowList: (request) => request.url.split("?")[0] === "/health",
   });
 
   await app.register(jwt, {
@@ -220,11 +246,13 @@ export async function createServer(
       });
       return;
     }
-    app.log.error(error);
-    reply.code(500).send({
-      error: "INTERNAL",
-      message: "Error interno",
-    });
+    const mapped = mapHttpError(
+      error as { statusCode?: number; message?: string },
+    );
+    if (mapped.statusCode >= 500) {
+      app.log.error(error);
+    }
+    reply.code(mapped.statusCode).send(mapped.body);
   });
 
   app.get("/health", async () => ({
@@ -473,6 +501,113 @@ export async function createServer(
     };
   });
 
+  app.get("/api/notifications", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "receipts.view");
+    const query = request.query as {
+      periodYear?: string;
+      periodMonth?: string;
+      kind?: string;
+      status?: string;
+    };
+    const items = await services.listNotifications.execute({
+      periodYear: query.periodYear ? Number(query.periodYear) : undefined,
+      periodMonth: query.periodMonth ? Number(query.periodMonth) : undefined,
+      kind:
+        query.kind === "aumento" || query.kind === "desalojo"
+          ? query.kind
+          : undefined,
+      status:
+        query.status === "emitida" || query.status === "anulada"
+          ? query.status
+          : undefined,
+    });
+    return {
+      items: items.map((n) => ({
+        ...n,
+        createdAt: n.createdAt.toISOString(),
+        updatedAt: n.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.get("/api/notifications/:id", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "receipts.view");
+    const { id } = request.params as { id: string };
+    const notification = await services.getNotification.execute(id);
+    return {
+      ...notification,
+      createdAt: notification.createdAt.toISOString(),
+      updatedAt: notification.updatedAt.toISOString(),
+    };
+  });
+
+  app.post(
+    "/api/notifications",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(
+        holder(request),
+        "receipts.generate",
+        "No tiene permiso para guardar notificaciones",
+      );
+      const body = createNotificationBodySchema.parse(request.body);
+      const notification = await services.createNotification.execute({
+        ...body,
+        createdByUserId: request.user.sub,
+      });
+      await services.recordAudit.execute({
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+        action: "create",
+        entityType: "settings",
+        entityId: notification.id,
+        summary: `Guardó notificación ${notification.number}`,
+        metadata: {
+          tenantId: notification.tenantId,
+          kind: notification.kind,
+        },
+      });
+      reply.code(201).send({
+        ...notification,
+        createdAt: notification.createdAt.toISOString(),
+        updatedAt: notification.updatedAt.toISOString(),
+      });
+    },
+  );
+
+  app.patch("/api/notifications/:id", { preHandler: auth }, async (request) => {
+    assertHasPermission(
+      holder(request),
+      "receipts.generate",
+      "No tiene permiso para editar notificaciones",
+    );
+    const { id } = request.params as { id: string };
+    const body = updateNotificationBodySchema.parse(request.body);
+    const notification = await services.updateNotification.execute({
+      notificationId: id,
+      kind: body.kind,
+      issueDate: body.issueDate,
+      periodYear: body.periodYear,
+      periodMonth: body.periodMonth,
+      currentRentAmount: body.currentRentAmount,
+      newRentAmount: body.newRentAmount,
+      percent: body.percent,
+      effectiveDate: body.effectiveDate,
+      contractDate: body.contractDate,
+      letterCity: body.letterCity,
+      status: body.status,
+      adminPassword: body.adminPassword,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    return {
+      ...notification,
+      createdAt: notification.createdAt.toISOString(),
+      updatedAt: notification.updatedAt.toISOString(),
+    };
+  });
+
   /**
    * Build a Letter PDF from frozen receipt HTML (browser/Vite preview path).
    * Electron uses printToPDF locally and does not call this route.
@@ -604,6 +739,31 @@ export async function createServer(
     },
   );
 
+  app.get("/api/ganancias", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "pages.ganancias");
+    const q = request.query as {
+      year?: string;
+      month?: string;
+    };
+    const year = Number(q.year);
+    if (!Number.isFinite(year) || year < 2000 || year > 2100) {
+      throw new DomainError("INVALID_YEAR", "Año inválido");
+    }
+    const monthRaw = q.month;
+    const month =
+      monthRaw == null || monthRaw === "" || monthRaw === "all"
+        ? null
+        : Number(monthRaw);
+    if (month != null && (!Number.isFinite(month) || month < 1 || month > 12)) {
+      throw new DomainError("INVALID_MONTH", "Mes inválido");
+    }
+    return services.getGanancias.execute(
+      request.user.role,
+      request.permissions,
+      { year, month },
+    );
+  });
+
   app.get("/api/audit-logs", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "audit.view");
     const query = request.query as {
@@ -619,6 +779,7 @@ export async function createServer(
         | "receipt"
         | "unit"
         | "maintenance"
+        | "legal_expense"
         | "settings"
         | undefined,
     });
@@ -629,6 +790,93 @@ export async function createServer(
       })),
     };
   });
+
+  app.get("/api/legal-expenses", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "maintenance.view");
+    const query = request.query as {
+      tenantId?: string;
+      status?: string;
+      kind?: string;
+      year?: string;
+      month?: string;
+    };
+    const items = await services.listLegalExpenses.execute(request.user.role, {
+      tenantId: query.tenantId,
+      status: query.status as
+        "abierto" | "en_proceso" | "pagado" | "cerrado" | undefined,
+      kind: query.kind as
+        "abogado" | "notario" | "demanda" | "alguacil" | "otro" | undefined,
+      year: query.year ? Number(query.year) : undefined,
+      month: query.month ? Number(query.month) : undefined,
+    });
+    return {
+      items: items.map((e) => ({
+        ...e,
+        createdAt: e.createdAt.toISOString(),
+        updatedAt: e.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.post(
+    "/api/legal-expenses",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "maintenance.create");
+      const body = createLegalExpenseBodySchema.parse(request.body);
+      const expense = await services.createLegalExpense.execute({
+        ...body,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(201).send({
+        ...expense,
+        createdAt: expense.createdAt.toISOString(),
+        updatedAt: expense.updatedAt.toISOString(),
+      });
+    },
+  );
+
+  app.patch(
+    "/api/legal-expenses/:id",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "maintenance.create");
+      const { id } = request.params as { id: string };
+      const body = updateLegalExpenseBodySchema.parse(request.body);
+      const expense = await services.updateLegalExpense.execute({
+        id,
+        ...body,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      return {
+        ...expense,
+        createdAt: expense.createdAt.toISOString(),
+        updatedAt: expense.updatedAt.toISOString(),
+      };
+    },
+  );
+
+  app.delete(
+    "/api/legal-expenses/:id",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "maintenance.delete");
+      const { id } = request.params as { id: string };
+      const body = deleteLegalExpenseBodySchema.parse(request.body ?? {});
+      await services.deleteLegalExpense.execute({
+        id,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(204).send();
+    },
+  );
 
   app.get("/api/maintenance", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "maintenance.view");

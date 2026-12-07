@@ -5,8 +5,10 @@ import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
   auditLogs,
+  legalExpenses,
   maintenanceIssueEvents,
   maintenanceReports,
+  notifications,
   receipts,
   tenants,
   units,
@@ -139,6 +141,12 @@ export class RestoreDatabaseBackup {
     const unitRows = asNormalizedRows(tables.units);
     const tenantRows = asNormalizedRows(tables.tenants);
     const receiptRows = asNormalizedRows(tables.receipts);
+    const notificationRows = asNormalizedRows(
+      (tables as { notifications?: unknown }).notifications,
+    );
+    const legalExpenseRows = asNormalizedRows(
+      (tables as { legalExpenses?: unknown }).legalExpenses,
+    );
     const maintenanceRows = asNormalizedRows(tables.maintenanceReports);
     const maintenanceEventRows = asNormalizedRows(
       (tables as { maintenanceIssueEvents?: unknown }).maintenanceIssueEvents,
@@ -154,6 +162,8 @@ export class RestoreDatabaseBackup {
         TRUNCATE TABLE
           maintenance_issue_events,
           audit_logs,
+          legal_expenses,
+          notifications,
           receipts,
           maintenance_reports,
           user_permissions,
@@ -174,6 +184,8 @@ export class RestoreDatabaseBackup {
       await insertRows(tx, userPermissions, permissionRows);
       await insertRows(tx, userWorkGroups, membershipRows);
       await insertRows(tx, receipts, receiptRows);
+      await insertRows(tx, notifications, notificationRows);
+      await insertRows(tx, legalExpenses, legalExpenseRows);
       await insertRows(tx, maintenanceReports, maintenanceRows);
       await insertRows(tx, maintenanceIssueEvents, maintenanceEventRows);
       await insertRows(tx, auditLogs, auditRows);
@@ -183,6 +195,8 @@ export class RestoreDatabaseBackup {
       tenants: tenantRows.length,
       units: unitRows.length,
       receipts: receiptRows.length,
+      notifications: notificationRows.length,
+      legalExpenses: legalExpenseRows.length,
       maintenanceReports: maintenanceRows.length,
       maintenanceIssueEvents: maintenanceEventRows.length,
       users: userRows.length,

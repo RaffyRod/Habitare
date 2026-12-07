@@ -1,0 +1,362 @@
+import type { LegalExpenseRepository } from "../../domain/legalExpense.js";
+import type {
+  MaintenanceReport,
+  MaintenanceRepository,
+} from "../../domain/maintenance.js";
+import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
+import type { Tenant, TenantRepository } from "../../domain/tenant.js";
+import {
+  buildAptMoney,
+  buildStructureMoney,
+  toCents,
+  type StructureMoney,
+} from "../../domain/gananciasMath.js";
+import { assertHasPermission } from "../../domain/permissions.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
+import type { UserRole } from "../../domain/user.js";
+
+export type GananciasQuery = {
+  year: number;
+  /** 1–12 for month mode; omit / null for full year */
+  month?: number | null;
+};
+
+export type GananciasApartmentRow = {
+  key: string;
+  section: string;
+  apartment: string;
+  tenantName: string;
+  income: number;
+  maint: number;
+  legal: number;
+  egresos: number;
+  net: number;
+};
+
+export type GananciasMonthPoint = {
+  month: number;
+  income: number;
+  egresos: number;
+  net: number;
+};
+
+export type GananciasReport = {
+  year: number;
+  month: number | null;
+  mode: "month" | "year";
+  formulaLead: string;
+  formula: string;
+  structure: StructureMoney;
+  apartments: GananciasApartmentRow[];
+  bestApt: GananciasApartmentRow | null;
+  worstApt: GananciasApartmentRow | null;
+  monthly: GananciasMonthPoint[];
+};
+
+function aptKey(section: string, apartment: string): string {
+  return `${section.trim().toUpperCase()}|${apartment.trim().toUpperCase()}`;
+}
+
+function isPaidLike(status: Receipt["status"]): boolean {
+  return status === "pagado" || status === "parcial";
+}
+
+/**
+ * Year-scoped rows count in year totals and, for monthly series, in the
+ * performedOn month (fallback: January) so sum(monthly) matches year.
+ */
+function yearScopedMonth(row: MaintenanceReport): number {
+  if (
+    row.periodMonth != null &&
+    row.periodMonth >= 1 &&
+    row.periodMonth <= 12
+  ) {
+    return row.periodMonth;
+  }
+  const d = new Date(`${row.performedOn}T12:00:00`);
+  if (!Number.isNaN(d.getTime()) && d.getFullYear() === row.periodYear) {
+    return d.getMonth() + 1;
+  }
+  return 1;
+}
+
+function maintenanceInPeriod(
+  row: MaintenanceReport,
+  year: number,
+  month: number | null,
+): boolean {
+  if (row.periodYear !== year) return false;
+  if (row.status === "archived") return false;
+  if (month == null) {
+    return (
+      row.periodKind === "month" ||
+      row.periodKind === "year" ||
+      row.periodKind === "week"
+    );
+  }
+  if (row.periodKind === "year") return yearScopedMonth(row) === month;
+  if (row.periodKind === "month") return row.periodMonth === month;
+  if (row.periodKind === "week") return row.periodMonth === month;
+  return false;
+}
+
+/**
+ * Aggregates ingresos (alquiler cobrado), mantenimiento y legales
+ * into structure + per-apartment nets. All nets verified in cents.
+ */
+export class GetGanancias {
+  constructor(
+    private readonly tenants: TenantRepository,
+    private readonly receipts: ReceiptRepository,
+    private readonly maintenance: MaintenanceRepository,
+    private readonly legalExpenses: LegalExpenseRepository,
+  ) {}
+
+  async execute(
+    actorRole: UserRole,
+    actorPermissions: readonly PermissionKey[],
+    query: GananciasQuery,
+  ): Promise<GananciasReport> {
+    assertHasPermission(
+      { role: actorRole, permissions: [...actorPermissions] },
+      "pages.ganancias",
+    );
+
+    const year = query.year;
+    const month =
+      query.month == null || Number.isNaN(query.month)
+        ? null
+        : Math.min(12, Math.max(1, Math.trunc(query.month)));
+    const mode = month == null ? "year" : "month";
+
+    const [tenantList, receiptList, maintList, legalList] = await Promise.all([
+      this.tenants.list(),
+      this.receipts.list(),
+      this.maintenance.list({ periodYear: year, limit: 5000 }),
+      this.legalExpenses.list({
+        year,
+        month: month ?? undefined,
+        limit: 5000,
+      }),
+    ]);
+
+    const tenantsById = new Map(tenantList.map((t) => [t.id, t]));
+    const incomeByApt = new Map<string, number>();
+    const maintByApt = new Map<string, number>();
+    const legalByApt = new Map<string, number>();
+    let maintAreasCents = 0;
+
+    for (const r of receiptList) {
+      if (r.type !== "alquiler" || !isPaidLike(r.status)) continue;
+      if (r.periodYear !== year) continue;
+      if (month != null && r.periodMonth !== month) continue;
+      const tenant = tenantsById.get(r.tenantId);
+      if (!tenant) continue;
+      const key = aptKey(tenant.section, tenant.apartment);
+      incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + toCents(r.amount));
+    }
+
+    for (const m of maintList) {
+      if (!maintenanceInPeriod(m, year, month)) continue;
+      const cost = toCents(m.cost);
+      if (m.scope === "area" || m.scope === "infrastructure") {
+        maintAreasCents += cost;
+        continue;
+      }
+      let key: string | null = null;
+      if (m.scope === "apartment" && m.section && m.apartment) {
+        key = aptKey(m.section, m.apartment);
+      } else if (m.scope === "tenant" && m.tenantId) {
+        const tenant = tenantsById.get(m.tenantId);
+        if (tenant) key = aptKey(tenant.section, tenant.apartment);
+      }
+      if (!key) continue;
+      maintByApt.set(key, (maintByApt.get(key) ?? 0) + cost);
+    }
+
+    // Legal list already filtered by year/month in repo when month set;
+    // when year mode, repo only filters year.
+    for (const e of legalList) {
+      if (month != null) {
+        const d = new Date(e.expenseDate + "T12:00:00");
+        if (d.getFullYear() !== year || d.getMonth() + 1 !== month) continue;
+      } else {
+        const d = new Date(e.expenseDate + "T12:00:00");
+        if (d.getFullYear() !== year) continue;
+      }
+      const tenant = tenantsById.get(e.tenantId);
+      if (!tenant) continue;
+      const key = aptKey(tenant.section, tenant.apartment);
+      legalByApt.set(key, (legalByApt.get(key) ?? 0) + toCents(e.amount));
+    }
+
+    const keys = new Set<string>([
+      ...incomeByApt.keys(),
+      ...maintByApt.keys(),
+      ...legalByApt.keys(),
+    ]);
+
+    // Ensure active tenants appear even with zeros when they have a unit.
+    for (const t of tenantList) {
+      if (!t.isActive) continue;
+      keys.add(aptKey(t.section, t.apartment));
+    }
+
+    const tenantByApt = new Map<string, Tenant>();
+    for (const t of tenantList) {
+      const key = aptKey(t.section, t.apartment);
+      const prev = tenantByApt.get(key);
+      if (!prev || (t.isActive && !prev.isActive)) tenantByApt.set(key, t);
+    }
+
+    const apartments: GananciasApartmentRow[] = [...keys]
+      .map((key) => {
+        const tenant = tenantByApt.get(key);
+        const [section, apartment] = key.split("|");
+        const money = buildAptMoney({
+          incomeCents: incomeByApt.get(key) ?? 0,
+          maintCents: maintByApt.get(key) ?? 0,
+          legalCents: legalByApt.get(key) ?? 0,
+        });
+        return {
+          key,
+          section: tenant?.section ?? section,
+          apartment: tenant?.apartment ?? apartment,
+          tenantName: tenant?.fullName ?? "—",
+          ...money,
+        };
+      })
+      .sort((a, b) =>
+        a.section === b.section
+          ? a.apartment.localeCompare(b.apartment, "es")
+          : a.section.localeCompare(b.section, "es"),
+      );
+
+    let incomeCents = 0;
+    let maintAptsCents = 0;
+    let legalCents = 0;
+    for (const row of apartments) {
+      incomeCents += toCents(row.income);
+      maintAptsCents += toCents(row.maint);
+      legalCents += toCents(row.legal);
+    }
+
+    const structure = buildStructureMoney({
+      incomeCents,
+      maintAptsCents,
+      maintAreasCents,
+      legalCents,
+    });
+
+    const sortedByNet = [...apartments].sort((a, b) => b.net - a.net);
+    const bestApt = sortedByNet[0] ?? null;
+    const worstApt = sortedByNet.length
+      ? sortedByNet[sortedByNet.length - 1]
+      : null;
+
+    const monthly = await this.buildMonthlySeries(
+      year,
+      tenantList,
+      receiptList,
+      maintList,
+      tenantsById,
+    );
+
+    return {
+      year,
+      month,
+      mode,
+      formulaLead: mode === "year" ? "Valores de los 12 meses" : "",
+      formula: "Ingresos − mant. aptos − mant. áreas − legales",
+      structure,
+      apartments,
+      bestApt,
+      worstApt,
+      monthly,
+    };
+  }
+
+  private async buildMonthlySeries(
+    year: number,
+    tenantList: Tenant[],
+    receiptList: Receipt[],
+    maintList: MaintenanceReport[],
+    tenantsById: Map<string, Tenant>,
+  ): Promise<GananciasMonthPoint[]> {
+    const legalYear = await this.legalExpenses.list({ year, limit: 5000 });
+    const points: GananciasMonthPoint[] = [];
+
+    for (let m = 1; m <= 12; m++) {
+      const incomeByApt = new Map<string, number>();
+      const maintByApt = new Map<string, number>();
+      const legalByApt = new Map<string, number>();
+      let maintAreasCents = 0;
+
+      for (const r of receiptList) {
+        if (r.type !== "alquiler" || !isPaidLike(r.status)) continue;
+        if (r.periodYear !== year || r.periodMonth !== m) continue;
+        const tenant = tenantsById.get(r.tenantId);
+        if (!tenant) continue;
+        const key = aptKey(tenant.section, tenant.apartment);
+        incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + toCents(r.amount));
+      }
+
+      for (const row of maintList) {
+        if (!maintenanceInPeriod(row, year, m)) continue;
+        const cost = toCents(row.cost);
+        if (row.scope === "area" || row.scope === "infrastructure") {
+          maintAreasCents += cost;
+          continue;
+        }
+        let key: string | null = null;
+        if (row.scope === "apartment" && row.section && row.apartment) {
+          key = aptKey(row.section, row.apartment);
+        } else if (row.scope === "tenant" && row.tenantId) {
+          const tenant = tenantsById.get(row.tenantId);
+          if (tenant) key = aptKey(tenant.section, tenant.apartment);
+        }
+        if (!key) continue;
+        maintByApt.set(key, (maintByApt.get(key) ?? 0) + cost);
+      }
+
+      for (const e of legalYear) {
+        const d = new Date(e.expenseDate + "T12:00:00");
+        if (d.getFullYear() !== year || d.getMonth() + 1 !== m) continue;
+        const tenant = tenantsById.get(e.tenantId);
+        if (!tenant) continue;
+        const key = aptKey(tenant.section, tenant.apartment);
+        legalByApt.set(key, (legalByApt.get(key) ?? 0) + toCents(e.amount));
+      }
+
+      let incomeCents = 0;
+      let maintAptsCents = 0;
+      let legalCents = 0;
+      const keys = new Set([
+        ...incomeByApt.keys(),
+        ...maintByApt.keys(),
+        ...legalByApt.keys(),
+      ]);
+      for (const key of keys) {
+        incomeCents += incomeByApt.get(key) ?? 0;
+        maintAptsCents += maintByApt.get(key) ?? 0;
+        legalCents += legalByApt.get(key) ?? 0;
+      }
+
+      const structure = buildStructureMoney({
+        incomeCents,
+        maintAptsCents,
+        maintAreasCents,
+        legalCents,
+      });
+      points.push({
+        month: m,
+        income: structure.income,
+        egresos: structure.egresos,
+        net: structure.net,
+      });
+    }
+
+    void tenantList;
+    return points;
+  }
+}

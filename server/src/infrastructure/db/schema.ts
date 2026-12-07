@@ -29,6 +29,14 @@ export const paymentStatusEnum = pgEnum("payment_status", [
   "parcial",
   "pendiente",
 ]);
+export const notificationKindEnum = pgEnum("notification_kind", [
+  "aumento",
+  "desalojo",
+]);
+export const notificationStatusEnum = pgEnum("notification_status", [
+  "emitida",
+  "anulada",
+]);
 export const auditActionEnum = pgEnum("audit_action", [
   "create",
   "update",
@@ -44,7 +52,22 @@ export const auditEntityTypeEnum = pgEnum("audit_entity_type", [
   "receipt",
   "unit",
   "maintenance",
+  "legal_expense",
   "settings",
+]);
+
+export const legalExpenseKindEnum = pgEnum("legal_expense_kind", [
+  "abogado",
+  "notario",
+  "demanda",
+  "alguacil",
+  "otro",
+]);
+export const legalExpenseStatusEnum = pgEnum("legal_expense_status", [
+  "abierto",
+  "en_proceso",
+  "pagado",
+  "cerrado",
 ]);
 
 export const users = pgTable("users", {
@@ -292,3 +315,57 @@ export const receipts = pgTable(
   },
   (table) => [uniqueIndex("receipts_number_uidx").on(table.number)],
 );
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    number: varchar("number", { length: 48 }).notNull(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    kind: notificationKindEnum("kind").notNull(),
+    issueDate: date("issue_date").notNull(),
+    periodYear: integer("period_year").notNull(),
+    periodMonth: integer("period_month").notNull(),
+    currentRentAmount: numeric("current_rent_amount", {
+      precision: 12,
+      scale: 2,
+    }),
+    newRentAmount: numeric("new_rent_amount", { precision: 12, scale: 2 }),
+    percent: numeric("percent", { precision: 6, scale: 2 }),
+    effectiveDate: date("effective_date").notNull(),
+    contractDate: date("contract_date"),
+    letterCity: varchar("letter_city", { length: 120 }),
+    status: notificationStatusEnum("status").notNull().default("emitida"),
+    filePath: text("file_path"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("notifications_number_uidx").on(table.number)],
+);
+
+export const legalExpenses = pgTable("legal_expenses", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  tenantId: uuid("tenant_id")
+    .notNull()
+    .references(() => tenants.id),
+  kind: legalExpenseKindEnum("kind").notNull(),
+  detail: varchar("detail", { length: 240 }).notNull(),
+  notes: text("notes"),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull().default("0"),
+  expenseDate: date("expense_date").notNull(),
+  status: legalExpenseStatusEnum("status").notNull().default("abierto"),
+  createdByUserId: uuid("created_by_user_id").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

@@ -15,6 +15,18 @@ describe("client permissions", () => {
     );
     expect(defaultPermissionsForRole("subadmin")).not.toContain("users.manage");
     expect(defaultPermissionsForRole("subadmin")).not.toContain("pages.config");
+    expect(defaultPermissionsForRole("subadmin")).not.toContain(
+      "pages.ganancias",
+    );
+  });
+
+  it("keeps ganancias admin-only by default", () => {
+    expect(defaultPermissionsForRole("admin")).toContain("pages.ganancias");
+    expect(defaultPermissionsForRole("operator")).not.toContain(
+      "pages.ganancias",
+    );
+    expect(hasPermission([], "pages.ganancias", "admin")).toBe(true);
+    expect(hasPermission([], "pages.ganancias", "operator")).toBe(false);
   });
 
   it("admin has all keys via hasPermission", () => {

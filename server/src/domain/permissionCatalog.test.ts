@@ -32,6 +32,19 @@ describe("permissionCatalog", () => {
     expect(perms).toContain("receipts.generate");
     expect(perms).not.toContain("users.manage");
     expect(perms).not.toContain("pages.config");
+    expect(perms).not.toContain("pages.ganancias");
+  });
+
+  it("expands ganancias page to receipts/maintenance/tenants view", () => {
+    expect(PERMISSION_KEYS).toContain("pages.ganancias");
+    expect(expandPermissionsWithPageImplies(["pages.ganancias"])).toEqual(
+      expect.arrayContaining([
+        "pages.ganancias",
+        "receipts.view",
+        "maintenance.view",
+        "tenants.view",
+      ]),
+    );
   });
 
   it("gives admin the full catalog", () => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { StatusPill } from "./StatusPill";
 import {
   BtnGhost,
@@ -43,29 +44,19 @@ type WorkGroup = {
   memberUserIds: string[];
 };
 
-type AuditEntry = {
-  id: string;
-  actorUsername: string | null;
-  action: string;
-  entityType: string;
-  summary: string;
-  createdAt: string;
-};
-
 type Props = {
   token: string | null;
   currentUser: AuthUser | null;
 };
 
 /**
- * Admin-only panel: users, granular permissions, work groups, audit.
+ * Admin-only panel: users, granular permissions, work groups.
  */
 export function UsersAdminSection({ token, currentUser }: Props) {
   const toast = useToast();
   const allowed = canManageUsers(currentUser);
   const [users, setUsers] = useState<ApiUser[]>([]);
   const [groups, setGroups] = useState<WorkGroup[]>([]);
-  const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showUserForm, setShowUserForm] = useState(false);
@@ -102,16 +93,12 @@ export function UsersAdminSection({ token, currentUser }: Props) {
   const load = useCallback(async () => {
     if (!token || !allowed) return;
     setError(null);
-    const [usersRes, groupsRes, auditRes] = await Promise.all([
+    const [usersRes, groupsRes] = await Promise.all([
       apiRequest<{ items: ApiUser[] }>("/api/users", { token }),
       apiRequest<{ items: WorkGroup[] }>("/api/work-groups", { token }),
-      apiRequest<{ items: AuditEntry[] }>("/api/audit-logs?limit=40", {
-        token,
-      }),
     ]);
     setUsers(usersRes.items);
     setGroups(groupsRes.items);
-    setAudit(auditRes.items);
   }, [token, allowed]);
 
   useEffect(() => {
@@ -286,9 +273,9 @@ export function UsersAdminSection({ token, currentUser }: Props) {
         />
         <PanelBody>
           <p className="mb-3 text-sm text-[var(--muted)]">
-            En <strong>Páginas</strong> elige a qué pantallas entra cada
-            usuario (ej. solo Historial de recibos). El resto de permisos
-            afinan acciones dentro de esas pantallas.
+            En <strong>Páginas</strong> elige a qué pantallas entra cada usuario
+            (ej. solo Historial de recibos). El resto de permisos afinan
+            acciones dentro de esas pantallas.
           </p>
           {error ? (
             <p className="mb-3 text-sm font-semibold text-red-700">{error}</p>
@@ -459,7 +446,9 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                     <td className="px-2 py-2">{u.displayName}</td>
                     <td className="px-2 py-2">{u.username}</td>
                     <td className="px-2 py-2 text-center">
-                      <StatusPill tone={u.role === "admin" ? "info" : undefined}>
+                      <StatusPill
+                        tone={u.role === "admin" ? "info" : undefined}
+                      >
                         {roleDisplayLabel(u.role)}
                       </StatusPill>
                     </td>
@@ -638,36 +627,18 @@ export function UsersAdminSection({ token, currentUser }: Props) {
       </Panel>
 
       <Panel className="mt-4">
-        <PanelHead title="Historial de cambios" />
+        <PanelHead title="Historial de acciones" />
         <PanelBody>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
-                <tr>
-                  <th className="px-2 py-2">Fecha</th>
-                  <th className="px-2 py-2">Usuario</th>
-                  <th className="px-2 py-2">Acción</th>
-                  <th className="px-2 py-2">Detalle</th>
-                </tr>
-              </thead>
-              <tbody>
-                {audit.map((e) => (
-                  <tr key={e.id} className="border-t border-[var(--line)]">
-                    <td className="px-2 py-2 whitespace-nowrap tabular-nums">
-                      {new Date(e.createdAt).toLocaleString("es-DO")}
-                    </td>
-                    <td className="px-2 py-2">{e.actorUsername ?? "—"}</td>
-                    <td className="px-2 py-2">
-                      <StatusPill>
-                        {e.action} · {e.entityType}
-                      </StatusPill>
-                    </td>
-                    <td className="px-2 py-2">{e.summary}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <p className="mb-3 text-sm text-[var(--muted)]">
+            El registro completo de quién creó, editó o borró datos está en el
+            menú de tu cuenta (foto).
+          </p>
+          <Link
+            to="/acciones"
+            className="inline-flex rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-black/5 dark:hover:bg-white/5"
+          >
+            Abrir historial de acciones
+          </Link>
         </PanelBody>
       </Panel>
     </>

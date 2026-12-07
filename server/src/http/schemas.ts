@@ -54,6 +54,35 @@ export const updateReceiptBodySchema = z.object({
   adminPassword: z.string().min(1).max(128),
 });
 
+export const createNotificationBodySchema = z.object({
+  number: z.string().min(8).max(48),
+  tenantId: z.string().uuid(),
+  kind: z.enum(["aumento", "desalojo"]),
+  issueDate: z.string().date(),
+  currentRentAmount: z.number().nonnegative().nullable().optional(),
+  newRentAmount: z.number().nonnegative().nullable().optional(),
+  percent: z.number().nonnegative().nullable().optional(),
+  effectiveDate: z.string().date(),
+  contractDate: z.string().date().nullable().optional(),
+  letterCity: z.string().max(120).nullable().optional(),
+  filePath: z.string().max(500).nullable().optional(),
+});
+
+export const updateNotificationBodySchema = z.object({
+  kind: z.enum(["aumento", "desalojo"]),
+  issueDate: z.string().date(),
+  periodYear: z.number().int().min(2000).max(2100),
+  periodMonth: z.number().int().min(1).max(12),
+  currentRentAmount: z.number().nonnegative().nullable(),
+  newRentAmount: z.number().nonnegative().nullable(),
+  percent: z.number().nonnegative().nullable(),
+  effectiveDate: z.string().date(),
+  contractDate: z.string().date().nullable(),
+  letterCity: z.string().max(120).nullable(),
+  status: z.enum(["emitida", "anulada"]),
+  adminPassword: z.string().min(1).max(128),
+});
+
 export const createUserBodySchema = z.object({
   username: z.string().min(1).max(64),
   displayName: z.string().min(1).max(160),
@@ -139,6 +168,44 @@ export const updateMaintenanceBodySchema = z.object({
   title: z.string().min(1).max(200).optional(),
   description: z.string().max(2000).nullable().optional(),
   cost: z.number().nonnegative().optional(),
+});
+
+const legalExpenseKindSchema = z.enum([
+  "abogado",
+  "notario",
+  "demanda",
+  "alguacil",
+  "otro",
+]);
+const legalExpenseStatusSchema = z.enum([
+  "abierto",
+  "en_proceso",
+  "pagado",
+  "cerrado",
+]);
+
+export const createLegalExpenseBodySchema = z.object({
+  tenantId: z.string().uuid(),
+  kind: legalExpenseKindSchema,
+  detail: z.string().min(1).max(240),
+  notes: z.string().max(2000).nullable().optional(),
+  amount: z.number().nonnegative(),
+  expenseDate: z.string().date(),
+  status: legalExpenseStatusSchema.optional(),
+});
+
+export const updateLegalExpenseBodySchema = z.object({
+  tenantId: z.string().uuid().optional(),
+  kind: legalExpenseKindSchema.optional(),
+  detail: z.string().min(1).max(240).optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  amount: z.number().nonnegative().optional(),
+  expenseDate: z.string().date().optional(),
+  status: legalExpenseStatusSchema.optional(),
+});
+
+export const deleteLegalExpenseBodySchema = z.object({
+  adminPassword: z.string().min(1),
 });
 
 export const importTenantsBodySchema = z.object({

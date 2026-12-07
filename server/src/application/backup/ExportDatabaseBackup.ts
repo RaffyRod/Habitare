@@ -3,8 +3,10 @@ import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
   auditLogs,
+  legalExpenses,
   maintenanceIssueEvents,
   maintenanceReports,
+  notifications,
   receipts,
   tenants,
   units,
@@ -27,6 +29,8 @@ export type DatabaseBackupPayload = {
     tenants: unknown[];
     units: unknown[];
     receipts: unknown[];
+    notifications: unknown[];
+    legalExpenses: unknown[];
     maintenanceReports: unknown[];
     maintenanceIssueEvents: unknown[];
     users: unknown[];
@@ -54,6 +58,8 @@ export class ExportDatabaseBackup {
       tenantRows,
       unitRows,
       receiptRows,
+      notificationRows,
+      legalExpenseRows,
       maintenanceRows,
       maintenanceEventRows,
       userRows,
@@ -66,6 +72,8 @@ export class ExportDatabaseBackup {
       this.db.select().from(tenants),
       this.db.select().from(units),
       this.db.select().from(receipts),
+      this.db.select().from(notifications),
+      this.db.select().from(legalExpenses),
       this.db.select().from(maintenanceReports),
       this.db.select().from(maintenanceIssueEvents),
       this.db.select().from(users),
@@ -83,6 +91,8 @@ export class ExportDatabaseBackup {
         tenants: tenantRows.length,
         units: unitRows.length,
         receipts: receiptRows.length,
+        notifications: notificationRows.length,
+        legalExpenses: legalExpenseRows.length,
         maintenanceReports: maintenanceRows.length,
         maintenanceIssueEvents: maintenanceEventRows.length,
         users: userRows.length,
@@ -96,6 +106,8 @@ export class ExportDatabaseBackup {
         tenants: tenantRows,
         units: unitRows,
         receipts: receiptRows,
+        notifications: notificationRows,
+        legalExpenses: legalExpenseRows,
         maintenanceReports: maintenanceRows,
         maintenanceIssueEvents: maintenanceEventRows,
         users: userRows,

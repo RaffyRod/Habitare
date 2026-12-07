@@ -10,7 +10,9 @@ export type AppPageId =
   | "receipts_history"
   | "payments"
   | "maintenance"
-  | "config";
+  | "ganancias"
+  | "config"
+  | "audit";
 
 export type AppNavItem = {
   id: AppPageId;
@@ -21,6 +23,7 @@ export type AppNavItem = {
   pagePermission: PermissionKey;
 };
 
+/** Primary segmented navbar — day-to-day work. Config / audit live in account menu. */
 export const APP_NAV: AppNavItem[] = [
   {
     id: "dashboard",
@@ -73,7 +76,7 @@ export const APP_NAV: AppNavItem[] = [
   {
     id: "maintenance",
     to: "/mantenimientos",
-    label: "Inversión mantenimiento",
+    label: "Inversión",
     short: "Inversión",
     icon: "⚒",
     pagePermission: "pages.maintenance",
@@ -86,6 +89,26 @@ export const APP_NAV: AppNavItem[] = [
     icon: "$",
     pagePermission: "pages.payments",
   },
+];
+
+/** Pages reachable outside the segmented nav (account menu). */
+export const APP_ACCOUNT_PAGES: AppNavItem[] = [
+  {
+    id: "ganancias",
+    to: "/ganancias",
+    label: "Ganancias",
+    short: "Ganancias",
+    icon: "$",
+    pagePermission: "pages.ganancias",
+  },
+  {
+    id: "audit",
+    to: "/acciones",
+    label: "Historial de acciones",
+    short: "Acciones",
+    icon: "◷",
+    pagePermission: "audit.view",
+  },
   {
     id: "config",
     to: "/configuracion",
@@ -96,9 +119,9 @@ export const APP_NAV: AppNavItem[] = [
   },
 ];
 
-const PATH_TO_PAGE = new Map(
-  APP_NAV.map((item) => [item.to, item] as const),
-);
+const ALL_PAGES: AppNavItem[] = [...APP_NAV, ...APP_ACCOUNT_PAGES];
+
+const PATH_TO_PAGE = new Map(ALL_PAGES.map((item) => [item.to, item] as const));
 
 export function canAccessPage(
   user: AuthUser | null,

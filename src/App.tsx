@@ -5,8 +5,10 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 import { AppShell } from "./layouts/AppShell";
+import { AccionesPage } from "./pages/AccionesPage";
 import { ConfiguracionPage } from "./pages/ConfiguracionPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { GananciasPage } from "./pages/GananciasPage";
 import { HistorialPage } from "./pages/HistorialPage";
 import { InquilinosPage } from "./pages/InquilinosPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -35,11 +37,22 @@ export default function App() {
                   <Route path="/inquilinos" element={<InquilinosPage />} />
                   <Route path="/contratos" element={<ContratosPage />} />
                   <Route path="/recibo" element={<ReciboPage />} />
-                  <Route path="/notificaciones" element={<NotificacionesPage />} />
+                  <Route
+                    path="/notificaciones"
+                    element={<NotificacionesPage />}
+                  />
                   <Route path="/historial" element={<HistorialPage />} />
-                  <Route path="/mantenimientos" element={<MantenimientosPage />} />
+                  <Route
+                    path="/mantenimientos"
+                    element={<MantenimientosPage />}
+                  />
                   <Route path="/pagos" element={<PagosPage />} />
-                  <Route path="/configuracion" element={<ConfiguracionPage />} />
+                  <Route path="/ganancias" element={<GananciasPage />} />
+                  <Route path="/acciones" element={<AccionesPage />} />
+                  <Route
+                    path="/configuracion"
+                    element={<ConfiguracionPage />}
+                  />
                 </Route>
               </Route>
             </Route>

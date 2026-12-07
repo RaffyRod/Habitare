@@ -40,10 +40,16 @@ describe("LoginPage", () => {
       "fetch",
       vi.fn().mockResolvedValue({
         ok: false,
+        status: 401,
         json: async () => ({
           error: "UNAUTHORIZED",
           message: "Credenciales incorrectas",
         }),
+        text: async () =>
+          JSON.stringify({
+            error: "UNAUTHORIZED",
+            message: "Credenciales incorrectas",
+          }),
       }),
     );
     const user = userEvent.setup();
@@ -58,19 +64,24 @@ describe("LoginPage", () => {
   });
 
   it("navigates to dashboard after successful login", async () => {
+    const payload = {
+      token: "jwt-token",
+      user: {
+        id: "1",
+        username: "admin",
+        displayName: "Mariel Moreta",
+        email: null,
+        role: "admin",
+        permissions: [],
+      },
+    };
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({
-          token: "jwt-token",
-          user: {
-            id: "1",
-            username: "admin",
-            displayName: "Mariel Moreta",
-            role: "admin",
-          },
-        }),
+        status: 200,
+        json: async () => payload,
+        text: async () => JSON.stringify(payload),
       }),
     );
     const user = userEvent.setup();
