@@ -16,7 +16,9 @@ import {
   selectClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
+import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
 import { userHas } from "../lib/auth";
 import {
@@ -68,37 +70,25 @@ type HistoryEvent = {
   createdAt: string;
 };
 
-const MONTHS = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-];
-
-function scopeLabel(r: MaintenanceDto): string {
-  if (r.scope === "area") return r.areaName ?? "Área común";
+function scopeLabel(
+  r: MaintenanceDto,
+  translate: (
+    key: import("../i18n/messages").MessageKey,
+    vars?: Record<string, string | number>,
+  ) => string,
+): string {
+  if (r.scope === "area")
+    return r.areaName ?? translate("pages.investment.scopeArea");
   if (r.scope === "infrastructure") {
-    return r.areaName ?? "Infraestructura";
+    return r.areaName ?? translate("pages.investment.scopeInfra");
   }
-  if (r.scope === "tenant") return `Ubicación · ${r.apartment ?? "—"}`;
-  return `Apto ${r.apartment ?? "—"}`;
-}
-
-function periodLabel(r: MaintenanceDto): string {
-  if (r.periodKind === "year") return String(r.periodYear);
-  if (r.periodKind === "month") {
-    const m = r.periodMonth ? MONTHS[r.periodMonth - 1] : "—";
-    return `${m} ${r.periodYear}`;
-  }
-  return `Semana ${r.periodWeek ?? "—"} · ${MONTHS[(r.periodMonth ?? 1) - 1]} ${r.periodYear}`;
+  if (r.scope === "tenant")
+    return translate("pages.investment.locationLabel", {
+      apartment: r.apartment ?? "—",
+    });
+  return translate("pages.investment.aptLabel", {
+    apartment: r.apartment ?? "—",
+  });
 }
 
 function emptyForm(now: Date) {
@@ -122,10 +112,23 @@ function emptyForm(now: Date) {
 
 export function MantenimientosPage() {
   const { token, user } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const canDelete = userHas(user, "maintenance.delete");
   const canCreate = userHas(user, "maintenance.create");
   const now = new Date();
+
+  /** Returns the localized name for month number 1–12. */
+  const monthName = (m: number) => t(`common.month.${m}` as MessageKey);
+
+  function periodLabel(r: MaintenanceDto): string {
+    if (r.periodKind === "year") return String(r.periodYear);
+    if (r.periodKind === "month") {
+      const m = r.periodMonth ? monthName(r.periodMonth) : "—";
+      return `${m} ${r.periodYear}`;
+    }
+    return `${t("pages.investment.periodWeek")} ${r.periodWeek ?? "—"} · ${monthName(r.periodMonth ?? 1)} ${r.periodYear}`;
+  }
 
   const [inversionTab, setInversionTab] = useState<InversionTab>("maint");
   const [legalComposerSignal, setLegalComposerSignal] = useState(0);
@@ -273,10 +276,10 @@ export function MantenimientosPage() {
       },
     });
     if (status === "archived") {
-      toast.success("Guardado en archivo · puedes enviarlo al tablero después");
+      toast.success(t("pages.investment.toastArchivedNew"));
       setView("registro");
     } else {
-      toast.success("Enviado al tablero · Por hacer");
+      toast.success(t("pages.investment.toastSentBoard"));
       setSelectedId(created.id);
       setView("board");
     }
@@ -298,8 +301,8 @@ export function MantenimientosPage() {
     });
     toast.success(
       status === "archived"
-        ? "Archivado para después"
-        : `Movido a ${statusLabel(status)}`,
+        ? t("pages.investment.toastArchivedLater")
+        : t("pages.investment.moveTo", { label: statusLabel(status) }),
     );
     if (selectedId === id && view === "board") {
       await loadHistory(id);
@@ -316,7 +319,7 @@ export function MantenimientosPage() {
       method: "DELETE",
       token,
     });
-    toast.success("Registro eliminado");
+    toast.success(t("pages.investment.toastDeleted"));
     if (selectedId === id) setSelectedId(null);
     await load();
     setBusy(false);
@@ -325,8 +328,8 @@ export function MantenimientosPage() {
   return (
     <div>
       <PageHeader
-        title="Inversión"
-        description="Mantenimiento del residencial y gastos legales por inquilino"
+        title={t("pages.investment.title")}
+        description={t("pages.investment.description")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {inversionTab === "maint" ? (
@@ -343,7 +346,7 @@ export function MantenimientosPage() {
                     setShowForm(true);
                   }}
                 >
-                  Registro
+                  {t("pages.investment.viewRegister")}
                 </button>
                 <button
                   type="button"
@@ -354,7 +357,7 @@ export function MantenimientosPage() {
                   }`}
                   onClick={() => setView("board")}
                 >
-                  Tablero
+                  {t("pages.investment.viewBoard")}
                 </button>
               </div>
             ) : null}
@@ -363,12 +366,14 @@ export function MantenimientosPage() {
                 type="button"
                 onClick={() => setLegalComposerSignal((n) => n + 1)}
               >
-                Nuevo gasto legal
+                {t("pages.investment.newLegal")}
               </BtnPrimary>
             ) : null}
             {inversionTab === "maint" && canCreate && view === "registro" ? (
               <BtnPrimary type="button" onClick={() => setShowForm((v) => !v)}>
-                {showForm ? "Ocultar formulario" : "Registrar gasto"}
+                {showForm
+                  ? t("pages.investment.showForm")
+                  : t("pages.investment.registerExpense")}
               </BtnPrimary>
             ) : null}
             {inversionTab === "maint" && canCreate && view === "board" ? (
@@ -379,7 +384,7 @@ export function MantenimientosPage() {
                   setShowForm(true);
                 }}
               >
-                + Nuevo registro
+                {t("pages.investment.newRegister")}
               </BtnPrimary>
             ) : null}
           </div>
@@ -390,10 +395,10 @@ export function MantenimientosPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="m-0 text-[0.72rem] font-extrabold tracking-wider text-[var(--gold-600)] uppercase">
-              Vista principal
+              {t("pages.investment.viewMain")}
             </p>
             <h2 className="font-brand m-0 mt-1 text-[1.35rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-              ¿Qué quieres gestionar?
+              {t("pages.investment.managePrompt")}
             </h2>
           </div>
           <div
@@ -402,12 +407,12 @@ export function MantenimientosPage() {
               background: "color-mix(in srgb, var(--muted) 10%, transparent)",
             }}
             role="tablist"
-            aria-label="Tipo de inversión"
+            aria-label={t("pages.investment.ariaTabType")}
           >
             {(
               [
-                ["maint", "Mantenimientos", items.length],
-                ["legal", "Gastos legales", legalCount],
+                ["maint", t("pages.investment.tabMaint"), items.length],
+                ["legal", t("pages.investment.tabLegal"), legalCount],
               ] as const
             ).map(([tab, label, count]) => {
               const on = inversionTab === tab;
@@ -454,12 +459,10 @@ export function MantenimientosPage() {
 
           {view === "registro" && showForm && canCreate ? (
             <Panel className="mb-4">
-              <PanelHead title="Registrar gasto / inversión" />
+              <PanelHead title={t("pages.investment.panelFormTitle")} />
               <PanelBody>
                 <p className="mb-4 text-sm text-[var(--muted)]">
-                  Contabiliza lo que inviertes en el residencial. Luego puedes
-                  enviarlo al tablero Kanban o archivarlo para retomarlo
-                  después. No genera cobro ni recibo al inquilino.
+                  {t("pages.investment.formHint")}
                 </p>
                 <form
                   className="grid gap-4"
@@ -467,10 +470,10 @@ export function MantenimientosPage() {
                     e.preventDefault();
                   }}
                 >
-                  <FormSection title="Detalle del gasto">
+                  <FormSection title={t("pages.investment.sectionDetail")}>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Field
-                        label="Título"
+                        label={t("pages.investment.fieldTitle")}
                         htmlFor="m-title"
                         className="sm:col-span-2"
                       >
@@ -481,12 +484,12 @@ export function MantenimientosPage() {
                           onChange={(e) =>
                             setForm((p) => ({ ...p, title: e.target.value }))
                           }
-                          placeholder="Ej. Cambio de bomba, pintura pasillo…"
+                          placeholder={t("pages.investment.titlePlaceholder")}
                           required
                         />
                       </Field>
                       <Field
-                        label="Descripción"
+                        label={t("pages.investment.fieldDesc")}
                         htmlFor="m-desc"
                         className="sm:col-span-2"
                       >
@@ -500,10 +503,13 @@ export function MantenimientosPage() {
                               description: e.target.value,
                             }))
                           }
-                          placeholder="Detalle interno del trabajo o factura"
+                          placeholder={t("pages.investment.descPlaceholder")}
                         />
                       </Field>
-                      <Field label="Categoría" htmlFor="m-cat">
+                      <Field
+                        label={t("pages.investment.fieldCategory")}
+                        htmlFor="m-cat"
+                      >
                         <select
                           id="m-cat"
                           className={selectClassName()}
@@ -522,14 +528,20 @@ export function MantenimientosPage() {
                           ))}
                         </select>
                       </Field>
-                      <Field label="Inversión / gasto (RD$)" htmlFor="m-cost">
+                      <Field
+                        label={t("pages.investment.fieldCost")}
+                        htmlFor="m-cost"
+                      >
                         <MoneyInput
                           id="m-cost"
                           value={form.cost}
                           onChange={(v) => setForm((p) => ({ ...p, cost: v }))}
                         />
                       </Field>
-                      <Field label="Realizado el" htmlFor="m-date">
+                      <Field
+                        label={t("pages.investment.fieldPerformedOn")}
+                        htmlFor="m-date"
+                      >
                         <input
                           id="m-date"
                           type="date"
@@ -547,9 +559,12 @@ export function MantenimientosPage() {
                     </div>
                   </FormSection>
 
-                  <FormSection title="Dónde se invirtió">
+                  <FormSection title={t("pages.investment.sectionWhere")}>
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <Field label="Ubicación" htmlFor="m-scope">
+                      <Field
+                        label={t("pages.investment.fieldLocation")}
+                        htmlFor="m-scope"
+                      >
                         <select
                           id="m-scope"
                           className={selectClassName()}
@@ -561,19 +576,26 @@ export function MantenimientosPage() {
                             }))
                           }
                         >
-                          <option value="apartment">Apartamento</option>
-                          <option value="area">Área común</option>
+                          <option value="apartment">
+                            {t("pages.investment.scopeApart")}
+                          </option>
+                          <option value="area">
+                            {t("pages.investment.scopeArea")}
+                          </option>
                           <option value="infrastructure">
-                            Infraestructura
+                            {t("pages.investment.scopeInfra")}
                           </option>
                           <option value="tenant">
-                            Unidad ocupada (referencia)
+                            {t("pages.investment.scopeTenant")}
                           </option>
                         </select>
                       </Field>
                       {form.scope === "apartment" ? (
                         <>
-                          <Field label="Sección" htmlFor="m-sec">
+                          <Field
+                            label={t("pages.investment.fieldSection")}
+                            htmlFor="m-sec"
+                          >
                             <input
                               id="m-sec"
                               className={inputClassName()}
@@ -587,7 +609,10 @@ export function MantenimientosPage() {
                               required
                             />
                           </Field>
-                          <Field label="Apartamento" htmlFor="m-apt">
+                          <Field
+                            label={t("pages.tenants.fieldApartment")}
+                            htmlFor="m-apt"
+                          >
                             <input
                               id="m-apt"
                               className={inputClassName()}
@@ -608,7 +633,9 @@ export function MantenimientosPage() {
                       form.scope === "infrastructure" ? (
                         <Field
                           label={
-                            form.scope === "area" ? "Área" : "Infraestructura"
+                            form.scope === "area"
+                              ? t("pages.investment.fieldAreaName")
+                              : t("pages.investment.fieldInfraName")
                           }
                           htmlFor="m-area"
                           className="sm:col-span-2"
@@ -625,8 +652,8 @@ export function MantenimientosPage() {
                             }
                             placeholder={
                               form.scope === "area"
-                                ? "Lobby, pasillo B, cisterna…"
-                                : "Tablero eléctrico, bomba, tubería principal…"
+                                ? t("pages.investment.areaPlaceholder")
+                                : t("pages.investment.infraPlaceholder")
                             }
                             required
                           />
@@ -634,7 +661,7 @@ export function MantenimientosPage() {
                       ) : null}
                       {form.scope === "tenant" ? (
                         <Field
-                          label="Unidad (solo referencia de ubicación)"
+                          label={t("pages.investment.fieldUnitRef")}
                           htmlFor="m-tenant"
                           className="sm:col-span-2"
                         >
@@ -650,7 +677,9 @@ export function MantenimientosPage() {
                             }
                             required
                           >
-                            <option value="">Seleccionar…</option>
+                            <option value="">
+                              {t("pages.investment.selectPlaceholder")}
+                            </option>
                             {tenants.map((t) => (
                               <option key={t.id} value={t.id}>
                                 {t.apartment} · {t.fullName}
@@ -661,14 +690,16 @@ export function MantenimientosPage() {
                       ) : null}
                     </div>
                     <p className="text-xs text-[var(--muted)]">
-                      La ubicación es para tu control de inversión. No implica
-                      cobro al inquilino.
+                      {t("pages.investment.locationNote")}
                     </p>
                   </FormSection>
 
-                  <FormSection title="Periodo">
+                  <FormSection title={t("pages.investment.sectionPeriod")}>
                     <div className="grid gap-3 sm:grid-cols-4">
-                      <Field label="Tipo periodo" htmlFor="m-pk">
+                      <Field
+                        label={t("pages.investment.fieldPeriodType")}
+                        htmlFor="m-pk"
+                      >
                         <select
                           id="m-pk"
                           className={selectClassName()}
@@ -680,12 +711,21 @@ export function MantenimientosPage() {
                             }))
                           }
                         >
-                          <option value="month">Mes</option>
-                          <option value="week">Semana</option>
-                          <option value="year">Año</option>
+                          <option value="month">
+                            {t("pages.investment.periodMonth")}
+                          </option>
+                          <option value="week">
+                            {t("pages.investment.periodWeek")}
+                          </option>
+                          <option value="year">
+                            {t("pages.investment.periodYear")}
+                          </option>
                         </select>
                       </Field>
-                      <Field label="Año" htmlFor="m-year">
+                      <Field
+                        label={t("pages.investment.fieldYear")}
+                        htmlFor="m-year"
+                      >
                         <input
                           id="m-year"
                           type="number"
@@ -701,7 +741,10 @@ export function MantenimientosPage() {
                         />
                       </Field>
                       {form.periodKind !== "year" ? (
-                        <Field label="Mes" htmlFor="m-month">
+                        <Field
+                          label={t("pages.investment.periodMonth")}
+                          htmlFor="m-month"
+                        >
                           <select
                             id="m-month"
                             className={selectClassName()}
@@ -713,16 +756,19 @@ export function MantenimientosPage() {
                               }))
                             }
                           >
-                            {MONTHS.map((m, i) => (
-                              <option key={m} value={i + 1}>
-                                {m}
+                            {Array.from({ length: 12 }, (_, i) => (
+                              <option key={i + 1} value={i + 1}>
+                                {monthName(i + 1)}
                               </option>
                             ))}
                           </select>
                         </Field>
                       ) : null}
                       {form.periodKind === "week" ? (
-                        <Field label="Semana (1–53)" htmlFor="m-week">
+                        <Field
+                          label={t("pages.investment.fieldWeek")}
+                          htmlFor="m-week"
+                        >
                           <input
                             id="m-week"
                             type="number"
@@ -755,7 +801,7 @@ export function MantenimientosPage() {
                         });
                       }}
                     >
-                      Enviar al tablero
+                      {t("pages.investment.sendBoard")}
                     </BtnPrimary>
                     <BtnGhost
                       type="button"
@@ -768,7 +814,7 @@ export function MantenimientosPage() {
                         });
                       }}
                     >
-                      Archivar para después
+                      {t("pages.investment.archiveLater")}
                     </BtnGhost>
                     <BtnGhost
                       type="button"
@@ -777,7 +823,7 @@ export function MantenimientosPage() {
                         setShowForm(false);
                       }}
                     >
-                      Cancelar
+                      {t("common.cancel")}
                     </BtnGhost>
                   </div>
                 </form>
@@ -790,7 +836,7 @@ export function MantenimientosPage() {
               className={filterSelectClassName()}
               value={filterYear}
               onChange={(e) => setFilterYear(Number(e.target.value))}
-              aria-label="Filtrar año"
+              aria-label={t("pages.investment.ariaFilterYear")}
             >
               {[
                 now.getFullYear(),
@@ -808,9 +854,9 @@ export function MantenimientosPage() {
               onChange={(e) =>
                 setCategoryFilter(e.target.value as MaintenanceCategory | "")
               }
-              aria-label="Filtrar categoría"
+              aria-label={t("pages.investment.ariaFilterCategory")}
             >
-              <option value="">Todas las categorías</option>
+              <option value="">{t("pages.investment.allCategories")}</option>
               {CATEGORY_OPTIONS.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -824,11 +870,15 @@ export function MantenimientosPage() {
                 onChange={(e) =>
                   setListFilter(e.target.value as "all" | "board" | "archived")
                 }
-                aria-label="Filtrar estado"
+                aria-label={t("pages.investment.filterStatus")}
               >
-                <option value="all">Todos</option>
-                <option value="board">En tablero</option>
-                <option value="archived">Archivados</option>
+                <option value="all">{t("pages.investment.filterAll")}</option>
+                <option value="board">
+                  {t("pages.investment.filterBoard")}
+                </option>
+                <option value="archived">
+                  {t("pages.investment.filterArchived")}
+                </option>
               </select>
             ) : null}
             <StatusPill tone="info">Total · {formatRd(totalCost)}</StatusPill>
@@ -902,7 +952,7 @@ export function MantenimientosPage() {
                             </p>
                           ) : null}
                           <div className="mt-2 flex justify-between text-[0.7rem] font-semibold text-[var(--muted)]">
-                            <span>{scopeLabel(card)}</span>
+                            <span>{scopeLabel(card, t)}</span>
                             <span>
                               {card.cost > 0
                                 ? formatRd(card.cost)
@@ -913,7 +963,7 @@ export function MantenimientosPage() {
                       ))}
                       {cards.length === 0 ? (
                         <p className="px-1 py-6 text-center text-xs text-[var(--muted)]">
-                          Sin tarjetas
+                          {t("pages.investment.noCards")}
                         </p>
                       ) : null}
                     </section>
@@ -939,13 +989,13 @@ export function MantenimientosPage() {
                       </h2>
                       <p className="mt-1 text-sm text-white/80">
                         {categoryLabel(selected.category)} ·{" "}
-                        {scopeLabel(selected)}
+                        {scopeLabel(selected, t)}
                       </p>
                     </div>
                     <div className="space-y-3 p-4">
                       <div>
                         <div className="text-[0.7rem] font-extrabold uppercase tracking-wide text-[var(--muted)]">
-                          Inversión
+                          {t("pages.investment.boardDetailLabel")}
                         </div>
                         <div className="mt-1 font-semibold">
                           {formatRd(selected.cost)}
@@ -953,7 +1003,7 @@ export function MantenimientosPage() {
                       </div>
                       <div>
                         <div className="text-[0.7rem] font-extrabold uppercase tracking-wide text-[var(--muted)]">
-                          Descripción
+                          {t("pages.investment.boardDescLabel")}
                         </div>
                         <div className="mt-1 text-sm">
                           {selected.description || "—"}
@@ -977,7 +1027,7 @@ export function MantenimientosPage() {
                               );
                             }}
                           >
-                            Mover a {c.label}
+                            {t("pages.investment.moveTo", { label: c.label })}
                           </BtnGhost>
                         ))}
                         {canCreate ? (
@@ -994,7 +1044,7 @@ export function MantenimientosPage() {
                               );
                             }}
                           >
-                            Archivar
+                            {t("pages.investment.archive")}
                           </BtnGhost>
                         ) : null}
                         {canDelete ? (
@@ -1009,22 +1059,22 @@ export function MantenimientosPage() {
                               });
                             }}
                           >
-                            Borrar
+                            {t("pages.investment.delete")}
                           </BtnGhost>
                         ) : null}
                       </div>
 
                       <div className="border-t border-[var(--line)] pt-3">
                         <h3 className="mb-2 font-brand text-lg font-semibold">
-                          Historial del incidente
+                          {t("pages.investment.incidentHistory")}
                         </h3>
                         {historyBusy ? (
                           <p className="text-xs text-[var(--muted)]">
-                            Cargando…
+                            {t("pages.investment.loadingHistory")}
                           </p>
                         ) : history.length === 0 ? (
                           <p className="text-xs text-[var(--muted)]">
-                            Aún no hay eventos registrados.
+                            {t("pages.investment.noHistory")}
                           </p>
                         ) : (
                           <ul className="space-y-3">
@@ -1053,8 +1103,7 @@ export function MantenimientosPage() {
                   </>
                 ) : (
                   <div className="flex h-full min-h-[280px] items-center justify-center p-6 text-center text-sm text-[var(--muted)]">
-                    Selecciona un incidente del tablero para ver detalle e
-                    historial.
+                    {t("pages.investment.incidentPanel")}
                   </div>
                 )}
               </aside>
@@ -1062,10 +1111,11 @@ export function MantenimientosPage() {
           ) : (
             <Panel>
               <PanelHead
-                title="Historial de inversión en mantenimiento"
+                title={t("pages.investment.panelListTitle")}
                 meta={
                   <StatusPill tone="info">
-                    Inversión filtrada · {formatRd(totalCost)}
+                    {t("pages.investment.colInvestment")} ·{" "}
+                    {formatRd(totalCost)}
                   </StatusPill>
                 }
                 actions={
@@ -1075,12 +1125,18 @@ export function MantenimientosPage() {
                     onChange={(e) =>
                       setFilterKind(e.target.value as PeriodKind | "")
                     }
-                    aria-label="Filtrar tipo periodo"
+                    aria-label={t("pages.investment.filterPeriodType")}
                   >
-                    <option value="">Todos</option>
-                    <option value="month">Mes</option>
-                    <option value="week">Semana</option>
-                    <option value="year">Año</option>
+                    <option value="">{t("pages.investment.filterAll")}</option>
+                    <option value="month">
+                      {t("pages.investment.periodMonth")}
+                    </option>
+                    <option value="week">
+                      {t("pages.investment.periodWeek")}
+                    </option>
+                    <option value="year">
+                      {t("pages.investment.periodYear")}
+                    </option>
                   </select>
                 }
               />
@@ -1089,16 +1145,26 @@ export function MantenimientosPage() {
                   <table className="w-full min-w-[1080px] border-separate border-spacing-0 text-sm">
                     <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
                       <tr>
-                        <th className="whitespace-nowrap px-3 py-2">Fecha</th>
-                        <th className="min-w-[16rem] px-3 py-2">Concepto</th>
-                        <th className="whitespace-nowrap px-3 py-2">Estado</th>
-                        <th className="min-w-[9rem] px-3 py-2">Ubicación</th>
-                        <th className="whitespace-nowrap px-3 py-2">Periodo</th>
-                        <th className="whitespace-nowrap px-3 py-2 text-right">
-                          Inversión
+                        <th className="whitespace-nowrap px-3 py-2">
+                          {t("pages.investment.colDate")}
+                        </th>
+                        <th className="min-w-[16rem] px-3 py-2">
+                          {t("pages.investment.colConcept")}
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-2">
+                          {t("pages.investment.colStatus")}
+                        </th>
+                        <th className="min-w-[9rem] px-3 py-2">
+                          {t("pages.investment.colLocation")}
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-2">
+                          {t("pages.investment.colPeriod")}
                         </th>
                         <th className="whitespace-nowrap px-3 py-2 text-right">
-                          Acciones
+                          {t("pages.investment.colInvestment")}
+                        </th>
+                        <th className="whitespace-nowrap px-3 py-2 text-right">
+                          {t("pages.investment.colActions")}
                         </th>
                       </tr>
                     </thead>
@@ -1127,7 +1193,7 @@ export function MantenimientosPage() {
                             </span>
                           </td>
                           <td className="border-t border-[var(--line)] px-3 py-3 align-top leading-snug">
-                            {scopeLabel(r)}
+                            {scopeLabel(r, t)}
                           </td>
                           <td className="whitespace-nowrap border-t border-[var(--line)] px-3 py-3 align-top">
                             {periodLabel(r)}
@@ -1151,7 +1217,7 @@ export function MantenimientosPage() {
                                     );
                                   }}
                                 >
-                                  Al tablero
+                                  {t("pages.investment.toBoard")}
                                 </button>
                               ) : null}
                               {r.status !== "archived" && canCreate ? (
@@ -1165,7 +1231,7 @@ export function MantenimientosPage() {
                                       setView("board");
                                     }}
                                   >
-                                    Tablero
+                                    {t("pages.investment.viewBoard")}
                                   </button>
                                   <button
                                     type="button"
@@ -1180,7 +1246,7 @@ export function MantenimientosPage() {
                                       );
                                     }}
                                   >
-                                    Archivar
+                                    {t("pages.investment.archive")}
                                   </button>
                                 </>
                               ) : null}
@@ -1197,7 +1263,7 @@ export function MantenimientosPage() {
                                     });
                                   }}
                                 >
-                                  Borrar
+                                  {t("pages.investment.delete")}
                                 </button>
                               ) : null}
                             </div>
@@ -1210,7 +1276,7 @@ export function MantenimientosPage() {
                             colSpan={7}
                             className="px-3 py-5 text-center text-[var(--muted)]"
                           >
-                            No hay gastos de inversión para este filtro
+                            {t("pages.investment.empty")}
                           </td>
                         </tr>
                       ) : null}

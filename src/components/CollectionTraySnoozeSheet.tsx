@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocale } from "../context/LocaleContext";
 import {
   buildSnoozePresets,
   formatSlotLabel,
@@ -10,9 +11,10 @@ type Props = {
 };
 
 /**
- * Snooze picker for collection tray — select a preset or custom time, then Listo.
+ * Snooze picker for collection tray — select a preset or custom time, then Done.
  */
 export function CollectionTraySnoozeSheet({ onConfirm, onCancel }: Props) {
+  const { t } = useLocale();
   const presets = buildSnoozePresets();
   const [selectedId, setSelectedId] = useState<string>(presets[0]?.id ?? "2h");
   const [customTime, setCustomTime] = useState("11:00");
@@ -35,7 +37,7 @@ export function CollectionTraySnoozeSheet({ onConfirm, onCancel }: Props) {
       <button
         type="button"
         className="fixed inset-0 z-[70] bg-[rgba(6,38,28,0.28)]"
-        aria-label="Cerrar"
+        aria-label={t("common.close")}
         onClick={onCancel}
       />
       <div
@@ -50,16 +52,16 @@ export function CollectionTraySnoozeSheet({ onConfirm, onCancel }: Props) {
               id="collection-snooze-title"
               className="font-brand m-0 text-[1.35rem] font-semibold leading-tight"
             >
-              ¿Cuándo te recuerdo?
+              {t("tray.snoozeTitle")}
             </h3>
             <p className="mt-1 text-[0.86rem] text-[var(--muted)]">
-              El aviso se oculta y vuelve a la hora que elijas.
+              {t("tray.snoozeHint")}
             </p>
           </div>
           <button
             type="button"
             className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--cream-100)] text-lg font-bold text-[var(--green-800)]"
-            aria-label="Cerrar"
+            aria-label={t("common.close")}
             onClick={onCancel}
           >
             ×
@@ -100,7 +102,7 @@ export function CollectionTraySnoozeSheet({ onConfirm, onCancel }: Props) {
             htmlFor="collection-snooze-custom"
             className="text-[0.78rem] font-bold uppercase tracking-wide text-[var(--muted)]"
           >
-            O elige una hora
+            {t("tray.snoozeCustom")}
           </label>
           <input
             id="collection-snooze-custom"
@@ -125,7 +127,7 @@ export function CollectionTraySnoozeSheet({ onConfirm, onCancel }: Props) {
             className="rounded-xl border border-[var(--line)] bg-transparent px-3.5 py-2.5 text-sm font-bold"
             onClick={onCancel}
           >
-            Cancelar
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -136,7 +138,7 @@ export function CollectionTraySnoozeSheet({ onConfirm, onCancel }: Props) {
               onConfirm(until);
             }}
           >
-            Listo
+            {t("tray.snoozeReady")}
           </button>
         </div>
       </div>

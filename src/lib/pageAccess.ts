@@ -12,7 +12,8 @@ export type AppPageId =
   | "maintenance"
   | "ganancias"
   | "config"
-  | "audit";
+  | "audit"
+  | "users";
 
 export type AppNavItem = {
   id: AppPageId;
@@ -116,6 +117,14 @@ export const APP_ACCOUNT_PAGES: AppNavItem[] = [
     short: "Config",
     icon: "⚙",
     pagePermission: "pages.config",
+  },
+  {
+    id: "users",
+    to: "/usuarios",
+    label: "Usuarios y permisos",
+    short: "Usuarios",
+    icon: "☰",
+    pagePermission: "users.manage",
   },
 ];
 

@@ -12,6 +12,7 @@ import {
 } from "../components/ui";
 import { StatusPill } from "../components/StatusPill";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import type { TenantDto } from "../types/tenant";
@@ -37,6 +38,7 @@ function contractStatus(t: TenantDto): "with" | "without" | "expired" {
  */
 export function ContratosPage() {
   const { token } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [filter, setFilter] = useState<ContractFilter>("all");
@@ -52,8 +54,8 @@ export function ContratosPage() {
       })
       .catch(() => {
         if (!cancelled) {
-          setError("No se pudieron cargar los inquilinos");
-          toast.error("No se pudieron cargar los contratos");
+          setError(t("pages.contracts.couldNotLoad"));
+          toast.error(t("pages.contracts.couldNotLoad"));
         }
       });
     return () => {
@@ -95,32 +97,44 @@ export function ContratosPage() {
   return (
     <div>
       <PageHeader
-        title="Manejo de contratos"
-        description="Inquilinos con contrato, sin fecha de vencimiento, o vencidos"
+        title={t("pages.contracts.title")}
+        description={t("pages.contracts.description")}
         actions={
           <Link to="/inquilinos">
-            <BtnGhost type="button">Ir a inquilinos</BtnGhost>
+            <BtnGhost type="button">
+              {t("pages.contracts.goToTenants")}
+            </BtnGhost>
           </Link>
         }
       />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-soft">
-          <div className="text-xs text-[var(--muted)]">Activos</div>
+          <div className="text-xs text-[var(--muted)]">
+            {t("pages.contracts.statActive")}
+          </div>
           <div className="font-brand text-2xl font-semibold">{stats.total}</div>
         </div>
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-soft">
-          <div className="text-xs text-[var(--muted)]">Con contrato</div>
+          <div className="text-xs text-[var(--muted)]">
+            {t("pages.contracts.statWith")}
+          </div>
           <div className="font-brand text-2xl font-semibold text-[var(--green-700)]">
             {stats.withC}
           </div>
         </div>
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-soft">
-          <div className="text-xs text-[var(--muted)]">Sin contrato</div>
-          <div className="font-brand text-2xl font-semibold">{stats.without}</div>
+          <div className="text-xs text-[var(--muted)]">
+            {t("pages.contracts.statWithout")}
+          </div>
+          <div className="font-brand text-2xl font-semibold">
+            {stats.without}
+          </div>
         </div>
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-soft">
-          <div className="text-xs text-[var(--muted)]">Vencidos</div>
+          <div className="text-xs text-[var(--muted)]">
+            {t("pages.contracts.statExpired")}
+          </div>
           <div className="font-brand text-2xl font-semibold text-red-700">
             {stats.expired}
           </div>
@@ -129,10 +143,11 @@ export function ContratosPage() {
 
       <Panel>
         <PanelHead
-          title="Tabla de contratos"
+          title={t("pages.contracts.panelTitle")}
           meta={
             <StatusPill tone="info">
-              {rows.length} visible · {stats.total} activos
+              {rows.length} visible · {stats.total}{" "}
+              {t("pages.contracts.statActive").toLowerCase()}
             </StatusPill>
           }
         />
@@ -143,26 +158,30 @@ export function ContratosPage() {
             </p>
           ) : null}
           <div className="mb-4 grid gap-3 sm:grid-cols-2">
-            <Field label="Buscar" htmlFor="c-q">
+            <Field label={t("common.search")} htmlFor="c-q">
               <input
                 id="c-q"
                 className={inputClassName()}
-                placeholder="Nombre, sección o apto…"
+                placeholder={t("pages.contracts.searchPlaceholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </Field>
-            <Field label="Estado de contrato" htmlFor="c-f">
+            <Field label={t("pages.contracts.fieldStatus")} htmlFor="c-f">
               <select
                 id="c-f"
                 className={selectClassName()}
                 value={filter}
                 onChange={(e) => setFilter(e.target.value as ContractFilter)}
               >
-                <option value="all">Todos</option>
-                <option value="with">Con contrato</option>
-                <option value="without">Sin contrato</option>
-                <option value="expired">Vencidos</option>
+                <option value="all">{t("pages.contracts.filterAll")}</option>
+                <option value="with">{t("pages.contracts.filterWith")}</option>
+                <option value="without">
+                  {t("pages.contracts.filterWithout")}
+                </option>
+                <option value="expired">
+                  {t("pages.contracts.filterExpired")}
+                </option>
               </select>
             </Field>
           </div>
@@ -171,42 +190,59 @@ export function ContratosPage() {
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
                 <tr>
-                  <th className="px-3 py-3">Inquilino</th>
-                  <th className="px-3 py-3">Unidad</th>
-                  <th className="px-3 py-3 text-right">Monto alquiler</th>
-                  <th className="px-3 py-3 text-right">Vence</th>
-                  <th className="px-3 py-3 text-center">Contrato</th>
+                  <th className="px-3 py-3">
+                    {t("pages.contracts.colTenant")}
+                  </th>
+                  <th className="px-3 py-3">{t("pages.contracts.colUnit")}</th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.contracts.colRent")}
+                  </th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.contracts.colExpiry")}
+                  </th>
+                  <th className="px-3 py-3 text-center">
+                    {t("pages.contracts.colContract")}
+                  </th>
                   <th className="px-3 py-3" />
                 </tr>
               </thead>
               <tbody>
-                {rows.map((t) => {
-                  const status = contractStatus(t);
+                {rows.map((tenant) => {
+                  const status = contractStatus(tenant);
                   return (
-                    <tr key={t.id} className="border-t border-[var(--line)]">
+                    <tr
+                      key={tenant.id}
+                      className="border-t border-[var(--line)]"
+                    >
                       <td className="px-3 py-3 whitespace-nowrap font-semibold">
-                        {t.fullName}
+                        {tenant.fullName}
                       </td>
                       <td className="px-3 py-3">
-                        {t.section}-{t.apartment}
+                        {tenant.section}-{tenant.apartment}
                       </td>
                       <td className="px-3 py-3 text-right tabular-nums">
-                        RD$ {t.rentAmount.toLocaleString("es-DO")}
+                        RD$ {tenant.rentAmount.toLocaleString("es-DO")}
                       </td>
                       <td className="px-3 py-3 text-right tabular-nums text-[var(--muted)]">
-                        {t.contractExpiresOn
-                          ? new Date(t.contractExpiresOn).toLocaleDateString(
-                              "es-DO",
-                            )
+                        {tenant.contractExpiresOn
+                          ? new Date(
+                              tenant.contractExpiresOn,
+                            ).toLocaleDateString("es-DO")
                           : "—"}
                       </td>
                       <td className="px-3 py-3 text-center">
                         {status === "with" ? (
-                          <StatusPill tone="ok">Con contrato</StatusPill>
+                          <StatusPill tone="ok">
+                            {t("pages.contracts.withContract")}
+                          </StatusPill>
                         ) : status === "expired" ? (
-                          <StatusPill tone="bad">Vencido</StatusPill>
+                          <StatusPill tone="bad">
+                            {t("pages.contracts.expired")}
+                          </StatusPill>
                         ) : (
-                          <StatusPill tone="warn">Sin contrato</StatusPill>
+                          <StatusPill tone="warn">
+                            {t("pages.contracts.withoutContract")}
+                          </StatusPill>
                         )}
                       </td>
                       <td className="px-3 py-3 text-right">
@@ -214,7 +250,7 @@ export function ContratosPage() {
                           className="text-sm font-semibold text-[var(--green-700)] underline-offset-2 hover:underline"
                           to={`/inquilinos`}
                         >
-                          Gestionar
+                          {t("pages.contracts.manage")}
                         </Link>
                       </td>
                     </tr>
@@ -226,7 +262,7 @@ export function ContratosPage() {
                       colSpan={6}
                       className="px-3 py-8 text-center text-[var(--muted)]"
                     >
-                      No hay inquilinos con ese filtro
+                      {t("pages.contracts.empty")}
                     </td>
                   </tr>
                 ) : null}

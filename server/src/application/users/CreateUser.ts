@@ -3,6 +3,7 @@ import type { AuditLogRepository } from "../../domain/audit.js";
 import {
   defaultPermissionsForRole,
   expandPermissionsWithPageImplies,
+  formatPageAccessSummary,
 } from "../../domain/permissionCatalog.js";
 import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanManageUsers } from "../../domain/permissions.js";
@@ -13,8 +14,10 @@ import type {
   UserRepository,
   UserRole,
 } from "../../domain/user.js";
+import { isSuperAdmin } from "../../domain/user.js";
 import type { UserPermissionRepository } from "../../domain/userPermission.js";
 
+/** Creatable via API — super_admin is seed-only. */
 const ALLOWED_ROLES: UserRole[] = ["admin", "subadmin", "operator"];
 
 export type CreateUserCommand = CreateUserInput & {
@@ -46,10 +49,17 @@ export class CreateUser {
       throw new ValidationError("Nombre es obligatorio");
     }
     if (!input.password || input.password.length < 6) {
-      throw new ValidationError("La contraseña debe tener al menos 6 caracteres");
+      throw new ValidationError(
+        "La contraseña debe tener al menos 6 caracteres",
+      );
     }
     if (!ALLOWED_ROLES.includes(input.role)) {
       throw new ValidationError("Rol inválido");
+    }
+    if (input.role === "admin" && !isSuperAdmin(input.actorRole)) {
+      throw new ValidationError(
+        "Solo el super admin puede crear administradores",
+      );
     }
 
     const existing = await this.users.findByUsername(username);
@@ -76,14 +86,23 @@ export class CreateUser {
       grantedByUserId: input.actorUserId,
     });
 
+    const pagesSummary = formatPageAccessSummary(saved);
     await this.audit.create({
       actorUserId: input.actorUserId,
       actorUsername: input.actorUsername,
       action: "create",
       entityType: "user",
       entityId: user.id,
-      summary: `Creó usuario ${user.username} (${user.role}) con ${saved.length} permisos`,
-      metadata: { role: user.role, displayName: user.displayName, permissions: saved },
+      summary:
+        user.role === "admin" || user.role === "super_admin"
+          ? `Creó usuario ${user.username} (${user.role}) · pantallas: Todas`
+          : `Creó usuario ${user.username} (${user.role}) · pantallas: ${pagesSummary}`,
+      metadata: {
+        kind: "pages",
+        role: user.role,
+        displayName: user.displayName,
+        permissions: saved,
+      },
     });
 
     return { ...user, permissions: saved };

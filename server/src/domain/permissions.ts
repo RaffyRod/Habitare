@@ -1,7 +1,7 @@
 import { ForbiddenError } from "./errors.js";
 import type { PermissionKey } from "./permissionCatalog.js";
 import { PERMISSION_KEYS } from "./permissionCatalog.js";
-import type { UserRole } from "./user.js";
+import { isPrivilegedAdmin, type UserRole } from "./user.js";
 
 export type PermissionAction = "read" | "create" | "update" | "delete";
 
@@ -10,17 +10,17 @@ export type PermissionHolder = {
   permissions?: readonly PermissionKey[] | null;
 };
 
-/** Admin always has every permission; others need an explicit grant. */
+/** Super admin / admin always have every permission; others need an explicit grant. */
 export function hasPermission(
   holder: PermissionHolder | UserRole | null | undefined,
   permission: PermissionKey,
 ): boolean {
   if (!holder) return false;
   if (typeof holder === "string") {
-    return holder === "admin";
+    return isPrivilegedAdmin(holder);
   }
   if (!holder.role) return false;
-  if (holder.role === "admin") return true;
+  if (isPrivilegedAdmin(holder.role)) return true;
   return (holder.permissions ?? []).includes(permission);
 }
 
@@ -28,7 +28,7 @@ export function effectivePermissions(
   role: UserRole | null | undefined,
   permissions: readonly PermissionKey[] | null | undefined,
 ): PermissionKey[] {
-  if (role === "admin") return [...PERMISSION_KEYS];
+  if (isPrivilegedAdmin(role)) return [...PERMISSION_KEYS];
   return [...(permissions ?? [])];
 }
 
@@ -42,7 +42,7 @@ export function canPerform(
   permissions?: readonly PermissionKey[] | null,
 ): boolean {
   if (!role) return false;
-  if (role === "admin") return true;
+  if (isPrivilegedAdmin(role)) return true;
 
   if (permissions) {
     if (action === "read") {
@@ -101,9 +101,7 @@ export function assertHasPermission(
   message?: string,
 ): void {
   if (!hasPermission(holder, permission)) {
-    throw new ForbiddenError(
-      message ?? `No tiene permiso: ${permission}`,
-    );
+    throw new ForbiddenError(message ?? `No tiene permiso: ${permission}`);
   }
 }
 
@@ -137,11 +135,14 @@ export function assertCanManageWorkGroups(
   permissions?: readonly PermissionKey[] | null,
 ): void {
   if (!canManageWorkGroups(role, permissions)) {
-    throw new ForbiddenError("Solo el administrador gestiona grupos de trabajo");
+    throw new ForbiddenError(
+      "Solo el administrador gestiona grupos de trabajo",
+    );
   }
 }
 
 export function roleDisplayLabel(role: UserRole): string {
+  if (role === "super_admin") return "Super admin";
   if (role === "admin") return "Administrador";
   if (role === "subadmin") return "Subadministrador";
   return "Operador";
@@ -151,7 +152,7 @@ export function rolePermissionSummary(
   role: UserRole,
   permissions?: readonly PermissionKey[] | null,
 ): string {
-  if (role === "admin") return "Acceso total";
+  if (isPrivilegedAdmin(role)) return "Acceso total";
   const list = permissions ?? [];
   if (list.length === 0) return "Sin permisos asignados";
   if (list.includes("receipts.generate")) {

@@ -4,7 +4,11 @@ import type {
   AuditLogRepository,
   CreateAuditLogInput,
 } from "../../domain/audit.js";
-import { ConflictError, ForbiddenError } from "../../domain/errors.js";
+import {
+  ConflictError,
+  ForbiddenError,
+  ValidationError,
+} from "../../domain/errors.js";
 import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type {
@@ -23,9 +27,7 @@ class MemoryUsers implements UserRepository {
   constructor(private readonly rows: UserWithSecrets[] = []) {}
 
   async findByUsername(username: string) {
-    return (
-      this.rows.find((u) => u.username === username.toLowerCase()) ?? null
-    );
+    return this.rows.find((u) => u.username === username.toLowerCase()) ?? null;
   }
   async findById(id: string) {
     const row = this.rows.find((u) => u.id === id);
@@ -148,6 +150,47 @@ describe("CreateUser", () => {
         actorUsername: "x",
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("blocks admin from creating another admin", async () => {
+    const useCase = new CreateUser(
+      new MemoryUsers(),
+      hasher,
+      new MemoryAudit(),
+      new MemoryPerms(),
+    );
+    await expect(
+      useCase.execute({
+        username: "otro.admin",
+        displayName: "Otro",
+        role: "admin",
+        password: "secreto1",
+        actorRole: "admin",
+        actorUserId: "admin-1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("allows super_admin to create an admin", async () => {
+    const audit = new MemoryAudit();
+    const useCase = new CreateUser(
+      new MemoryUsers(),
+      hasher,
+      audit,
+      new MemoryPerms(),
+    );
+    const user = await useCase.execute({
+      username: "oficina",
+      displayName: "Oficina",
+      role: "admin",
+      password: "secreto1",
+      actorRole: "super_admin",
+      actorUserId: "super-1",
+      actorUsername: "superadmin",
+    });
+    expect(user.role).toBe("admin");
+    expect(audit.entries[0]?.summary).toContain("pantallas: Todas");
   });
 
   it("rejects duplicate username", async () => {

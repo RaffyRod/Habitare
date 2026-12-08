@@ -11,9 +11,11 @@ import {
   PanelHead,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
-import { roleDisplayLabel, type AuthUser } from "../lib/auth";
+import type { AuthUser } from "../lib/auth";
+import type { MessageKey } from "../i18n/messages";
 import {
   clearUserAvatar,
   loadUserAvatar,
@@ -31,6 +33,7 @@ type ProfileResponse = {
 
 export function PerfilPage() {
   const { user, token, setUser, setSession } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -78,11 +81,11 @@ export function PerfilPage() {
   function onAvatarFile(file: File) {
     if (!user) return;
     if (!file.type.startsWith("image/")) {
-      toast.error("La foto debe ser PNG o JPG");
+      toast.error(t("pages.profile.photoTypeError"));
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error("La foto supera 2 MB");
+      toast.error(t("pages.profile.photoSizeError"));
       return;
     }
     const reader = new FileReader();
@@ -90,7 +93,7 @@ export function PerfilPage() {
       const dataUrl = String(reader.result ?? "");
       saveUserAvatar(user.id, dataUrl);
       setAvatarUrl(dataUrl);
-      toast.success("Foto de perfil actualizada");
+      toast.success(t("pages.profile.toastPhotoUpdated"));
     };
     reader.readAsDataURL(file);
   }
@@ -98,8 +101,8 @@ export function PerfilPage() {
   function saveProfile() {
     if (!token || !user) return;
     if (newPassword && newPassword !== confirmPassword) {
-      setFormError("Las contraseñas nuevas no coinciden");
-      toast.error("Las contraseñas nuevas no coinciden");
+      setFormError(t("common.passwordsMismatch"));
+      toast.error(t("common.passwordsMismatch"));
       return;
     }
     setBusy(true);
@@ -142,8 +145,8 @@ export function PerfilPage() {
         setConfirmPassword("");
         toast.success(
           newPassword
-            ? "Perfil y contraseña actualizados"
-            : "Perfil guardado",
+            ? t("pages.profile.toastProfileAndPwd")
+            : t("pages.profile.toastProfileSaved"),
         );
       })
       .catch((err: Error) => {
@@ -164,18 +167,18 @@ export function PerfilPage() {
   return (
     <div>
       <PageHeader
-        title="Mi perfil"
-        description="Usuario de login, nombre, correo, foto y contraseña"
+        title={t("nav.profile")}
+        description={t("pages.profile.description")}
       />
 
       <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <Panel>
-          <PanelHead title="Foto" />
+          <PanelHead title={t("pages.profile.panelPhoto")} />
           <PanelBody className="flex flex-col items-center gap-4 text-center">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
-                alt="Foto de perfil"
+                alt={t("pages.profile.panelPhoto")}
                 className="h-28 w-28 rounded-full border-2 border-[var(--gold-500)] object-cover"
               />
             ) : (
@@ -188,7 +191,8 @@ export function PerfilPage() {
                 {displayName || user?.displayName}
               </strong>
               <span className="text-sm text-[var(--muted)]">
-                @{user?.username} · {user ? roleDisplayLabel(user.role) : ""}
+                @{user?.username} ·{" "}
+                {user ? t(`roles.${user.role}` as MessageKey) : ""}
               </span>
             </div>
             <input
@@ -208,7 +212,7 @@ export function PerfilPage() {
                 className="!px-3 !py-2 text-xs"
                 onClick={() => fileRef.current?.click()}
               >
-                Cambiar foto
+                {t("pages.profile.changePhoto")}
               </BtnPrimary>
               {avatarUrl && user ? (
                 <BtnGhost
@@ -217,10 +221,10 @@ export function PerfilPage() {
                   onClick={() => {
                     clearUserAvatar(user.id);
                     setAvatarUrl(null);
-                    toast.info("Foto restablecida a iniciales");
+                    toast.info(t("pages.profile.toastPhotoReset"));
                   }}
                 >
-                  Quitar foto
+                  {t("pages.profile.removePhoto")}
                 </BtnGhost>
               ) : null}
             </div>
@@ -228,10 +232,13 @@ export function PerfilPage() {
         </Panel>
 
         <Panel>
-          <PanelHead title="Datos de la cuenta" />
+          <PanelHead title={t("pages.profile.panelAccount")} />
           <PanelBody>
             {formError ? (
-              <p className="mb-3 text-sm font-semibold text-red-700" role="alert">
+              <p
+                className="mb-3 text-sm font-semibold text-red-700"
+                role="alert"
+              >
                 {formError}
               </p>
             ) : null}
@@ -242,8 +249,8 @@ export function PerfilPage() {
                 saveProfile();
               }}
             >
-              <FormSection title="Identidad">
-                <Field label="Usuario (login)" htmlFor="pf-user">
+              <FormSection title={t("pages.profile.sectionIdentity")}>
+                <Field label={t("pages.profile.fieldUser")} htmlFor="pf-user">
                   <input
                     id="pf-user"
                     className={inputClassName()}
@@ -254,7 +261,7 @@ export function PerfilPage() {
                     autoComplete="username"
                   />
                 </Field>
-                <Field label="Nombre completo" htmlFor="pf-name">
+                <Field label={t("pages.profile.fieldName")} htmlFor="pf-name">
                   <input
                     id="pf-name"
                     className={inputClassName()}
@@ -263,7 +270,7 @@ export function PerfilPage() {
                     required
                   />
                 </Field>
-                <Field label="Correo" htmlFor="pf-email">
+                <Field label={t("pages.profile.fieldEmail")} htmlFor="pf-email">
                   <input
                     id="pf-email"
                     type="email"
@@ -275,8 +282,11 @@ export function PerfilPage() {
                 </Field>
               </FormSection>
 
-              <FormSection title="Cambiar contraseña">
-                <Field label="Contraseña actual" htmlFor="pf-cur">
+              <FormSection title={t("pages.profile.sectionPassword")}>
+                <Field
+                  label={t("pages.profile.fieldCurrentPwd")}
+                  htmlFor="pf-cur"
+                >
                   <input
                     id="pf-cur"
                     type="password"
@@ -287,7 +297,10 @@ export function PerfilPage() {
                   />
                 </Field>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Nueva contraseña" htmlFor="pf-new">
+                  <Field
+                    label={t("pages.profile.fieldNewPwd")}
+                    htmlFor="pf-new"
+                  >
                     <input
                       id="pf-new"
                       type="password"
@@ -297,7 +310,10 @@ export function PerfilPage() {
                       autoComplete="new-password"
                     />
                   </Field>
-                  <Field label="Confirmar nueva" htmlFor="pf-confirm">
+                  <Field
+                    label={t("pages.profile.fieldConfirmPwd")}
+                    htmlFor="pf-confirm"
+                  >
                     <input
                       id="pf-confirm"
                       type="password"
@@ -309,14 +325,13 @@ export function PerfilPage() {
                   </Field>
                 </div>
                 <p className="text-xs text-[var(--muted)]">
-                  Déjalas vacías si solo quieres actualizar usuario, nombre o
-                  correo.
+                  {t("pages.profile.passwordHint")}
                 </p>
               </FormSection>
 
               <div className="mt-4 flex justify-end gap-2 border-t border-[var(--line)] pt-4">
                 <BtnPrimary type="submit" disabled={busy}>
-                  {busy ? "Guardando…" : "Guardar perfil"}
+                  {busy ? t("common.saving") : t("pages.profile.saveProfile")}
                 </BtnPrimary>
               </div>
             </form>

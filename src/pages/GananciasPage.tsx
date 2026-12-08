@@ -9,7 +9,9 @@ import {
   filterSelectClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
+import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
 import { userHas } from "../lib/auth";
 import { formatRd } from "../lib/money";
@@ -74,6 +76,7 @@ function moneyClass(n: number): string {
  */
 export function GananciasPage() {
   const { token, user } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const canView = userHas(user, "pages.ganancias");
 
@@ -115,22 +118,24 @@ export function GananciasPage() {
 
   const structure = report?.structure;
   const periodLabel =
-    mode === "year" ? `Año ${year}` : `${MONTHS[month - 1] ?? month} ${year}`;
+    mode === "year"
+      ? `${t("common.year")} ${year}`
+      : `${t(`common.month.${month}` as MessageKey)} ${year}`;
 
   return (
     <div className="ganancias-page">
       <PageHeader
-        title="Ganancias"
-        description={`Solo admin · ${periodLabel}`}
+        title={t("pages.earnings.title")}
+        description={t("pages.earnings.description", { period: periodLabel })}
       />
 
       <Panel className="mb-4">
         <PanelBody className="flex flex-wrap items-end gap-3">
-          <Field label="Alcance">
+          <Field label={t("pages.earnings.scope")}>
             <div
               className="inline-flex h-10 items-stretch gap-1 rounded-xl border border-[var(--line)] bg-black/[0.04] p-1 dark:bg-white/[0.06]"
               role="tablist"
-              aria-label="Alcance temporal"
+              aria-label={t("pages.earnings.scope")}
             >
               <button
                 type="button"
@@ -143,7 +148,7 @@ export function GananciasPage() {
                 }`}
                 onClick={() => setMode("month")}
               >
-                Mes
+                {t("pages.earnings.month")}
               </button>
               <button
                 type="button"
@@ -156,11 +161,11 @@ export function GananciasPage() {
                 }`}
                 onClick={() => setMode("year")}
               >
-                Año entero
+                {t("pages.earnings.year")}
               </button>
             </div>
           </Field>
-          <Field label="Mes" htmlFor="ganancias-month">
+          <Field label={t("common.month")} htmlFor="ganancias-month">
             <select
               id="ganancias-month"
               className={filterSelectClassName()}
@@ -168,14 +173,14 @@ export function GananciasPage() {
               disabled={mode === "year"}
               onChange={(e) => setMonth(Number(e.target.value))}
             >
-              {MONTHS.map((name, i) => (
-                <option key={name} value={i + 1}>
-                  {name}
+              {MONTHS.map((_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {t(`common.month.${i + 1}` as MessageKey)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Año" htmlFor="ganancias-year">
+          <Field label={t("common.year")} htmlFor="ganancias-year">
             <select
               id="ganancias-year"
               className={filterSelectClassName()}
@@ -200,10 +205,12 @@ export function GananciasPage() {
         <div className="mb-4 grid gap-3 md:grid-cols-2">
           <section className="ganancias-hero ganancias-hero--net rounded-2xl p-5 text-white shadow-soft">
             <span className="ganancias-hero__chip">
-              {mode === "year" ? "Año entero" : "Mes"}
+              {mode === "year"
+                ? t("pages.earnings.scopeYear")
+                : t("pages.earnings.scopeMonth")}
             </span>
             <h2 className="mt-3 text-base font-extrabold tracking-wide">
-              Ganancia neta
+              {t("pages.earnings.netTitle")}
             </h2>
             <p className="font-brand mt-1 text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-semibold leading-none">
               {formatRd(structure.net)}
@@ -226,31 +233,33 @@ export function GananciasPage() {
 
           <section className="ganancias-hero ganancias-hero--out rounded-2xl p-5 text-white shadow-soft">
             <span className="ganancias-hero__chip ganancias-hero__chip--out">
-              Egresos
+              {t("pages.earnings.egresosChip")}
             </span>
             <h2 className="mt-3 text-base font-extrabold tracking-wide">
-              Total egresos
+              {t("pages.earnings.egresosTitle")}
             </h2>
             <p className="font-brand mt-1 text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-semibold leading-none">
               {formatRd(structure.egresos)}
             </p>
             <div className="mt-3 flex flex-col items-start gap-2">
               <span className="ganancias-hero__lead">
-                {report?.formulaLead || "Del periodo"}
+                {report?.formulaLead || periodLabel}
               </span>
-              <p className="text-sm font-bold">Mant. aptos + áreas + legales</p>
+              <p className="text-sm font-bold">
+                {t("pages.earnings.egresosFormula")}
+              </p>
             </div>
             <ul className="ganancias-hero__rows space-y-2 text-sm font-bold">
               <li className="flex justify-between gap-3">
-                <span>Mant. aptos</span>
+                <span>{t("pages.earnings.maintApts")}</span>
                 <span>{formatRd(structure.maintApts)}</span>
               </li>
               <li className="flex justify-between gap-3">
-                <span>Mant. áreas</span>
+                <span>{t("pages.earnings.maintAreas")}</span>
                 <span>{formatRd(structure.maintAreas)}</span>
               </li>
               <li className="flex justify-between gap-3">
-                <span>Legales</span>
+                <span>{t("pages.earnings.legalRow")}</span>
                 <span>{formatRd(structure.legal)}</span>
               </li>
             </ul>
@@ -262,7 +271,7 @@ export function GananciasPage() {
         <Panel>
           <PanelBody>
             <span className="inline-flex rounded-full bg-[var(--gain-soft)] px-2.5 py-1 text-xs font-extrabold text-[var(--gain)]">
-              Mejor apto
+              {t("pages.earnings.bestApt")}
             </span>
             {report?.bestApt ? (
               <>
@@ -280,14 +289,16 @@ export function GananciasPage() {
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-[var(--muted)]">Sin datos</p>
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                {t("pages.earnings.noData")}
+              </p>
             )}
           </PanelBody>
         </Panel>
         <Panel>
           <PanelBody>
             <span className="inline-flex rounded-full bg-black/[0.06] px-2.5 py-1 text-xs font-extrabold text-[var(--muted)] dark:bg-white/10">
-              Menor neto
+              {t("pages.earnings.worstApt")}
             </span>
             {report?.worstApt ? (
               <>
@@ -305,7 +316,9 @@ export function GananciasPage() {
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-[var(--muted)]">Sin datos</p>
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                {t("pages.earnings.noData")}
+              </p>
             )}
           </PanelBody>
         </Panel>
@@ -313,10 +326,10 @@ export function GananciasPage() {
 
       <Panel>
         <PanelHead
-          title="Apartamentos"
+          title={t("pages.earnings.panelTitle")}
           meta={
             <span className="text-sm text-[var(--muted)]">
-              Ingreso − legales − mant. · {periodLabel}
+              {t("pages.earnings.panelMeta", { period: periodLabel })}
             </span>
           }
         />
@@ -331,11 +344,11 @@ export function GananciasPage() {
             </colgroup>
             <thead>
               <tr className="border-b border-[var(--line)] bg-black/[0.03] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
-                <th className="px-3 py-2.5">Apto</th>
-                <th className="px-3 py-2.5">Ingreso</th>
-                <th className="px-3 py-2.5">Legales</th>
-                <th className="px-3 py-2.5">Mant.</th>
-                <th className="px-3 py-2.5">Neto</th>
+                <th className="px-3 py-2.5">{t("pages.earnings.colApt")}</th>
+                <th className="px-3 py-2.5">{t("pages.earnings.colIncome")}</th>
+                <th className="px-3 py-2.5">{t("pages.earnings.colLegal")}</th>
+                <th className="px-3 py-2.5">{t("pages.earnings.colMaint")}</th>
+                <th className="px-3 py-2.5">{t("pages.earnings.colNet")}</th>
               </tr>
             </thead>
             <tbody>
@@ -393,7 +406,7 @@ export function GananciasPage() {
                     colSpan={5}
                     className="px-3 py-8 text-center text-[var(--muted)]"
                   >
-                    No hay datos para este periodo
+                    {t("pages.earnings.empty")}
                   </td>
                 </tr>
               ) : null}

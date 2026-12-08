@@ -3,20 +3,23 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../context/AuthContext";
+import { LocaleProvider } from "../context/LocaleContext";
 import { ThemeProvider } from "../context/ThemeContext";
 import { LoginPage } from "./LoginPage";
 
 function renderLogin(initialPath = "/login") {
   return render(
     <ThemeProvider>
-      <AuthProvider>
-        <MemoryRouter initialEntries={[initialPath]}>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/dashboard" element={<div>Dashboard OK</div>} />
-          </Routes>
-        </MemoryRouter>
-      </AuthProvider>
+      <LocaleProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[initialPath]}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/dashboard" element={<div>Dashboard OK</div>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </LocaleProvider>
     </ThemeProvider>,
   );
 }
@@ -33,6 +36,20 @@ describe("LoginPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Usuario")).toBeInTheDocument();
     expect(screen.getByLabelText("Contraseña")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mostrar contraseña")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Al abrir Habitare siempre inicia aquí"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/API local segura/)).not.toBeInTheDocument();
+  });
+
+  it("toggles password visibility", async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    const pass = screen.getByLabelText("Contraseña");
+    expect(pass).toHaveAttribute("type", "password");
+    await user.click(screen.getByLabelText("Mostrar contraseña"));
+    expect(pass).toHaveAttribute("type", "text");
   });
 
   it("shows error on invalid credentials", async () => {

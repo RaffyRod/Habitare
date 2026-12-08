@@ -37,14 +37,20 @@ describe("pageAccess", () => {
     expect(canAccessPath(admin, "/configuracion")).toBe(true);
     expect(canAccessPath(admin, "/acciones")).toBe(true);
     expect(canAccessPath(admin, "/ganancias")).toBe(true);
+    expect(canAccessPath(admin, "/usuarios")).toBe(true);
     expect(homePathFor(admin)).toBe("/dashboard");
   });
 
-  it("keeps config, audit and ganancias out of segmented nav", () => {
+  it("keeps config, audit, ganancias and users out of segmented nav", () => {
     const paths = visibleNavFor(admin).map((n) => n.to);
     expect(paths).not.toContain("/configuracion");
     expect(paths).not.toContain("/acciones");
     expect(paths).not.toContain("/ganancias");
+    expect(paths).not.toContain("/usuarios");
+  });
+
+  it("denies users page without users.manage", () => {
+    expect(canAccessPath(historyOnly, "/usuarios")).toBe(false);
   });
 
   it("denies ganancias to operators without the page grant", () => {

@@ -4,9 +4,15 @@ import { CollectionTrayCard } from "../components/CollectionTrayCard";
 import { CollectionTraySnoozeSheet } from "../components/CollectionTraySnoozeSheet";
 import { RoleIcon } from "../components/RoleIcon";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useTheme } from "../context/ThemeContext";
-import { roleDisplayLabel, userHas } from "../lib/auth";
-import { canAccessPage, visibleNavFor } from "../lib/pageAccess";
+import { canManageUsers, userHas } from "../lib/auth";
+import type { MessageKey } from "../i18n/messages";
+import {
+  canAccessPage,
+  visibleNavFor,
+  type AppPageId,
+} from "../lib/pageAccess";
 import { useAutoLocalBackup } from "../lib/useAutoLocalBackup";
 import { useCollectionReminders } from "../lib/useCollectionReminders";
 import { AVATAR_CHANGED_EVENT, loadUserAvatar } from "../lib/userAvatar";
@@ -17,9 +23,18 @@ import appIconUrl from "../../assets/habitare-icon.svg";
  * brand + admin arriba · menú segmentado debajo · admin nunca bajo el nav.
  * Items filtrados por páginas permitidas al usuario.
  */
+function navLabelKey(id: AppPageId): MessageKey {
+  return `nav.${id}` as MessageKey;
+}
+
+function navShortKey(id: AppPageId): MessageKey {
+  return `nav.${id}Short` as MessageKey;
+}
+
 export function AppShell() {
   const { user, logout, token } = useAuth();
   const { theme } = useTheme();
+  const { t } = useLocale();
   const nav = visibleNavFor(user);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -110,10 +125,14 @@ export function AppShell() {
               aria-expanded={menuOpen}
               aria-controls={menuId}
               aria-label={
-                user ? `Cuenta · ${roleDisplayLabel(user.role)}` : "Cuenta"
+                user
+                  ? `Cuenta · ${t(`roles.${user.role}` as MessageKey)}`
+                  : "Cuenta"
               }
               title={
-                user ? `Cuenta · ${roleDisplayLabel(user.role)}` : "Cuenta"
+                user
+                  ? `Cuenta · ${t(`roles.${user.role}` as MessageKey)}`
+                  : "Cuenta"
               }
               onClick={() => setMenuOpen((v) => !v)}
             >
@@ -146,7 +165,7 @@ export function AppShell() {
                   className="block px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                   onClick={() => setMenuOpen(false)}
                 >
-                  Mi perfil
+                  {t("nav.profile")}
                 </Link>
                 {canAccessPage(user, "pages.ganancias") ? (
                   <Link
@@ -155,10 +174,7 @@ export function AppShell() {
                     className="block border-t border-[var(--line)] px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                     onClick={() => setMenuOpen(false)}
                   >
-                    <span className="block">Ganancias</span>
-                    <span className="mt-0.5 block text-[0.72rem] font-semibold text-[var(--muted)]">
-                      Solo admin · neto e egresos
-                    </span>
+                    {t("nav.ganancias")}
                   </Link>
                 ) : null}
                 {userHas(user, "audit.view") ? (
@@ -168,10 +184,7 @@ export function AppShell() {
                     className="block border-t border-[var(--line)] px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                     onClick={() => setMenuOpen(false)}
                   >
-                    <span className="block">Historial de acciones</span>
-                    <span className="mt-0.5 block text-[0.72rem] font-semibold text-[var(--muted)]">
-                      Solo admin · quién hizo qué
-                    </span>
+                    {t("nav.audit")}
                   </Link>
                 ) : null}
                 {canAccessPage(user, "pages.config") ? (
@@ -181,7 +194,17 @@ export function AppShell() {
                     className="block border-t border-[var(--line)] px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                     onClick={() => setMenuOpen(false)}
                   >
-                    Configuración
+                    {t("nav.config")}
+                  </Link>
+                ) : null}
+                {canManageUsers(user) ? (
+                  <Link
+                    role="menuitem"
+                    to="/usuarios"
+                    className="block border-t border-[var(--line)] px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {t("nav.users")}
                   </Link>
                 ) : null}
                 <button
@@ -193,7 +216,7 @@ export function AppShell() {
                     logout();
                   }}
                 >
-                  Salir
+                  {t("nav.logout")}
                 </button>
               </div>
             ) : null}
@@ -206,37 +229,40 @@ export function AppShell() {
             background:
               theme === "dark" ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.22)",
           }}
-          aria-label="Secciones"
+          aria-label={t("nav.sections")}
         >
-          {nav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              title={item.label}
-              className={({ isActive }) =>
-                [
-                  "flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-2 text-center text-[0.68rem] font-bold leading-tight transition",
-                  isActive
-                    ? theme === "dark"
-                      ? "bg-[#1f6b4d] text-[#f3faf6] shadow-[inset_0_0_0_1px_rgba(201,168,76,0.45)]"
-                      : "bg-white text-[#0b3d2e]"
-                    : "text-white/80 hover:bg-white/10 hover:text-white",
-                ].join(" ")
-              }
-            >
-              <span className="text-base" aria-hidden>
-                {item.icon}
-              </span>
-              <span className="hidden sm:inline">{item.short}</span>
-              <span className="sm:hidden">{item.short.slice(0, 6)}</span>
-            </NavLink>
-          ))}
+          {nav.map((item) => {
+            const short = t(navShortKey(item.id));
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                title={t(navLabelKey(item.id))}
+                className={({ isActive }) =>
+                  [
+                    "flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-2 text-center text-[0.68rem] font-bold leading-tight transition",
+                    isActive
+                      ? theme === "dark"
+                        ? "bg-[#1f6b4d] text-[#f3faf6] shadow-[inset_0_0_0_1px_rgba(201,168,76,0.45)]"
+                        : "bg-white text-[#0b3d2e]"
+                      : "text-white/80 hover:bg-white/10 hover:text-white",
+                  ].join(" ")
+                }
+              >
+                <span className="text-base" aria-hidden>
+                  {item.icon}
+                </span>
+                <span className="hidden sm:inline">{short}</span>
+                <span className="sm:hidden">{short.slice(0, 6)}</span>
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="mx-auto mt-2 max-w-6xl">
           <div className="inline-flex items-center gap-2 rounded-full bg-black/20 px-3 py-1 text-xs text-white/80">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            En segundo plano · Backup OK
+            {t("nav.backgroundOk")}
           </div>
         </div>
       </header>

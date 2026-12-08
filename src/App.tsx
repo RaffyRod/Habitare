@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { PageAccessRoute } from "./components/PageAccessRoute";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
+import { LocaleProvider } from "./context/LocaleContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 import { AppShell } from "./layouts/AppShell";
@@ -19,47 +20,51 @@ import { PagosPage } from "./pages/PagosPage";
 import { PerfilPage } from "./pages/PerfilPage";
 import { ReciboPage } from "./pages/ReciboPage";
 import { SetupPage } from "./pages/SetupPage";
+import { UsuariosPage } from "./pages/UsuariosPage";
 
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <ToastProvider>
-          <Routes>
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route element={<ProtectedRoute />}>
-              <Route element={<AppShell />}>
-                <Route path="/perfil" element={<PerfilPage />} />
-                <Route path="/setup" element={<SetupPage />} />
-                <Route element={<PageAccessRoute />}>
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/inquilinos" element={<InquilinosPage />} />
-                  <Route path="/contratos" element={<ContratosPage />} />
-                  <Route path="/recibo" element={<ReciboPage />} />
-                  <Route
-                    path="/notificaciones"
-                    element={<NotificacionesPage />}
-                  />
-                  <Route path="/historial" element={<HistorialPage />} />
-                  <Route
-                    path="/mantenimientos"
-                    element={<MantenimientosPage />}
-                  />
-                  <Route path="/pagos" element={<PagosPage />} />
-                  <Route path="/ganancias" element={<GananciasPage />} />
-                  <Route path="/acciones" element={<AccionesPage />} />
-                  <Route
-                    path="/configuracion"
-                    element={<ConfiguracionPage />}
-                  />
+      <LocaleProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <Routes>
+              <Route path="/" element={<Navigate to="/login" replace />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route element={<ProtectedRoute />}>
+                <Route element={<AppShell />}>
+                  <Route path="/perfil" element={<PerfilPage />} />
+                  <Route path="/setup" element={<SetupPage />} />
+                  <Route element={<PageAccessRoute />}>
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/inquilinos" element={<InquilinosPage />} />
+                    <Route path="/contratos" element={<ContratosPage />} />
+                    <Route path="/recibo" element={<ReciboPage />} />
+                    <Route
+                      path="/notificaciones"
+                      element={<NotificacionesPage />}
+                    />
+                    <Route path="/historial" element={<HistorialPage />} />
+                    <Route
+                      path="/mantenimientos"
+                      element={<MantenimientosPage />}
+                    />
+                    <Route path="/pagos" element={<PagosPage />} />
+                    <Route path="/ganancias" element={<GananciasPage />} />
+                    <Route path="/acciones" element={<AccionesPage />} />
+                    <Route path="/usuarios" element={<UsuariosPage />} />
+                    <Route
+                      path="/configuracion"
+                      element={<ConfiguracionPage />}
+                    />
+                  </Route>
                 </Route>
               </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
-        </ToastProvider>
-      </AuthProvider>
+              <Route path="*" element={<Navigate to="/login" replace />} />
+            </Routes>
+          </ToastProvider>
+        </AuthProvider>
+      </LocaleProvider>
     </ThemeProvider>
   );
 }

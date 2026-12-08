@@ -12,6 +12,7 @@ import {
   PanelHead,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { formatRd } from "../lib/money";
@@ -44,7 +45,7 @@ type ReceiptDto = ReceiptLike & {
  * Build payment rows for the selected report scope.
  */
 function buildScopedRows(input: {
-  scope: "Inquilino" | "Sección" | "Todo";
+  scope: "tenant" | "section" | "all";
   tenants: TenantDto[];
   tenantId: string;
   section: string;
@@ -54,9 +55,9 @@ function buildScopedRows(input: {
   type: ReceiptTypeFilter;
 }): PaymentHistoryRow[] {
   const scopedTenants =
-    input.scope === "Inquilino"
+    input.scope === "tenant"
       ? input.tenants.filter((t) => t.id === input.tenantId)
-      : input.scope === "Sección"
+      : input.scope === "section"
         ? input.tenants.filter((t) => t.section === input.section && t.isActive)
         : input.tenants.filter((t) => t.isActive);
 
@@ -72,7 +73,7 @@ function buildScopedRows(input: {
 
     for (const row of rentRows) {
       rows.push(
-        input.scope === "Inquilino"
+        input.scope === "tenant"
           ? row
           : {
               ...row,
@@ -102,7 +103,7 @@ function buildScopedRows(input: {
         rows.push({
           ...row,
           periodLabel:
-            input.scope === "Inquilino"
+            input.scope === "tenant"
               ? `${row.periodLabel} · ${receipt.type}`
               : `${tenant.fullName.split(" ")[0]} · ${row.periodLabel} · ${receipt.type}`,
         });
@@ -119,13 +120,12 @@ function buildScopedRows(input: {
 
 export function PagosPage() {
   const { token } = useAuth();
+  const { t, locale } = useLocale();
   const toast = useToast();
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
   const [loading, setLoading] = useState(false);
-  const [scope, setScope] = useState<"Inquilino" | "Sección" | "Todo">(
-    "Inquilino",
-  );
+  const [scope, setScope] = useState<"tenant" | "section" | "all">("tenant");
   const [tenantId, setTenantId] = useState("");
   const [section, setSection] = useState("A");
   const [year, setYear] = useState(new Date().getFullYear());
@@ -152,7 +152,7 @@ export function PagosPage() {
 
   const selected = tenants.find((t) => t.id === tenantId) ?? null;
   const periods = useMemo(() => {
-    if (scope !== "Inquilino" || !selected) {
+    if (scope !== "tenant" || !selected) {
       return availablePeriods(new Date(2025, 0, 1));
     }
     return availablePeriods(new Date(selected.createdAt));
@@ -175,7 +175,7 @@ export function PagosPage() {
     setLoading(true);
     const params = new URLSearchParams();
     params.set("periodYear", String(year));
-    if (scope === "Inquilino" && tenantId) {
+    if (scope === "tenant" && tenantId) {
       params.set("tenantId", tenantId);
     }
     if (typeFilter === "alquiler") {
@@ -191,12 +191,12 @@ export function PagosPage() {
 
   useEffect(() => {
     if (!token) return;
-    if (scope === "Inquilino" && !tenantId) return;
+    if (scope === "tenant" && !tenantId) return;
     let cancelled = false;
     setLoading(true);
     const params = new URLSearchParams();
     params.set("periodYear", String(year));
-    if (scope === "Inquilino" && tenantId) {
+    if (scope === "tenant" && tenantId) {
       params.set("tenantId", tenantId);
     }
     if (typeFilter === "alquiler") {
@@ -251,76 +251,95 @@ export function PagosPage() {
   }, [allRows, statusFilter]);
 
   const stats = useMemo(() => summarizePaymentHistory(allRows), [allRows]);
-  const timeline = useMemo(
-    () => rows.slice(0, 24).map(toTimelineItem),
-    [rows],
-  );
+  const timeline = useMemo(() => rows.slice(0, 24).map(toTimelineItem), [rows]);
 
   const cardTitle =
-    scope === "Todo"
-      ? "Todo el residencial"
-      : scope === "Sección"
-        ? `Sección ${section}`
-        : (selected?.fullName ?? "Inquilino");
+    scope === "all"
+      ? t("pages.payments.scopeAll")
+      : scope === "section"
+        ? `${t("pages.payments.scopeSection")} ${section}`
+        : (selected?.fullName ?? t("pages.payments.scopeTenant"));
 
   const cardMeta =
-    scope === "Todo"
-      ? "Reporte consolidado · todas las secciones"
-      : scope === "Sección"
-        ? "Todos los inquilinos de la sección seleccionada"
+    scope === "all"
+      ? t("pages.payments.reportConsolidated")
+      : scope === "section"
+        ? t("pages.payments.reportSection")
         : selected
-          ? `Apt ${selected.apartment} · Sección ${selected.section} · Monto alquiler RD$ ${selected.rentAmount.toLocaleString("es-DO")} · Vence el día ${selected.paymentDay} del mes siguiente`
+          ? t("pages.payments.cardMetaTenant", {
+              apt: selected.apartment,
+              section: selected.section,
+              amount: selected.rentAmount.toLocaleString(
+                locale === "en" ? "en-US" : "es-DO",
+              ),
+              day: selected.paymentDay,
+            })
           : "—";
 
-  const typeLabel = typeFilter === "alquiler" ? "Alquiler" : "Todos los tipos";
+  const typeLabel =
+    typeFilter === "alquiler"
+      ? t("config.receiptRent")
+      : t("pages.payments.typeAll");
   const periodLabel =
     periodMode === "year" ? String(year) : `${monthNameEs(monthIndex)} ${year}`;
 
   const statCards = [
     {
-      label: "Total pagado a la fecha",
+      label: t("pages.payments.statTotalPaid"),
       value: formatRd(stats.totalPaid),
       hint:
         stats.paidCount > 0
-          ? `${stats.paidCount} pago${stats.paidCount === 1 ? "" : "s"} · ${typeLabel.toLowerCase()}`
-          : "Sin pagos registrados",
+          ? stats.paidCount === 1
+            ? t("pages.payments.paymentCountType", {
+                type: typeLabel.toLowerCase(),
+              })
+            : t("pages.payments.paymentsCountType", {
+                count: stats.paidCount,
+                type: typeLabel.toLowerCase(),
+              })
+          : t("pages.payments.noPaymentsRegistered"),
     },
     {
-      label: "Puntualidad",
-      value:
-        stats.punctualityPct !== null ? `${stats.punctualityPct}%` : "—",
+      label: t("pages.payments.statPunctuality"),
+      value: stats.punctualityPct !== null ? `${stats.punctualityPct}%` : "—",
       hint:
         stats.punctualityPct !== null
-          ? `${stats.onTimeCount} a tiempo · ${stats.lateCount} tarde`
-          : "Aún no hay pagos cerrados",
+          ? t("pages.payments.punctualityHint", {
+              onTime: stats.onTimeCount,
+              late: stats.lateCount,
+            })
+          : t("pages.payments.statNoClosedPayments"),
     },
     {
-      label: "Promedio de atraso",
+      label: t("pages.payments.statAvgDelay"),
       value: stats.avgLateDays !== null ? `${stats.avgLateDays}d` : "—",
-      hint: stats.avgLateDays !== null ? "En pagos tardíos" : "Sin atrasos",
+      hint:
+        stats.avgLateDays !== null
+          ? t("pages.payments.statInLatePay")
+          : t("pages.payments.noDelays"),
     },
     {
-      label: "Pendiente este mes",
+      label: t("pages.payments.statPendingMonth"),
       value:
         stats.pendingThisMonth > 0 ? formatRd(stats.pendingThisMonth) : "—",
       hint: stats.pendingDueLabel
-        ? `Vence ${stats.pendingDueLabel}`
-        : "Sin saldo pendiente este mes",
+        ? t("pages.payments.duePendingLabel", { label: stats.pendingDueLabel })
+        : t("pages.payments.noPendingBalance"),
     },
   ];
 
   return (
     <div>
       <PageHeader
-        title="Historial de pagos"
-        description="Por inquilino, sección, mes o año · puntualidad y totales"
+        title={t("pages.payments.title")}
+        description={t("pages.payments.description")}
         actions={
           <>
             <BtnGhost
               type="button"
               onClick={() => {
                 if (!rows.length) {
-                  toast.info("No hay filas para exportar");
+                  toast.info(t("pages.payments.noRowsToExport"));
                   return;
                 }
                 const lines = [
@@ -339,18 +358,18 @@ export function PagosPage() {
                 a.download = `habitare-pagos-${year}.csv`;
                 a.click();
                 URL.revokeObjectURL(url);
-                toast.success("CSV exportado (Habitare-pagos)");
+                toast.success(t("pages.payments.csvExported"));
               }}
             >
-              Exportar CSV
+              {t("pages.payments.exportCsv")}
             </BtnGhost>
             <BtnGhost
               type="button"
               onClick={() => {
-                toast.info("Abriendo impresoras del sistema…");
+                toast.info(t("pages.payments.openingPrinters"));
                 void openSystemPrint({ pageSize: "Letter" }).then((result) => {
                   if (result.ok) {
-                    toast.success("Reporte enviado a impresión");
+                    toast.success(t("common.reportPrinted"));
                   } else if (
                     result.reason &&
                     result.reason !== "Impresión cancelada"
@@ -360,10 +379,12 @@ export function PagosPage() {
                 });
               }}
             >
-              Imprimir reporte
+              {t("pages.payments.printReport")}
             </BtnGhost>
             <Link to="/recibo">
-              <BtnPrimary type="button">Registrar / recibo</BtnPrimary>
+              <BtnPrimary type="button">
+                {t("pages.payments.registerReceipt")}
+              </BtnPrimary>
             </Link>
           </>
         }
@@ -371,41 +392,49 @@ export function PagosPage() {
 
       <Panel className="mb-4">
         <PanelHead
-          title="Generar historial"
-          meta={<StatusPill tone="info">Alcance del reporte</StatusPill>}
+          title={t("pages.payments.panelGenerate")}
+          meta={
+            <StatusPill tone="info">
+              {t("pages.payments.reportScope")}
+            </StatusPill>
+          }
         />
         <PanelBody>
           <div className="flex flex-wrap items-end gap-3">
-            <Field label="Ver por">
+            <Field label={t("pages.payments.fieldViewBy")}>
               <select
                 className={inputClassName()}
                 value={scope}
                 onChange={(e) =>
-                  setScope(e.target.value as "Inquilino" | "Sección" | "Todo")
+                  setScope(e.target.value as "tenant" | "section" | "all")
                 }
               >
-                <option>Inquilino</option>
-                <option>Sección</option>
-                <option value="Todo">Todo el residencial</option>
+                <option value="tenant">
+                  {t("pages.payments.scopeTenant")}
+                </option>
+                <option value="section">
+                  {t("pages.payments.scopeSection")}
+                </option>
+                <option value="all">{t("pages.payments.scopeAll")}</option>
               </select>
             </Field>
-            {scope === "Inquilino" ? (
-              <Field label="Inquilino">
+            {scope === "tenant" ? (
+              <Field label={t("pages.payments.scopeTenant")}>
                 <select
                   className={inputClassName()}
                   value={tenantId}
                   onChange={(e) => setTenantId(e.target.value)}
                 >
-                  {tenants.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.fullName} · {t.apartment}
+                  {tenants.map((tenant) => (
+                    <option key={tenant.id} value={tenant.id}>
+                      {tenant.fullName} · {tenant.apartment}
                     </option>
                   ))}
                 </select>
               </Field>
             ) : null}
-            {scope === "Sección" ? (
-              <Field label="Sección">
+            {scope === "section" ? (
+              <Field label={t("pages.payments.scopeSection")}>
                 <select
                   className={inputClassName()}
                   value={section}
@@ -417,7 +446,7 @@ export function PagosPage() {
                 </select>
               </Field>
             ) : null}
-            <Field label="Periodo">
+            <Field label={t("pages.payments.fieldPeriod")}>
               <select
                 className={inputClassName()}
                 value={periodMode}
@@ -425,11 +454,11 @@ export function PagosPage() {
                   setPeriodMode(e.target.value as "year" | "month")
                 }
               >
-                <option value="year">Año completo</option>
-                <option value="month">Mes</option>
+                <option value="year">{t("pages.payments.periodYear")}</option>
+                <option value="month">{t("pages.payments.periodMonth")}</option>
               </select>
             </Field>
-            <Field label="Año">
+            <Field label={t("pages.payments.fieldYear")}>
               <select
                 className={inputClassName()}
                 value={year}
@@ -443,7 +472,7 @@ export function PagosPage() {
               </select>
             </Field>
             {periodMode === "month" ? (
-              <Field label="Mes">
+              <Field label={t("pages.payments.fieldMonth")}>
                 <select
                   className={inputClassName()}
                   value={monthIndex}
@@ -457,7 +486,7 @@ export function PagosPage() {
                 </select>
               </Field>
             ) : null}
-            <Field label="Tipo">
+            <Field label={t("pages.payments.fieldType")}>
               <select
                 className={inputClassName()}
                 value={typeFilter}
@@ -465,8 +494,8 @@ export function PagosPage() {
                   setTypeFilter(e.target.value as ReceiptTypeFilter)
                 }
               >
-                <option value="alquiler">Alquiler</option>
-                <option value="all">Todos los tipos</option>
+                <option value="alquiler">{t("config.receiptRent")}</option>
+                <option value="all">{t("pages.payments.typeAll")}</option>
               </select>
             </Field>
             <BtnPrimary
@@ -476,27 +505,32 @@ export function PagosPage() {
                 void loadReceipts()
                   .then(() => {
                     toast.success(
-                      `Historial generado · ${
-                        scope === "Todo"
-                          ? "todo el residencial"
-                          : scope === "Sección"
-                            ? `sección ${section}`
-                            : (selected?.fullName ?? "inquilino")
-                      } · ${periodLabel}`,
+                      t("pages.payments.historyGenerated", {
+                        scope:
+                          scope === "all"
+                            ? t("pages.payments.paymentsScopeAll")
+                            : scope === "section"
+                              ? t("pages.payments.paymentsScopeSection", {
+                                  section,
+                                })
+                              : (selected?.fullName ??
+                                t("pages.payments.scopeTenant")),
+                        period: periodLabel,
+                      }),
                     );
                   })
                   .catch(() => {
-                    toast.error("No se pudo cargar el historial");
+                    toast.error(t("common.couldNotLoadHistory"));
                   });
               }}
             >
-              {loading ? "Cargando…" : "Generar"}
+              {loading ? t("common.loading") : t("pages.payments.generate")}
             </BtnPrimary>
           </div>
           <p className="mt-3 text-xs text-[var(--muted)]">
-            Solo recibos guardados en la base de datos
-            {selected && scope === "Inquilino"
-              ? ` · vence día ${selected.paymentDay} del mes siguiente`
+            {t("pages.payments.dbOnly")}
+            {selected && scope === "tenant"
+              ? ` · ${t("pages.payments.dueDayHint", { day: selected.paymentDay })}`
               : ""}{" "}
             · {periodLabel}
           </p>
@@ -508,13 +542,13 @@ export function PagosPage() {
         style={{ background: "var(--surface)" }}
       >
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--gold-500)] text-sm font-bold text-[var(--green-900)]">
-          {scope === "Inquilino" && selected
+          {scope === "tenant" && selected
             ? selected.fullName
                 .split(" ")
                 .slice(0, 2)
                 .map((p) => p[0])
                 .join("")
-            : scope === "Sección"
+            : scope === "section"
               ? section
               : "MR"}
         </div>
@@ -522,18 +556,20 @@ export function PagosPage() {
           <h2 className="font-brand text-xl font-semibold">{cardTitle}</h2>
           <p className="text-sm text-[var(--muted)]">{cardMeta}</p>
         </div>
-        <Field label="Puntualidad">
+        <Field label={t("pages.payments.fieldPunctuality")}>
           <select
             className={inputClassName()}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
             style={{ minWidth: 140 }}
           >
-            <option>Todos</option>
-            <option>A tiempo</option>
-            <option>Tarde</option>
-            <option>Pendiente</option>
-            <option>Parcial</option>
+            <option value="Todos">{t("pages.payments.statusAll")}</option>
+            <option value="A tiempo">{t("pages.payments.statusOnTime")}</option>
+            <option value="Tarde">{t("pages.payments.statusLate")}</option>
+            <option value="Pendiente">
+              {t("pages.payments.statusPending")}
+            </option>
+            <option value="Parcial">{t("pages.payments.statusPartial")}</option>
           </select>
         </Field>
       </div>
@@ -555,7 +591,7 @@ export function PagosPage() {
       <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
         <Panel>
           <PanelHead
-            title="Detalle mes a mes"
+            title={t("pages.payments.panelDetail")}
             meta={
               <span className="text-xs text-[var(--muted)]">
                 {periodLabel} · {typeLabel}
@@ -566,13 +602,21 @@ export function PagosPage() {
             <table className="w-full min-w-[820px] text-sm">
               <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
                 <tr>
-                  <th className="px-3 py-3">Período</th>
-                  <th className="px-3 py-3">Debía pagar</th>
-                  <th className="px-3 py-3">Pagó</th>
-                  <th className="px-3 py-3 text-right">Monto</th>
-                  <th className="px-3 py-3 text-right">Saldo</th>
-                  <th className="px-3 py-3 text-center">Estado</th>
-                  <th className="px-3 py-3 text-right">Atraso</th>
+                  <th className="px-3 py-3">{t("pages.payments.colPeriod")}</th>
+                  <th className="px-3 py-3">{t("pages.payments.colDue")}</th>
+                  <th className="px-3 py-3">{t("pages.payments.colPaid")}</th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.payments.colAmount")}
+                  </th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.payments.colBalance")}
+                  </th>
+                  <th className="px-3 py-3 text-center">
+                    {t("pages.payments.colStatus")}
+                  </th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.payments.colDelay")}
+                  </th>
                   <th className="px-3 py-3" />
                 </tr>
               </thead>
@@ -584,8 +628,8 @@ export function PagosPage() {
                       className="px-3 py-8 text-center text-sm text-[var(--muted)]"
                     >
                       {loading
-                        ? "Cargando historial…"
-                        : "Sin períodos en este alcance. Registra recibos en Recibo para llenar el historial."}
+                        ? t("pages.payments.emptyLoading")
+                        : t("pages.payments.emptyHint")}
                     </td>
                   </tr>
                 ) : (
@@ -642,9 +686,10 @@ export function PagosPage() {
                           }
                           className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
                         >
-                          {row.status === "Pendiente" || row.status === "Parcial"
-                            ? "Cobrar"
-                            : "Ver recibo"}
+                          {row.status === "Pendiente" ||
+                          row.status === "Parcial"
+                            ? t("pages.payments.actionCollect")
+                            : t("pages.payments.actionViewReceipt")}
                         </Link>
                       </td>
                     </tr>
@@ -656,12 +701,17 @@ export function PagosPage() {
           <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3">
             <div>
               <div className="text-xs text-[var(--muted)]">
-                Sumatoria a la fecha ({cardTitle})
+                {t("pages.payments.summaryLabel", { title: cardTitle })}
               </div>
               <div className="text-xs text-[var(--muted)]">
                 {stats.paidCount > 0
-                  ? `${stats.paidCount} pago${stats.paidCount === 1 ? "" : "s"} en ${periodLabel}`
-                  : `Sin pagos en ${periodLabel}`}
+                  ? stats.paidCount === 1
+                    ? t("pages.payments.paymentIn", { period: periodLabel })
+                    : t("pages.payments.paymentsIn", {
+                        count: stats.paidCount,
+                        period: periodLabel,
+                      })
+                  : t("pages.payments.noPaymentsIn", { period: periodLabel })}
               </div>
             </div>
             <strong>{formatRd(stats.totalPaid)}</strong>
@@ -670,17 +720,19 @@ export function PagosPage() {
 
         <Panel>
           <PanelHead
-            title="Línea de tiempo"
+            title={t("pages.payments.panelTimeline")}
             meta={
-              <span className="text-xs text-[var(--muted)]">Lectura rápida</span>
+              <span className="text-xs text-[var(--muted)]">
+                {t("pages.payments.timelineQuick")}
+              </span>
             }
           />
           <PanelBody>
             {timeline.length === 0 ? (
               <p className="text-sm text-[var(--muted)]">
                 {loading
-                  ? "Cargando…"
-                  : "Todavía no hay eventos. Cuando registres un recibo, aparece aquí con su estado."}
+                  ? t("common.loading")
+                  : t("pages.payments.timelineEmpty")}
               </p>
             ) : (
               <ul className="space-y-5">
@@ -710,16 +762,20 @@ export function PagosPage() {
                       <div className="grid gap-2 sm:grid-cols-3">
                         <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
                           <span className="block text-[var(--muted)]">
-                            Le tocaba
+                            {t("pages.payments.timelineDue")}
                           </span>
                           <strong>{item.due}</strong>
                         </div>
                         <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
-                          <span className="block text-[var(--muted)]">Pagó</span>
+                          <span className="block text-[var(--muted)]">
+                            {t("pages.payments.timelinePaid")}
+                          </span>
                           <strong>{item.paid}</strong>
                         </div>
                         <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-xs">
-                          <span className="block text-[var(--muted)]">Monto</span>
+                          <span className="block text-[var(--muted)]">
+                            {t("pages.payments.timelineAmount")}
+                          </span>
                           <strong>{item.amount}</strong>
                         </div>
                       </div>

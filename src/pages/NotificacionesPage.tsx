@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   BtnPrimary,
@@ -11,6 +11,7 @@ import {
   selectClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { loadStoredLogoDataUrl } from "../lib/brandingStorage";
@@ -98,6 +99,7 @@ type NotificationDto = {
 
 export function NotificacionesPage() {
   const { token } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const [searchParams] = useSearchParams();
   const landlord = loadLandlordProfile();
@@ -210,7 +212,7 @@ export function NotificacionesPage() {
 
   async function printAndSave() {
     if (!selected || !savePath) {
-      toast.error("Selecciona un inquilino");
+      toast.error(t("pages.notifications.noTenant"));
       return;
     }
     const cur = Number(currentRent);
@@ -219,7 +221,7 @@ export function NotificacionesPage() {
       kind === "aumento" &&
       (!Number.isFinite(cur) || !Number.isFinite(nxt))
     ) {
-      toast.error("Revisa los montos de alquiler");
+      toast.error(t("pages.notifications.invalidAmounts"));
       return;
     }
 
@@ -262,16 +264,14 @@ export function NotificacionesPage() {
     setBusy(false);
 
     if (!window.habitare?.printHtml) {
-      toast.info(
-        "En el navegador no se guarda en Documentos · usa la app de escritorio",
-      );
+      toast.info(t("pages.notifications.browserNoPdf"));
     }
     if (!result.ok) {
       if (result.reason && result.reason !== "Impresión cancelada") {
         toast.error(result.reason);
       }
       if (result.savedPath) {
-        toast.info(`PDF guardado · ${result.savedPath}`);
+        toast.info(t("pages.receipt.pdfSaved", { path: result.savedPath }));
       }
       return;
     }
@@ -295,7 +295,9 @@ export function NotificacionesPage() {
           filePath: result.savedPath ?? null,
         },
       }).catch((err: Error) => {
-        toast.error(`PDF OK, pero no se guardó en historial: ${err.message}`);
+        toast.error(
+          t("pages.notifications.pdfOkHistoryError", { error: err.message }),
+        );
       });
     }
 
@@ -303,17 +305,15 @@ export function NotificacionesPage() {
       setNotificationId(createNotificationId());
     }
     toast.success(
-      result.savedPath
-        ? `Impresión OK · PDF en Documentos\\Habitare\\Notificaciones`
-        : "Impresión OK",
+      result.savedPath ? t("common.printOkPdfNotifs") : t("common.printOk"),
     );
   }
 
   return (
     <div>
       <PageHeader
-        title="Notificaciones"
-        description={`${NOTIFICATION_KIND_LABEL[kind]} · datos desde DB · PDF en Documentos`}
+        title={t("pages.notifications.title")}
+        description={t("pages.notifications.description")}
         actions={
           <BtnPrimary
             id="n-print-primary"
@@ -321,16 +321,18 @@ export function NotificacionesPage() {
             disabled={busy || !selected}
             onClick={() => void printAndSave()}
           >
-            {busy ? "Preparando…" : "Imprimir / guardar PDF"}
+            {busy
+              ? t("pages.notifications.printing")
+              : t("pages.notifications.print")}
           </BtnPrimary>
         }
       />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
         <Panel>
-          <PanelHead title="Datos dinámicos" />
+          <PanelHead title={t("pages.notifications.panelDynamic")} />
           <PanelBody className="grid gap-3">
-            <Field label="Tipo de notificación" htmlFor="n-kind">
+            <Field label={t("pages.notifications.fieldKind")} htmlFor="n-kind">
               <select
                 id="n-kind"
                 className={selectClassName()}
@@ -352,7 +354,7 @@ export function NotificacionesPage() {
               </select>
             </Field>
 
-            <Field label="Inquilino" htmlFor="n-tenant" hint="DB">
+            <Field label={t("common.tenant")} htmlFor="n-tenant" hint="DB">
               <select
                 id="n-tenant"
                 className={selectClassName()}
@@ -363,7 +365,9 @@ export function NotificacionesPage() {
                 }}
               >
                 {tenants.length === 0 ? (
-                  <option value="">Sin inquilinos activos</option>
+                  <option value="">
+                    {t("pages.notifications.noActiveTenants")}
+                  </option>
                 ) : null}
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -374,9 +378,9 @@ export function NotificacionesPage() {
             </Field>
 
             <Field
-              label="ID de notificación"
+              label={t("pages.notifications.fieldId")}
               htmlFor="n-id"
-              hint="Único · va en la carta y en el nombre del PDF (filtro)"
+              hint={t("pages.notifications.fieldIdHint")}
             >
               <input
                 id="n-id"
@@ -387,9 +391,9 @@ export function NotificacionesPage() {
             </Field>
 
             <Field
-              label="Unidad"
+              label={t("pages.notifications.fieldUnit")}
               htmlFor="n-unit"
-              hint="Se sincroniza con el inquilino"
+              hint={t("pages.notifications.syncTenantHint")}
             >
               <input
                 id="n-unit"
@@ -399,7 +403,11 @@ export function NotificacionesPage() {
               />
             </Field>
 
-            <Field label="Arrendador" htmlFor="n-landlord" hint="Configuración">
+            <Field
+              label={t("pages.notifications.fieldLandlord")}
+              htmlFor="n-landlord"
+              hint={t("pages.notifications.fieldLandlordHint")}
+            >
               <input
                 id="n-landlord"
                 className={inputClassName()}
@@ -417,15 +425,15 @@ export function NotificacionesPage() {
               />
               <span>
                 <span className="font-semibold">
-                  Incluir cédula / documento
+                  {t("pages.notifications.includeIdLabel")}
                 </span>
                 <span className="mt-0.5 block text-[0.78rem] text-[var(--muted)]">
-                  Opcional · si lo desmarcas no sale en la carta
+                  {t("pages.notifications.includeIdHint")}
                 </span>
               </span>
             </label>
 
-            <Field label="Ciudad" htmlFor="n-city">
+            <Field label={t("pages.notifications.fieldCity")} htmlFor="n-city">
               <input
                 id="n-city"
                 className={inputClassName()}
@@ -438,13 +446,13 @@ export function NotificacionesPage() {
               <div className="grid gap-2 rounded-xl border border-[var(--line)] bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
                 <div>
                   <div className="text-[0.72rem] uppercase tracking-wide text-[var(--muted)]">
-                    Teléfono
+                    {t("pages.notifications.labelPhone")}
                   </div>
                   <div className="font-semibold">{selected.phone || "—"}</div>
                 </div>
                 <div>
                   <div className="text-[0.72rem] uppercase tracking-wide text-[var(--muted)]">
-                    Unidad DB
+                    {t("pages.notifications.labelUnitDb")}
                   </div>
                   <div className="font-semibold">{unitLabel(selected)}</div>
                 </div>
@@ -456,7 +464,7 @@ export function NotificacionesPage() {
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                   <div className="rounded-xl border border-[var(--line)] bg-[var(--cream-50)] p-2 text-center dark:bg-black/20">
                     <div className="text-[0.72rem] text-[var(--muted)]">
-                      Monto alquiler actual
+                      {t("pages.notifications.labelCurrentRent")}
                     </div>
                     <div className="font-brand text-lg font-semibold">
                       {currentRent
@@ -469,7 +477,7 @@ export function NotificacionesPage() {
                   </div>
                   <div className="rounded-xl border border-[var(--line)] bg-[var(--cream-50)] p-2 text-center dark:bg-black/20">
                     <div className="text-[0.72rem] text-[var(--muted)]">
-                      Nuevo monto alquiler
+                      {t("pages.notifications.labelNewRent")}
                     </div>
                     <div className="font-brand text-lg font-semibold text-[var(--green-700)]">
                       {newRent ? `RD$${moneyPlain(Number(newRent) || 0)}` : "—"}
@@ -478,9 +486,9 @@ export function NotificacionesPage() {
                 </div>
 
                 <Field
-                  label="% ajuste"
+                  label={t("pages.notifications.fieldAdjustPct")}
                   htmlFor="n-pct"
-                  hint="Slider o escribe el % · default 10"
+                  hint={t("pages.notifications.fieldAdjustPctHint")}
                 >
                   <div className="grid grid-cols-[1fr_5.5rem] items-center gap-2.5">
                     <input
@@ -510,7 +518,10 @@ export function NotificacionesPage() {
                   </div>
                 </Field>
 
-                <Field label="Monto alquiler actual" htmlFor="n-cur">
+                <Field
+                  label={t("pages.notifications.labelCurrentRent")}
+                  htmlFor="n-cur"
+                >
                   <input
                     id="n-cur"
                     type="number"
@@ -524,9 +535,9 @@ export function NotificacionesPage() {
                 </Field>
 
                 <Field
-                  label="Nuevo monto alquiler"
+                  label={t("pages.notifications.labelNewRent")}
                   htmlFor="n-new"
-                  hint="Calculado · editable"
+                  hint={t("pages.notifications.fieldNewRentHint")}
                 >
                   <input
                     id="n-new"
@@ -542,13 +553,14 @@ export function NotificacionesPage() {
               </>
             ) : (
               <p className="rounded-xl border border-dashed border-[var(--line)] bg-[#fff4e5] px-3 py-2 text-xs text-[#7a4d00]">
-                Desalojo: texto modelo provisional. El contenido legal
-                definitivo se cargará después. Usa “Efectivo desde” como fecha
-                límite de entrega.
+                {t("pages.notifications.evictionDraftNote")}
               </p>
             )}
 
-            <Field label="Fecha de la carta" htmlFor="n-letter">
+            <Field
+              label={t("pages.notifications.fieldLetterDate")}
+              htmlFor="n-letter"
+            >
               <input
                 id="n-letter"
                 type="date"
@@ -559,9 +571,9 @@ export function NotificacionesPage() {
             </Field>
 
             <Field
-              label="Fecha del contrato"
+              label={t("pages.notifications.fieldContractDate")}
               htmlFor="n-contract"
-              hint="DB (alta)"
+              hint={t("pages.notifications.fieldContractDateHint")}
             >
               <input
                 id="n-contract"
@@ -575,8 +587,8 @@ export function NotificacionesPage() {
             <Field
               label={
                 kind === "desalojo"
-                  ? "Desalojar a más tardar"
-                  : "Efectivo desde"
+                  ? t("pages.notifications.fieldEvictionDate")
+                  : t("pages.notifications.fieldEffectiveDate")
               }
               htmlFor="n-eff"
             >
@@ -592,19 +604,21 @@ export function NotificacionesPage() {
             {savePath ? (
               <div className="rounded-xl border border-dashed border-[var(--line)] p-3">
                 <div className="field-label font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-                  Al imprimir se guarda en
+                  {t("pages.notifications.savePathTitle")}
                 </div>
                 <code className="mt-2 block break-all font-mono text-xs leading-relaxed">
                   {savePath.fullPath}
                 </code>
                 <p className="mt-2 text-xs text-[var(--muted)]">
-                  Carpeta por inquilino · archivo: {savePath.fileName}
+                  {t("pages.notifications.savePathFileMeta", {
+                    filename: savePath.fileName,
+                  })}
                 </p>
               </div>
             ) : null}
 
             <p className="rounded-xl bg-[#e7f6ee] px-3 py-2 text-xs text-[var(--green-800)]">
-              Firma: espacio en blanco · firmar a mano tras imprimir
+              {t("pages.notifications.signatureHint")}
             </p>
 
             <BtnPrimary
@@ -612,14 +626,14 @@ export function NotificacionesPage() {
               disabled={busy || !selected}
               onClick={() => void printAndSave()}
             >
-              Imprimir (firmar a mano)
+              {t("pages.notifications.printSign")}
             </BtnPrimary>
           </PanelBody>
         </Panel>
 
         <Panel>
           <PanelHead
-            title="Preview A4"
+            title={t("pages.notifications.preview")}
             meta={
               <span className="text-xs text-[var(--muted)]">
                 1 página · justificado
@@ -652,7 +666,7 @@ export function NotificacionesPage() {
 
               <h2 className="font-brand mb-3 mt-1 text-center text-[1.1rem] font-semibold leading-tight">
                 {kind === "desalojo"
-                  ? "NOTIFICACIÓN FORMAL DE PETICIÓN DE DESALOJO"
+                  ? t("pages.notifications.evictionHeading")
                   : `NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL ${pct}% DE ALQUILER`}
               </h2>
 

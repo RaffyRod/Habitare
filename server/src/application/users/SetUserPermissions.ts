@@ -1,13 +1,20 @@
-import { NotFoundError, ValidationError } from "../../domain/errors.js";
 import type { AuditLogRepository } from "../../domain/audit.js";
 import {
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "../../domain/errors.js";
+import {
   expandPermissionsWithPageImplies,
+  formatPageAccessDiff,
   isPermissionKey,
+  pageKeysFrom,
   type PermissionKey,
   PERMISSION_KEYS,
 } from "../../domain/permissionCatalog.js";
 import { assertCanManageUsers } from "../../domain/permissions.js";
 import type { User, UserRepository, UserRole } from "../../domain/user.js";
+import { isPrivilegedAdmin, isSuperAdmin } from "../../domain/user.js";
 import type { UserPermissionRepository } from "../../domain/userPermission.js";
 
 export type SetUserPermissionsCommand = {
@@ -35,9 +42,20 @@ export class SetUserPermissions {
     if (!user) {
       throw new NotFoundError("Usuario no encontrado");
     }
-    if (user.role === "admin" && user.id !== input.actorUserId) {
-      // Keep other admins at full access; still allow storing grants for display.
+    if (isSuperAdmin(user.role) && !isSuperAdmin(input.actorRole)) {
+      throw new ForbiddenError("No se pueden editar pantallas del super admin");
     }
+    if (
+      user.role === "admin" &&
+      user.id !== input.actorUserId &&
+      !isSuperAdmin(input.actorRole)
+    ) {
+      throw new ForbiddenError(
+        "Solo el super admin puede editar pantallas de un admin",
+      );
+    }
+
+    const before = await this.userPermissions.listForUser(user.id);
 
     const next: PermissionKey[] = [];
     for (const raw of input.permissions) {
@@ -47,12 +65,11 @@ export class SetUserPermissions {
       if (!next.includes(raw)) next.push(raw);
     }
 
-    // Admin accounts always keep the full set in practice.
+    // Privileged accounts always keep the full set in practice.
     // Page grants expand to the feature rights those screens need.
-    const stored =
-      user.role === "admin"
-        ? [...PERMISSION_KEYS]
-        : expandPermissionsWithPageImplies(next);
+    const stored = isPrivilegedAdmin(user.role)
+      ? [...PERMISSION_KEYS]
+      : expandPermissionsWithPageImplies(next);
 
     const permissions = await this.userPermissions.replaceForUser({
       userId: user.id,
@@ -60,14 +77,22 @@ export class SetUserPermissions {
       grantedByUserId: input.actorUserId,
     });
 
+    const diff = formatPageAccessDiff(before, permissions);
     await this.audit.create({
       actorUserId: input.actorUserId,
       actorUsername: input.actorUsername,
       action: "update",
       entityType: "user",
       entityId: user.id,
-      summary: `Actualizó permisos de ${user.username} (${permissions.length})`,
-      metadata: { permissions },
+      summary: `Actualizó pantallas de ${user.username} · ${diff.summaryPart}`,
+      metadata: {
+        kind: "pages",
+        before: pageKeysFrom(before),
+        after: pageKeysFrom(permissions),
+        added: diff.added,
+        removed: diff.removed,
+        permissions,
+      },
     });
 
     return { ...user, permissions };

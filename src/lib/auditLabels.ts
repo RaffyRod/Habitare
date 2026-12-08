@@ -1,4 +1,7 @@
-/** UI labels for audit trail (app is Spanish). */
+import { translate, type MessageKey } from "../i18n/messages";
+import type { AppLocale } from "./locale";
+
+/** UI labels for audit trail (locale-aware via messages). */
 
 export type AuditActionKey =
   "create" | "update" | "delete" | "deactivate" | "assign" | "login";
@@ -13,28 +16,26 @@ export type AuditEntityKey =
   | "legal_expense"
   | "settings";
 
-const ACTION_ES: Record<AuditActionKey, string> = {
-  create: "Crear",
-  update: "Editar",
-  delete: "Eliminar",
-  deactivate: "Dar de baja",
-  assign: "Asignar",
-  login: "Inicio de sesión",
-};
-
-const ENTITY_ES: Record<AuditEntityKey, string> = {
-  user: "Usuario",
-  work_group: "Grupo de trabajo",
-  tenant: "Inquilino",
-  receipt: "Recibo",
-  unit: "Unidad",
-  maintenance: "Mantenimiento",
-  legal_expense: "Gasto legal",
-  settings: "Configuración",
-};
-
-/** Pill / filter group: deactivate → Eliminar, assign → Crear. */
+/** Pill / filter group: deactivate → delete, assign → create. */
 export type AuditActionGroup = "create" | "update" | "delete" | "login";
+
+export const AUDIT_ENTITY_KEYS: AuditEntityKey[] = [
+  "user",
+  "work_group",
+  "tenant",
+  "receipt",
+  "unit",
+  "maintenance",
+  "legal_expense",
+  "settings",
+];
+
+export const AUDIT_ACTION_GROUPS: AuditActionGroup[] = [
+  "create",
+  "update",
+  "delete",
+  "login",
+];
 
 export function auditActionGroup(action: string): AuditActionGroup {
   if (action === "delete" || action === "deactivate") return "delete";
@@ -43,36 +44,68 @@ export function auditActionGroup(action: string): AuditActionGroup {
   return "create";
 }
 
-export function auditActionLabel(action: string): string {
-  if (action in ACTION_ES) {
-    return ACTION_ES[action as AuditActionKey];
+export function auditActionMessageKey(action: string): MessageKey {
+  if (
+    action === "create" ||
+    action === "update" ||
+    action === "delete" ||
+    action === "deactivate" ||
+    action === "assign" ||
+    action === "login"
+  ) {
+    return `audit.action.${action}` as MessageKey;
   }
-  return ACTION_ES[auditActionGroup(action)];
+  return `audit.action.${auditActionGroup(action)}` as MessageKey;
 }
 
-/** Label for grouped filter/pill (create includes assign). */
-export function auditActionGroupLabel(group: AuditActionGroup): string {
-  return ACTION_ES[group === "delete" ? "delete" : group];
+export function auditActionGroupMessageKey(
+  group: AuditActionGroup,
+): MessageKey {
+  return `audit.action.${group === "delete" ? "delete" : group}` as MessageKey;
 }
 
-export function auditEntityLabel(entityType: string): string {
-  if (entityType in ENTITY_ES) {
-    return ENTITY_ES[entityType as AuditEntityKey];
+export function auditEntityMessageKey(entityType: string): MessageKey | null {
+  if ((AUDIT_ENTITY_KEYS as readonly string[]).includes(entityType)) {
+    return `audit.entity.${entityType}` as MessageKey;
   }
-  return entityType;
+  return null;
+}
+
+/** @deprecated Prefer translate + auditActionMessageKey; kept for non-React callers. */
+export function auditActionLabel(
+  action: string,
+  locale: AppLocale = "es",
+): string {
+  return translate(locale, auditActionMessageKey(action));
+}
+
+/** @deprecated Prefer translate + auditActionGroupMessageKey. */
+export function auditActionGroupLabel(
+  group: AuditActionGroup,
+  locale: AppLocale = "es",
+): string {
+  return translate(locale, auditActionGroupMessageKey(group));
+}
+
+/** @deprecated Prefer translate + auditEntityMessageKey. */
+export function auditEntityLabel(
+  entityType: string,
+  locale: AppLocale = "es",
+): string {
+  const key = auditEntityMessageKey(entityType);
+  return key ? translate(locale, key) : entityType;
 }
 
 export const AUDIT_ACTION_FILTERS: {
   value: AuditActionGroup;
   label: string;
-}[] = [
-  { value: "create", label: auditActionGroupLabel("create") },
-  { value: "update", label: auditActionGroupLabel("update") },
-  { value: "delete", label: auditActionGroupLabel("delete") },
-  { value: "login", label: auditActionGroupLabel("login") },
-];
+}[] = AUDIT_ACTION_GROUPS.map((value) => ({
+  value,
+  label: auditActionGroupLabel(value, "es"),
+}));
 
 export const AUDIT_ENTITY_FILTERS: { value: AuditEntityKey; label: string }[] =
-  (Object.entries(ENTITY_ES) as [AuditEntityKey, string][]).map(
-    ([value, label]) => ({ value, label }),
-  );
+  AUDIT_ENTITY_KEYS.map((value) => ({
+    value,
+    label: auditEntityLabel(value, "es"),
+  }));

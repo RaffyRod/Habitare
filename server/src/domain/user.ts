@@ -1,6 +1,15 @@
 import type { PermissionKey } from "./permissionCatalog.js";
 
-export type UserRole = "admin" | "subadmin" | "operator";
+export type UserRole = "super_admin" | "admin" | "subadmin" | "operator";
+
+/** Full app access (bypasses page grants). */
+export function isPrivilegedAdmin(role: UserRole | null | undefined): boolean {
+  return role === "super_admin" || role === "admin";
+}
+
+export function isSuperAdmin(role: UserRole | null | undefined): boolean {
+  return role === "super_admin";
+}
 
 export type User = {
   id: string;

@@ -18,6 +18,7 @@ import {
 } from "../components/ui";
 import { UnitsAdminSection } from "../components/UnitsAdminSection";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { canManageUsers, userHas } from "../lib/auth";
@@ -58,6 +59,7 @@ function fromTenant(t: TenantDto): TenantForm {
 
 export function InquilinosPage() {
   const { token, user } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const isAdmin = canManageUsers(user);
   const canCreate = userHas(user, "tenants.create");
@@ -101,8 +103,8 @@ export function InquilinosPage() {
         if (!cancelled) setTenants(data.items);
       } catch {
         if (!cancelled) {
-          setError("No se pudieron cargar los inquilinos");
-          toast.error("No se pudieron cargar los inquilinos");
+          setError(t("pages.tenants.couldNotLoad"));
+          toast.error(t("pages.tenants.couldNotLoad"));
         }
       }
     }
@@ -179,13 +181,13 @@ export function InquilinosPage() {
     setError(null);
   }
 
-  function openEdit(t: TenantDto) {
+  function openEdit(tenant: TenantDto) {
     if (!canEdit && !isAdmin) {
-      toast.error("No tiene permiso para editar inquilinos");
+      toast.error(t("pages.tenants.noEditPermission"));
       return;
     }
-    setEditingId(t.id);
-    setForm(fromTenant(t));
+    setEditingId(tenant.id);
+    setForm(fromTenant(tenant));
     setShowForm(true);
     setError(null);
   }
@@ -209,14 +211,14 @@ export function InquilinosPage() {
         token,
         body,
       });
-      toast.success(`Inquilino actualizado · ${form.fullName}`);
+      toast.success(t("pages.tenants.toastUpdated", { name: form.fullName }));
     } else {
       await apiRequest("/api/tenants", {
         method: "POST",
         token,
         body,
       });
-      toast.success(`Inquilino creado · ${form.fullName}`);
+      toast.success(t("pages.tenants.toastCreated", { name: form.fullName }));
     }
     setShowForm(false);
     setEditingId(null);
@@ -232,7 +234,7 @@ export function InquilinosPage() {
     const text = await file.text();
     const rows = parseTenantCsv(text);
     if (rows.length === 0) {
-      toast.error("El CSV no tiene filas válidas");
+      toast.error(t("common.csvInvalid"));
       setBusy(false);
       return;
     }
@@ -245,7 +247,7 @@ export function InquilinosPage() {
       });
       ok += 1;
     }
-    toast.success(`Importados ${ok} inquilinos desde CSV`);
+    toast.success(t("pages.tenants.toastImported", { count: ok }));
     await reload();
     setBusy(false);
   }
@@ -253,8 +255,8 @@ export function InquilinosPage() {
   return (
     <div>
       <PageHeader
-        title="Inquilinos"
-        description="Alta, edición y seguimiento de contratos por unidad"
+        title={t("pages.tenants.title")}
+        description={t("pages.tenants.description")}
         actions={
           <>
             {canCreate ? (
@@ -280,10 +282,10 @@ export function InquilinosPage() {
                   disabled={busy}
                   onClick={() => fileRef.current?.click()}
                 >
-                  Importar CSV
+                  {t("pages.tenants.import")}
                 </BtnGhost>
                 <BtnPrimary type="button" onClick={openCreate}>
-                  + Nuevo inquilino
+                  {t("pages.tenants.new")}
                 </BtnPrimary>
               </>
             ) : null}
@@ -300,21 +302,21 @@ export function InquilinosPage() {
       <Panel>
         <PanelBody>
           <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(11rem,1fr))]">
-            <Field label="Buscar">
+            <Field label={t("common.search")}>
               <input
                 className={inputClassName()}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Nombre, apto, teléfono…"
+                placeholder={t("pages.tenants.searchPlaceholder")}
               />
             </Field>
-            <Field label="Sección">
+            <Field label={t("pages.tenants.fieldSection")}>
               <select
                 className={selectClassName()}
                 value={section}
                 onChange={(e) => setSection(e.target.value)}
               >
-                <option value="all">Todas</option>
+                <option value="all">{t("common.all")}</option>
                 {sections.map((s) => (
                   <option key={s} value={s}>
                     {s}
@@ -322,39 +324,43 @@ export function InquilinosPage() {
                 ))}
               </select>
             </Field>
-            <Field label="Contrato">
+            <Field label={t("pages.tenants.fieldContract")}>
               <select
                 className={selectClassName()}
                 value={contract}
                 onChange={(e) => setContract(e.target.value)}
               >
-                <option value="all">Todos</option>
-                <option value="with">Con fecha</option>
-                <option value="without">Sin fecha</option>
+                <option value="all">{t("common.all")}</option>
+                <option value="with">{t("pages.tenants.withDate")}</option>
+                <option value="without">
+                  {t("pages.tenants.withoutDate")}
+                </option>
               </select>
             </Field>
-            <Field label="Vencimiento">
+            <Field label={t("pages.tenants.fieldExpiry")}>
               <select
                 className={selectClassName()}
                 value={expiry}
                 onChange={(e) => setExpiry(e.target.value)}
               >
-                <option value="all">Todos</option>
-                <option value="30">≤ 30 días</option>
-                <option value="90">≤ 90 días</option>
-                <option value="overdue">Vencidos</option>
+                <option value="all">{t("common.all")}</option>
+                <option value="30">{t("pages.tenants.expiry30")}</option>
+                <option value="90">{t("pages.tenants.expiry90")}</option>
+                <option value="overdue">
+                  {t("pages.tenants.overdueExpiry")}
+                </option>
               </select>
             </Field>
-            <Field label="Orden">
+            <Field label={t("pages.tenants.fieldSort")}>
               <select
                 className={selectClassName()}
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
               >
-                <option value="apt">Apartamento</option>
-                <option value="name">Nombre</option>
-                <option value="amount">Monto alquiler</option>
-                <option value="expiry">Vence</option>
+                <option value="apt">{t("pages.tenants.sortApt")}</option>
+                <option value="name">{t("pages.tenants.sortName")}</option>
+                <option value="amount">{t("pages.tenants.sortAmount")}</option>
+                <option value="expiry">{t("pages.tenants.sortExpiry")}</option>
               </select>
             </Field>
           </div>
@@ -374,7 +380,7 @@ export function InquilinosPage() {
             ) : null}
             {section !== "all" ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1 text-xs font-bold">
-                Sección {section}
+                {t("pages.tenants.fieldSection")} {section}
                 <button
                   type="button"
                   aria-label="Quitar"
@@ -386,7 +392,9 @@ export function InquilinosPage() {
             ) : null}
             {contract !== "all" ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1 text-xs font-bold">
-                {contract === "with" ? "Con contrato" : "Sin contrato"}
+                {contract === "with"
+                  ? t("pages.tenants.withContract")
+                  : t("pages.tenants.withoutContract")}
                 <button
                   type="button"
                   aria-label="Quitar"
@@ -402,7 +410,7 @@ export function InquilinosPage() {
                 className="!px-3 !py-1.5 text-xs"
                 onClick={clearFilters}
               >
-                Limpiar filtros
+                {t("pages.tenants.clearFilters")}
               </BtnGhost>
             ) : null}
             <span className="text-xs text-[var(--muted)]">
@@ -415,37 +423,49 @@ export function InquilinosPage() {
             <table className="w-full min-w-[900px] text-sm">
               <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
                 <tr>
-                  <th className="px-3 py-3">Sección</th>
-                  <th className="px-3 py-3">Apt</th>
-                  <th className="px-3 py-3">Nombre</th>
-                  <th className="px-3 py-3 text-right">Teléfono</th>
-                  <th className="px-3 py-3 text-right">Monto alquiler (RD$)</th>
-                  <th className="px-3 py-3 text-right">Día pago</th>
-                  <th className="px-3 py-3 text-right">Vence</th>
-                  <th className="px-3 py-3 text-center">Estado</th>
+                  <th className="px-3 py-3">{t("pages.tenants.colSection")}</th>
+                  <th className="px-3 py-3">{t("pages.tenants.colApt")}</th>
+                  <th className="px-3 py-3">{t("pages.tenants.colName")}</th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.tenants.colPhone")}
+                  </th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.tenants.colRent")}
+                  </th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.tenants.colPayDay")}
+                  </th>
+                  <th className="px-3 py-3 text-right">
+                    {t("pages.tenants.colExpiry")}
+                  </th>
+                  <th className="px-3 py-3 text-center">
+                    {t("pages.tenants.colStatus")}
+                  </th>
                   <th className="px-3 py-3" />
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((t) => (
-                  <tr key={t.id} className="border-t border-[var(--line)]">
-                    <td className="px-3 py-3">{t.section}</td>
+                {filtered.map((tenant) => (
+                  <tr key={tenant.id} className="border-t border-[var(--line)]">
+                    <td className="px-3 py-3">{tenant.section}</td>
                     <td className="px-3 py-3">
-                      <AptBadge>{t.apartment}</AptBadge>
+                      <AptBadge>{tenant.apartment}</AptBadge>
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">{t.fullName}</td>
+                    <td className="px-3 py-3 whitespace-nowrap">
+                      {tenant.fullName}
+                    </td>
                     <td className="px-3 py-3 text-right tabular-nums">
-                      {t.phone ?? "—"}
+                      {tenant.phone ?? "—"}
                     </td>
                     <td className="px-3 py-3 text-right font-semibold tabular-nums">
-                      {t.rentAmount.toLocaleString("es-DO")}
+                      {tenant.rentAmount.toLocaleString("es-DO")}
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums">
-                      {t.paymentDay}
+                      {tenant.paymentDay}
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums text-[var(--muted)]">
-                      {t.contractExpiresOn
-                        ? new Date(t.contractExpiresOn).toLocaleDateString(
+                      {tenant.contractExpiresOn
+                        ? new Date(tenant.contractExpiresOn).toLocaleDateString(
                             "es-DO",
                           )
                         : "—"}
@@ -453,52 +473,54 @@ export function InquilinosPage() {
                     <td className="px-3 py-3 text-center">
                       <StatusPill
                         tone={
-                          !t.isActive
+                          !tenant.isActive
                             ? "warn"
-                            : !t.contractExpiresOn
+                            : !tenant.contractExpiresOn
                               ? "warn"
                               : "ok"
                         }
                       >
-                        {!t.isActive
-                          ? t.inactiveFrom
-                            ? `Baja · ${t.inactiveFrom}`
-                            : "Inactivo"
-                          : !t.contractExpiresOn
-                            ? "Sin contrato"
-                            : "Activo"}
+                        {!tenant.isActive
+                          ? tenant.inactiveFrom
+                            ? t("pages.tenants.badgeInactiveFrom", {
+                                date: tenant.inactiveFrom,
+                              })
+                            : t("pages.tenants.inactive")
+                          : !tenant.contractExpiresOn
+                            ? t("pages.tenants.withoutContract")
+                            : t("common.active")}
                       </StatusPill>
                     </td>
                     <td className="px-3 py-3 text-right whitespace-nowrap">
-                      {t.isActive ? (
+                      {tenant.isActive ? (
                         <Link
-                          to={`/recibo?tenantId=${t.id}`}
+                          to={`/recibo?tenantId=${tenant.id}`}
                           className="mr-2 rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
                         >
-                          Recibo
+                          {t("pages.tenants.actionReceipt")}
                         </Link>
                       ) : null}
-                      {(canEdit || isAdmin) && t.isActive ? (
+                      {(canEdit || isAdmin) && tenant.isActive ? (
                         <button
                           type="button"
                           className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
-                          onClick={() => openEdit(t)}
+                          onClick={() => openEdit(tenant)}
                         >
-                          Editar
+                          {t("pages.tenants.actionEdit")}
                         </button>
                       ) : null}
-                      {isAdmin && t.isActive ? (
+                      {isAdmin && tenant.isActive ? (
                         <button
                           type="button"
                           className="ml-2 rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold text-red-800"
                           onClick={() => {
-                            setBajaTarget(t);
+                            setBajaTarget(tenant);
                             setBajaPassword("");
                             setBajaDate(new Date().toISOString().slice(0, 10));
                             setError(null);
                           }}
                         >
-                          Dar de baja
+                          {t("pages.tenants.actionDeactivate")}
                         </button>
                       ) : null}
                     </td>
@@ -516,8 +538,8 @@ export function InquilinosPage() {
         open={Boolean(bajaTarget)}
         title={
           bajaTarget
-            ? `Dar de baja · ${bajaTarget.fullName}`
-            : "Dar de baja"
+            ? `${t("pages.tenants.actionDeactivate")} · ${bajaTarget.fullName}`
+            : t("pages.tenants.actionDeactivate")
         }
         onClose={() => {
           if (bajaBusy) return;
@@ -528,12 +550,13 @@ export function InquilinosPage() {
         {bajaTarget ? (
           <>
             <p className="mb-3 text-sm text-[var(--muted)]">
-              Apto {bajaTarget.apartment} · a partir de la fecha elegida no se
-              generarán recibos ni se contará a este inquilino. Confirma con tu
-              contraseña de admin.
+              {t("pages.tenants.deactivateHint", { apt: bajaTarget.apartment })}
             </p>
             {error ? (
-              <p className="mb-3 text-sm font-semibold text-red-700" role="alert">
+              <p
+                className="mb-3 text-sm font-semibold text-red-700"
+                role="alert"
+              >
                 {error}
               </p>
             ) : null}
@@ -553,7 +576,10 @@ export function InquilinosPage() {
                 })
                   .then(async () => {
                     toast.success(
-                      `${bajaTarget.fullName} dado de baja desde ${bajaDate}`,
+                      t("pages.tenants.toastDeactivated", {
+                        name: bajaTarget.fullName,
+                        date: bajaDate,
+                      }),
                     );
                     setBajaTarget(null);
                     setBajaPassword("");
@@ -566,7 +592,10 @@ export function InquilinosPage() {
                   .finally(() => setBajaBusy(false));
               }}
             >
-              <Field label="Fecha de baja" htmlFor="baja-date">
+              <Field
+                label={t("pages.tenants.fieldDeactivateDate")}
+                htmlFor="baja-date"
+              >
                 <input
                   id="baja-date"
                   type="date"
@@ -576,7 +605,10 @@ export function InquilinosPage() {
                   required
                 />
               </Field>
-              <Field label="Contraseña admin" htmlFor="baja-pass">
+              <Field
+                label={t("pages.tenants.fieldAdminPwd")}
+                htmlFor="baja-pass"
+              >
                 <input
                   id="baja-pass"
                   type="password"
@@ -589,7 +621,9 @@ export function InquilinosPage() {
               </Field>
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <BtnPrimary type="submit" disabled={bajaBusy}>
-                  {bajaBusy ? "Procesando…" : "Confirmar baja"}
+                  {bajaBusy
+                    ? t("pages.tenants.processing")
+                    : t("pages.tenants.confirmDeactivate")}
                 </BtnPrimary>
                 <BtnGhost
                   type="button"
@@ -599,7 +633,7 @@ export function InquilinosPage() {
                     setBajaPassword("");
                   }}
                 >
-                  Cancelar
+                  {t("common.cancel")}
                 </BtnGhost>
               </div>
             </form>
@@ -610,7 +644,11 @@ export function InquilinosPage() {
       <Modal
         open={showForm}
         size="lg"
-        title={editingId ? "Editar inquilino" : "Nuevo inquilino"}
+        title={
+          editingId
+            ? t("pages.tenants.editTitle")
+            : t("pages.tenants.createTitle")
+        }
         onClose={closeTenantForm}
       >
         {error ? (
@@ -629,9 +667,9 @@ export function InquilinosPage() {
             });
           }}
         >
-          <FormSection title="Unidad">
+          <FormSection title={t("pages.tenants.sectionUnit")}>
             <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-              <Field label="Sección" htmlFor="t-sec">
+              <Field label={t("pages.tenants.fieldSection")} htmlFor="t-sec">
                 <select
                   id="t-sec"
                   className={selectClassName()}
@@ -645,7 +683,7 @@ export function InquilinosPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Apartamento" htmlFor="t-apt">
+              <Field label={t("pages.tenants.fieldApartment")} htmlFor="t-apt">
                 <input
                   id="t-apt"
                   className={inputClassName()}
@@ -659,8 +697,8 @@ export function InquilinosPage() {
             </div>
           </FormSection>
 
-          <FormSection title="Inquilino">
-            <Field label="Nombre completo" htmlFor="t-name">
+          <FormSection title={t("pages.tenants.sectionTenantInfo")}>
+            <Field label={t("pages.profile.fieldName")} htmlFor="t-name">
               <input
                 id="t-name"
                 className={inputClassName()}
@@ -671,7 +709,7 @@ export function InquilinosPage() {
                 required
               />
             </Field>
-            <Field label="Teléfono" htmlFor="t-phone">
+            <Field label={t("pages.tenants.colPhone")} htmlFor="t-phone">
               <input
                 id="t-phone"
                 className={inputClassName()}
@@ -683,9 +721,9 @@ export function InquilinosPage() {
             </Field>
           </FormSection>
 
-          <FormSection title="Contrato y alquiler">
+          <FormSection title={t("pages.tenants.sectionContract")}>
             <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-3">
-              <Field label="Vencimiento" htmlFor="t-exp">
+              <Field label={t("pages.tenants.fieldExpiration")} htmlFor="t-exp">
                 <input
                   id="t-exp"
                   type="date"
@@ -699,16 +737,17 @@ export function InquilinosPage() {
                   }
                 />
               </Field>
-              <Field label="Monto alquiler" htmlFor="t-rent">
+              <Field
+                label={t("pages.tenants.fieldRentAmount")}
+                htmlFor="t-rent"
+              >
                 <MoneyInput
                   id="t-rent"
                   value={form.rentAmount}
-                  onChange={(v) =>
-                    setForm((p) => ({ ...p, rentAmount: v }))
-                  }
+                  onChange={(v) => setForm((p) => ({ ...p, rentAmount: v }))}
                 />
               </Field>
-              <Field label="Día de pago (1–30)" htmlFor="t-day">
+              <Field label={t("pages.tenants.fieldPayDay")} htmlFor="t-day">
                 <input
                   id="t-day"
                   type="number"
@@ -728,22 +767,22 @@ export function InquilinosPage() {
             </div>
           </FormSection>
 
-          <FormSection title="Recordatorio">
-            <Field label="Recordatorio al admin">
-              <LockedValue>12:00 AM del día de pago → Gmail</LockedValue>
+          <FormSection title={t("pages.tenants.sectionReminder")}>
+            <Field label={t("pages.tenants.reminderLabel")}>
+              <LockedValue>{t("pages.tenants.reminderValue")}</LockedValue>
             </Field>
           </FormSection>
 
           <div className="mt-4 flex justify-end gap-2 border-t border-[var(--line)] pt-4">
             <BtnGhost type="button" disabled={busy} onClick={closeTenantForm}>
-              Cancelar
+              {t("common.cancel")}
             </BtnGhost>
             <BtnPrimary type="submit" disabled={busy}>
               {busy
-                ? "Guardando…"
+                ? t("common.saving")
                 : editingId
-                  ? "Guardar cambios"
-                  : "Guardar inquilino"}
+                  ? t("common.save")
+                  : t("pages.tenants.saveTenant")}
             </BtnPrimary>
           </div>
         </form>

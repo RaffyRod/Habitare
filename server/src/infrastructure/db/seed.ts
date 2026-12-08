@@ -3,7 +3,14 @@ import { defaultPermissionsForRole } from "../../domain/permissionCatalog.js";
 import { loadEnv } from "../config/env.js";
 import { Argon2PasswordHasher } from "../security/Argon2PasswordHasher.js";
 import { createDb } from "./client.js";
-import { appSettings, tenants, units, userPermissions, users, workGroups } from "./schema.js";
+import {
+  appSettings,
+  tenants,
+  units,
+  userPermissions,
+  users,
+  workGroups,
+} from "./schema.js";
 import { PostgresUserRepository } from "./PostgresUserRepository.js";
 
 async function main() {
@@ -12,28 +19,57 @@ async function main() {
   const userRepo = new PostgresUserRepository(db);
   const hasher = new Argon2PasswordHasher();
 
-  const existing = await userRepo.count();
-  if (existing === 0) {
-    const passwordHash = await hasher.hash("admin123");
-    const admin = await userRepo.create({
-      username: "admin",
-      displayName: "Mariel Moreta",
+  async function ensureAdminUser(input: {
+    username: string;
+    displayName: string;
+    password: string;
+    role: "super_admin" | "admin";
+  }) {
+    const found = await userRepo.findByUsername(input.username);
+    if (found) {
+      if (found.role !== input.role) {
+        await db
+          .update(users)
+          .set({ role: input.role, updatedAt: new Date() })
+          .where(eq(users.id, found.id));
+        console.log(`Aligned role for ${input.username} → ${input.role}.`);
+      }
+      return found;
+    }
+    const passwordHash = await hasher.hash(input.password);
+    const created = await userRepo.create({
+      username: input.username,
+      displayName: input.displayName,
       email: "admin@moretareyes.com",
-      role: "admin",
-      password: "admin123",
+      role: input.role,
+      password: input.password,
       passwordHash,
     });
     await db.insert(userPermissions).values(
-      defaultPermissionsForRole("admin").map((permission) => ({
-        userId: admin.id,
+      defaultPermissionsForRole(input.role).map((permission) => ({
+        userId: created.id,
         permission,
-        grantedByUserId: admin.id,
+        grantedByUserId: created.id,
       })),
     );
-    console.log("Seeded admin user (admin / admin123) — change in production.");
-  } else {
-    console.log("Users already present — skip admin seed.");
+    console.log(
+      `Ensured admin user (${input.username} / ${input.password}) — change in production.`,
+    );
+    return created;
   }
+
+  await ensureAdminUser({
+    username: "admin",
+    displayName: "Administrador",
+    password: "admin123",
+    role: "admin",
+  });
+  await ensureAdminUser({
+    username: "superadmin",
+    displayName: "Super Admin",
+    password: "super123",
+    role: "super_admin",
+  });
 
   // Backfill missing permissions (incl. new pages.*) for existing users
   const allUsers = await db.select().from(users);

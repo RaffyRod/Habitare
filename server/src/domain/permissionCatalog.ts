@@ -159,9 +159,9 @@ export function expandPermissionsWithPageImplies(
 
 /** Defaults when admin creates a user with a given role. */
 export function defaultPermissionsForRole(
-  role: "admin" | "subadmin" | "operator",
+  role: "super_admin" | "admin" | "subadmin" | "operator",
 ): PermissionKey[] {
-  if (role === "admin") {
+  if (role === "super_admin" || role === "admin") {
     return [...PERMISSION_KEYS];
   }
   if (role === "subadmin") {
@@ -196,4 +196,70 @@ export function defaultPermissionsForRole(
     "tenants.view",
     "units.view",
   ]);
+}
+
+/** Page grants an admin can toggle for subadmin / operator. */
+export const ASSIGNABLE_PAGE_KEYS: PermissionKey[] = [
+  "pages.dashboard",
+  "pages.tenants",
+  "pages.contracts",
+  "pages.receipts_new",
+  "pages.notifications",
+  "pages.receipts_history",
+  "pages.payments",
+  "pages.maintenance",
+];
+
+const PAGE_LABEL_SHORT: Partial<Record<PermissionKey, string>> = {
+  "pages.dashboard": "Dashboard",
+  "pages.tenants": "Inquilinos",
+  "pages.contracts": "Contratos",
+  "pages.receipts_new": "Recibo",
+  "pages.notifications": "Notificaciones",
+  "pages.receipts_history": "Historial",
+  "pages.payments": "Pagos",
+  "pages.maintenance": "Inversión",
+  "pages.ganancias": "Ganancias",
+  "pages.config": "Configuración",
+};
+
+export function isPagePermission(key: string): key is PermissionKey {
+  return key.startsWith("pages.") && isPermissionKey(key);
+}
+
+export function pageKeysFrom(permissions: readonly string[]): PermissionKey[] {
+  return permissions.filter(isPagePermission);
+}
+
+export function pagePermissionLabel(key: PermissionKey): string {
+  return PAGE_LABEL_SHORT[key] ?? key.replace(/^pages\./, "");
+}
+
+/** One-line list of visible screens for audit / tooltips. */
+export function formatPageAccessSummary(
+  permissions: readonly string[],
+): string {
+  const pages = pageKeysFrom(permissions);
+  if (pages.length === 0) return "sin pantallas";
+  return pages.map(pagePermissionLabel).join(", ");
+}
+
+/** Diff assignable pages for audit: "+Inversión · −Pagos". */
+export function formatPageAccessDiff(
+  before: readonly string[],
+  after: readonly string[],
+): { added: PermissionKey[]; removed: PermissionKey[]; summaryPart: string } {
+  const beforeSet = new Set(pageKeysFrom(before));
+  const afterSet = new Set(pageKeysFrom(after));
+  const added = [...afterSet].filter((k) => !beforeSet.has(k));
+  const removed = [...beforeSet].filter((k) => !afterSet.has(k));
+  const parts: string[] = [];
+  for (const key of added) parts.push(`+${pagePermissionLabel(key)}`);
+  for (const key of removed) parts.push(`−${pagePermissionLabel(key)}`);
+  return {
+    added,
+    removed,
+    summaryPart:
+      parts.length > 0 ? parts.join(" · ") : "sin cambios de pantallas",
+  };
 }

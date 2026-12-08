@@ -81,6 +81,19 @@ describe("permissions", () => {
     expect(canManageUsers(subadmin)).toBe(false);
   });
 
+  it("treats super_admin as privileged for management and deletes", () => {
+    const superAdmin: AuthUser = {
+      ...admin,
+      id: "u-super",
+      username: "superadmin",
+      role: "super_admin",
+    };
+    expect(canManageUsers(superAdmin)).toBe(true);
+    expect(canManageConfig(superAdmin)).toBe(true);
+    expect(canDeleteData(superAdmin)).toBe(true);
+    expect(roleDisplayLabel("super_admin")).toBe("Super admin");
+  });
+
   it("derives create/edit/delete from grants", () => {
     expect(canCreateData(subadmin)).toBe(true);
     expect(canEditExistingData(subadmin)).toBe(false);

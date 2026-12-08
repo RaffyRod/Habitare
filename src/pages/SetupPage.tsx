@@ -11,6 +11,7 @@ import {
   inputClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import {
@@ -42,6 +43,7 @@ type ImportResult = {
  */
 export function SetupPage() {
   const { token, user } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -74,30 +76,30 @@ export function SetupPage() {
 
   function onLogoFile(file: File) {
     if (!file.type.startsWith("image/")) {
-      toast.error("El logo debe ser una imagen");
+      toast.error(t("pages.setup.logoTypeError"));
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error("Logo máximo 2 MB");
+      toast.error(t("common.logoMax2mb"));
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = String(reader.result ?? "");
       if (!dataUrl.startsWith("data:image/")) {
-        toast.error("No se pudo leer el logo");
+        toast.error(t("common.couldNotReadLogo"));
         return;
       }
       localStorage.setItem(LOGO_KEY, dataUrl);
       setLogoPreview(dataUrl);
-      toast.success("Logo cargado");
+      toast.success(t("pages.setup.logoLoaded"));
     };
     reader.readAsDataURL(file);
   }
 
   async function onImportDb(file: File) {
     if (!token) {
-      toast.error("Sesión no disponible");
+      toast.error(t("common.sessionUnavailable"));
       return;
     }
     const lower = file.name.toLowerCase();
@@ -107,7 +109,7 @@ export function SetupPage() {
       lower.endsWith(".csv") ||
       lower.endsWith(".json");
     if (!ok) {
-      toast.error("Usa Excel, CSV o JSON");
+      toast.error(t("pages.setup.importFileTypeError"));
       return;
     }
     setImportBusy(true);
@@ -128,11 +130,16 @@ export function SetupPage() {
         },
       });
       setImportSummary(
-        `${result.created} nuevos · ${result.updated} actualizados`,
+        t("pages.setup.importSummary", {
+          created: result.created,
+          updated: result.updated,
+        }),
       );
-      toast.success("Base de inquilinos importada");
+      toast.success(t("pages.setup.tenantsImported"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Error al importar");
+      toast.error(
+        err instanceof Error ? err.message : t("pages.setup.importError"),
+      );
     } finally {
       setImportBusy(false);
     }
@@ -152,14 +159,14 @@ export function SetupPage() {
       saveLandlordProfile({ ...landlord, name: "Arrendador" });
     }
     markSetupComplete();
-    toast.success("Configuración inicial lista");
+    toast.success(t("common.setupDone"));
     navigate(homePathFor(user), { replace: true });
   }
 
   if (checking) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center text-[var(--muted)]">
-        Comprobando instalación anterior…
+        {t("pages.setup.checking")}
       </div>
     );
   }
@@ -167,14 +174,14 @@ export function SetupPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        title="Configuración inicial"
-        description="No se detectó una instalación previa. Carga tu marca y, si quieres, tu base de inquilinos."
+        title={t("pages.setup.title")}
+        description={t("pages.setup.description")}
       />
 
       <Panel className="mb-4">
-        <PanelHead title="1 · Empresa / residencial" />
+        <PanelHead title={t("pages.setup.panelCompany")} />
         <PanelBody>
-          <Field label="Nombre de la empresa" htmlFor="setup-company">
+          <Field label={t("pages.setup.fieldCompany")} htmlFor="setup-company">
             <input
               id="setup-company"
               className={inputClassName()}
@@ -187,7 +194,7 @@ export function SetupPage() {
       </Panel>
 
       <Panel className="mb-4">
-        <PanelHead title="2 · Logo" />
+        <PanelHead title={t("pages.setup.panelLogo")} />
         <PanelBody className="grid gap-3 sm:grid-cols-[120px_1fr] sm:items-center">
           <div className="grid h-[100px] w-[100px] place-items-center overflow-hidden rounded-full border border-[var(--line)] bg-white">
             {logoPreview ? (
@@ -197,7 +204,9 @@ export function SetupPage() {
                 className="h-full w-full object-contain p-2"
               />
             ) : (
-              <span className="text-xs text-[var(--muted)]">Sin logo</span>
+              <span className="text-xs text-[var(--muted)]">
+                {t("pages.setup.logoPlaceholder")}
+              </span>
             )}
           </div>
           <div>
@@ -213,21 +222,20 @@ export function SetupPage() {
               }}
             />
             <BtnPrimary type="button" onClick={() => fileRef.current?.click()}>
-              Cargar logo…
+              {t("pages.setup.loadLogo")}
             </BtnPrimary>
             <p className="mt-2 text-xs text-[var(--muted)]">
-              PNG o JPG · se usa en recibos y notificaciones
+              {t("pages.setup.logoHint")}
             </p>
           </div>
         </PanelBody>
       </Panel>
 
       <Panel className="mb-4">
-        <PanelHead title="3 · Cargar base de datos (opcional)" />
+        <PanelHead title={t("pages.setup.panelDatabase")} />
         <PanelBody className="grid gap-3">
           <p className="text-sm text-[var(--muted)]">
-            Excel, CSV o JSON de inquilinos (mismo formato que Configuración →
-            Importar).
+            {t("pages.setup.databaseHint")}
           </p>
           <input
             type="file"
@@ -246,7 +254,9 @@ export function SetupPage() {
               disabled={importBusy || !token}
               onClick={() => document.getElementById("setup-db")?.click()}
             >
-              {importBusy ? "Importando…" : "Cargar archivo DB…"}
+              {importBusy
+                ? t("pages.setup.importing")
+                : t("pages.setup.loadDb")}
             </BtnPrimary>
             {importSummary ? (
               <span className="self-center text-sm text-[var(--green-700)]">
@@ -259,7 +269,7 @@ export function SetupPage() {
 
       <div className="flex flex-wrap gap-2">
         <BtnPrimary type="button" onClick={finish}>
-          Guardar y continuar
+          {t("pages.setup.saveAndContinue")}
         </BtnPrimary>
         <BtnGhost
           type="button"
@@ -268,7 +278,7 @@ export function SetupPage() {
             navigate(homePathFor(user), { replace: true });
           }}
         >
-          Omitir por ahora
+          {t("pages.setup.skip")}
         </BtnGhost>
       </div>
     </div>

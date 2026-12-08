@@ -10,13 +10,15 @@ import {
   inputClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
+import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
 import {
-  AUDIT_ACTION_FILTERS,
-  AUDIT_ENTITY_FILTERS,
+  AUDIT_ACTION_GROUPS,
+  AUDIT_ENTITY_KEYS,
   auditActionGroup,
-  auditActionGroupLabel,
+  auditEntityMessageKey,
   type AuditActionGroup,
 } from "../lib/auditLabels";
 import { userHas } from "../lib/auth";
@@ -36,14 +38,10 @@ type SortDir = "desc" | "asc";
 const PAGE_SIZE = 15;
 
 const ACTION_PILL: Record<AuditActionGroup, string> = {
-  create:
-    "bg-emerald-200 text-emerald-950 ring-1 ring-emerald-600/30 dark:bg-emerald-500/25 dark:text-emerald-100 dark:ring-emerald-300/45",
-  update:
-    "bg-sky-200 text-sky-950 ring-1 ring-sky-600/30 dark:bg-sky-500/25 dark:text-sky-100 dark:ring-sky-300/45",
-  delete:
-    "bg-red-200 text-red-950 ring-1 ring-red-600/35 dark:bg-red-500/30 dark:text-red-100 dark:ring-red-300/50",
-  login:
-    "bg-amber-200 text-amber-950 ring-1 ring-amber-600/30 dark:bg-amber-500/25 dark:text-amber-50 dark:ring-amber-300/45",
+  create: "bg-[#1f8a5b] text-white ring-1 ring-[#18724b]",
+  update: "bg-[#2f9ecf] text-white ring-1 ring-[#2286b3]",
+  delete: "bg-[#e11d48] text-white ring-1 ring-[#be123c]",
+  login: "bg-[#f5c542] text-[#5c3d00] ring-1 ring-[#e0a820]",
 };
 
 /**
@@ -51,8 +49,14 @@ const ACTION_PILL: Record<AuditActionGroup, string> = {
  */
 export function AccionesPage() {
   const { token, user } = useAuth();
+  const { locale, t } = useLocale();
   const toast = useToast();
   const canView = userHas(user, "audit.view");
+  const dateLocale = locale === "en" ? "en-US" : "es-DO";
+
+  function actionLabel(group: AuditActionGroup): string {
+    return t(`audit.action.${group}` as MessageKey);
+  }
 
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [query, setQuery] = useState("");
@@ -106,9 +110,7 @@ export function AccionesPage() {
           e.summary.toLowerCase().includes(q) ||
           e.entityType.toLowerCase().includes(q) ||
           e.action.toLowerCase().includes(q) ||
-          auditActionGroupLabel(auditActionGroup(e.action))
-            .toLowerCase()
-            .includes(q)
+          actionLabel(auditActionGroup(e.action)).toLowerCase().includes(q)
         )
       ) {
         return false;
@@ -123,8 +125,8 @@ export function AccionesPage() {
         if (ua < ub) return -1 * dir;
         if (ua > ub) return 1 * dir;
       } else if (sortKey === "action") {
-        const aa = auditActionGroupLabel(auditActionGroup(a.action));
-        const ab = auditActionGroupLabel(auditActionGroup(b.action));
+        const aa = actionLabel(auditActionGroup(a.action));
+        const ab = actionLabel(auditActionGroup(b.action));
         if (aa < ab) return -1 * dir;
         if (aa > ab) return 1 * dir;
       } else {
@@ -138,7 +140,7 @@ export function AccionesPage() {
       );
     });
     return rows;
-  }, [items, query, action, sortKey, sortDir]);
+  }, [items, query, action, sortKey, sortDir, locale, t]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -173,13 +175,13 @@ export function AccionesPage() {
   return (
     <div>
       <PageHeader
-        title="Historial de acciones"
-        description="Quién creó, editó o borró datos en Habitare"
+        title={t("audit.title")}
+        description={t("audit.description")}
       />
 
       <p className="mb-3">
         <span className="rounded-full bg-[color-mix(in_srgb,var(--gold-500)_22%,white)] px-3 py-1 text-[0.72rem] font-extrabold text-[var(--green-900)] dark:bg-[color-mix(in_srgb,var(--gold-500)_28%,transparent)] dark:text-[var(--gold-100)]">
-          Solo administrador
+          {t("audit.adminOnly")}
         </span>
       </p>
 
@@ -191,9 +193,9 @@ export function AccionesPage() {
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         {[
-          ["Hoy", String(todayCount)],
-          ["Esta semana", String(weekCount)],
-          ["Eliminaciones", String(deleteCount)],
+          [t("audit.today"), String(todayCount)],
+          [t("audit.thisWeek"), String(weekCount)],
+          [t("audit.deletes"), String(deleteCount)],
         ].map(([label, value]) => (
           <div
             key={label}
@@ -213,74 +215,77 @@ export function AccionesPage() {
         <PanelBody>
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <div className="min-w-[220px] flex-1">
-              <Field label="Buscar" htmlFor="audit-q">
+              <Field label={t("audit.search")} htmlFor="audit-q">
                 <input
                   id="audit-q"
                   type="search"
                   className={inputClassName()}
-                  placeholder="Usuario, detalle…"
+                  placeholder={t("audit.searchPlaceholder")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </Field>
             </div>
-            <Field label="Acción" htmlFor="audit-action">
+            <Field label={t("audit.colAction")} htmlFor="audit-action">
               <select
                 id="audit-action"
                 className={filterSelectClassName()}
                 value={action}
                 onChange={(e) => setAction(e.target.value)}
               >
-                <option value="">Todas</option>
-                {AUDIT_ACTION_FILTERS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                <option value="">{t("common.all")}</option>
+                {AUDIT_ACTION_GROUPS.map((value) => (
+                  <option key={value} value={value}>
+                    {actionLabel(value)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Entidad" htmlFor="audit-entity">
+            <Field label={t("audit.entity")} htmlFor="audit-entity">
               <select
                 id="audit-entity"
                 className={filterSelectClassName()}
                 value={entityType}
                 onChange={(e) => setEntityType(e.target.value)}
               >
-                <option value="">Todas</option>
-                {AUDIT_ENTITY_FILTERS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
+                <option value="">{t("common.all")}</option>
+                {AUDIT_ENTITY_KEYS.map((value) => {
+                  const key = auditEntityMessageKey(value);
+                  return (
+                    <option key={value} value={value}>
+                      {key ? t(key) : value}
+                    </option>
+                  );
+                })}
               </select>
             </Field>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="text-left text-xs tracking-wide text-[var(--muted)] uppercase">
+              <thead className="bg-[#0f4a36] text-left text-xs tracking-wide text-[#f7efd9] uppercase dark:bg-[#0a3326]">
                 <tr>
                   {(
                     [
-                      ["date", "Fecha"],
-                      ["user", "Usuario"],
-                      ["action", "Acción"],
+                      ["date", t("audit.colDate")],
+                      ["user", t("audit.colUser")],
+                      ["action", t("audit.colAction")],
                     ] as const
                   ).map(([key, label]) => {
                     const active = sortKey === key;
                     return (
-                      <th key={key} className="px-2 py-2">
+                      <th key={key} className="px-2.5 py-3">
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1.5 font-extrabold tracking-wide uppercase hover:text-[var(--green-800)] dark:hover:text-[var(--gold-100)]"
-                          aria-label={`${label}. Ordenar`}
+                          className="inline-flex items-center gap-1.5 font-extrabold tracking-wide uppercase hover:text-white"
+                          aria-label={t("audit.sortLabel", { label })}
                           aria-pressed={active}
                           onClick={() => toggleSort(key)}
                         >
                           {label}
                           <span
                             aria-hidden
-                            className={`text-[0.85rem] normal-case ${active ? "" : "opacity-35"}`}
+                            className={`text-[0.85rem] normal-case ${active ? "" : "opacity-40"}`}
                           >
                             {active ? (sortDir === "desc" ? "↓" : "↑") : "↕"}
                           </span>
@@ -288,28 +293,33 @@ export function AccionesPage() {
                       </th>
                     );
                   })}
-                  <th className="px-2 py-2">Detalle</th>
+                  <th className="px-2.5 py-3">{t("audit.colDetail")}</th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.map((e) => {
                   const group = auditActionGroup(e.action);
                   return (
-                    <tr key={e.id} className="border-t border-[var(--line)]">
-                      <td className="px-2 py-2.5 whitespace-nowrap tabular-nums text-[var(--muted)]">
-                        {new Date(e.createdAt).toLocaleString("es-DO")}
+                    <tr
+                      key={e.id}
+                      className="border-t border-[var(--line)] odd:bg-[#f3faf6] dark:odd:bg-[#15241e]"
+                    >
+                      <td className="px-2.5 py-2.5 whitespace-nowrap tabular-nums font-bold text-[var(--ink)]">
+                        {new Date(e.createdAt).toLocaleString(dateLocale)}
                       </td>
-                      <td className="px-2 py-2.5 font-bold">
+                      <td className="px-2.5 py-2.5 font-bold">
                         {e.actorUsername ?? "—"}
                       </td>
-                      <td className="px-2 py-2.5 whitespace-nowrap">
+                      <td className="px-2.5 py-2.5 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold tracking-wide whitespace-nowrap ${ACTION_PILL[group]}`}
                         >
-                          {auditActionGroupLabel(group)}
+                          {actionLabel(group)}
                         </span>
                       </td>
-                      <td className="px-2 py-2.5">{e.summary}</td>
+                      <td className="px-2.5 py-2.5 font-semibold">
+                        {e.summary}
+                      </td>
                     </tr>
                   );
                 })}
@@ -319,7 +329,7 @@ export function AccionesPage() {
                       colSpan={4}
                       className="px-2 py-8 text-center text-[var(--muted)]"
                     >
-                      No hay acciones con este filtro
+                      {t("audit.empty")}
                     </td>
                   </tr>
                 ) : null}
@@ -330,8 +340,12 @@ export function AccionesPage() {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
             <p className="m-0 text-sm text-[var(--muted)]">
               {filtered.length === 0
-                ? "0 resultados"
-                : `${from}–${to} de ${filtered.length}`}
+                ? t("audit.resultsZero")
+                : t("audit.resultsRange", {
+                    from,
+                    to,
+                    total: filtered.length,
+                  })}
             </p>
             <div className="flex items-center gap-2">
               <BtnGhost
@@ -340,7 +354,7 @@ export function AccionesPage() {
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                Anterior
+                {t("audit.prev")}
               </BtnGhost>
               <span className="text-sm font-bold tabular-nums">
                 {safePage} / {totalPages}
@@ -351,7 +365,7 @@ export function AccionesPage() {
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               >
-                Siguiente
+                {t("audit.next")}
               </BtnGhost>
             </div>
           </div>

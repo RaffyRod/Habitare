@@ -1,7 +1,14 @@
 import { Link } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
-import { AptBadge, PageHeader, Panel, PanelBody, PanelHead } from "../components/ui";
+import {
+  AptBadge,
+  PageHeader,
+  Panel,
+  PanelBody,
+  PanelHead,
+} from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 
 const todayReminders = [
   { apt: "1A", name: "Frank Encarnacion Pérez", day: 5, amount: "10,000" },
@@ -9,47 +16,65 @@ const todayReminders = [
 ];
 
 const pendingWeek = [
-  { apt: "1A", name: "Frank Encarnacion Pérez", amount: "RD$ 10,000", status: "Sin recibo" },
-  { apt: "3C", name: "Emily Zamora", amount: "RD$ 8,500", status: "Sin recibo" },
-  { apt: "7B", name: "Yanileise Morales", amount: "RD$ 9,000", status: "Borrador" },
-];
-
-const activity = [
   {
-    title: "Recordatorio Gmail · Apt 1A y 2A",
-    hint: "Hoy 00:00 · Día de pago acordado",
+    apt: "1A",
+    name: "Frank Encarnacion Pérez",
+    amount: "RD$ 10,000",
+    status: "no-receipt" as const,
   },
   {
-    title: "PDF guardado · Frank · Noviembre 2026",
-    hint: "Mis Documentos\\Habitare\\Diciembre 2026\\…",
+    apt: "3C",
+    name: "Emily Zamora",
+    amount: "RD$ 8,500",
+    status: "no-receipt" as const,
   },
   {
-    title: "Backup semanal enviado",
-    hint: "Viernes 8:00 AM · Gmail admin",
+    apt: "7B",
+    name: "Yanileise Morales",
+    amount: "RD$ 9,000",
+    status: "draft" as const,
   },
 ];
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const { t } = useLocale();
+
+  const activity = [
+    {
+      title: t("pages.dashboard.activityGmailTitle"),
+      hint: t("pages.dashboard.activityReminderHint"),
+    },
+    {
+      title: t("pages.dashboard.activityPdfTitle"),
+      hint: t("pages.dashboard.activityPdfHint"),
+    },
+    {
+      title: t("pages.dashboard.activityBackupTitle"),
+      hint: t("pages.dashboard.activityBackupHint"),
+    },
+  ];
 
   return (
     <div>
       <PageHeader
-        title="Dashboard"
-        description={`Diciembre 2026 · Semana 1 · Hola, ${user?.displayName}`}
+        title={t("pages.dashboard.title")}
+        description={t("pages.dashboard.description", {
+          name: user?.displayName ?? "",
+        })}
         actions={
           <>
             <Link
               to="/historial"
               className="rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-white/50 dark:hover:bg-white/5"
             >
-              Ver historial
+              {t("pages.dashboard.viewHistory")}
             </Link>
             <Link
               to="/recibo"
               className="rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)]"
             >
-              Generar recibo
+              {t("pages.dashboard.newReceipt")}
             </Link>
           </>
         }
@@ -57,21 +82,25 @@ export function DashboardPage() {
 
       <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "Inquilinos activos", value: "24", hint: "Secciones A–E" },
           {
-            label: "Recibos este mes",
+            label: t("pages.dashboard.statTenants"),
+            value: "24",
+            hint: t("pages.dashboard.statActiveHint"),
+          },
+          {
+            label: t("pages.dashboard.statReceipts"),
             value: "18",
-            hint: "6 pendientes por emitir",
+            hint: t("pages.dashboard.statReceiptsHint"),
           },
           {
-            label: "Contratos por vencer",
+            label: t("pages.dashboard.statContracts"),
             value: "3",
-            hint: "Próximos 90 días",
+            hint: t("pages.dashboard.statContractsHint"),
           },
           {
-            label: "Cobrado (mes)",
+            label: t("pages.dashboard.statCollected"),
             value: "RD$162k",
-            hint: "Solo alquileres pagados",
+            hint: t("pages.dashboard.statCollectedHint"),
           },
         ].map((stat) => (
           <article
@@ -92,18 +121,18 @@ export function DashboardPage() {
         {[
           {
             to: "/recibo",
-            title: "Lote mensual",
-            text: "Generar recibos de alquiler pendientes de diciembre",
+            title: t("pages.dashboard.monthlyBatch"),
+            text: t("pages.dashboard.monthlyBatchText"),
           },
           {
             to: "/recibo",
-            title: "Recibo histórico",
-            text: "Cargar mes o año pasado · se guarda en Mis Documentos",
+            title: t("pages.dashboard.historicReceipt"),
+            text: t("pages.dashboard.historicReceiptText"),
           },
           {
             to: "/configuracion",
-            title: "Recordatorios y carpeta",
-            text: "Gmail 12:00 AM · Mis Documentos\\Habitare",
+            title: t("pages.dashboard.remindersFolder"),
+            text: t("pages.dashboard.remindersFolderText"),
           },
         ].map((item) => (
           <Link
@@ -115,25 +144,37 @@ export function DashboardPage() {
             <strong className="field-label block font-brand text-lg font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
               {item.title}
             </strong>
-            <span className="mt-1 block text-sm text-[var(--muted)]">{item.text}</span>
+            <span className="mt-1 block text-sm text-[var(--muted)]">
+              {item.text}
+            </span>
           </Link>
         ))}
       </section>
 
       <Panel className="mb-4">
         <PanelHead
-          title="Cobros de hoy · recordatorio 12:00 AM"
-          meta={<StatusPill tone="warn">2 avisos enviados</StatusPill>}
+          title={t("pages.dashboard.todayReminders")}
+          meta={
+            <StatusPill tone="warn">
+              {t("pages.dashboard.remindersSent", { n: 2 })}
+            </StatusPill>
+          }
         />
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
               <tr>
-                <th className="px-4 py-3">Apt</th>
-                <th className="px-4 py-3">Inquilino</th>
-                <th className="px-4 py-3 text-right">Día pactado</th>
-                <th className="px-4 py-3 text-right">Monto</th>
-                <th className="px-4 py-3 text-center">Recordatorio</th>
+                <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
+                <th className="px-4 py-3">{t("pages.dashboard.colTenant")}</th>
+                <th className="px-4 py-3 text-right">
+                  {t("pages.dashboard.colDayAgreed")}
+                </th>
+                <th className="px-4 py-3 text-right">
+                  {t("pages.dashboard.colAmount")}
+                </th>
+                <th className="px-4 py-3 text-center">
+                  {t("pages.dashboard.colReminder")}
+                </th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -158,7 +199,7 @@ export function DashboardPage() {
                       to="/recibo"
                       className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                     >
-                      Generar recibo
+                      {t("nav.receipts_new")}
                     </Link>
                   </td>
                 </tr>
@@ -171,17 +212,23 @@ export function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <PanelHead
-            title="Pendientes de esta semana"
+            title={t("pages.dashboard.pendingWeek")}
             meta={<span className="text-xs text-[var(--muted)]">6 apts</span>}
           />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
                 <tr>
-                  <th className="px-4 py-3">Apt</th>
-                  <th className="px-4 py-3">Inquilino</th>
-                  <th className="px-4 py-3 text-right">Monto</th>
-                  <th className="px-4 py-3 text-center">Estado</th>
+                  <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
+                  <th className="px-4 py-3">
+                    {t("pages.dashboard.colTenant")}
+                  </th>
+                  <th className="px-4 py-3 text-right">
+                    {t("pages.dashboard.colAmount")}
+                  </th>
+                  <th className="px-4 py-3 text-center">
+                    {t("pages.dashboard.colStatus")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -196,9 +243,11 @@ export function DashboardPage() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <StatusPill
-                        tone={row.status === "Borrador" ? "info" : "warn"}
+                        tone={row.status === "draft" ? "info" : "warn"}
                       >
-                        {row.status}
+                        {row.status === "draft"
+                          ? t("pages.dashboard.statusDraft")
+                          : t("pages.dashboard.statusNoReceipt")}
                       </StatusPill>
                     </td>
                   </tr>
@@ -209,7 +258,7 @@ export function DashboardPage() {
         </Panel>
 
         <Panel>
-          <PanelHead title="Actividad reciente" />
+          <PanelHead title={t("pages.dashboard.recentActivity")} />
           <PanelBody className="grid gap-3">
             {activity.map((item) => (
               <div
@@ -220,7 +269,9 @@ export function DashboardPage() {
                   <strong className="field-label block font-brand text-[1.05rem] font-semibold">
                     {item.title}
                   </strong>
-                  <span className="text-xs text-[var(--muted)]">{item.hint}</span>
+                  <span className="text-xs text-[var(--muted)]">
+                    {item.hint}
+                  </span>
                 </div>
                 <StatusPill tone="ok">OK</StatusPill>
               </div>

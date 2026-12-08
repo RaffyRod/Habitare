@@ -1,9 +1,14 @@
-import {
-  hasPermission,
-  type PermissionKey,
-} from "./permissions";
+import { hasPermission, type PermissionKey } from "./permissions";
 
-export type UserRole = "admin" | "subadmin" | "operator";
+export type UserRole = "super_admin" | "admin" | "subadmin" | "operator";
+
+export function isPrivilegedAdmin(role: UserRole | null | undefined): boolean {
+  return role === "super_admin" || role === "admin";
+}
+
+export function isSuperAdmin(role: UserRole | null | undefined): boolean {
+  return role === "super_admin";
+}
 
 export type AuthUser = {
   id: string;
@@ -51,8 +56,7 @@ const USERS: Record<string, { password: string; user: AuthUser }> = {
   },
 };
 export type LoginResult =
-  | { ok: true; user: AuthUser }
-  | { ok: false; error: string };
+  { ok: true; user: AuthUser } | { ok: false; error: string };
 
 /** Validate credentials. App always starts at login; no persistent auto-login. */
 export function authenticate(username: string, password: string): LoginResult {
@@ -101,7 +105,7 @@ export function canEditExistingData(user: AuthUser | null): boolean {
   return (
     userHas(user, "tenants.update") ||
     userHas(user, "units.update") ||
-    user?.role === "admin"
+    isPrivilegedAdmin(user?.role)
   );
 }
 
@@ -109,11 +113,12 @@ export function canDeleteData(user: AuthUser | null): boolean {
   return (
     userHas(user, "maintenance.delete") ||
     userHas(user, "tenants.deactivate") ||
-    user?.role === "admin"
+    isPrivilegedAdmin(user?.role)
   );
 }
 
 export function roleDisplayLabel(role: UserRole): string {
+  if (role === "super_admin") return "Super admin";
   if (role === "admin") return "Administrador";
   if (role === "subadmin") return "Subadministrador";
   return "Operador";
@@ -123,7 +128,7 @@ export function rolePermissionSummary(
   role: UserRole,
   permissions?: readonly string[] | null,
 ): string {
-  if (role === "admin") return "Acceso total";
+  if (isPrivilegedAdmin(role)) return "Acceso total";
   const list = permissions ?? [];
   if (list.length === 0) return "Sin permisos asignados";
   if (list.includes("receipts.generate")) {

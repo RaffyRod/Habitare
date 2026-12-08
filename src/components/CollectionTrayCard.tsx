@@ -1,4 +1,5 @@
 import defaultLogoUrl from "../../design/mocks/logo.png";
+import { useLocale } from "../context/LocaleContext";
 import type { TenantDto } from "../types/tenant";
 import { formatRentPlain } from "../lib/collectionReminders";
 
@@ -20,6 +21,7 @@ export function CollectionTrayCard({
   onGenerateReceipt,
   onLater,
 }: Props) {
+  const { t } = useLocale();
   return (
     <aside
       role="status"
@@ -38,19 +40,22 @@ export function CollectionTrayCard({
         />
         <div className="min-w-0">
           <span className="inline-flex items-center rounded-full bg-[#f7efd9] px-2.5 py-0.5 text-[0.72rem] font-bold text-[var(--green-800)]">
-            Cobrar hoy
+            {t("tray.collectToday")}
           </span>
           <h2 className="font-brand mt-1 text-[1.2rem] font-semibold leading-tight">
             {tenant.fullName}
           </h2>
           <p className="mt-1.5 text-[0.86rem] opacity-80">
-            Sección {tenant.section} · Apto {tenant.apartment} · día de pago{" "}
-            {tenant.paymentDay}
+            {t("tray.sectionAptDay", {
+              section: tenant.section,
+              apartment: tenant.apartment,
+              day: tenant.paymentDay,
+            })}
           </p>
         </div>
       </div>
       <div className="mt-2.5 rounded-xl bg-white/10 px-2.5 py-2 text-sm font-bold tracking-wide">
-        Monto alquiler · RD$ {formatRentPlain(tenant.rentAmount)}
+        {t("tray.rentAmount", { amount: formatRentPlain(tenant.rentAmount) })}
       </div>
       <div className="mt-3 flex gap-2">
         <button
@@ -58,14 +63,14 @@ export function CollectionTrayCard({
           className="rounded-xl bg-gradient-to-br from-[var(--gold-500)] to-[var(--gold-600)] px-3.5 py-2.5 text-sm font-bold text-[var(--green-900)]"
           onClick={onGenerateReceipt}
         >
-          Generar recibo
+          {t("tray.generateReceipt")}
         </button>
         <button
           type="button"
           className="rounded-xl border border-white/30 bg-transparent px-3.5 py-2.5 text-sm font-bold text-white"
           onClick={onLater}
         >
-          Luego
+          {t("tray.later")}
         </button>
       </div>
       {nextLabel ? (

@@ -36,46 +36,73 @@ export async function bootstrapDatabase(
   const { db, client } = createDb(options.databaseUrl);
   const userRepo = new PostgresUserRepository(db);
   const hasher = new Argon2PasswordHasher();
-  const existing = await userRepo.count();
-  if (existing === 0) {
-    const passwordHash = await hasher.hash("admin123");
-    const admin = await userRepo.create({
-      username: "admin",
-      displayName: "Mariel Moreta",
+  async function ensureAdminUser(input: {
+    username: string;
+    displayName: string;
+    password: string;
+    role: "super_admin" | "admin";
+  }) {
+    const found = await userRepo.findByUsername(input.username);
+    if (found) {
+      if (found.role !== input.role) {
+        await db
+          .update(users)
+          .set({ role: input.role, updatedAt: new Date() })
+          .where(eq(users.id, found.id));
+      }
+      return;
+    }
+    const passwordHash = await hasher.hash(input.password);
+    const created = await userRepo.create({
+      username: input.username,
+      displayName: input.displayName,
       email: "admin@moretareyes.com",
-      role: "admin",
-      password: "admin123",
+      role: input.role,
+      password: input.password,
       passwordHash,
     });
     await db.insert(userPermissions).values(
-      defaultPermissionsForRole("admin").map((permission) => ({
-        userId: admin.id,
+      defaultPermissionsForRole(input.role).map((permission) => ({
+        userId: created.id,
         permission,
-        grantedByUserId: admin.id,
+        grantedByUserId: created.id,
       })),
     );
-  } else {
-    const allUsers = await db.select().from(users);
-    for (const user of allUsers) {
-      const grants = await db
-        .select({
-          id: userPermissions.id,
-          permission: userPermissions.permission,
-        })
-        .from(userPermissions)
-        .where(eq(userPermissions.userId, user.id));
-      const owned = new Set(grants.map((g) => g.permission));
-      const defaults = defaultPermissionsForRole(user.role);
-      const missing = defaults.filter((p) => !owned.has(p));
-      if (missing.length > 0) {
-        await db.insert(userPermissions).values(
-          missing.map((permission) => ({
-            userId: user.id,
-            permission,
-            grantedByUserId: user.id,
-          })),
-        );
-      }
+  }
+
+  await ensureAdminUser({
+    username: "admin",
+    displayName: "Administrador",
+    password: "admin123",
+    role: "admin",
+  });
+  await ensureAdminUser({
+    username: "superadmin",
+    displayName: "Super Admin",
+    password: "super123",
+    role: "super_admin",
+  });
+
+  const allUsers = await db.select().from(users);
+  for (const user of allUsers) {
+    const grants = await db
+      .select({
+        id: userPermissions.id,
+        permission: userPermissions.permission,
+      })
+      .from(userPermissions)
+      .where(eq(userPermissions.userId, user.id));
+    const owned = new Set(grants.map((g) => g.permission));
+    const defaults = defaultPermissionsForRole(user.role);
+    const missing = defaults.filter((p) => !owned.has(p));
+    if (missing.length > 0) {
+      await db.insert(userPermissions).values(
+        missing.map((permission) => ({
+          userId: user.id,
+          permission,
+          grantedByUserId: user.id,
+        })),
+      );
     }
   }
 

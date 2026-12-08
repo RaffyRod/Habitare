@@ -8,7 +8,9 @@ import {
   inputClassName,
   selectClassName,
 } from "./ui";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
+import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
 import { formatRd } from "../lib/money";
 import type { TenantDto } from "../types/tenant";
@@ -32,19 +34,19 @@ export type LegalExpenseDto = {
   updatedAt: string;
 };
 
-const KIND_LABEL: Record<LegalExpenseKind, string> = {
-  abogado: "Abogado",
-  notario: "Notario",
-  demanda: "Demanda",
-  alguacil: "Traslado / alguacil",
-  otro: "Otro",
+const KIND_KEYS: Record<LegalExpenseKind, MessageKey> = {
+  abogado: "legal.kind.abogado",
+  notario: "legal.kind.notario",
+  demanda: "legal.kind.demanda",
+  alguacil: "legal.kind.alguacil",
+  otro: "legal.kind.otro",
 };
 
-const STATUS_LABEL: Record<LegalExpenseStatus, string> = {
-  abierto: "Abierto",
-  en_proceso: "En proceso",
-  pagado: "Pagado",
-  cerrado: "Cerrado",
+const STATUS_KEYS: Record<LegalExpenseStatus, MessageKey> = {
+  abierto: "legal.status.abierto",
+  en_proceso: "legal.status.en_proceso",
+  pagado: "legal.status.pagado",
+  cerrado: "legal.status.cerrado",
 };
 
 type Props = {
@@ -101,6 +103,7 @@ export function LegalExpensesPanel({
   openComposerSignal = 0,
   onCountChange,
 }: Props) {
+  const { t } = useLocale();
   const toast = useToast();
   const activeTenants = useMemo(
     () => tenants.filter((t) => t.isActive),
@@ -162,8 +165,10 @@ export function LegalExpensesPanel({
   const tenantCount = new Set(items.map((i) => i.tenantId)).size;
 
   function tenantLabel(tenantId: string): string {
-    const t = tenants.find((x) => x.id === tenantId);
-    return t ? `${t.fullName} · ${t.apartment}` : "Inquilino";
+    const match = tenants.find((x) => x.id === tenantId);
+    return match
+      ? `${match.fullName} · ${match.apartment}`
+      : t("common.tenant");
   }
 
   function startEdit(row: LegalExpenseDto) {
@@ -206,14 +211,14 @@ export function LegalExpensesPanel({
         token,
         body,
       });
-      toast.success("Gasto legal actualizado");
+      toast.success(t("legal.toastUpdated"));
     } else {
       await apiRequest("/api/legal-expenses", {
         method: "POST",
         token,
         body,
       });
-      toast.success("Gasto legal registrado");
+      toast.success(t("legal.toastCreated"));
     }
     resetComposer();
     await load();
@@ -229,7 +234,7 @@ export function LegalExpensesPanel({
       token,
       body: { adminPassword: deletePassword },
     });
-    toast.success("Gasto legal eliminado");
+    toast.success(t("legal.toastDeleted"));
     setDeleteTarget(null);
     setDeletePassword("");
     if (editingId === deleteTarget.id) resetComposer();
@@ -241,9 +246,9 @@ export function LegalExpensesPanel({
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
         {[
-          ["Este mes", formatRd(thisMonthTotal)],
-          ["Casos abiertos", String(openCases)],
-          ["Inquilinos", String(tenantCount)],
+          [t("legal.thisMonth"), formatRd(thisMonthTotal)],
+          [t("legal.openCases"), String(openCases)],
+          [t("legal.statTenants"), String(tenantCount)],
         ].map(([label, value]) => (
           <div
             key={label}
@@ -269,10 +274,10 @@ export function LegalExpensesPanel({
         {items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--line)] px-4 py-10 text-center">
             <p className="font-brand m-0 text-xl font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-              Sin gastos legales aún
+              {t("legal.empty")}
             </p>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Registra el primero por inquilino (abogado, notario, demanda…).
+              {t("legal.emptyHint")}
             </p>
           </div>
         ) : (
@@ -287,12 +292,12 @@ export function LegalExpensesPanel({
                     {tenantLabel(row.tenantId)}
                   </span>
                   <span className="rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-bold text-[var(--muted)]">
-                    {KIND_LABEL[row.kind]}
+                    {t(KIND_KEYS[row.kind])}
                   </span>
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusTone(row.status)}`}
                   >
-                    {STATUS_LABEL[row.status]}
+                    {t(STATUS_KEYS[row.status])}
                   </span>
                 </div>
                 <h3 className="font-brand m-0 text-xl font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
@@ -314,7 +319,7 @@ export function LegalExpensesPanel({
                       disabled={busy}
                       onClick={() => startEdit(row)}
                     >
-                      Editar
+                      {t("pages.history.actionEdit")}
                     </BtnGhost>
                   ) : null}
                   {canDelete ? (
@@ -328,7 +333,7 @@ export function LegalExpensesPanel({
                         setError(null);
                       }}
                     >
-                      Eliminar
+                      {t("pages.investment.delete")}
                     </BtnGhost>
                   ) : null}
                 </div>
@@ -343,16 +348,18 @@ export function LegalExpensesPanel({
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="m-0 text-[0.72rem] font-extrabold tracking-wider text-[var(--gold-600)] uppercase">
-                {editingId ? "Editar gasto legal" : "Nuevo gasto legal"}
+                {editingId
+                  ? t("legal.editTitle")
+                  : t("pages.investment.newLegal")}
               </p>
               <h3 className="font-brand m-0 mt-1 text-xl font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-                Registrar por inquilino
+                {t("legal.registerByTenant")}
               </h3>
             </div>
             <div className="flex flex-wrap gap-2">
               {editingId ? (
                 <BtnGhost type="button" disabled={busy} onClick={resetComposer}>
-                  Cancelar edición
+                  {t("legal.cancelEdit")}
                 </BtnGhost>
               ) : null}
               <BtnPrimary
@@ -367,16 +374,16 @@ export function LegalExpensesPanel({
                 }}
               >
                 {busy
-                  ? "Guardando…"
+                  ? t("common.saving")
                   : editingId
-                    ? "Guardar cambios"
-                    : "Guardar gasto"}
+                    ? t("common.save")
+                    : t("legal.saveExpense")}
               </BtnPrimary>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Inquilino" htmlFor="legal-tenant">
+            <Field label={t("common.tenant")} htmlFor="legal-tenant">
               <select
                 id="legal-tenant"
                 className={selectClassName()}
@@ -386,7 +393,9 @@ export function LegalExpensesPanel({
                 }
               >
                 {activeTenants.length === 0 ? (
-                  <option value="">Sin inquilinos activos</option>
+                  <option value="">
+                    {t("pages.notifications.noActiveTenants")}
+                  </option>
                 ) : (
                   activeTenants.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -396,7 +405,7 @@ export function LegalExpensesPanel({
                 )}
               </select>
             </Field>
-            <Field label="Tipo" htmlFor="legal-kind">
+            <Field label={t("common.type")} htmlFor="legal-kind">
               <select
                 id="legal-kind"
                 className={selectClassName()}
@@ -408,21 +417,21 @@ export function LegalExpensesPanel({
                   }))
                 }
               >
-                {(Object.keys(KIND_LABEL) as LegalExpenseKind[]).map((k) => (
+                {(Object.keys(KIND_KEYS) as LegalExpenseKind[]).map((k) => (
                   <option key={k} value={k}>
-                    {KIND_LABEL[k]}
+                    {t(KIND_KEYS[k])}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Monto (RD$)" htmlFor="legal-amount">
+            <Field label={t("legal.fieldAmount")} htmlFor="legal-amount">
               <MoneyInput
                 id="legal-amount"
                 value={form.amount}
                 onChange={(v) => setForm((p) => ({ ...p, amount: v }))}
               />
             </Field>
-            <Field label="Fecha" htmlFor="legal-date">
+            <Field label={t("common.date")} htmlFor="legal-date">
               <input
                 id="legal-date"
                 type="date"
@@ -433,7 +442,7 @@ export function LegalExpensesPanel({
                 }
               />
             </Field>
-            <Field label="Estado" htmlFor="legal-status">
+            <Field label={t("common.status")} htmlFor="legal-status">
               <select
                 id="legal-status"
                 className={selectClassName()}
@@ -445,21 +454,19 @@ export function LegalExpensesPanel({
                   }))
                 }
               >
-                {(Object.keys(STATUS_LABEL) as LegalExpenseStatus[]).map(
-                  (s) => (
-                    <option key={s} value={s}>
-                      {STATUS_LABEL[s]}
-                    </option>
-                  ),
-                )}
+                {(Object.keys(STATUS_KEYS) as LegalExpenseStatus[]).map((s) => (
+                  <option key={s} value={s}>
+                    {t(STATUS_KEYS[s])}
+                  </option>
+                ))}
               </select>
             </Field>
-            <Field label="Detalle" htmlFor="legal-detail">
+            <Field label={t("legal.fieldDetail")} htmlFor="legal-detail">
               <input
                 id="legal-detail"
                 className={inputClassName()}
                 value={form.detail}
-                placeholder="Qué se pagó / para qué…"
+                placeholder={t("legal.detailPlaceholder")}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, detail: e.target.value }))
                 }
@@ -467,7 +474,7 @@ export function LegalExpensesPanel({
             </Field>
           </div>
           <div className="mt-3">
-            <Field label="Notas (opcional)" htmlFor="legal-notes">
+            <Field label={t("legal.fieldNotesOpt")} htmlFor="legal-notes">
               <textarea
                 id="legal-notes"
                 rows={2}
@@ -486,8 +493,8 @@ export function LegalExpensesPanel({
         open={Boolean(deleteTarget)}
         title={
           deleteTarget
-            ? `Eliminar gasto · ${deleteTarget.detail}`
-            : "Eliminar gasto legal"
+            ? t("legal.deleteTitle", { detail: deleteTarget.detail })
+            : t("legal.deleteExpenseTitle")
         }
         onClose={() => {
           if (deleteBusy) return;
@@ -498,10 +505,10 @@ export function LegalExpensesPanel({
         {deleteTarget ? (
           <>
             <p className="mb-3 text-sm text-[var(--muted)]">
-              Se borrará el gasto de{" "}
-              <strong>{tenantLabel(deleteTarget.tenantId)}</strong> por{" "}
-              <strong>{formatRd(deleteTarget.amount)}</strong>. Confirma con tu
-              contraseña. Quedará registrado en el historial de acciones.
+              {t("legal.deleteConfirmBody", {
+                tenant: tenantLabel(deleteTarget.tenantId),
+                amount: formatRd(deleteTarget.amount),
+              })}
             </p>
             {error ? (
               <p
@@ -522,7 +529,7 @@ export function LegalExpensesPanel({
                 });
               }}
             >
-              <Field label="Contraseña" htmlFor="legal-del-pass">
+              <Field label={t("login.password")} htmlFor="legal-del-pass">
                 <input
                   id="legal-del-pass"
                   type="password"
@@ -535,7 +542,7 @@ export function LegalExpensesPanel({
               </Field>
               <div className="flex flex-wrap gap-2">
                 <BtnPrimary type="submit" disabled={deleteBusy}>
-                  {deleteBusy ? "Eliminando…" : "Confirmar eliminación"}
+                  {deleteBusy ? t("common.loading") : t("legal.confirmDelete")}
                 </BtnPrimary>
                 <BtnGhost
                   type="button"
@@ -545,7 +552,7 @@ export function LegalExpensesPanel({
                     setDeletePassword("");
                   }}
                 >
-                  Cancelar
+                  {t("common.cancel")}
                 </BtnGhost>
               </div>
             </form>

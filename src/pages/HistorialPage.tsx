@@ -16,6 +16,8 @@ import {
   selectClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
+import type { MessageKey } from "../i18n/messages";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { formatRd } from "../lib/money";
@@ -100,19 +102,6 @@ type EditNotifForm = {
   adminPassword: string;
 };
 
-const TYPE_LABEL: Record<ReceiptDto["type"], string> = {
-  alquiler: "Alquiler",
-  mantenimiento: "Mantenimiento",
-  servicios: "Servicios",
-  otro: "Otro",
-};
-
-const STATUS_LABEL: Record<ReceiptDto["status"], string> = {
-  pagado: "Pagado",
-  parcial: "Parcial",
-  pendiente: "Pendiente",
-};
-
 function emptyEditReceipt(row: ReceiptRow): EditReceiptForm {
   return {
     type: row.type,
@@ -143,7 +132,10 @@ function emptyEditNotif(row: NotificationRow): EditNotifForm {
   };
 }
 
-function notifDetail(row: NotificationRow): string {
+function notifDetail(
+  row: NotificationRow,
+  translate: (key: MessageKey) => string,
+): string {
   if (row.kind === "aumento") {
     const pct = row.percent !== null ? `+${row.percent}%` : "Aumento";
     const nxt =
@@ -152,7 +144,7 @@ function notifDetail(row: NotificationRow): string {
         : "";
     return `${pct}${nxt}`;
   }
-  return "Petición formal";
+  return translate("pages.history.formalRequest");
 }
 
 /**
@@ -160,9 +152,29 @@ function notifDetail(row: NotificationRow): string {
  */
 export function HistorialPage() {
   const { token, user } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const now = new Date();
-  const isAdmin = user?.role === "admin";
+
+  const TYPE_LABEL = useMemo<Record<ReceiptDto["type"], string>>(
+    () => ({
+      alquiler: t("pages.history.typeRent"),
+      mantenimiento: t("pages.history.typeMaint"),
+      servicios: t("pages.history.typeServices"),
+      otro: t("pages.history.typeOther"),
+    }),
+    [t],
+  );
+
+  const STATUS_LABEL = useMemo<Record<ReceiptDto["status"], string>>(
+    () => ({
+      pagado: t("pages.history.statusPaid"),
+      parcial: t("pages.history.statusPartial"),
+      pendiente: t("pages.history.statusPending"),
+    }),
+    [t],
+  );
+  const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
   const [docMode, setDocMode] = useState<DocMode>("recibos");
   const [query, setQuery] = useState("");
@@ -259,7 +271,7 @@ export function HistorialPage() {
         const row: ReceiptRow = {
           ...r,
           doc: "recibo",
-          tenantName: tenant?.fullName ?? "Inquilino",
+          tenantName: tenant?.fullName ?? t("common.tenant"),
           apartment: tenant?.apartment ?? "—",
         };
         if (status && status !== row.status) continue;
@@ -282,7 +294,7 @@ export function HistorialPage() {
         const row: NotificationRow = {
           ...n,
           doc: "notif",
-          tenantName: tenant?.fullName ?? "Inquilino",
+          tenantName: tenant?.fullName ?? t("common.tenant"),
           apartment: tenant?.apartment ?? "—",
         };
         if (
@@ -309,7 +321,7 @@ export function HistorialPage() {
     }
 
     return mapped;
-  }, [receipts, notifications, tenantById, query, status, docMode]);
+  }, [receipts, notifications, tenantById, query, status, docMode, t]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, HistoryRow[]>();
@@ -370,7 +382,7 @@ export function HistorialPage() {
     if (!editingReceipt || !editReceiptForm || !token) return;
     const amount = Number(editReceiptForm.amount);
     if (!Number.isFinite(amount) || amount < 0) {
-      setEditError("Monto inválido");
+      setEditError(t("pages.history.invalidAmount"));
       return;
     }
     setEditBusy(true);
@@ -392,7 +404,9 @@ export function HistorialPage() {
       },
     )
       .then(async (saved) => {
-        toast.success(`Recibo ${saved.number} actualizado`);
+        toast.success(
+          t("pages.history.toastReceiptUpdated", { number: saved.number }),
+        );
         setEditBusy(false);
         closeEdit(true);
         await load();
@@ -438,7 +452,9 @@ export function HistorialPage() {
       },
     )
       .then(async (saved) => {
-        toast.success(`Notificación ${saved.number} actualizada`);
+        toast.success(
+          t("pages.history.toastNotifUpdated", { number: saved.number }),
+        );
         setEditBusy(false);
         closeEdit(true);
         await load();
@@ -453,26 +469,26 @@ export function HistorialPage() {
   const cta =
     docMode === "notificaciones" ? (
       <Link to="/notificaciones">
-        <BtnPrimary type="button">Nueva notificación</BtnPrimary>
+        <BtnPrimary type="button">{t("pages.history.newNotif")}</BtnPrimary>
       </Link>
     ) : (
       <Link to="/recibo">
-        <BtnPrimary type="button">Nuevo recibo</BtnPrimary>
+        <BtnPrimary type="button">{t("pages.history.newReceipt")}</BtnPrimary>
       </Link>
     );
 
   const countLabel =
     docMode === "recibos"
-      ? `${receiptCount} recibos visibles`
+      ? t("pages.history.countReceipts", { n: receiptCount })
       : docMode === "notificaciones"
-        ? `${notifCount} notificaciones visibles`
-        : `${receiptCount} recibos · ${notifCount} notificaciones`;
+        ? t("pages.history.countNotifs", { n: notifCount })
+        : t("pages.history.countBoth", { r: receiptCount, n: notifCount });
 
   return (
     <div>
       <PageHeader
-        title="Historial"
-        description="Documentos emitidos del residencial"
+        title={t("pages.history.title")}
+        description={t("pages.history.description")}
         actions={cta}
       />
 
@@ -483,14 +499,13 @@ export function HistorialPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-[180px]">
             <p className="m-0 text-[0.72rem] font-extrabold uppercase tracking-wider text-[var(--gold-600)]">
-              Vista principal
+              {t("pages.history.viewMain")}
             </p>
             <h2 className="font-brand m-0 text-[1.35rem] font-semibold leading-tight">
-              ¿Qué quieres revisar?
+              {t("pages.history.reviewPrompt")}
             </h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Cambia entre recibos y notificaciones sin mezclar el resto de
-              filtros.
+              {t("pages.history.reviewHint")}
             </p>
           </div>
           <div
@@ -503,9 +518,9 @@ export function HistorialPage() {
           >
             {(
               [
-                ["recibos", "Recibos"],
-                ["notificaciones", "Notificaciones"],
-                ["todos", "Todos"],
+                ["recibos", t("pages.history.tabReceipts")],
+                ["notificaciones", t("pages.history.tabNotifs")],
+                ["todos", t("pages.history.tabAll")],
               ] as const
             ).map(([mode, label]) => {
               const on = docMode === mode;
@@ -538,19 +553,19 @@ export function HistorialPage() {
         <PanelBody>
           <div className="mb-4 flex flex-nowrap items-end gap-3 overflow-x-auto">
             <div className="shrink-0 self-center border-r border-[var(--line)] pr-3 text-[0.72rem] font-extrabold tracking-wide text-[var(--muted)] uppercase">
-              Filtros
+              {t("pages.history.filters")}
             </div>
             <input
               type="search"
               className={`${inputClassName()} min-w-[220px] flex-1`}
-              placeholder="Inquilino, nº, apt…"
-              aria-label="Buscar"
+              placeholder={t("pages.history.placeholder")}
+              aria-label={t("common.search")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
             <select
               className={filterSelectClassName()}
-              aria-label="Año"
+              aria-label={t("common.year")}
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
             >
@@ -572,7 +587,7 @@ export function HistorialPage() {
                 setMonth(e.target.value === "" ? "" : Number(e.target.value))
               }
             >
-              <option value="">Todos los meses</option>
+              <option value="">{t("pages.history.allMonths")}</option>
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i + 1} value={i + 1}>
                   {monthNameEs(i)}
@@ -585,19 +600,29 @@ export function HistorialPage() {
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
-              <option value="">Todos los tipos</option>
+              <option value="">{t("pages.history.allTypes")}</option>
               {docMode !== "notificaciones" ? (
                 <>
-                  <option value="alquiler">Alquiler</option>
-                  <option value="mantenimiento">Mantenimiento</option>
-                  <option value="servicios">Servicios</option>
-                  <option value="otro">Otro</option>
+                  <option value="alquiler">
+                    {t("pages.history.typeRent")}
+                  </option>
+                  <option value="mantenimiento">
+                    {t("pages.history.typeMaint")}
+                  </option>
+                  <option value="servicios">
+                    {t("pages.history.typeServices")}
+                  </option>
+                  <option value="otro">{t("pages.history.typeOther")}</option>
                 </>
               ) : null}
               {docMode !== "recibos" ? (
                 <>
-                  <option value="aumento">Aumento</option>
-                  <option value="desalojo">Desalojo</option>
+                  <option value="aumento">
+                    {t("pages.history.kindRaise")}
+                  </option>
+                  <option value="desalojo">
+                    {t("pages.history.kindEviction")}
+                  </option>
                 </>
               ) : null}
             </select>
@@ -607,18 +632,28 @@ export function HistorialPage() {
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
-              <option value="">Estado: todos</option>
+              <option value="">{t("pages.history.allStatus")}</option>
               {docMode !== "notificaciones" ? (
                 <>
-                  <option value="pagado">Pagado</option>
-                  <option value="parcial">Parcial</option>
-                  <option value="pendiente">Pendiente</option>
+                  <option value="pagado">
+                    {t("pages.history.statusPaid")}
+                  </option>
+                  <option value="parcial">
+                    {t("pages.history.statusPartial")}
+                  </option>
+                  <option value="pendiente">
+                    {t("pages.history.statusPending")}
+                  </option>
                 </>
               ) : null}
               {docMode !== "recibos" ? (
                 <>
-                  <option value="emitida">Emitida</option>
-                  <option value="anulada">Anulada</option>
+                  <option value="emitida">
+                    {t("pages.history.statusIssued")}
+                  </option>
+                  <option value="anulada">
+                    {t("pages.history.statusAnnulled")}
+                  </option>
                 </>
               ) : null}
             </select>
@@ -635,10 +670,10 @@ export function HistorialPage() {
               className="!px-3 !py-1.5 text-xs"
               onClick={clearFilters}
             >
-              Limpiar
+              {t("pages.history.clear")}
             </BtnGhost>
             <span className="font-semibold text-[var(--muted)]">
-              {loading ? "Cargando…" : countLabel}
+              {loading ? t("common.loading") : countLabel}
             </span>
           </div>
 
@@ -658,24 +693,36 @@ export function HistorialPage() {
                 <table className="w-max min-w-full text-sm">
                   <thead className="text-left text-xs tracking-wide text-[var(--muted)] uppercase">
                     <tr>
-                      <th className="px-3 py-2 whitespace-nowrap">Nº</th>
+                      <th className="px-3 py-2 whitespace-nowrap">
+                        {t("pages.history.colNum")}
+                      </th>
                       {docMode === "todos" ? (
-                        <th className="px-3 py-2 whitespace-nowrap">Doc</th>
+                        <th className="px-3 py-2 whitespace-nowrap">
+                          {t("pages.history.colDoc")}
+                        </th>
                       ) : null}
-                      <th className="px-3 py-2 whitespace-nowrap">Apt</th>
-                      <th className="px-3 py-2 whitespace-nowrap">Inquilino</th>
-                      <th className="px-3 py-2 whitespace-nowrap">Tipo</th>
+                      <th className="px-3 py-2 whitespace-nowrap">
+                        {t("pages.history.colApt")}
+                      </th>
+                      <th className="px-3 py-2 whitespace-nowrap">
+                        {t("pages.history.colTenant")}
+                      </th>
+                      <th className="px-3 py-2 whitespace-nowrap">
+                        {t("pages.history.colType")}
+                      </th>
                       <th className="px-3 py-2 whitespace-nowrap">
                         {docMode === "notificaciones"
-                          ? "Detalle / Monto"
+                          ? t("pages.history.colAmountDetail")
                           : docMode === "todos"
-                            ? "Detalle / Monto"
-                            : "Monto"}
+                            ? t("pages.history.colAmountDetail")
+                            : t("pages.history.colAmount")}
                       </th>
                       <th className="px-3 py-2 whitespace-nowrap text-center">
-                        Estado
+                        {t("pages.history.colStatus")}
                       </th>
-                      <th className="px-3 py-2 whitespace-nowrap">Acciones</th>
+                      <th className="px-3 py-2 whitespace-nowrap">
+                        {t("pages.history.colActions")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -696,7 +743,9 @@ export function HistorialPage() {
                                   : "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100"
                               }`}
                             >
-                              {row.doc === "recibo" ? "Recibo" : "Notif."}
+                              {row.doc === "recibo"
+                                ? t("pages.history.badgeReceipt")
+                                : t("pages.history.badgeNotif")}
                             </span>
                           </td>
                         ) : null}
@@ -714,7 +763,7 @@ export function HistorialPage() {
                         <td className="px-3 py-2 font-semibold whitespace-nowrap tabular-nums">
                           {row.doc === "recibo"
                             ? formatRd(row.amount)
-                            : notifDetail(row)}
+                            : notifDetail(row, t)}
                         </td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
                           {row.doc === "recibo" ? (
@@ -733,7 +782,9 @@ export function HistorialPage() {
                             <StatusPill
                               tone={row.status === "emitida" ? "ok" : "warn"}
                             >
-                              {row.status === "emitida" ? "Emitida" : "Anulada"}
+                              {row.status === "emitida"
+                                ? t("pages.history.statusIssued")
+                                : t("pages.history.statusAnnulled")}
                             </StatusPill>
                           )}
                         </td>
@@ -749,7 +800,7 @@ export function HistorialPage() {
                                     : openEditNotif(row)
                                 }
                               >
-                                Editar
+                                {t("pages.history.actionEdit")}
                               </button>
                             ) : null}
                             {row.doc === "recibo" ? (
@@ -758,13 +809,13 @@ export function HistorialPage() {
                                   to={`/recibo?receiptId=${row.id}`}
                                   className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
                                 >
-                                  Ver
+                                  {t("pages.history.actionView")}
                                 </Link>
                                 <Link
                                   to={`/recibo?receiptId=${row.id}&print=1`}
                                   className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
                                 >
-                                  PDF
+                                  {t("pages.history.actionPdf")}
                                 </Link>
                               </>
                             ) : (
@@ -773,13 +824,13 @@ export function HistorialPage() {
                                   to={`/notificaciones?notificationId=${row.id}`}
                                   className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
                                 >
-                                  Ver
+                                  {t("pages.history.actionView")}
                                 </Link>
                                 <Link
                                   to={`/notificaciones?notificationId=${row.id}&print=1`}
                                   className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
                                 >
-                                  PDF
+                                  {t("pages.history.actionPdf")}
                                 </Link>
                               </>
                             )}
@@ -795,7 +846,7 @@ export function HistorialPage() {
 
           {!loading && grouped.length === 0 ? (
             <p className="px-2 py-8 text-center text-[var(--muted)]">
-              No hay documentos guardados para este filtro
+              {t("pages.history.empty")}
             </p>
           ) : null}
         </PanelBody>
@@ -806,16 +857,16 @@ export function HistorialPage() {
         size="lg"
         title={
           editingReceipt
-            ? `Editar recibo · ${editingReceipt.number}`
-            : "Editar recibo"
+            ? `${t("pages.history.editReceiptTitle")} · ${editingReceipt.number}`
+            : t("pages.history.editReceiptTitle")
         }
         onClose={closeEdit}
       >
         {editingReceipt && editReceiptForm ? (
           <>
             <p className="mb-3 text-sm text-[var(--muted)]">
-              {editingReceipt.tenantName} · Apt {editingReceipt.apartment}.
-              Confirma con tu contraseña de administrador.
+              {editingReceipt.tenantName} · Apt {editingReceipt.apartment}.{" "}
+              {t("pages.history.confirmAdminPwd")}
             </p>
             {editError ? (
               <p
@@ -829,7 +880,7 @@ export function HistorialPage() {
               className="grid gap-4 sm:grid-cols-2"
               onSubmit={saveEditReceipt}
             >
-              <Field label="Tipo" htmlFor="edit-type">
+              <Field label={t("pages.history.fieldType")} htmlFor="edit-type">
                 <select
                   id="edit-type"
                   className={selectClassName()}
@@ -845,13 +896,22 @@ export function HistorialPage() {
                     )
                   }
                 >
-                  <option value="alquiler">Alquiler</option>
-                  <option value="mantenimiento">Mantenimiento</option>
-                  <option value="servicios">Servicios</option>
-                  <option value="otro">Otro</option>
+                  <option value="alquiler">
+                    {t("pages.history.typeRent")}
+                  </option>
+                  <option value="mantenimiento">
+                    {t("pages.history.typeMaint")}
+                  </option>
+                  <option value="servicios">
+                    {t("pages.history.typeServices")}
+                  </option>
+                  <option value="otro">{t("pages.history.typeOther")}</option>
                 </select>
               </Field>
-              <Field label="Estado" htmlFor="edit-status">
+              <Field
+                label={t("pages.history.fieldStatus")}
+                htmlFor="edit-status"
+              >
                 <select
                   id="edit-status"
                   className={selectClassName()}
@@ -867,12 +927,18 @@ export function HistorialPage() {
                     )
                   }
                 >
-                  <option value="pagado">Pagado</option>
-                  <option value="parcial">Parcial</option>
-                  <option value="pendiente">Pendiente</option>
+                  <option value="pagado">
+                    {t("pages.history.statusPaid")}
+                  </option>
+                  <option value="parcial">
+                    {t("pages.history.statusPartial")}
+                  </option>
+                  <option value="pendiente">
+                    {t("pages.history.statusPending")}
+                  </option>
                 </select>
               </Field>
-              <Field label="Fecha emisión" htmlFor="edit-issue">
+              <Field label={t("common.issueDate")} htmlFor="edit-issue">
                 <input
                   id="edit-issue"
                   type="date"
@@ -886,7 +952,10 @@ export function HistorialPage() {
                   required
                 />
               </Field>
-              <Field label="Monto" htmlFor="edit-amount">
+              <Field
+                label={t("pages.history.fieldAmount")}
+                htmlFor="edit-amount"
+              >
                 <MoneyInput
                   id="edit-amount"
                   value={editReceiptForm.amount}
@@ -895,7 +964,10 @@ export function HistorialPage() {
                   }
                 />
               </Field>
-              <Field label="Año período" htmlFor="edit-year">
+              <Field
+                label={t("pages.history.fieldYearPeriod")}
+                htmlFor="edit-year"
+              >
                 <input
                   id="edit-year"
                   type="number"
@@ -909,7 +981,10 @@ export function HistorialPage() {
                   required
                 />
               </Field>
-              <Field label="Mes período" htmlFor="edit-month">
+              <Field
+                label={t("pages.history.fieldMonthPeriod")}
+                htmlFor="edit-month"
+              >
                 <select
                   id="edit-month"
                   className={selectClassName()}
@@ -927,7 +1002,7 @@ export function HistorialPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Contraseña admin" htmlFor="edit-pass">
+              <Field label={t("common.adminPassword")} htmlFor="edit-pass">
                 <input
                   id="edit-pass"
                   type="password"
@@ -944,14 +1019,14 @@ export function HistorialPage() {
               </Field>
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <BtnPrimary type="submit" disabled={editBusy}>
-                  {editBusy ? "Guardando…" : "Guardar cambios"}
+                  {editBusy ? t("pages.history.saving") : t("common.save")}
                 </BtnPrimary>
                 <BtnGhost
                   type="button"
                   disabled={editBusy}
                   onClick={() => closeEdit()}
                 >
-                  Cancelar
+                  {t("common.cancel")}
                 </BtnGhost>
               </div>
             </form>
@@ -964,16 +1039,16 @@ export function HistorialPage() {
         size="lg"
         title={
           editingNotif
-            ? `Editar notificación · ${editingNotif.number}`
-            : "Editar notificación"
+            ? `${t("pages.history.editNotifTitle")} · ${editingNotif.number}`
+            : t("pages.history.editNotifTitle")
         }
         onClose={closeEdit}
       >
         {editingNotif && editNotifForm ? (
           <>
             <p className="mb-3 text-sm text-[var(--muted)]">
-              {editingNotif.tenantName} · Apt {editingNotif.apartment}. Confirma
-              con tu contraseña de administrador.
+              {editingNotif.tenantName} · Apt {editingNotif.apartment}.{" "}
+              {t("pages.history.confirmAdminPwd")}
             </p>
             {editError ? (
               <p
@@ -987,7 +1062,7 @@ export function HistorialPage() {
               className="grid gap-4 sm:grid-cols-2"
               onSubmit={saveEditNotif}
             >
-              <Field label="Tipo" htmlFor="edit-n-kind">
+              <Field label={t("pages.history.fieldType")} htmlFor="edit-n-kind">
                 <select
                   id="edit-n-kind"
                   className={selectClassName()}
@@ -1003,11 +1078,18 @@ export function HistorialPage() {
                     )
                   }
                 >
-                  <option value="aumento">Aumento de alquiler</option>
-                  <option value="desalojo">Petición de desalojo</option>
+                  <option value="aumento">
+                    {t("pages.history.kindRaiseOption")}
+                  </option>
+                  <option value="desalojo">
+                    {t("pages.history.kindEvictionOption")}
+                  </option>
                 </select>
               </Field>
-              <Field label="Estado" htmlFor="edit-n-status">
+              <Field
+                label={t("pages.history.fieldStatus")}
+                htmlFor="edit-n-status"
+              >
                 <select
                   id="edit-n-status"
                   className={selectClassName()}
@@ -1023,11 +1105,15 @@ export function HistorialPage() {
                     )
                   }
                 >
-                  <option value="emitida">Emitida</option>
-                  <option value="anulada">Anulada</option>
+                  <option value="emitida">
+                    {t("pages.history.statusIssued")}
+                  </option>
+                  <option value="anulada">
+                    {t("pages.history.statusAnnulled")}
+                  </option>
                 </select>
               </Field>
-              <Field label="Fecha emisión" htmlFor="edit-n-issue">
+              <Field label={t("common.issueDate")} htmlFor="edit-n-issue">
                 <input
                   id="edit-n-issue"
                   type="date"
@@ -1041,7 +1127,10 @@ export function HistorialPage() {
                   required
                 />
               </Field>
-              <Field label="Fecha efectiva" htmlFor="edit-n-eff">
+              <Field
+                label={t("pages.history.fieldEffectiveDate")}
+                htmlFor="edit-n-eff"
+              >
                 <input
                   id="edit-n-eff"
                   type="date"
@@ -1055,7 +1144,10 @@ export function HistorialPage() {
                   required
                 />
               </Field>
-              <Field label="Alquiler actual" htmlFor="edit-n-cur">
+              <Field
+                label={t("pages.history.fieldCurrentRent")}
+                htmlFor="edit-n-cur"
+              >
                 <MoneyInput
                   id="edit-n-cur"
                   value={editNotifForm.currentRentAmount}
@@ -1066,7 +1158,10 @@ export function HistorialPage() {
                   }
                 />
               </Field>
-              <Field label="Nuevo alquiler" htmlFor="edit-n-new">
+              <Field
+                label={t("pages.history.fieldNewRent")}
+                htmlFor="edit-n-new"
+              >
                 <MoneyInput
                   id="edit-n-new"
                   value={editNotifForm.newRentAmount}
@@ -1077,7 +1172,7 @@ export function HistorialPage() {
                   }
                 />
               </Field>
-              <Field label="% aumento" htmlFor="edit-n-pct">
+              <Field label={t("pages.history.fieldPct")} htmlFor="edit-n-pct">
                 <input
                   id="edit-n-pct"
                   type="number"
@@ -1090,7 +1185,7 @@ export function HistorialPage() {
                   }
                 />
               </Field>
-              <Field label="Contraseña admin" htmlFor="edit-n-pass">
+              <Field label={t("common.adminPassword")} htmlFor="edit-n-pass">
                 <input
                   id="edit-n-pass"
                   type="password"
@@ -1107,14 +1202,14 @@ export function HistorialPage() {
               </Field>
               <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <BtnPrimary type="submit" disabled={editBusy}>
-                  {editBusy ? "Guardando…" : "Guardar cambios"}
+                  {editBusy ? t("pages.history.saving") : t("common.save")}
                 </BtnPrimary>
                 <BtnGhost
                   type="button"
                   disabled={editBusy}
                   onClick={() => closeEdit()}
                 >
-                  Cancelar
+                  {t("common.cancel")}
                 </BtnGhost>
               </div>
             </form>

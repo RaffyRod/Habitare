@@ -147,9 +147,9 @@ export function expandPermissionsWithPageImplies(
 }
 
 export function defaultPermissionsForRole(
-  role: "admin" | "subadmin" | "operator",
+  role: "super_admin" | "admin" | "subadmin" | "operator",
 ): PermissionKey[] {
-  if (role === "admin") return [...PERMISSION_KEYS];
+  if (role === "super_admin" || role === "admin") return [...PERMISSION_KEYS];
   if (role === "subadmin") {
     return expandPermissionsWithPageImplies([
       "pages.dashboard",
@@ -189,6 +189,66 @@ export function hasPermission(
   key: PermissionKey,
   role?: string | null,
 ): boolean {
-  if (role === "admin") return true;
+  if (role === "admin" || role === "super_admin") return true;
   return (permissions ?? []).includes(key);
+}
+
+/** Page grants an admin can toggle for subadmin / operator. */
+export const ASSIGNABLE_PAGE_KEYS: PermissionKey[] = [
+  "pages.dashboard",
+  "pages.tenants",
+  "pages.contracts",
+  "pages.receipts_new",
+  "pages.notifications",
+  "pages.receipts_history",
+  "pages.payments",
+  "pages.maintenance",
+];
+
+const PAGE_LABEL_SHORT: Partial<Record<PermissionKey, string>> = {
+  "pages.dashboard": "Dashboard",
+  "pages.tenants": "Inquilinos",
+  "pages.contracts": "Contratos",
+  "pages.receipts_new": "Recibo",
+  "pages.notifications": "Notificaciones",
+  "pages.receipts_history": "Historial",
+  "pages.payments": "Pagos",
+  "pages.maintenance": "Inversión",
+  "pages.ganancias": "Ganancias",
+  "pages.config": "Configuración",
+};
+
+export function isPagePermission(key: string): key is PermissionKey {
+  return (
+    key.startsWith("pages.") &&
+    (PERMISSION_KEYS as readonly string[]).includes(key)
+  );
+}
+
+export function pageKeysFrom(permissions: readonly string[]): PermissionKey[] {
+  return permissions.filter(isPagePermission);
+}
+
+export function pagePermissionLabel(key: PermissionKey): string {
+  return PAGE_LABEL_SHORT[key] ?? key.replace(/^pages\./, "");
+}
+
+/** One-line list of visible screens for tooltips. */
+export function formatPageAccessSummary(
+  permissions: readonly string[],
+): string {
+  const pages = pageKeysFrom(permissions);
+  if (pages.length === 0) return "Sin pantallas";
+  return pages.map(pagePermissionLabel).join(" · ");
+}
+
+export function pageAccessCountLabel(
+  role: string,
+  permissions: readonly string[],
+): string {
+  if (role === "admin" || role === "super_admin") return "Todas";
+  const n = pageKeysFrom(permissions).length;
+  if (n === 0) return "0 pantallas";
+  if (n === 1) return "1 pantalla";
+  return `${n} pantallas`;
 }

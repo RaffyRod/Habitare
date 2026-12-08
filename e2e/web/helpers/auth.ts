@@ -48,8 +48,8 @@ export async function openAccountMenu(page: Page): Promise<void> {
  */
 export async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel("Usuario").fill(ADMIN_USER);
-  await page.getByLabel("Contraseña").fill(ADMIN_PASS);
+  await page.getByRole("textbox", { name: "Usuario" }).fill(ADMIN_USER);
+  await page.locator("#pass").fill(ADMIN_PASS);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
   const setupSkip = page.getByRole("button", { name: "Omitir por ahora" });

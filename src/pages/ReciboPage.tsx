@@ -16,6 +16,7 @@ import {
 } from "../components/ui";
 import { StatusPill } from "../components/StatusPill";
 import { useAuth } from "../context/AuthContext";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { printReceiptHtml } from "../lib/print";
 import { apiRequest, ApiError } from "../lib/api";
@@ -37,6 +38,7 @@ import {
   buildReceiptPrintHtml,
 } from "../lib/receiptPrintHtml";
 import { buildReceiptSavePath, monthNameEs } from "../lib/receiptPath";
+import type { MessageKey } from "../i18n/messages";
 import type { TenantDto } from "../types/tenant";
 import defaultLogoUrl from "../../design/mocks/logo.png";
 
@@ -74,6 +76,7 @@ function statusFromApi(status: "pagado" | "parcial" | "pendiente"): string {
 
 export function ReciboPage() {
   const { token } = useAuth();
+  const { t } = useLocale();
   const toast = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -187,7 +190,7 @@ export function ReciboPage() {
           toast.error(
             err instanceof Error
               ? err.message
-              : "No se pudieron cargar los datos del recibo",
+              : t("pages.receipt.couldNotLoad"),
           );
         }
       } finally {
@@ -380,39 +383,35 @@ export function ReciboPage() {
       )
       .then((result) => {
         if (!window.habitare?.printHtml) {
-          toast.info(
-            "En el navegador no se guarda en Documentos · usa la app de escritorio",
-          );
+          toast.info(t("pages.receipt.browserNoPdf"));
         }
         if (!result.ok) {
           if (result.reason && result.reason !== "Impresión cancelada") {
             toast.error(result.reason);
           }
           if (result.savedPath) {
-            toast.info(`PDF guardado · ${result.savedPath}`);
+            toast.info(t("pages.receipt.pdfSaved", { path: result.savedPath }));
           }
           return;
         }
         toast.success(
           result.savedPath
-            ? `Impresión OK · PDF guardado en Documentos\\Habitare`
-            : `Impresión · ${periodText}`,
+            ? t("common.printOkPdfDocs")
+            : t("pages.receipt.printPeriod", { period: periodText }),
         );
       })
       .catch((err: Error) => {
-        toast.error(err.message || "No se pudo preparar la impresión");
+        toast.error(err.message || t("common.couldNotPreparePrint"));
       });
   }
 
   async function saveReceipt() {
     if (!tenantId || !selected) {
-      toast.error("Selecciona un inquilino");
+      toast.error(t("common.selectTenant"));
       return;
     }
     if (viewingExistingId) {
-      toast.info(
-        "Este recibo ya está guardado · usa Nuevo / Limpiar para otro",
-      );
+      toast.info(t("pages.receipt.toastAlreadySaved"));
       return;
     }
     setSaving(true);
@@ -440,8 +439,12 @@ export function ReciboPage() {
       setViewingExistingId(saved.id);
       toast.success(
         saved.isHistoric
-          ? `Recibo histórico ${saved.number} guardado (${monthNameEs(saved.periodMonth - 1)} ${saved.periodYear})`
-          : `Recibo ${saved.number} guardado`,
+          ? t("pages.receipt.savedHistoric", {
+              number: saved.number,
+              month: monthNameEs(saved.periodMonth - 1),
+              year: saved.periodYear,
+            })
+          : t("pages.receipt.savedOk", { number: saved.number }),
       );
       navigate(`/recibo?receiptId=${saved.id}`, { replace: true });
       setNumberTick((n) => n + 1);
@@ -456,7 +459,7 @@ export function ReciboPage() {
         toast.error(
           err instanceof ApiError
             ? err.message
-            : "No se pudo guardar el recibo",
+            : t("common.couldNotSaveReceipt"),
         );
       }
     } finally {
@@ -477,16 +480,20 @@ export function ReciboPage() {
     <div>
       <div className="no-print">
         <PageHeader
-          title={viewingExistingId ? "Ver recibo" : "Generar recibo"}
+          title={
+            viewingExistingId
+              ? t("pages.receipt.titleView")
+              : t("pages.receipt.titleNew")
+          }
           description={
             viewingExistingId
-              ? `Recibo guardado ${receiptNumber} · puedes imprimir o crear uno nuevo`
-              : "Meses actuales o pasados (hasta 5 años) · elige fechas de período · imprime en cualquier impresora"
+              ? t("pages.receipt.descView", { number: receiptNumber })
+              : t("pages.receipt.descNew")
           }
           actions={
             <>
               <BtnGhost type="button" onClick={resetForm}>
-                Nuevo / Limpiar
+                {t("pages.receipt.newClear")}
               </BtnGhost>
               <BtnPrimary
                 type="button"
@@ -494,17 +501,17 @@ export function ReciboPage() {
                 onClick={() => void saveReceipt()}
               >
                 {viewingExistingId
-                  ? "Ya guardado"
+                  ? t("pages.receipt.saved")
                   : saving
-                    ? "Guardando…"
-                    : "Guardar recibo"}
+                    ? t("pages.receipt.saving")
+                    : t("pages.receipt.save")}
               </BtnPrimary>
               <button
                 type="button"
                 className="rounded-xl bg-[var(--gold-500)] px-4 py-2.5 text-sm font-bold text-[var(--green-900)] hover:bg-[var(--gold-600)]"
                 onClick={printReceipt}
               >
-                Imprimir
+                {t("pages.receipt.print")}
               </button>
             </>
           }
@@ -514,28 +521,41 @@ export function ReciboPage() {
       <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
         <Panel className="no-print">
           <PanelHead
-            title="Datos del recibo"
-            meta={<StatusPill tone="info">Tipo default: Alquiler</StatusPill>}
+            title={t("pages.receipt.panelData")}
+            meta={
+              <StatusPill tone="info">
+                {t("pages.receipt.typeDefault")}
+              </StatusPill>
+            }
           />
           <PanelBody className="grid gap-4">
             <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
-              <Field label="Tipo de recibo" htmlFor="type">
+              <Field label={t("pages.receipt.fieldReceiptType")} htmlFor="type">
                 <select
                   id="type"
                   className={selectClassName()}
                   value={receiptType}
                   onChange={(e) => setReceiptType(e.target.value)}
                 >
-                  <option>Alquiler</option>
-                  <option>Mantenimiento</option>
-                  <option>Servicios</option>
-                  <option>Otro</option>
+                  <option value="Alquiler">
+                    {t("pages.receipt.typeRent")}
+                  </option>
+                  <option value="Mantenimiento">
+                    {t("pages.receipt.typeMaint")}
+                  </option>
+                  <option value="Servicios">
+                    {t("pages.receipt.typeServices")}
+                  </option>
+                  <option value="Otro">{t("pages.receipt.typeOther")}</option>
                 </select>
               </Field>
-              <Field label="Nº recibo (automático)" htmlFor="number">
+              <Field
+                label={t("pages.receipt.fieldReceiptNum")}
+                htmlFor="number"
+              >
                 <LockedValue id="number">{receiptNumber}</LockedValue>
               </Field>
-              <Field label="Fecha emisión" htmlFor="issue">
+              <Field label={t("common.issueDate")} htmlFor="issue">
                 <input
                   id="issue"
                   type="date"
@@ -544,7 +564,7 @@ export function ReciboPage() {
                   onChange={(e) => setIssueDate(e.target.value)}
                 />
               </Field>
-              <Field label="Ciudad" htmlFor="city">
+              <Field label={t("common.city")} htmlFor="city">
                 <input
                   id="city"
                   className={inputClassName()}
@@ -554,9 +574,9 @@ export function ReciboPage() {
               </Field>
             </div>
 
-            <FormSection title="Período del recibo">
+            <FormSection title={t("pages.receipt.sectionPeriod")}>
               <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
-                <Field label="Año" htmlFor="year">
+                <Field label={t("common.year")} htmlFor="year">
                   <select
                     id="year"
                     className={selectClassName()}
@@ -578,7 +598,7 @@ export function ReciboPage() {
                     ))}
                   </select>
                 </Field>
-                <Field label="Mes" htmlFor="month">
+                <Field label={t("common.month")} htmlFor="month">
                   <select
                     id="month"
                     className={selectClassName()}
@@ -590,12 +610,15 @@ export function ReciboPage() {
                   >
                     {months.map((m) => (
                       <option key={m} value={m}>
-                        {monthNameEs(m)}
+                        {t(`common.month.${m + 1}` as MessageKey)}
                       </option>
                     ))}
                   </select>
                 </Field>
-                <Field label="Fecha inicio período" htmlFor="period-from">
+                <Field
+                  label={t("pages.receipt.fieldPeriodFrom")}
+                  htmlFor="period-from"
+                >
                   <input
                     id="period-from"
                     type="date"
@@ -613,7 +636,10 @@ export function ReciboPage() {
                     }}
                   />
                 </Field>
-                <Field label="Fecha final período" htmlFor="period-to">
+                <Field
+                  label={t("pages.receipt.fieldPeriodTo")}
+                  htmlFor="period-to"
+                >
                   <input
                     id="period-to"
                     type="date"
@@ -623,7 +649,10 @@ export function ReciboPage() {
                     onChange={(e) => setPeriodTo(e.target.value)}
                   />
                 </Field>
-                <Field label="Período pagado" htmlFor="period">
+                <Field
+                  label={t("pages.receipt.fieldPeriodPaid")}
+                  htmlFor="period"
+                >
                   <input
                     id="period"
                     className={inputClassName()}
@@ -633,27 +662,25 @@ export function ReciboPage() {
                 </Field>
               </div>
               <p className="text-xs text-[var(--muted)]">
-                Elige año/mes y completa las fechas de inicio y fin del período.
-                Meses futuros no están permitidos.
+                {t("pages.receipt.periodHint")}
               </p>
               {savePathInfo ? (
                 <div className="rounded-xl border border-dashed border-[var(--line)] bg-black/[0.03] p-4 dark:bg-white/[0.04]">
                   <div className="field-label font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-                    Al imprimir se guarda en
+                    {t("pages.notifications.savePathTitle")}
                   </div>
                   <code className="mt-2 block break-all font-mono text-xs leading-relaxed">
                     {savePathInfo.fullPath}
                   </code>
                   <p className="mt-2 text-xs text-[var(--muted)]">
-                    Habitare\Inquilino\Mes · secuencia 01… · máx. 5 PDFs por mes
-                    (al 06 borra el 01)
+                    {t("pages.receipt.savePathHint")}
                   </p>
                 </div>
               ) : null}
             </FormSection>
 
-            <FormSection title="Inquilino e inmueble">
-              <Field label="Buscar inquilino / apt" htmlFor="tenant">
+            <FormSection title={t("pages.receipt.sectionTenant")}>
+              <Field label={t("pages.receipt.searchTenant")} htmlFor="tenant">
                 <select
                   id="tenant"
                   className={selectClassName()}
@@ -668,7 +695,7 @@ export function ReciboPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Dirección del inmueble" htmlFor="address">
+              <Field label={t("pages.receipt.fieldAddress")} htmlFor="address">
                 <input
                   id="address"
                   className={inputClassName()}
@@ -678,12 +705,15 @@ export function ReciboPage() {
               </Field>
             </FormSection>
 
-            <FormSection title="Montos">
+            <FormSection title={t("pages.receipt.sectionAmounts")}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Pago de alquiler" htmlFor="rent">
+                <Field
+                  label={t("pages.receipt.fieldRentPayment")}
+                  htmlFor="rent"
+                >
                   <MoneyInput id="rent" value={rent} onChange={setRent} />
                 </Field>
-                <Field label="Mantenimiento" htmlFor="maint">
+                <Field label={t("pages.receipt.typeMaint")} htmlFor="maint">
                   <MoneyInput
                     id="maint"
                     value={maintenance}
@@ -692,14 +722,20 @@ export function ReciboPage() {
                 </Field>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Servicios / mora" htmlFor="services">
+                <Field
+                  label={t("pages.receipt.fieldServicesLate")}
+                  htmlFor="services"
+                >
                   <MoneyInput
                     id="services"
                     value={services}
                     onChange={setServices}
                   />
                 </Field>
-                <Field label="Descuento" htmlFor="discount">
+                <Field
+                  label={t("pages.receipt.fieldDiscount")}
+                  htmlFor="discount"
+                >
                   <MoneyInput
                     id="discount"
                     value={discount}
@@ -707,7 +743,10 @@ export function ReciboPage() {
                   />
                 </Field>
               </div>
-              <Field label="Monto en letras" htmlFor="words">
+              <Field
+                label={t("pages.receipt.fieldAmountWords")}
+                htmlFor="words"
+              >
                 <input
                   id="words"
                   className={inputClassName()}
@@ -717,49 +756,66 @@ export function ReciboPage() {
               </Field>
             </FormSection>
 
-            <FormSection title="Pago">
+            <FormSection title={t("pages.receipt.sectionPayment")}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Método" htmlFor="method">
+                <Field label={t("pages.receipt.fieldMethod")} htmlFor="method">
                   <select
                     id="method"
                     className={selectClassName()}
                     value={payMethod}
                     onChange={(e) => setPayMethod(e.target.value)}
                   >
-                    <option>Transferencia bancaria</option>
-                    <option>Efectivo</option>
-                    <option>Cheque</option>
-                    <option>Otro</option>
+                    <option value="Transferencia bancaria">
+                      {t("pages.receipt.methodTransfer")}
+                    </option>
+                    <option value="Efectivo">
+                      {t("pages.receipt.methodCash")}
+                    </option>
+                    <option value="Cheque">
+                      {t("pages.receipt.methodCheck")}
+                    </option>
+                    <option value="Otro">
+                      {t("pages.receipt.methodOther")}
+                    </option>
                   </select>
                 </Field>
-                <Field label="Estado" htmlFor="status">
+                <Field label={t("common.status")} htmlFor="status">
                   <select
                     id="status"
                     className={selectClassName()}
                     value={payStatus}
                     onChange={(e) => setPayStatus(e.target.value)}
                   >
-                    <option>Pagado</option>
-                    <option>Parcial</option>
-                    <option>Pendiente</option>
+                    <option value="Pagado">
+                      {t("pages.receipt.statusPaid")}
+                    </option>
+                    <option value="Parcial">
+                      {t("pages.receipt.statusPartial")}
+                    </option>
+                    <option value="Pendiente">
+                      {t("pages.receipt.statusPending")}
+                    </option>
                   </select>
                 </Field>
               </div>
-              <Field label="Banco / referencia" htmlFor="ref">
+              <Field label={t("pages.receipt.fieldBankRef")} htmlFor="ref">
                 <input
                   id="ref"
                   className={inputClassName()}
-                  placeholder="Opcional"
+                  placeholder={t("common.optional")}
                   value={bankRef}
                   onChange={(e) => setBankRef(e.target.value)}
                 />
               </Field>
-              <Field label="Observaciones" htmlFor="notes">
+              <Field
+                label={t("pages.receipt.fieldObservations")}
+                htmlFor="notes"
+              >
                 <textarea
                   id="notes"
                   rows={2}
                   className={inputClassName()}
-                  placeholder="Notas opcionales"
+                  placeholder={t("pages.receipt.notesOptional")}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                 />
@@ -773,10 +829,10 @@ export function ReciboPage() {
                 />
                 <span>
                   <span className="font-semibold">
-                    Incluir firma del inquilino
+                    {t("pages.receipt.includeTenantSig")}
                   </span>
                   <span className="mt-0.5 block text-[0.78rem] text-[var(--muted)]">
-                    Opcional · si lo desmarcas solo sale la firma del arrendador
+                    {t("pages.receipt.signatureOptHint")}
                   </span>
                 </span>
               </label>
@@ -787,13 +843,13 @@ export function ReciboPage() {
         <Panel className="receipt-print-sheet">
           <div className="no-print">
             <PanelHead
-              title="Vista previa"
+              title={t("pages.receipt.panelPreview")}
               actions={
                 <Link
                   to="/configuracion"
                   className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
                 >
-                  Cambiar logo
+                  {t("pages.receipt.changeLogo")}
                 </Link>
               }
             />
@@ -801,43 +857,51 @@ export function ReciboPage() {
           <PanelBody className="receipt-print-sheet">
             <article
               className="receipt-preview"
-              aria-label="Vista previa del recibo"
+              aria-label={t("pages.receipt.previewAria")}
             >
               <div className="receipt-preview__head">
                 <img
                   src={logoSrc}
-                  alt="Logo del negocio"
+                  alt={t("pages.receipt.logoAlt")}
                   className="receipt-preview__logo"
                 />
                 <h3 className="receipt-preview__title">
-                  RECIBO DE PAGO DE {receiptType.toUpperCase()}
+                  {t("pages.receipt.previewHeading", {
+                    type: receiptType.toUpperCase(),
+                  })}
                 </h3>
               </div>
 
               <div className="receipt-preview__meta">
                 <div>
-                  <strong>No.</strong> {receiptNumber}
+                  <strong>{t("pages.receipt.previewNo")}</strong>{" "}
+                  {receiptNumber}
                 </div>
                 <div>
-                  <strong>Fecha:</strong>{" "}
+                  <strong>{t("pages.receipt.previewDateLabel")}</strong>{" "}
                   {issueDate.split("-").reverse().join("/")}
                 </div>
               </div>
 
               <div className="receipt-preview__grid">
                 <div className="receipt-preview__box">
-                  <strong>Arrendador</strong>
+                  <strong>{t("common.landlord")}</strong>
                   {landlord.name}
                   <br />
-                  {landlordIdLabel(landlord.idType)}: {landlord.idNumber}
+                  {landlord.idType === "rnc"
+                    ? t("config.landlordRnc")
+                    : t("config.landlordCedula")}
+                  : {landlord.idNumber}
                   <br />
-                  Tel: {landlord.phone}
+                  {t("pages.receipt.previewTel")} {landlord.phone}
                 </div>
                 <div className="receipt-preview__box">
-                  <strong>Inquilino</strong>
+                  <strong>{t("common.tenant")}</strong>
                   {selected?.fullName ?? "—"}
                   <br />
-                  Apt {selected?.apartment ?? "—"} · Cédula: N/A
+                  {t("pages.receipt.previewAptId", {
+                    apt: selected?.apartment ?? "—",
+                  })}
                 </div>
               </div>
 
@@ -845,7 +909,7 @@ export function ReciboPage() {
                 className="receipt-preview__box"
                 style={{ marginBottom: "0.55rem" }}
               >
-                <strong>Inmueble y período</strong>
+                <strong>{t("pages.receipt.previewProperty")}</strong>
                 {address}
                 <br />
                 {periodLine}
@@ -854,9 +918,9 @@ export function ReciboPage() {
               <table className="receipt-preview__table">
                 <thead>
                   <tr>
-                    <th>Concepto</th>
-                    <th>Descripción</th>
-                    <th>Monto</th>
+                    <th>{t("pages.receipt.previewConcept")}</th>
+                    <th>{t("pages.receipt.previewDesc")}</th>
+                    <th>{t("common.amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -872,7 +936,7 @@ export function ReciboPage() {
                     </tr>
                   ))}
                   <tr className="total-row">
-                    <td colSpan={2}>TOTAL RECIBIDO</td>
+                    <td colSpan={2}>{t("pages.receipt.previewTotal")}</td>
                     <td>
                       <span className="receipt-preview__amount">
                         {formatRd(total)}
@@ -886,7 +950,7 @@ export function ReciboPage() {
                 {amountWords.trim() ? (
                   <p className="receipt-preview__words">
                     <span className="receipt-preview__caption">
-                      Cantidad en letras
+                      {t("pages.receipt.previewAmountWords")}
                     </span>
                     {amountWords.trim()}
                   </p>
@@ -898,25 +962,25 @@ export function ReciboPage() {
                   <dl className="receipt-preview__meta-list">
                     {payMethod.trim() ? (
                       <div>
-                        <dt>Método de pago</dt>
+                        <dt>{t("pages.receipt.previewPayMethod")}</dt>
                         <dd>{payMethod.trim()}</dd>
                       </div>
                     ) : null}
                     {payStatus.trim() ? (
                       <div>
-                        <dt>Estado</dt>
+                        <dt>{t("common.status")}</dt>
                         <dd>{payStatus.trim()}</dd>
                       </div>
                     ) : null}
                     {bankRef.trim() ? (
                       <div>
-                        <dt>Banco / referencia</dt>
+                        <dt>{t("pages.receipt.fieldBankRef")}</dt>
                         <dd>{bankRef.trim()}</dd>
                       </div>
                     ) : null}
                     {notes.trim() ? (
                       <div className="receipt-preview__meta-full">
-                        <dt>Observaciones</dt>
+                        <dt>{t("pages.receipt.fieldObservations")}</dt>
                         <dd>{notes.trim()}</dd>
                       </div>
                     ) : null}
@@ -933,12 +997,12 @@ export function ReciboPage() {
               >
                 <div>
                   <div className="line" />
-                  Firma del Arrendador
+                  {t("pages.receipt.signLandlord")}
                 </div>
                 {includeTenantSignature ? (
                   <div>
                     <div className="line" />
-                    Firma del Arrendatario
+                    {t("pages.receipt.signTenant")}
                   </div>
                 ) : null}
               </div>

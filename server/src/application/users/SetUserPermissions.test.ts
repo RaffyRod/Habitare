@@ -99,6 +99,19 @@ const subadmin: UserWithSecrets = {
   updatedAt: new Date(),
 };
 
+const peerAdmin: UserWithSecrets = {
+  id: "u-admin-2",
+  username: "admin.ofic",
+  displayName: "Oficina",
+  email: null,
+  role: "admin",
+  isActive: true,
+  permissions: [],
+  passwordHash: "hash:x",
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
 describe("SetUserPermissions", () => {
   it("lets admin grant only historial page and expands implied rights", async () => {
     const perms = new MemoryPerms();
@@ -121,7 +134,10 @@ describe("SetUserPermissions", () => {
     expect(result.permissions).toContain("receipts.view");
     expect(result.permissions).not.toContain("pages.dashboard");
     expect(result.permissions).not.toContain("receipts.generate");
-    expect(audit.entries[0]?.summary).toContain("lperez");
+    expect(audit.entries[0]?.summary).toContain(
+      "Actualizó pantallas de lperez",
+    );
+    expect(audit.entries[0]?.metadata).toMatchObject({ kind: "pages" });
   });
 
   it("rejects invalid permission keys", async () => {
@@ -139,6 +155,23 @@ describe("SetUserPermissions", () => {
         actorUsername: "admin",
       }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("blocks admin from editing another admin pages", async () => {
+    const useCase = new SetUserPermissions(
+      new MemoryUsers([peerAdmin]),
+      new MemoryPerms(),
+      new MemoryAudit(),
+    );
+    await expect(
+      useCase.execute({
+        userId: "u-admin-2",
+        permissions: ["pages.dashboard"],
+        actorRole: "admin",
+        actorUserId: "admin-1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("forbids non-admin from changing permissions", async () => {

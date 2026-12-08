@@ -22,6 +22,14 @@ describe("permissions", () => {
     expect(hasPermission("admin", "receipts.generate")).toBe(true);
   });
 
+  it("grants super_admin the same privileged access as admin", () => {
+    expect(canPerform("super_admin", "delete")).toBe(true);
+    expect(canManageUsers("super_admin")).toBe(true);
+    expect(hasPermission("super_admin", "users.manage")).toBe(true);
+    expect(hasPermission("super_admin", "pages.ganancias")).toBe(true);
+    expect(roleDisplayLabel("super_admin")).toBe("Super admin");
+  });
+
   it("allows subadmin only when grant includes the permission", () => {
     const holder = {
       role: "subadmin" as const,
@@ -68,8 +76,8 @@ describe("permissions", () => {
   it("exposes readable role labels", () => {
     expect(roleDisplayLabel("admin")).toBe("Administrador");
     expect(roleDisplayLabel("subadmin")).toBe("Subadministrador");
-    expect(
-      rolePermissionSummary("subadmin", ["receipts.generate"]),
-    ).toContain("generar recibos");
+    expect(rolePermissionSummary("subadmin", ["receipts.generate"])).toContain(
+      "generar recibos",
+    );
   });
 });

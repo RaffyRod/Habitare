@@ -225,8 +225,11 @@ export async function createServer(
       request.permissions = [];
       return;
     }
-    if (request.user.role === "admin") {
-      request.permissions = effectivePermissions("admin", []);
+    if (request.user.role === "admin" || request.user.role === "super_admin") {
+      request.permissions = effectivePermissions(
+        request.user.role as UserRole,
+        [],
+      );
       return;
     }
     const grants = await services.userPermissions.listForUser(request.user.sub);

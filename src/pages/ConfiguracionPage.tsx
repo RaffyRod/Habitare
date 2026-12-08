@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { PAYMENT_DAY_MAX, PAYMENT_DAY_MIN } from "../lib/paymentDay";
 import {
-  landlordIdLabel,
   loadLandlordProfile,
   saveLandlordProfile,
   type LandlordIdType,
   type LandlordProfile,
 } from "../lib/landlordProfile";
+import { useLocale } from "../context/LocaleContext";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import type { MessageKey } from "../i18n/messages";
+import type { AppLocale } from "../lib/locale";
 import { apiRequest } from "../lib/api";
 import {
   LAST_BACKUP_KEY,
@@ -32,7 +34,6 @@ import {
 } from "../lib/collectionReminders";
 import { runLocalBackup, type LocalBackupInfo } from "../lib/runLocalBackup";
 import { StatusPill } from "../components/StatusPill";
-import { UsersAdminSection } from "../components/UsersAdminSection";
 import {
   BtnGhost,
   BtnPrimary,
@@ -63,7 +64,7 @@ type RestoreBackupResult = {
   counts: Record<string, number>;
 };
 
-function fileToBase64(file: File): Promise<string> {
+function fileToBase64(file: File, errorMsg: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -71,13 +72,14 @@ function fileToBase64(file: File): Promise<string> {
       const comma = result.indexOf(",");
       resolve(comma >= 0 ? result.slice(comma + 1) : result);
     };
-    reader.onerror = () => reject(new Error("No se pudo leer el archivo"));
+    reader.onerror = () => reject(new Error(errorMsg));
     reader.readAsDataURL(file);
   });
 }
 
 export function ConfiguracionPage() {
   const { theme, setTheme } = useTheme();
+  const { locale, setLocale, t } = useLocale();
   const { logout, user, token } = useAuth();
   const toast = useToast();
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -143,7 +145,7 @@ export function ConfiguracionPage() {
    */
   async function createLocalBackup(openFolder: boolean) {
     if (!token) {
-      toast.error("Sesión no disponible");
+      toast.error(t("common.sessionUnavailable"));
       return;
     }
     setBackupBusy(true);
@@ -151,11 +153,9 @@ export function ConfiguracionPage() {
     setLastBackup(result);
     if (result.backupsDir) setBackupsDir(result.backupsDir);
     if (result.mode === "electron") {
-      toast.success(`Backup guardado en local · ${result.tenants} inquilinos`);
+      toast.success(t("config.backupSavedLocal", { tenants: result.tenants }));
     } else {
-      toast.info(
-        "Backup descargado · en la app de escritorio se guarda en Documentos/Mis documentos",
-      );
+      toast.info(t("config.backupDownloaded"));
     }
     setBackupBusy(false);
   }
@@ -176,12 +176,12 @@ export function ConfiguracionPage() {
     } satisfies Branding);
     saveBackupSettings(backupSettings);
     saveRemindersEnabled(remindersOn);
-    toast.success("Configuración guardada · branding, backup y arrendador");
+    toast.success(t("config.toastSaved"));
   }
 
   async function onImportFile(file: File) {
     if (!token) {
-      toast.error("Sesión no disponible");
+      toast.error(t("common.sessionUnavailable"));
       return;
     }
     const lower = file.name.toLowerCase();
@@ -191,16 +191,19 @@ export function ConfiguracionPage() {
       lower.endsWith(".csv") ||
       lower.endsWith(".json");
     if (!okExt) {
-      toast.error("Usa Excel (.xlsx/.xls), CSV o JSON");
+      toast.error(t("config.importFileTypeError"));
       return;
     }
     if (file.size > 8 * 1024 * 1024) {
-      toast.error("El archivo supera 8 MB");
+      toast.error(t("config.importFileSizeError"));
       return;
     }
     setImportBusy(true);
     setImportResult(null);
-    const contentBase64 = await fileToBase64(file);
+    const contentBase64 = await fileToBase64(
+      file,
+      t("common.couldNotReadFile"),
+    );
     void apiRequest<ImportTenantsResult>("/api/import/tenants", {
       method: "POST",
       token,
@@ -213,7 +216,10 @@ export function ConfiguracionPage() {
       .then((result) => {
         setImportResult(result);
         toast.success(
-          `Importación lista · ${result.created} nuevos · ${result.updated} actualizados`,
+          t("config.importSuccess", {
+            created: result.created,
+            updated: result.updated,
+          }),
         );
       })
       .catch((err: Error) => {
@@ -224,20 +230,18 @@ export function ConfiguracionPage() {
 
   async function onRestoreBackup(file: File) {
     if (!token) {
-      toast.error("Sesión no disponible");
+      toast.error(t("common.sessionUnavailable"));
       return;
     }
     if (!file.name.toLowerCase().endsWith(".json")) {
-      toast.error("El backup debe ser un JSON (habitare-backup-… .json)");
+      toast.error(t("config.restoreFileTypeError"));
       return;
     }
     if (file.size > 32 * 1024 * 1024) {
-      toast.error("El backup supera 32 MB");
+      toast.error(t("config.restoreFileSizeError"));
       return;
     }
-    const confirmed = window.confirm(
-      "Esto reemplaza TODOS los datos actuales (inquilinos, recibos, usuarios, etc.) por el contenido del backup.\n\n¿Continuar?",
-    );
+    const confirmed = window.confirm(t("config.restoreConfirm"));
     if (!confirmed) return;
 
     setRestoreBusy(true);
@@ -248,11 +252,14 @@ export function ConfiguracionPage() {
       const parsed = JSON.parse(text) as { client?: unknown };
       clientBlock = parsed.client ?? null;
     } catch {
-      toast.error("JSON de backup inválido");
+      toast.error(t("common.invalidJson"));
       setRestoreBusy(false);
       return;
     }
-    const contentBase64 = await fileToBase64(file);
+    const contentBase64 = await fileToBase64(
+      file,
+      t("common.couldNotReadFile"),
+    );
     void apiRequest<RestoreBackupResult>("/api/backup/restore", {
       method: "POST",
       token,
@@ -265,7 +272,10 @@ export function ConfiguracionPage() {
         applyClientBackupState(clientBlock);
         setRestoreResult(result);
         toast.success(
-          `Backup restaurado · ${result.counts.tenants ?? 0} inquilinos · ${result.counts.receipts ?? 0} recibos`,
+          t("config.restoreSuccess", {
+            tenants: result.counts.tenants ?? 0,
+            receipts: result.counts.receipts ?? 0,
+          }),
         );
       })
       .catch((err: Error) => {
@@ -276,11 +286,11 @@ export function ConfiguracionPage() {
 
   function onLogoFile(file: File) {
     if (!file.type.startsWith("image/")) {
-      toast.error("El logo debe ser PNG o JPG");
+      toast.error(t("config.logoTypeError"));
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error("El logo supera 2 MB");
+      toast.error(t("common.logoMax2mb"));
       return;
     }
     const reader = new FileReader();
@@ -288,7 +298,7 @@ export function ConfiguracionPage() {
       const dataUrl = String(reader.result ?? "");
       localStorage.setItem(LOGO_KEY, dataUrl);
       setLogoSrc(dataUrl);
-      toast.success("Logo actualizado · se usa en recibos nuevos");
+      toast.success(t("config.toastLogoUpdated"));
     };
     reader.readAsDataURL(file);
   }
@@ -296,27 +306,23 @@ export function ConfiguracionPage() {
   return (
     <div>
       <PageHeader
-        title="Configuración"
-        description="Importar BD, branding, usuarios, recordatorios, backup e inicio con Windows"
+        title={t("config.title")}
+        description={t("config.description")}
         actions={
           <BtnPrimary type="button" onClick={saveAll}>
-            Guardar cambios
+            {t("common.save")}
           </BtnPrimary>
         }
       />
 
       <Panel className="mb-4">
         <PanelHead
-          title="Restaurar backup completo"
+          title={t("config.restoreTitle")}
           meta={<StatusPill tone="warn">habitare-backup-v1</StatusPill>}
         />
         <PanelBody className="grid gap-3">
           <p className="text-sm text-[var(--muted)]">
-            Carga un JSON de <strong>Generar backup ahora</strong> desde{" "}
-            <code>Documentos\Habitare\backups</code>. Restaura toda la base
-            (inquilinos, recibos, usuarios, mantenimientos, auditoría…) más
-            logo, branding, arrendador, tema y avatares. Los PDF quedan en
-            Documentos; no van dentro del JSON. Reemplaza los datos actuales.
+            {t("config.restoreBody")}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -335,21 +341,25 @@ export function ConfiguracionPage() {
               disabled={restoreBusy || !token}
               onClick={() => restoreInputRef.current?.click()}
             >
-              {restoreBusy ? "Restaurando…" : "Cargar backup…"}
+              {restoreBusy ? t("config.restoreBusy") : t("config.restoreLoad")}
             </BtnPrimary>
           </div>
           {restoreResult ? (
             <div className="rounded-xl border border-[var(--line)] px-4 py-3 text-sm">
               <p>
-                Restaurado · inquilinos{" "}
-                <strong>{restoreResult.counts.tenants ?? 0}</strong> · recibos{" "}
-                <strong>{restoreResult.counts.receipts ?? 0}</strong> · usuarios{" "}
-                <strong>{restoreResult.counts.users ?? 0}</strong>
+                {t("config.restorePanelResult", {
+                  tenants: String(restoreResult.counts.tenants ?? 0),
+                  receipts: String(restoreResult.counts.receipts ?? 0),
+                  users: String(restoreResult.counts.users ?? 0),
+                })}
               </p>
               {restoreResult.exportedAt ? (
                 <p className="mt-1 text-[var(--muted)]">
-                  Emitido:{" "}
-                  {new Date(restoreResult.exportedAt).toLocaleString("es-DO")}
+                  {t("config.restoreExportedAt", {
+                    date: new Date(restoreResult.exportedAt).toLocaleString(
+                      locale === "en" ? "en-US" : "es-DO",
+                    ),
+                  })}
                 </p>
               ) : null}
             </div>
@@ -359,18 +369,15 @@ export function ConfiguracionPage() {
 
       <Panel className="mb-4">
         <PanelHead
-          title="Importar inquilinos"
+          title={t("config.importTitle")}
           meta={<StatusPill tone="info">Excel · CSV · JSON</StatusPill>}
         />
         <PanelBody className="grid gap-3">
           <p className="text-sm text-[var(--muted)]">
-            Solo lista de inquilinos (no es el backup completo). Crea o
-            actualiza por sección + apartamento. Columnas: Seccion, Apt, Nombre,
-            Nuevo alquiler / Actual Alquiler, Numero de Telefono, Vencimiento,
-            Día de pago. Hoja preferida: Inquilinos.
+            {t("config.importBody")}
           </p>
           <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
-            <Field label="Día de pago por defecto" htmlFor="import-pay-day">
+            <Field label={t("config.importPayDay")} htmlFor="import-pay-day">
               <input
                 id="import-pay-day"
                 type="number"
@@ -408,7 +415,7 @@ export function ConfiguracionPage() {
                 disabled={importBusy || !token}
                 onClick={() => importInputRef.current?.click()}
               >
-                {importBusy ? "Importando…" : "Cargar archivo…"}
+                {importBusy ? t("config.importBusy") : t("config.importLoad")}
               </BtnPrimary>
               <BtnGhost
                 type="button"
@@ -419,7 +426,7 @@ export function ConfiguracionPage() {
                       {
                         section: "A",
                         apartment: "1A",
-                        fullName: "Ejemplo Inquilino",
+                        fullName: t("config.importSampleTenantName"),
                         phone: "8090000000",
                         rentAmount: 10000,
                         paymentDay: 5,
@@ -438,28 +445,35 @@ export function ConfiguracionPage() {
                   URL.revokeObjectURL(url);
                 }}
               >
-                Descargar ejemplo JSON
+                {t("config.importSample")}
               </BtnGhost>
             </div>
           </div>
           {importResult ? (
             <div className="rounded-xl border border-[var(--line)] px-4 py-3 text-sm">
               <p>
-                Procesadas <strong>{importResult.total}</strong> filas ·{" "}
-                <strong>{importResult.created}</strong> creadas ·{" "}
-                <strong>{importResult.updated}</strong> actualizadas ·{" "}
-                <strong>{importResult.unitsCreated}</strong> unidades nuevas
+                {t("config.importPanelRows", {
+                  total: String(importResult.total),
+                  created: String(importResult.created),
+                  updated: String(importResult.updated),
+                  units: String(importResult.unitsCreated),
+                })}
               </p>
               {importResult.errors.length > 0 ? (
                 <ul className="mt-2 list-disc pl-5 text-red-700">
                   {importResult.errors.slice(0, 8).map((err) => (
                     <li key={`${err.row}-${err.message}`}>
-                      Fila {err.row}: {err.message}
+                      {t("config.importRowError", {
+                        row: String(err.row),
+                        message: err.message,
+                      })}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-[var(--muted)]">Sin errores de fila</p>
+                <p className="mt-1 text-[var(--muted)]">
+                  {t("config.importNoRowErrors")}
+                </p>
               )}
             </div>
           ) : null}
@@ -468,23 +482,23 @@ export function ConfiguracionPage() {
 
       <Panel className="mb-4">
         <PanelHead
-          title="Identidad"
-          meta={<StatusPill tone="info">Residencial editable</StatusPill>}
+          title={t("config.identityTitle")}
+          meta={<StatusPill tone="info">{t("config.identityMeta")}</StatusPill>}
         />
         <PanelBody>
           <div className="grid gap-6 lg:grid-cols-2">
             <form className="grid gap-4" onSubmit={(e) => e.preventDefault()}>
               <Field
-                label="Nombre del software"
-                hint="Fijo · aparece en login, sidebar y título de ventana"
+                label={t("config.softwareName")}
+                hint={t("config.softwareHint")}
               >
                 <div className="rounded-[10px] border border-[var(--line)] bg-black/[0.04] px-3 py-2.5 font-brand text-lg font-bold dark:bg-white/[0.04]">
                   Habitare
                 </div>
               </Field>
               <Field
-                label="Línea bajo el nombre (login)"
-                hint="Si cambia el residencial, edítalo aquí."
+                label={t("config.loginLine")}
+                hint={t("config.loginLineHint")}
               >
                 <input
                   className={inputClassName()}
@@ -493,14 +507,14 @@ export function ConfiguracionPage() {
                 />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Nombre del residencial">
+                <Field label={t("config.residentialName")}>
                   <input
                     className={inputClassName()}
                     value={residentialName}
                     onChange={(e) => setResidentialName(e.target.value)}
                   />
                 </Field>
-                <Field label="Etiqueta corta (sidebar)">
+                <Field label={t("config.sidebarLabel")}>
                   <input
                     className={inputClassName()}
                     value={sidebarLabel}
@@ -508,7 +522,7 @@ export function ConfiguracionPage() {
                   />
                 </Field>
               </div>
-              <Field label="Eslogan (opcional)">
+              <Field label={t("config.tagline")}>
                 <input
                   className={inputClassName()}
                   value={tagline}
@@ -524,18 +538,18 @@ export function ConfiguracionPage() {
                   setSidebarLabel("Los Pinos");
                 }}
               >
-                Probar cambio de residencial (demo)
+                {t("config.testResidentialDemo")}
               </BtnGhost>
             </form>
 
             <div>
               <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-[var(--gold-600)]">
-                Vista previa en vivo
+                {t("config.livePreview")}
               </p>
               <div className="grid gap-3">
                 <div className="rounded-xl border border-[var(--line)] p-4">
                   <div className="mb-2 text-[0.7rem] font-bold uppercase tracking-wide text-[var(--muted)]">
-                    Login · valor actual
+                    {t("config.previewLoginLabel")}
                   </div>
                   <div className="flex flex-col items-center gap-1 text-center">
                     <img
@@ -574,7 +588,7 @@ export function ConfiguracionPage() {
                     </div>
                   </div>
                   <p className="mt-3 text-sm text-[var(--muted)]">
-                    Residencial:{" "}
+                    {t("config.previewResidentialLabel")}{" "}
                     <strong className="text-[var(--ink)] dark:text-[var(--cream-100)]">
                       {residentialName}
                     </strong>
@@ -589,22 +603,20 @@ export function ConfiguracionPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <PanelHead
-            title="Logo del residencial"
-            meta={<StatusPill tone="ok">Activo en recibos</StatusPill>}
+            title={t("config.logoTitle")}
+            meta={<StatusPill tone="ok">{t("config.logoActive")}</StatusPill>}
           />
           <PanelBody>
             <div className="flex flex-wrap gap-4">
               <img
                 src={logoSrc}
-                alt="Logo actual"
+                alt={t("config.logoCurrent")}
                 className="h-20 w-20 rounded-full border border-[var(--gold-500)] object-cover"
               />
               <div className="min-w-0 flex-1">
-                <strong>Logo actual</strong>
+                <strong>{t("config.logoCurrent")}</strong>
                 <p className="mt-1 text-sm text-[var(--muted)]">
-                  Este archivo se imprime en todos los recibos nuevos. Puedes
-                  cambiarlo cuando quieras; los recibos viejos conservan el logo
-                  con el que se generaron.
+                  {t("config.logoHint")}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <input
@@ -623,7 +635,7 @@ export function ConfiguracionPage() {
                     className="!px-3 !py-2 text-xs"
                     onClick={() => logoInputRef.current?.click()}
                   >
-                    Subir nuevo logo
+                    {t("config.logoUpload")}
                   </BtnPrimary>
                   <BtnGhost
                     type="button"
@@ -631,14 +643,14 @@ export function ConfiguracionPage() {
                     onClick={() => {
                       localStorage.removeItem(LOGO_KEY);
                       setLogoSrc(defaultLogoUrl);
-                      toast.success("Logo restablecido al predeterminado");
+                      toast.success(t("config.toastLogoReset"));
                     }}
                   >
-                    Restablecer
+                    {t("config.logoReset")}
                   </BtnGhost>
                 </div>
                 <span className="mt-2 block text-xs text-[var(--muted)]">
-                  PNG o JPG · recomendado cuadrado / circular · máx. 2 MB
+                  {t("config.logoFormats")}
                 </span>
               </div>
             </div>
@@ -646,24 +658,28 @@ export function ConfiguracionPage() {
         </Panel>
 
         <Panel>
-          <PanelHead title="Apariencia" />
+          <PanelHead title={t("config.appearance")} />
           <PanelBody className="grid gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_17rem]">
+              <div className="min-w-0">
                 <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                  Tema de la app
+                  {t("config.themeTitle")}
                 </strong>
                 <span className="text-xs text-[var(--muted)]">
-                  Por defecto: claro · sol = light · luna = dark
+                  {t("config.themeHint")}
                 </span>
               </div>
-              <div className="flex gap-2" role="group" aria-label="Tema">
+              <div
+                className="grid w-full grid-cols-2 gap-2 justify-self-end"
+                role="group"
+                aria-label={t("config.themeTitle")}
+              >
                 <button
                   type="button"
                   aria-pressed={theme === "light"}
-                  aria-label="Tema claro"
+                  aria-label={t("config.themeLight")}
                   onClick={() => setTheme("light")}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
                     theme === "light"
                       ? "bg-[var(--green-700)] text-white"
                       : "border border-[var(--line)]"
@@ -678,14 +694,14 @@ export function ConfiguracionPage() {
                   >
                     <path d="M12 4a1 1 0 0 1 1 1v1.1a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1zm0 12.5A3.5 3.5 0 1 1 15.5 13 3.5 3.5 0 0 1 12 16.5zM5.6 6.3a1 1 0 0 1 1.4 0l.8.8a1 1 0 1 1-1.4 1.4l-.8-.8a1 1 0 0 1 0-1.4zM4 12a1 1 0 0 1 1-1h1.1a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1zm1.6 5.7a1 1 0 0 1 1.4 0l.8-.8a1 1 0 0 1 1.4 1.4l-.8.8a1 1 0 0 1-1.4 0zM12 17.9a1 1 0 0 1 1 1V20a1 1 0 1 1-2 0v-1.1a1 1 0 0 1 1-1zm5.7-1.6a1 1 0 0 1 1.4-1.4l.8.8a1 1 0 0 1-1.4 1.4zm1.2-5.3H20a1 1 0 1 1 0 2h-1.1a1 1 0 1 1 0-2zm-.4-5.7a1 1 0 0 1 0 1.4l-.8.8a1 1 0 1 1-1.4-1.4l.8-.8a1 1 0 0 1 1.4 0z" />
                   </svg>
-                  Claro
+                  {t("config.themeLight")}
                 </button>
                 <button
                   type="button"
                   aria-pressed={theme === "dark"}
-                  aria-label="Tema oscuro"
+                  aria-label={t("config.themeDark")}
                   onClick={() => setTheme("dark")}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
                     theme === "dark"
                       ? "bg-[var(--green-700)] text-white"
                       : "border border-[var(--line)]"
@@ -700,26 +716,64 @@ export function ConfiguracionPage() {
                   >
                     <path d="M13.1 3.1a1 1 0 0 1 1.1 1.3A7.5 7.5 0 1 0 19.6 15a1 1 0 0 1 1.5 1.1A9.5 9.5 0 1 1 12 2.5a1 1 0 0 1 1.1.6z" />
                   </svg>
-                  Oscuro
+                  {t("config.themeDark")}
                 </button>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_17rem]">
+              <div className="min-w-0">
                 <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                  Tipo de recibo por defecto
+                  {t("config.languageTitle")}
                 </strong>
                 <span className="text-xs text-[var(--muted)]">
-                  Siempre Alquiler al abrir el generador
+                  {t("config.languageHint")}
+                </span>
+              </div>
+              <div
+                className="grid w-full grid-cols-2 gap-2 justify-self-end"
+                role="group"
+                aria-label={t("config.languageGroup")}
+              >
+                {(
+                  [
+                    { id: "es" as AppLocale, label: t("config.languageEs") },
+                    { id: "en" as AppLocale, label: t("config.languageEn") },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={locale === opt.id}
+                    aria-label={opt.label}
+                    onClick={() => setLocale(opt.id)}
+                    className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
+                      locale === opt.id
+                        ? "bg-[var(--green-700)] text-white"
+                        : "border border-[var(--line)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_17rem]">
+              <div className="min-w-0">
+                <strong className="field-label block font-brand text-[1.05rem] font-semibold">
+                  {t("config.receiptTypeTitle")}
+                </strong>
+                <span className="text-xs text-[var(--muted)]">
+                  {t("config.receiptTypeHint")}
                 </span>
               </div>
               <select
-                className={inputClassName()}
-                defaultValue="Alquiler"
-                style={{ width: "auto" }}
+                className={`${inputClassName()} w-full justify-self-end`}
+                defaultValue="rent"
               >
-                <option>Alquiler</option>
-                <option>Mantenimiento</option>
+                <option value="rent">{t("config.receiptRent")}</option>
+                <option value="maintenance">
+                  {t("config.receiptMaintenance")}
+                </option>
               </select>
             </div>
           </PanelBody>
@@ -728,9 +782,9 @@ export function ConfiguracionPage() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Panel>
-          <PanelHead title="Datos del arrendador" />
+          <PanelHead title={t("config.landlordTitle")} />
           <PanelBody className="grid gap-4">
-            <Field label="Nombre / razón social">
+            <Field label={t("config.landlordName")}>
               <input
                 className={inputClassName()}
                 value={landlord.name}
@@ -739,8 +793,8 @@ export function ConfiguracionPage() {
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
-                label="Tipo de documento"
-                hint="Así aparecerá en el recibo (Cédula o RNC)"
+                label={t("config.landlordDocType")}
+                hint={t("config.landlordDocHint")}
               >
                 <select
                   className={selectClassName()}
@@ -749,11 +803,17 @@ export function ConfiguracionPage() {
                     updateLandlord("idType", e.target.value as LandlordIdType)
                   }
                 >
-                  <option value="cedula">Cédula</option>
-                  <option value="rnc">RNC</option>
+                  <option value="cedula">{t("config.landlordCedula")}</option>
+                  <option value="rnc">{t("config.landlordRnc")}</option>
                 </select>
               </Field>
-              <Field label={landlordIdLabel(landlord.idType)}>
+              <Field
+                label={
+                  landlord.idType === "rnc"
+                    ? t("config.landlordRnc")
+                    : t("config.landlordCedula")
+                }
+              >
                 <input
                   className={inputClassName()}
                   value={landlord.idNumber}
@@ -761,21 +821,21 @@ export function ConfiguracionPage() {
                 />
               </Field>
             </div>
-            <Field label="Teléfono">
+            <Field label={t("config.landlordPhone")}>
               <input
                 className={inputClassName()}
                 value={landlord.phone}
                 onChange={(e) => updateLandlord("phone", e.target.value)}
               />
             </Field>
-            <Field label="Ciudad por defecto">
+            <Field label={t("config.landlordCity")}>
               <input
                 className={inputClassName()}
                 value={landlord.city}
                 onChange={(e) => updateLandlord("city", e.target.value)}
               />
             </Field>
-            <Field label="Dirección del residencial">
+            <Field label={t("config.landlordAddress")}>
               <input
                 className={inputClassName()}
                 value={landlord.address}
@@ -786,11 +846,14 @@ export function ConfiguracionPage() {
         </Panel>
 
         <Panel>
-          <PanelHead title="Gmail, recordatorios y carpeta" />
+          <PanelHead title={t("config.gmailTitle")} />
           <PanelBody className="grid gap-4">
             <Field
-              label="Gmail del admin"
-              hint={`Backup semanal + recordatorios de cobro desde 8:00 AM · día ${PAYMENT_DAY_MIN}–${PAYMENT_DAY_MAX}`}
+              label={t("config.gmailLabel")}
+              hint={t("config.gmailHint", {
+                min: PAYMENT_DAY_MIN,
+                max: PAYMENT_DAY_MAX,
+              })}
             >
               <input
                 type="email"
@@ -799,8 +862,8 @@ export function ConfiguracionPage() {
               />
             </Field>
             <ToggleRow
-              title="Recordatorio de cobro (desde 8:00 AM)"
-              hint="Tray en app cada 2 h + sonido leve; Luego deja elegir hora; Gmail opcional después"
+              title={t("config.reminderTitle")}
+              hint={t("config.reminderHint")}
               on={remindersOn}
               onToggle={() => {
                 setRemindersOn((v) => {
@@ -824,11 +887,11 @@ export function ConfiguracionPage() {
                 );
               }}
             >
-              Probar aviso de cobro + sonido
+              {t("config.reminderTest")}
             </BtnGhost>
             <Field
-              label="Carpeta de recibos impresos"
-              hint="Documents o Mis documentos según el idioma de Windows"
+              label={t("config.receiptsFolder")}
+              hint={t("config.receiptsFolderHint")}
             >
               <div className="rounded-[10px] border border-[var(--line)] bg-black/[0.04] px-3 py-2.5 text-sm font-semibold break-all dark:bg-white/[0.04]">
                 {habitareDir ?? "Documentos\\Habitare"}
@@ -836,15 +899,14 @@ export function ConfiguracionPage() {
             </Field>
             <div className="rounded-xl border border-dashed border-[var(--line)] p-4">
               <div className="text-[0.72rem] font-extrabold uppercase tracking-wider text-[var(--gold-600)]">
-                Ejemplo al imprimir
+                {t("config.printExample")}
               </div>
               <code className="mt-2 block break-all font-mono text-xs">
                 {(habitareDir ?? "Documentos\\Habitare") +
                   "\\Frank Encarnacion Pérez\\Diciembre 2026\\Frank Encarnacion Pérez - Diciembre - 01.pdf"}
               </code>
               <p className="mt-2 text-xs text-[var(--muted)]">
-                Habitare\Inquilino\Mes · secuencia 01… · al 06 borra el 01 (máx.
-                5 PDFs por mes del inquilino)
+                {t("config.printExampleHint")}
               </p>
             </div>
             <BtnGhost
@@ -855,12 +917,10 @@ export function ConfiguracionPage() {
                   void window.habitare.openPath(habitareDir);
                   return;
                 }
-                toast.info(
-                  "Abre Habitare en escritorio para ver Documentos\\Habitare",
-                );
+                toast.info(t("config.desktopFolderHint"));
               }}
             >
-              Abrir carpeta Habitare
+              {t("config.openHabitareFolder")}
             </BtnGhost>
           </PanelBody>
         </Panel>
@@ -868,24 +928,20 @@ export function ConfiguracionPage() {
 
       <Panel className="mt-4">
         <PanelHead
-          title="Backup de la base de datos"
-          meta={
-            <StatusPill tone="info">Documentos / Mis documentos</StatusPill>
-          }
+          title={t("config.backupTitle")}
+          meta={<StatusPill tone="info">{t("config.backupMeta")}</StatusPill>}
         />
         <PanelBody className="grid gap-4">
           <p className="text-sm text-[var(--muted)]">
-            El dump real de la DB se guarda en la carpeta de documentos del
-            sistema (Documents o Mis documentos, según el idioma de Windows):
-            Habitare\backups.
+            {t("config.backupBody")}
           </p>
           {backupsDir ? (
             <p className="rounded-xl border border-[var(--line)] px-4 py-3 text-xs break-all">
-              Carpeta: <strong>{backupsDir}</strong>
+              {t("config.backupFolder", { path: backupsDir })}
             </p>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Día automático">
+            <Field label={t("config.backupDay")}>
               <select
                 className={inputClassName()}
                 value={backupSettings.dayOfWeek}
@@ -898,12 +954,12 @@ export function ConfiguracionPage() {
               >
                 {WEEKDAY_OPTIONS.map((d) => (
                   <option key={d.value} value={d.value}>
-                    {d.label}
+                    {t(`config.weekday.${d.value}` as MessageKey)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Hora">
+            <Field label={t("config.backupTime")}>
               <input
                 type="time"
                 className={inputClassName()}
@@ -918,8 +974,8 @@ export function ConfiguracionPage() {
             </Field>
           </div>
           <ToggleRow
-            title="Backup automático"
-            hint="Guarda un JSON local en Documentos\Habitare\backups el día y hora elegidos (con la app abierta)"
+            title={t("config.backupAuto")}
+            hint={t("config.backupAutoHint")}
             on={backupSettings.enabled}
             onToggle={() =>
               persistBackupSettings({
@@ -931,12 +987,18 @@ export function ConfiguracionPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                Último backup
+                {t("config.backupLast")}
               </strong>
               <span className="text-xs text-[var(--muted)]">
                 {lastBackup
-                  ? `${new Date(lastBackup.at).toLocaleString()} · ${lastBackup.tenants} inquilinos · ${lastBackup.receipts} recibos`
-                  : "Aún no se ha generado un backup en este equipo"}
+                  ? t("config.backupLastMeta", {
+                      when: new Date(lastBackup.at).toLocaleString(
+                        locale === "en" ? "en-US" : "es-DO",
+                      ),
+                      tenants: lastBackup.tenants,
+                      receipts: lastBackup.receipts,
+                    })
+                  : t("config.backupNever")}
               </span>
               {lastBackup?.filePath ? (
                 <span className="mt-1 block text-xs break-all text-[var(--muted)]">
@@ -951,13 +1013,13 @@ export function ConfiguracionPage() {
               onClick={() => {
                 const target = lastBackup?.backupsDir ?? backupsDir;
                 if (!target || !window.habitare?.openPath) {
-                  toast.info("Abre Habitare en escritorio para ver la carpeta");
+                  toast.info(t("config.desktopFolderShort"));
                   return;
                 }
                 void window.habitare.openPath(target);
               }}
             >
-              Abrir carpeta
+              {t("config.openFolder")}
             </BtnGhost>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -971,7 +1033,9 @@ export function ConfiguracionPage() {
                 });
               }}
             >
-              {backupBusy ? "Generando…" : "Generar backup ahora"}
+              {backupBusy
+                ? t("config.backupGenerating")
+                : t("config.backupNow")}
             </BtnPrimary>
             <BtnGhost
               type="button"
@@ -983,70 +1047,85 @@ export function ConfiguracionPage() {
                 });
               }}
             >
-              Guardar en PC…
+              {t("config.backupSavePc")}
             </BtnGhost>
             <span className="text-xs text-[var(--muted)]">
-              Incluye inquilinos, unidades, recibos, mantenimientos y usuarios
+              {t("config.backupIncludes")}
             </span>
           </div>
         </PanelBody>
       </Panel>
 
-      <UsersAdminSection token={token} currentUser={user} />
+      {user?.role === "admin" || user?.role === "super_admin" ? (
+        <Panel className="mt-4">
+          <PanelHead title={t("config.usersTitle")} />
+          <PanelBody>
+            <p className="mb-3 text-sm text-[var(--muted)]">
+              {t("config.usersHint")}
+            </p>
+            <Link
+              to="/usuarios"
+              className="inline-flex rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)]"
+            >
+              {t("config.openUsers")}
+            </Link>
+          </PanelBody>
+        </Panel>
+      ) : null}
 
       <Panel className="mt-4">
-        <PanelHead title="Windows y sesión" />
+        <PanelHead title={t("config.windowsTitle")} />
         <PanelBody className="grid gap-3">
           <ToggleRow
-            title="Iniciar Habitare con Windows"
-            hint="Arranca en bandeja · la UI siempre pide login"
+            title={t("config.startWithWindows")}
+            hint={t("config.startWithWindowsHint")}
             on={startWithWindows}
             onToggle={() => setStartWithWindows((v) => !v)}
           />
           <ToggleRow
-            title="Minimizar a bandeja al cerrar"
-            hint="Sigue corriendo backups y recordatorios de cobro"
+            title={t("config.minimizeTray")}
+            hint={t("config.minimizeTrayHint")}
             on={minimizeTray}
             onToggle={() => setMinimizeTray((v) => !v)}
           />
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
             <div>
               <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                Al abrir la ventana
+                {t("config.onOpen")}
               </strong>
               <span className="text-xs text-[var(--muted)]">
-                Siempre Login → Dashboard (sin saltar login)
+                {t("config.onOpenHint")}
               </span>
             </div>
-            <StatusPill tone="info">Fijo</StatusPill>
+            <StatusPill tone="info">{t("config.fixed")}</StatusPill>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
             <div>
               <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                Perfil y contraseña
+                {t("config.profilePassword")}
               </strong>
               <span className="text-xs text-[var(--muted)]">
-                Nombre, correo, foto y clave · menú del avatar
+                {t("config.profilePasswordHint")}
               </span>
             </div>
             <Link
               to="/perfil"
               className="rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-black/5 dark:hover:bg-white/5"
             >
-              Ir a mi perfil
+              {t("config.goProfile")}
             </Link>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
             <div>
               <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                Cerrar sesión
+                {t("config.signOut")}
               </strong>
               <span className="text-xs text-[var(--muted)]">
-                Vuelve a la pantalla de login
+                {t("config.signOutHint")}
               </span>
             </div>
             <BtnGhost type="button" onClick={logout}>
-              Salir
+              {t("nav.logout")}
             </BtnGhost>
           </div>
         </PanelBody>

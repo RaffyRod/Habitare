@@ -41,8 +41,21 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 | 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                    |
 | 💰 **Ganancias**      | Neto vs egresos (solo admin · menú de cuenta); suma en centavos en el servidor |
 | 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                      |
-| ⚙️ **Configuración**  | Logo, branding, usuarios, backup/restore, tema                                 |
+| 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)          |
+| ⚙️ **Configuración**  | Logo, branding, backup/restore, tema e **idioma** (ES/EN)                      |
 | 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                             |
+
+---
+
+## 🌐 Idioma (ES / EN)
+
+La interfaz está en **español** por defecto y se puede cambiar a **inglés** en **Configuración → Idioma**.
+
+- El idioma se guarda en este equipo (`localStorage`).
+- Aplica a menú, pantallas, toasts, roles y etiquetas de auditoría.
+- Los PDF / rutas en Documentos y el protocolo de cancelación de impresión siguen el flujo de escritorio (no son copy de UI).
+
+Pruebas: `src/i18n/i18n.coverage.test.ts` (paridad ES/EN) y `e2e/web/locale.e2e.ts` (ambos idiomas en pantallas).
 
 ---
 
@@ -147,13 +160,15 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 
 ### 2.0.0
 
+- 🌐 **Multilenguaje ES/EN** en toda la UI (Configuración → Idioma; default español).
+- 👤 Rol **super_admin**, página **Usuarios** y permisos por pantallas del menú.
 - 💰 **Ganancias** (admin): neto + egresos, tabla por apto, mes/año; math en centavos en el servidor.
 - ⚖️ **Gastos legales** dentro de Inversión (CRUD + auditoría).
 - 🕘 **Historial de acciones** en menú de cuenta.
 - ✉️ Notificaciones persistidas + Historial con pestañas Recibos / Notificaciones / Todos.
 - 🔧 Inversión con tabs Mantenimientos / Gastos legales.
 - 🛡️ Rate limit: respuesta `429 RATE_LIMIT` (no 500 falso); más headroom en desktop.
-- 🧪 Unit + E2E ampliados (Ganancias, legales, acciones, notificaciones, historial).
+- 🧪 Unit + E2E ampliados (Ganancias, legales, acciones, notificaciones, historial, **locale ES/EN**).
 
 ### 0.1.11
 
@@ -237,7 +252,7 @@ $env:HABITARE_E2E_SKIP_WEBSERVER='1'
 pnpm test:e2e:allure
 ```
 
-Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, inversión, ganancias, acciones, notificaciones, backup y tray de cobro.
+Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, inversión, ganancias, acciones, notificaciones, backup, tray de cobro y **locale ES/EN**.
 
 ### Empaquetar Windows
 

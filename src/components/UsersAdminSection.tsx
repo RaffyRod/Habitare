@@ -11,15 +11,16 @@ import {
   PanelHead,
   selectClassName,
 } from "./ui";
+import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import {
   canManageUsers,
-  roleDisplayLabel,
-  rolePermissionSummary,
+  isPrivilegedAdmin,
   type AuthUser,
   type UserRole,
 } from "../lib/auth";
+import type { MessageKey } from "../i18n/messages";
 import {
   defaultPermissionsForRole,
   PERMISSION_CATALOG,
@@ -53,6 +54,7 @@ type Props = {
  * Admin-only panel: users, granular permissions, work groups.
  */
 export function UsersAdminSection({ token, currentUser }: Props) {
+  const { t } = useLocale();
   const toast = useToast();
   const allowed = canManageUsers(currentUser);
   const [users, setUsers] = useState<ApiUser[]>([]);
@@ -110,10 +112,10 @@ export function UsersAdminSection({ token, currentUser }: Props) {
   if (!allowed) {
     return (
       <Panel className="mt-4">
-        <PanelHead title="Usuarios y permisos" />
+        <PanelHead title={t("users.title")} />
         <PanelBody>
           <p className="text-sm text-[var(--muted)]">
-            Solo quien tenga permiso de gestionar usuarios ve esta sección.
+            {t("users.adminOnlyHint")}
           </p>
         </PanelBody>
       </Panel>
@@ -160,7 +162,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
       permissions: defaultPermissionsForRole("subadmin"),
     });
     setShowUserForm(false);
-    toast.success("Usuario creado con permisos asignados");
+    toast.success(t("users.toastCreatedPerms"));
     await load();
     setBusy(false);
   }
@@ -174,7 +176,9 @@ export function UsersAdminSection({ token, currentUser }: Props) {
       token,
       body: { permissions: draftPerms },
     });
-    toast.success(`Permisos actualizados · ${editingPermsUser.username}`);
+    toast.success(
+      t("users.toastPermsUpdated", { user: editingPermsUser.username }),
+    );
     setEditingPermsUser(null);
     await load();
     setBusy(false);
@@ -195,7 +199,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
     const createdName = newGroup.name;
     setNewGroup({ name: "", description: "" });
     setShowGroupForm(false);
-    toast.success(`Grupo creado · ${createdName}`);
+    toast.success(t("users.toastGroupCreated", { name: createdName }));
     await load();
     setBusy(false);
   }
@@ -210,7 +214,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
       body: { userId: assign.userId },
     });
     setAssign({ groupId: "", userId: "" });
-    toast.success("Usuario asignado al grupo");
+    toast.success(t("users.toastAssignedGroup"));
     await load();
     setBusy(false);
   }
@@ -258,7 +262,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
     <>
       <Panel className="mt-4">
         <PanelHead
-          title="Usuarios y permisos"
+          title={t("users.title")}
           actions={
             <BtnPrimary
               type="button"
@@ -267,15 +271,13 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                 setEditingPermsUser(null);
               }}
             >
-              Agregar usuario
+              {t("users.addUser")}
             </BtnPrimary>
           }
         />
         <PanelBody>
           <p className="mb-3 text-sm text-[var(--muted)]">
-            En <strong>Páginas</strong> elige a qué pantallas entra cada usuario
-            (ej. solo Historial de recibos). El resto de permisos afinan
-            acciones dentro de esas pantallas.
+            {t("users.adminPanelHint")}
           </p>
           {error ? (
             <p className="mb-3 text-sm font-semibold text-red-700">{error}</p>
@@ -294,7 +296,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
               }}
             >
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Nombre" htmlFor="nu-name">
+                <Field label={t("common.name")} htmlFor="nu-name">
                   <input
                     id="nu-name"
                     className={inputClassName()}
@@ -305,7 +307,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                     required
                   />
                 </Field>
-                <Field label="Usuario" htmlFor="nu-user">
+                <Field label={t("common.username")} htmlFor="nu-user">
                   <input
                     id="nu-user"
                     className={inputClassName()}
@@ -316,7 +318,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                     required
                   />
                 </Field>
-                <Field label="Correo" htmlFor="nu-email">
+                <Field label={t("common.email")} htmlFor="nu-email">
                   <input
                     id="nu-email"
                     type="email"
@@ -327,7 +329,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                     }
                   />
                 </Field>
-                <Field label="Rol base" htmlFor="nu-role">
+                <Field label={t("users.fieldBaseRole")} htmlFor="nu-role">
                   <select
                     id="nu-role"
                     className={selectClassName()}
@@ -341,13 +343,13 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                       }));
                     }}
                   >
-                    <option value="subadmin">Subadministrador</option>
-                    <option value="operator">Operador</option>
-                    <option value="admin">Administrador</option>
+                    <option value="subadmin">{t("roles.subadmin")}</option>
+                    <option value="operator">{t("roles.operator")}</option>
+                    <option value="admin">{t("roles.admin")}</option>
                   </select>
                 </Field>
                 <Field
-                  label="Contraseña"
+                  label={t("users.fieldPassword")}
                   htmlFor="nu-pass"
                   className="sm:col-span-2"
                 >
@@ -366,7 +368,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
               </div>
               <div>
                 <p className="mb-2 font-brand text-base font-semibold">
-                  Permisos iniciales
+                  {t("users.initialPerms")}
                 </p>
                 <PermissionChecklist
                   selected={newUser.permissions}
@@ -376,10 +378,10 @@ export function UsersAdminSection({ token, currentUser }: Props) {
               </div>
               <div className="flex gap-2">
                 <BtnPrimary type="submit" disabled={busy}>
-                  Guardar usuario
+                  {t("users.saveUser")}
                 </BtnPrimary>
                 <BtnGhost type="button" onClick={() => setShowUserForm(false)}>
-                  Cancelar
+                  {t("common.cancel")}
                 </BtnGhost>
               </div>
             </form>
@@ -390,12 +392,13 @@ export function UsersAdminSection({ token, currentUser }: Props) {
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <strong>
-                    Permisos · {editingPermsUser.displayName} (
-                    {editingPermsUser.username})
+                    {t("users.permsTitle", {
+                      name: editingPermsUser.displayName,
+                      user: editingPermsUser.username,
+                    })}
                   </strong>
                   <p className="text-xs text-[var(--muted)]">
-                    Empieza por Páginas: si solo marcas Historial, no verá
-                    Dashboard ni Recibo ni Config.
+                    {t("users.permsPagesHint")}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -410,13 +413,13 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                       });
                     }}
                   >
-                    Guardar permisos
+                    {t("users.savePerms")}
                   </BtnPrimary>
                   <BtnGhost
                     type="button"
                     onClick={() => setEditingPermsUser(null)}
                   >
-                    Cerrar
+                    {t("users.closePanel")}
                   </BtnGhost>
                 </div>
               </div>
@@ -432,11 +435,15 @@ export function UsersAdminSection({ token, currentUser }: Props) {
             <table className="w-full min-w-[760px] text-sm">
               <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
                 <tr>
-                  <th className="px-2 py-2">Nombre</th>
-                  <th className="px-2 py-2">Usuario</th>
-                  <th className="px-2 py-2 text-center">Rol</th>
-                  <th className="px-2 py-2">Permisos</th>
-                  <th className="px-2 py-2 text-center">Estado</th>
+                  <th className="px-2 py-2">{t("users.colName")}</th>
+                  <th className="px-2 py-2">{t("users.colUser")}</th>
+                  <th className="px-2 py-2 text-center">
+                    {t("users.colRole")}
+                  </th>
+                  <th className="px-2 py-2">{t("users.colPermissions")}</th>
+                  <th className="px-2 py-2 text-center">
+                    {t("users.colStatus")}
+                  </th>
                   <th className="px-2 py-2" />
                 </tr>
               </thead>
@@ -449,15 +456,27 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                       <StatusPill
                         tone={u.role === "admin" ? "info" : undefined}
                       >
-                        {roleDisplayLabel(u.role)}
+                        {t(`roles.${u.role}` as MessageKey)}
                       </StatusPill>
                     </td>
                     <td className="px-2 py-2">
-                      {rolePermissionSummary(u.role, u.permissions)}
+                      {isPrivilegedAdmin(u.role)
+                        ? t("users.permFullAccess")
+                        : (u.permissions ?? []).length === 0
+                          ? t("users.permNone")
+                          : (u.permissions ?? []).includes("receipts.generate")
+                            ? t("users.permCountWithReceipts", {
+                                n: (u.permissions ?? []).length,
+                              })
+                            : t("users.permCountAssigned", {
+                                n: (u.permissions ?? []).length,
+                              })}
                     </td>
                     <td className="px-2 py-2 text-center">
                       <StatusPill tone={u.isActive ? "ok" : "warn"}>
-                        {u.isActive ? "Activo" : "Suspendido"}
+                        {u.isActive
+                          ? t("users.statusActive")
+                          : t("users.statusSuspended")}
                       </StatusPill>
                     </td>
                     <td className="px-2 py-2 text-right">
@@ -470,7 +489,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                           setDraftPerms([...(u.permissions ?? [])]);
                         }}
                       >
-                        Permisos
+                        {t("users.permissionsBtn")}
                       </button>
                     </td>
                   </tr>
@@ -481,7 +500,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                       colSpan={6}
                       className="px-2 py-4 text-center text-[var(--muted)]"
                     >
-                      Sin usuarios cargados
+                      {t("users.empty")}
                     </td>
                   </tr>
                 ) : null}
@@ -493,19 +512,19 @@ export function UsersAdminSection({ token, currentUser }: Props) {
 
       <Panel className="mt-4">
         <PanelHead
-          title="Grupos de trabajo"
+          title={t("users.groupsTitle")}
           actions={
             <BtnPrimary
               type="button"
               onClick={() => setShowGroupForm((v) => !v)}
             >
-              Nuevo grupo
+              {t("users.newGroup")}
             </BtnPrimary>
           }
         />
         <PanelBody>
           <p className="mb-3 text-sm text-[var(--muted)]">
-            Ejemplo: grupo Mantenimiento con subadministradores del área.
+            {t("users.groupHint")}
           </p>
 
           {showGroupForm ? (
@@ -520,7 +539,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                 });
               }}
             >
-              <Field label="Nombre" htmlFor="ng-name">
+              <Field label={t("common.name")} htmlFor="ng-name">
                 <input
                   id="ng-name"
                   className={inputClassName()}
@@ -532,7 +551,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                   required
                 />
               </Field>
-              <Field label="Descripción" htmlFor="ng-desc">
+              <Field label={t("users.groupFieldDesc")} htmlFor="ng-desc">
                 <input
                   id="ng-desc"
                   className={inputClassName()}
@@ -544,10 +563,10 @@ export function UsersAdminSection({ token, currentUser }: Props) {
               </Field>
               <div className="flex gap-2 sm:col-span-2">
                 <BtnPrimary type="submit" disabled={busy}>
-                  Crear grupo
+                  {t("users.createGroup")}
                 </BtnPrimary>
                 <BtnGhost type="button" onClick={() => setShowGroupForm(false)}>
-                  Cancelar
+                  {t("common.cancel")}
                 </BtnGhost>
               </div>
             </form>
@@ -571,7 +590,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
           </ul>
 
           <div className="grid gap-3 rounded-xl border border-[var(--line)] p-3 sm:grid-cols-3">
-            <Field label="Grupo" htmlFor="as-group">
+            <Field label={t("users.groupFieldGroup")} htmlFor="as-group">
               <select
                 id="as-group"
                 className={selectClassName()}
@@ -580,7 +599,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                   setAssign((p) => ({ ...p, groupId: e.target.value }))
                 }
               >
-                <option value="">Seleccionar…</option>
+                <option value="">{t("common.selectPlaceholder")}</option>
                 {groups.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
@@ -588,7 +607,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                 ))}
               </select>
             </Field>
-            <Field label="Usuario" htmlFor="as-user">
+            <Field label={t("common.username")} htmlFor="as-user">
               <select
                 id="as-user"
                 className={selectClassName()}
@@ -597,7 +616,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                   setAssign((p) => ({ ...p, userId: e.target.value }))
                 }
               >
-                <option value="">Seleccionar…</option>
+                <option value="">{t("common.selectPlaceholder")}</option>
                 {users
                   .filter((u) => u.role !== "admin")
                   .map((u) => (
@@ -619,7 +638,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                   });
                 }}
               >
-                Asignar al grupo
+                {t("users.assignToGroup")}
               </BtnPrimary>
             </div>
           </div>
@@ -627,17 +646,16 @@ export function UsersAdminSection({ token, currentUser }: Props) {
       </Panel>
 
       <Panel className="mt-4">
-        <PanelHead title="Historial de acciones" />
+        <PanelHead title={t("audit.title")} />
         <PanelBody>
           <p className="mb-3 text-sm text-[var(--muted)]">
-            El registro completo de quién creó, editó o borró datos está en el
-            menú de tu cuenta (foto).
+            {t("users.auditPanelHint")}
           </p>
           <Link
             to="/acciones"
             className="inline-flex rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-black/5 dark:hover:bg-white/5"
           >
-            Abrir historial de acciones
+            {t("users.openAuditLog")}
           </Link>
         </PanelBody>
       </Panel>
