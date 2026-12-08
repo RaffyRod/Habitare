@@ -1029,6 +1029,40 @@ const es = {
   "pages.receipt.depositNotesPlural":
     "{count} depósitos en garantía equivalentes a {count} mensualidades, según contrato.",
   "pages.history.typeDeposit": "Depósito",
+
+  "pages.receipt.confirmBadge": "Antes de imprimir",
+  "pages.receipt.confirmTitle": "Verificación del cobro",
+  "pages.receipt.confirmSubtitle":
+    "Confirma si pagaron completo, parcial o si quedó pendiente. Sin esto no se imprime.",
+  "pages.receipt.confirmStatusLabel": "Estado del pago",
+  "pages.receipt.confirmStatusComplete": "Completo",
+  "pages.receipt.confirmStatusPartial": "Parcial",
+  "pages.receipt.confirmStatusPending": "Pendiente",
+  "pages.receipt.confirmPaidCheck": "Confirmo que ya recibí el pago completo",
+  "pages.receipt.confirmPaidHint":
+    "El recibo se guardará como pagado y luego se imprime.",
+  "pages.receipt.confirmPartialTitle": "Abono parcial",
+  "pages.receipt.confirmPartialAmount": "Monto recibido",
+  "pages.receipt.confirmPartialDate": "Fecha del abono",
+  "pages.receipt.confirmPartialLeft": "Quedan {amount} pendientes.",
+  "pages.receipt.confirmPartialCoversAll":
+    "Ese monto cubre el total — mejor usa Completo.",
+  "pages.receipt.confirmPendingTitle": "Aún no cobrado",
+  "pages.receipt.confirmDueDate": "¿Cuándo se recibirá el pago?",
+  "pages.receipt.confirmHistoricLabel": "¿O es un recibo de mes pasado?",
+  "pages.receipt.confirmHistoricKeep": "No — mantener {period}",
+  "pages.receipt.confirmHintPick": "Elige un estado para continuar.",
+  "pages.receipt.confirmHintPaidCheck":
+    "Marca la confirmación para habilitar imprimir.",
+  "pages.receipt.confirmHintPaidReady":
+    "Listo: se guardará como pagado e imprimirá.",
+  "pages.receipt.confirmHintPartialInvalid":
+    "Indica un abono mayor que 0 y menor que el total.",
+  "pages.receipt.confirmHintPartialReady":
+    "Se guardará como parcial e imprimirá.",
+  "pages.receipt.confirmHintPendingReady":
+    "Se guardará como pendiente e imprimirá.",
+  "pages.receipt.confirmSavePrint": "Guardar e imprimir",
 } as const;
 
 const en: Record<MessageKey, string> = {
@@ -2046,6 +2080,40 @@ const en: Record<MessageKey, string> = {
   "pages.receipt.depositNotesPlural":
     "{count} guarantee deposits equivalent to {count} monthly payments, per contract.",
   "pages.history.typeDeposit": "Deposit",
+
+  "pages.receipt.confirmBadge": "Before printing",
+  "pages.receipt.confirmTitle": "Collection verification",
+  "pages.receipt.confirmSubtitle":
+    "Confirm whether they paid in full, partially, or it remains pending. Without this there is no print.",
+  "pages.receipt.confirmStatusLabel": "Payment status",
+  "pages.receipt.confirmStatusComplete": "Full",
+  "pages.receipt.confirmStatusPartial": "Partial",
+  "pages.receipt.confirmStatusPending": "Pending",
+  "pages.receipt.confirmPaidCheck": "I confirm I already received full payment",
+  "pages.receipt.confirmPaidHint":
+    "The receipt will be saved as paid and then printed.",
+  "pages.receipt.confirmPartialTitle": "Partial payment",
+  "pages.receipt.confirmPartialAmount": "Amount received",
+  "pages.receipt.confirmPartialDate": "Payment date",
+  "pages.receipt.confirmPartialLeft": "{amount} remaining.",
+  "pages.receipt.confirmPartialCoversAll":
+    "That amount covers the total — better use Full.",
+  "pages.receipt.confirmPendingTitle": "Not collected yet",
+  "pages.receipt.confirmDueDate": "When will payment be received?",
+  "pages.receipt.confirmHistoricLabel": "Or is this a past-month receipt?",
+  "pages.receipt.confirmHistoricKeep": "No — keep {period}",
+  "pages.receipt.confirmHintPick": "Choose a status to continue.",
+  "pages.receipt.confirmHintPaidCheck":
+    "Check the confirmation to enable printing.",
+  "pages.receipt.confirmHintPaidReady":
+    "Ready: it will be saved as paid and printed.",
+  "pages.receipt.confirmHintPartialInvalid":
+    "Enter a payment greater than 0 and less than the total.",
+  "pages.receipt.confirmHintPartialReady":
+    "It will be saved as partial and printed.",
+  "pages.receipt.confirmHintPendingReady":
+    "It will be saved as pending and printed.",
+  "pages.receipt.confirmSavePrint": "Save and print",
 };
 
 const catalogs: Record<AppLocale, Record<MessageKey, string>> = { es, en };

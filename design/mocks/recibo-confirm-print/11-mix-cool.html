@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>11 · Mix cool · checklist + estado</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .cool-sheet {
+        width: min(520px, 100%);
+        border-radius: 22px;
+        border: 1px solid color-mix(in srgb, var(--line) 70%, #fff);
+        background: linear-gradient(
+          180deg,
+          #ffffff 0%,
+          color-mix(in srgb, var(--cream-50) 55%, #fff) 100%
+        );
+        box-shadow:
+          0 30px 80px rgba(6, 38, 28, 0.22),
+          0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+        overflow: hidden;
+      }
+      .cool-head {
+        padding: 20px 22px 14px;
+        background:
+          radial-gradient(
+            120% 80% at 0% 0%,
+            color-mix(in srgb, var(--gold-100) 70%, transparent),
+            transparent 55%
+          ),
+          linear-gradient(
+            135deg,
+            color-mix(in srgb, var(--green-100) 65%, #fff),
+            #fff 60%
+          );
+        border-bottom: 1px solid var(--line);
+      }
+      .cool-head h3 {
+        margin: 8px 0 0;
+        font-size: 1.55rem;
+        letter-spacing: 0.01em;
+        color: var(--green-900);
+      }
+      .cool-body {
+        padding: 18px 22px;
+        display: grid;
+        gap: 14px;
+      }
+      .cool-foot {
+        padding: 14px 22px 18px;
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        border-top: 1px solid var(--line);
+        background: color-mix(in srgb, var(--cream-50) 80%, #fff);
+      }
+
+      .seg {
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        padding: 4px;
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--green-900) 6%, #fff);
+        border: 1px solid var(--line);
+      }
+      .seg button {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 6px;
+        background: transparent;
+        cursor: pointer;
+        font-weight: 800;
+        font-size: 0.92rem;
+        color: var(--muted);
+        transition:
+          background 0.15s ease,
+          color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .seg button:hover {
+        color: var(--green-800);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--green-700);
+        color: #fff;
+        box-shadow: 0 8px 18px rgba(26, 107, 74, 0.28);
+      }
+      .seg button[data-s="parcial"][aria-pressed="true"] {
+        background: linear-gradient(135deg, #b8923f, #c9a84c);
+        box-shadow: 0 8px 18px rgba(184, 146, 63, 0.3);
+      }
+      .seg button[data-s="pendiente"][aria-pressed="true"] {
+        background: linear-gradient(135deg, #6b3a2a, #8a4f38);
+        box-shadow: 0 8px 18px rgba(107, 58, 42, 0.28);
+      }
+
+      .cool-input,
+      .cool-select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        background: #fff;
+        color: var(--ink);
+        outline: none;
+        box-shadow: 0 1px 0 rgba(6, 38, 28, 0.03);
+        transition:
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .cool-input:focus,
+      .cool-select:focus {
+        border-color: var(--green-700);
+        box-shadow: 0 0 0 4px
+          color-mix(in srgb, var(--green-700) 16%, transparent);
+      }
+      .fld > span {
+        font-size: 0.95rem;
+      }
+
+      .confirm-card {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 12px;
+        align-items: start;
+        padding: 14px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: #fff;
+        cursor: pointer;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .confirm-card:has(input:checked) {
+        border-color: var(--green-700);
+        background: linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--green-100) 70%, #fff),
+          #fff
+        );
+        box-shadow: 0 0 0 3px
+          color-mix(in srgb, var(--green-700) 14%, transparent);
+      }
+      .confirm-card input {
+        width: 18px;
+        height: 18px;
+        margin-top: 2px;
+        accent-color: var(--green-700);
+      }
+      .confirm-card strong {
+        display: block;
+        font-size: 0.98rem;
+      }
+      .confirm-card .mini {
+        margin-top: 3px;
+      }
+
+      .btn-cool {
+        border: 0;
+        border-radius: 14px;
+        padding: 12px 16px;
+        font-weight: 800;
+        cursor: pointer;
+        transition:
+          transform 0.12s ease,
+          box-shadow 0.15s ease,
+          opacity 0.15s ease;
+      }
+      .btn-cool:active {
+        transform: translateY(1px);
+      }
+      .btn-cool:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+      }
+      .btn-cool-ghost {
+        background: #fff;
+        color: var(--green-900);
+        border: 1px solid var(--line);
+      }
+      .btn-cool-ghost:hover:not(:disabled) {
+        border-color: color-mix(in srgb, var(--green-700) 35%, var(--line));
+      }
+      .btn-cool-primary {
+        background: linear-gradient(135deg, var(--green-800), var(--green-700));
+        color: #fff;
+        box-shadow: 0 12px 24px rgba(11, 61, 46, 0.28);
+      }
+      .btn-cool-primary:hover:not(:disabled) {
+        box-shadow: 0 14px 28px rgba(11, 61, 46, 0.36);
+      }
+
+      .meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: rgba(6, 38, 28, 0.06);
+        color: var(--green-800);
+      }
+
+      .panel-block {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 16px;
+        border: 1px dashed color-mix(in srgb, var(--gold-500) 35%, var(--line));
+        background: color-mix(in srgb, var(--gold-100) 35%, #fff);
+      }
+      .panel-block h4 {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.05rem;
+        color: var(--green-900);
+      }
+    </style>
+  </head>
+  <body data-auto-open="#modal">
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.25rem; display: block"
+            >11 · Mix cool</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            ><a href="index.html" style="color: inherit">← Galería</a> · 06 +
+            10</span
+          >
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="open">Imprimir</button>
+    </header>
+
+    <main class="wrap studio" data-studio></main>
+
+    <div class="backdrop hidden" id="modal">
+      <div class="cool-sheet" role="dialog" aria-modal="true">
+        <div class="cool-head">
+          <span class="pill warn">Antes de imprimir</span>
+          <h3>Verificación del cobro</h3>
+          <p class="mini" style="margin: 8px 0 0; max-width: 36ch">
+            Confirma si pagaron completo, parcial o si quedó pendiente. Sin esto
+            no se imprime.
+          </p>
+          <div class="meta-row">
+            <span class="chip">Frank · 1A</span>
+            <span class="chip">Dic 2026</span>
+            <span class="chip">RD$ 10,000</span>
+          </div>
+        </div>
+
+        <div class="cool-body">
+          <div>
+            <p
+              class="mini"
+              style="margin: 0 0 8px; font-weight: 700; letter-spacing: 0.04em"
+            >
+              ESTADO DEL PAGO
+            </p>
+            <div class="seg" id="seg" role="group" aria-label="Estado del pago">
+              <button type="button" data-s="pagado" aria-pressed="false">
+                Completo
+              </button>
+              <button type="button" data-s="parcial" aria-pressed="false">
+                Parcial
+              </button>
+              <button type="button" data-s="pendiente" aria-pressed="false">
+                Pendiente
+              </button>
+            </div>
+          </div>
+
+          <div id="blk-pagado" class="hidden">
+            <label class="confirm-card">
+              <input type="checkbox" id="confirm-paid" />
+              <span>
+                <strong>Confirmo que ya recibí el pago completo</strong>
+                <span class="mini"
+                  >El recibo se guardará como <strong>pagado</strong> y luego se
+                  imprime.</span
+                >
+              </span>
+            </label>
+          </div>
+
+          <div id="blk-parcial" class="hidden">
+            <div class="panel-block">
+              <h4>Abono parcial</h4>
+              <div
+                style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"
+              >
+                <label class="fld">
+                  <span>Monto recibido</span>
+                  <input
+                    class="cool-input"
+                    type="number"
+                    id="partial-amt"
+                    value="5000"
+                    min="1"
+                  />
+                </label>
+                <label class="fld">
+                  <span>Fecha del abono</span>
+                  <input
+                    class="cool-input"
+                    type="date"
+                    id="partial-date"
+                    value="2026-12-08"
+                  />
+                </label>
+              </div>
+              <p class="mini" style="margin: 0" id="partial-left">
+                Quedan RD$ 5,000 pendientes.
+              </p>
+            </div>
+          </div>
+
+          <div id="blk-pendiente" class="hidden">
+            <div class="panel-block">
+              <h4>Aún no cobrado</h4>
+              <label class="fld">
+                <span>¿Cuándo se recibirá el pago?</span>
+                <input
+                  class="cool-input"
+                  type="date"
+                  id="due-date"
+                  value="2026-12-20"
+                />
+              </label>
+              <label class="fld">
+                <span>¿O es un recibo de mes pasado?</span>
+                <select class="cool-select" id="historic">
+                  <option value="">No — mantener Diciembre 2026</option>
+                  <option>Noviembre 2026</option>
+                  <option>Octubre 2026</option>
+                  <option>Septiembre 2026</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <p class="mini" id="hint" style="margin: 0">
+            Elige un estado para continuar.
+          </p>
+        </div>
+
+        <div class="cool-foot">
+          <button class="btn-cool btn-cool-ghost" type="button" id="cancel">
+            Cancelar
+          </button>
+          <button
+            class="btn-cool btn-cool-primary"
+            type="button"
+            id="go"
+            disabled
+          >
+            Guardar e imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="_studio.js"></script>
+    <script>
+      let status = null;
+      const modal = document.getElementById("modal");
+      const go = document.getElementById("go");
+      const hint = document.getElementById("hint");
+      const confirmPaid = document.getElementById("confirm-paid");
+      const partialAmt = document.getElementById("partial-amt");
+
+      function money(n) {
+        return "RD$ " + Number(n).toLocaleString("en-US");
+      }
+
+      function syncPartial() {
+        const total = 10000;
+        const got = Math.max(0, Number(partialAmt.value) || 0);
+        const left = Math.max(0, total - got);
+        document.getElementById("partial-left").textContent =
+          got >= total
+            ? "Ese monto cubre el total — mejor usa Completo."
+            : "Quedan " + money(left) + " pendientes.";
+      }
+
+      function sync() {
+        document
+          .getElementById("blk-pagado")
+          .classList.toggle("hidden", status !== "pagado");
+        document
+          .getElementById("blk-parcial")
+          .classList.toggle("hidden", status !== "parcial");
+        document
+          .getElementById("blk-pendiente")
+          .classList.toggle("hidden", status !== "pendiente");
+
+        if (status === "pagado") {
+          go.disabled = !confirmPaid.checked;
+          hint.textContent = confirmPaid.checked
+            ? "Listo: se guardará como pagado e imprimirá."
+            : "Marca la confirmación para habilitar imprimir.";
+        } else if (status === "parcial") {
+          const got = Number(partialAmt.value) || 0;
+          go.disabled = got <= 0 || got >= 10000;
+          hint.textContent = go.disabled
+            ? "Indica un abono mayor que 0 y menor que el total."
+            : "Se guardará como parcial e imprimirá.";
+          syncPartial();
+        } else if (status === "pendiente") {
+          go.disabled = false;
+          const hist = document.getElementById("historic").value;
+          hint.textContent = hist
+            ? "Recibo histórico · " + hist + " · pendiente."
+            : "Pendiente · cobro estimado " +
+              document.getElementById("due-date").value;
+        } else {
+          go.disabled = true;
+          hint.textContent = "Elige un estado para continuar.";
+        }
+      }
+
+      document.querySelectorAll("#seg button").forEach((btn) => {
+        btn.onclick = () => {
+          status = btn.dataset.s;
+          document
+            .querySelectorAll("#seg button")
+            .forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          sync();
+        };
+      });
+
+      confirmPaid.onchange = sync;
+      partialAmt.oninput = sync;
+      document.getElementById("due-date").onchange = sync;
+      document.getElementById("historic").onchange = sync;
+
+      document.getElementById("open").onclick = () => {
+        modal.classList.remove("hidden");
+        sync();
+      };
+      document.getElementById("cancel").onclick = () =>
+        modal.classList.add("hidden");
+
+      go.onclick = () => {
+        let msg = "estado=" + status;
+        if (status === "parcial") msg += " abono=" + partialAmt.value;
+        if (status === "pendiente")
+          msg +=
+            " due=" +
+            document.getElementById("due-date").value +
+            " hist=" +
+            (document.getElementById("historic").value || "no");
+        alert("Mock: " + msg + " → guardar e imprimir");
+        modal.classList.add("hidden");
+      };
+
+      sync();
+    </script>
+  </body>
+</html>

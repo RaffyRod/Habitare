@@ -44,7 +44,7 @@ export const createReceiptBodySchema = z.object({
   status: z.enum(["pagado", "parcial", "pendiente"]).default("pagado"),
   details: z
     .object({
-      kind: z.literal("deposito").optional(),
+      kind: z.enum(["deposito", "mensualidad"]).optional(),
       amounts: z.array(z.number().nonnegative()).min(1).max(12).optional(),
       receivedFrom: z.string().max(200).optional(),
       deliveredTo: z.string().max(200).optional(),
@@ -55,6 +55,17 @@ export const createReceiptBodySchema = z.object({
       unitLabel: z.string().max(120).optional(),
       address: z.string().max(300).optional(),
       city: z.string().max(120).optional(),
+      cobro: z
+        .object({
+          confirmedStatus: z
+            .enum(["pagado", "parcial", "pendiente"])
+            .optional(),
+          partialAmount: z.number().nonnegative().optional(),
+          partialDate: z.string().date().optional(),
+          remainingAmount: z.number().nonnegative().optional(),
+          dueDate: z.string().date().optional(),
+        })
+        .optional(),
     })
     .optional()
     .nullable(),

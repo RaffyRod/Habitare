@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>06 · Checklist obligatoria</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body data-auto-open="#modal">
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.25rem; display: block"
+            >06 · Checklist</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            ><a href="index.html" style="color: inherit">← Galería</a></span
+          >
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="open">Imprimir</button>
+    </header>
+
+    <div class="backdrop hidden" id="modal">
+      <div class="sheet">
+        <div class="sheet-head">
+          <span class="pill danger">Obligatorio</span>
+          <h3 style="margin-top: 8px">Verificación antes de imprimir</h3>
+        </div>
+        <div class="sheet-body">
+          <label
+            style="
+              display: flex;
+              gap: 10px;
+              align-items: flex-start;
+              padding: 12px;
+              border: 1px solid var(--line);
+              border-radius: 12px;
+            "
+          >
+            <input type="checkbox" id="c1" style="margin-top: 3px" />
+            <span>
+              <strong>Confirmo que ya recibí el pago</strong>
+              <span class="mini" style="display: block"
+                >El recibo se guardará como <strong>pagado</strong>.</span
+              >
+            </span>
+          </label>
+          <p class="mini" style="margin: 4px 0">
+            Si aún no cobraste, no marques lo anterior. Elige una alternativa:
+          </p>
+          <label
+            style="
+              display: flex;
+              gap: 10px;
+              align-items: flex-start;
+              padding: 12px;
+              border: 1px solid var(--line);
+              border-radius: 12px;
+            "
+          >
+            <input type="checkbox" id="c2" style="margin-top: 3px" />
+            <span>
+              <strong>Programar cobro</strong>
+              <span class="mini" style="display: block"
+                >Fecha estimada
+                <input
+                  type="date"
+                  id="d2"
+                  value="2026-12-19"
+                  style="margin-left: 6px"
+              /></span>
+            </span>
+          </label>
+          <label
+            style="
+              display: flex;
+              gap: 10px;
+              align-items: flex-start;
+              padding: 12px;
+              border: 1px solid var(--line);
+              border-radius: 12px;
+            "
+          >
+            <input type="checkbox" id="c3" style="margin-top: 3px" />
+            <span>
+              <strong>Es un recibo de mes pasado</strong>
+              <span class="mini" style="display: block"
+                >Período
+                <select id="d3" style="margin-left: 6px">
+                  <option>Noviembre 2026</option>
+                  <option>Octubre 2026</option>
+                </select></span
+              >
+            </span>
+          </label>
+          <p class="mini" id="err" style="color: #8a1f1f"></p>
+        </div>
+        <div class="sheet-foot">
+          <button class="btn btn-ghost" type="button" id="cancel">
+            Cancelar
+          </button>
+          <button class="btn btn-primary" type="button" id="go" disabled>
+            Imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="wrap studio" data-studio></main>
+
+    <script>
+      const modal = document.getElementById("modal");
+      const c1 = document.getElementById("c1");
+      const c2 = document.getElementById("c2");
+      const c3 = document.getElementById("c3");
+      const go = document.getElementById("go");
+      const err = document.getElementById("err");
+
+      function sync() {
+        if (c1.checked) {
+          c2.checked = false;
+          c3.checked = false;
+        }
+        const n = [c1, c2, c3].filter((c) => c.checked).length;
+        go.disabled = n !== 1;
+        err.textContent =
+          n === 0
+            ? "Marca una opción para continuar."
+            : n > 1
+              ? "Elige solo una ruta."
+              : "";
+      }
+      [c1, c2, c3].forEach((c) => c.addEventListener("change", sync));
+      document.getElementById("open").onclick = () => {
+        modal.classList.remove("hidden");
+        sync();
+      };
+      document.getElementById("cancel").onclick = () =>
+        modal.classList.add("hidden");
+      go.onclick = () => {
+        if (c1.checked) alert("Mock: pagado + imprimir");
+        else if (c2.checked)
+          alert("Mock: pendiente " + document.getElementById("d2").value);
+        else alert("Mock: histórico " + document.getElementById("d3").value);
+        modal.classList.add("hidden");
+      };
+    </script>
+    <script src="_studio.js"></script>
+  </body>
+</html>

@@ -15,6 +15,10 @@ import {
   selectClassName,
   textareaClassName,
 } from "../components/ui";
+import {
+  ReceiptConfirmPrintModal,
+  type ReceiptCobroConfirm,
+} from "../components/ReceiptConfirmPrintModal";
 import { StatusPill } from "../components/StatusPill";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -125,6 +129,8 @@ export function ReciboPage() {
   const [notes, setNotes] = useState("");
   const [includeTenantSignature, setIncludeTenantSignature] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmPrintOpen, setConfirmPrintOpen] = useState(false);
+  const [confirmPrintBusy, setConfirmPrintBusy] = useState(false);
   const [numberTick, setNumberTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [logoSrc, setLogoSrc] = useState(
@@ -439,7 +445,8 @@ export function ReciboPage() {
     t,
   ]);
 
-  function printReceipt() {
+  function printReceipt(statusOverride?: string) {
+    const statusForPrint = statusOverride ?? payStatus;
     const save = savePathInfo
       ? {
           kind: "receipt" as const,
@@ -484,7 +491,7 @@ export function ReciboPage() {
             totalFormatted: formatRd(total),
             amountWords,
             payMethod,
-            payStatus,
+            payStatus: statusForPrint,
             bankRef,
             notes,
             includeTenantSignature,
@@ -523,26 +530,48 @@ export function ReciboPage() {
       });
   }
 
-  async function saveReceipt() {
+  function requestPrint() {
+    if (isDeposit) {
+      printReceipt();
+      return;
+    }
+    setConfirmPrintOpen(true);
+  }
+
+  type SaveOverrides = {
+    status?: "pagado" | "parcial" | "pendiente";
+    periodYear?: number;
+    periodMonth?: number;
+    cobroDetails?: Record<string, unknown>;
+  };
+
+  async function saveReceipt(overrides?: SaveOverrides): Promise<boolean> {
     if (!tenantId || !selected) {
       toast.error(t("common.selectTenant"));
-      return;
+      return false;
     }
     if (viewingExistingId) {
       toast.info(t("pages.receipt.toastAlreadySaved"));
-      return;
+      return false;
     }
     setSaving(true);
     try {
       const apiType = toApiReceiptType(receiptType, receiptClass);
+      const periodYear =
+        overrides?.periodYear ??
+        (isDeposit ? Number(issueDate.slice(0, 4)) : year);
+      const periodMonth =
+        overrides?.periodMonth ??
+        (isDeposit ? Number(issueDate.slice(5, 7)) : monthIndex + 1);
+      const status = overrides?.status ?? toApiStatus(payStatus);
       const body: Record<string, unknown> = {
         tenantId,
         type: apiType,
         issueDate,
-        periodYear: isDeposit ? Number(issueDate.slice(0, 4)) : year,
-        periodMonth: isDeposit ? Number(issueDate.slice(5, 7)) : monthIndex + 1,
+        periodYear,
+        periodMonth,
         amount: total,
-        status: toApiStatus(payStatus),
+        status,
       };
       if (isDeposit) {
         body.details = {
@@ -558,6 +587,15 @@ export function ReciboPage() {
           address,
           city,
         };
+      } else if (overrides?.cobroDetails) {
+        body.details = {
+          kind: "mensualidad",
+          payMethod,
+          bankRef,
+          notes,
+          amountWords,
+          cobro: overrides.cobroDetails,
+        };
       }
       const saved = await apiRequest<{
         id: string;
@@ -572,6 +610,7 @@ export function ReciboPage() {
       });
       setReceiptNumber(saved.number);
       setViewingExistingId(saved.id);
+      setPayStatus(statusFromApi(status));
       toast.success(
         saved.isHistoric
           ? t("pages.receipt.savedHistoric", {
@@ -583,6 +622,7 @@ export function ReciboPage() {
       );
       navigate(`/recibo?receiptId=${saved.id}`, { replace: true });
       setNumberTick((n) => n + 1);
+      return true;
     } catch (err) {
       if (err instanceof ApiError && err.code === "CONFLICT") {
         const existingId = err.details?.existingReceiptId;
@@ -597,15 +637,78 @@ export function ReciboPage() {
             : t("common.couldNotSaveReceipt"),
         );
       }
+      return false;
     } finally {
       setSaving(false);
     }
   }
 
+  async function confirmCobroAndPrint(result: ReceiptCobroConfirm) {
+    const displayStatus = statusFromApi(result.status);
+    setPayStatus(displayStatus);
+
+    let periodYear = year;
+    let periodMonth = monthIndex + 1;
+    if (
+      result.status === "pendiente" &&
+      typeof result.historicYear === "number" &&
+      typeof result.historicMonthIndex === "number"
+    ) {
+      periodYear = result.historicYear;
+      periodMonth = result.historicMonthIndex + 1;
+      applyMonth(result.historicYear, result.historicMonthIndex, true);
+    }
+
+    const cobroDetails: Record<string, unknown> = {
+      confirmedStatus: result.status,
+    };
+    if (result.status === "parcial") {
+      cobroDetails.partialAmount = result.partialAmount;
+      cobroDetails.partialDate = result.partialDate;
+      cobroDetails.remainingAmount = Math.max(
+        0,
+        total - (result.partialAmount ?? 0),
+      );
+    }
+    if (result.status === "pendiente") {
+      cobroDetails.dueDate = result.dueDate;
+    }
+
+    setConfirmPrintBusy(true);
+    try {
+      if (!viewingExistingId) {
+        const ok = await saveReceipt({
+          status: result.status,
+          periodYear,
+          periodMonth,
+          cobroDetails,
+        });
+        if (!ok) return;
+      }
+      setConfirmPrintOpen(false);
+      printReceipt(displayStatus);
+    } finally {
+      setConfirmPrintBusy(false);
+    }
+  }
+
+  const historicConfirmOptions = useMemo(() => {
+    return periods
+      .filter((p) => !(p.year === year && p.monthIndex === monthIndex))
+      .slice()
+      .reverse()
+      .slice(0, 12)
+      .map((p) => ({
+        year: p.year,
+        monthIndex: p.monthIndex,
+        label: `${monthNameEs(p.monthIndex)} ${p.year}`,
+      }));
+  }, [periods, year, monthIndex]);
+
   useEffect(() => {
     if (!shouldAutoPrint || loading || !viewingExistingId) return;
     const timer = window.setTimeout(() => {
-      printReceipt();
+      requestPrint();
     }, 400);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- print once after load
@@ -644,7 +747,7 @@ export function ReciboPage() {
               <button
                 type="button"
                 className="rounded-xl bg-[var(--gold-500)] px-4 py-2.5 text-sm font-bold text-[var(--green-900)] hover:bg-[var(--gold-600)]"
-                onClick={printReceipt}
+                onClick={requestPrint}
               >
                 {t("pages.receipt.print")}
               </button>
@@ -652,6 +755,28 @@ export function ReciboPage() {
           }
         />
       </div>
+
+      <ReceiptConfirmPrintModal
+        open={confirmPrintOpen}
+        onClose={() => {
+          if (confirmPrintBusy) return;
+          setConfirmPrintOpen(false);
+        }}
+        onConfirm={(result) => {
+          void confirmCobroAndPrint(result);
+        }}
+        tenantLabel={
+          selected
+            ? `${selected.fullName.split(" ")[0]} · ${selected.apartment}`
+            : "—"
+        }
+        periodLabel={`${monthNameEs(monthIndex).slice(0, 3)} ${year}`}
+        totalAmount={total}
+        currentYear={year}
+        currentMonthIndex={monthIndex}
+        historicOptions={historicConfirmOptions}
+        busy={confirmPrintBusy}
+      />
 
       <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
         <Panel className="no-print">
@@ -924,12 +1049,12 @@ export function ReciboPage() {
                       id="deposit-count"
                       type="number"
                       min={1}
-                      max={12}
+                      max={MAX_DEPOSITS}
                       className={inputClassName()}
                       value={depositCount}
                       onChange={(e) => {
                         const n = Math.min(
-                          12,
+                          MAX_DEPOSITS,
                           Math.max(1, Math.floor(Number(e.target.value) || 1)),
                         );
                         setDepositCount(n);

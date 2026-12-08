@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Confirmar cobro antes de imprimir</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="Habitare" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.35rem; display: block"
+            >Habitare</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            >Mocks · Impresión a prueba de tonto (mensualidad)</span
+          >
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section style="margin-bottom: 22px; max-width: 720px">
+        <h1 style="margin: 0 0 8px; font-size: 2rem; color: var(--green-900)">
+          Antes de imprimir, confirmar el cobro
+        </h1>
+        <p class="muted" style="margin: 0; line-height: 1.55">
+          Al pulsar <strong>Imprimir</strong> en un recibo de
+          <strong>mensualidad</strong>, el usuario (admin u otro) debe confirmar
+          si ya recibió el pago del inquilino. Si confirma → se guarda como
+          <strong>pagado</strong> e imprime. Si no → ofrece fecha de cobro
+          futuro o generar recibo histórico de otra fecha. Al abrir cada uno, el
+          diálogo ya aparece abierto. Elige un prototipo:
+        </p>
+      </section>
+
+      <section class="cards">
+        <a class="card" href="01-gate-si-no.html">
+          <div class="n">01 · Puerta Sí/No</div>
+          <h3>Modal binario grande</h3>
+          <p>
+            Pregunta directa. Sí → imprimir pagado. No → panel de alternativas.
+          </p>
+        </a>
+        <a class="card" href="02-wizard-3.html">
+          <div class="n">02 · Wizard</div>
+          <h3>3 pasos guiados</h3>
+          <p>Confirmar cobro → fecha/estado → vista previa e imprimir.</p>
+        </a>
+        <a class="card" href="03-bottom-sheet.html">
+          <div class="n">03 · Bottom sheet</div>
+          <h3>Hoja inferior</h3>
+          <p>Confirmación rápida desde abajo; no tapa toda la pantalla.</p>
+        </a>
+        <a class="card" href="04-full-intercept.html">
+          <div class="n">04 · Intercept</div>
+          <h3>Pantalla completa</h3>
+          <p>Bloquea todo hasta decidir. Ideal “a prueba de tonto”.</p>
+        </a>
+        <a class="card" href="05-split-preview.html">
+          <div class="n">05 · Split</div>
+          <h3>Decisión + preview</h3>
+          <p>Izquierda: opciones. Derecha: recibo vivo según la elección.</p>
+        </a>
+        <a class="card" href="06-checklist.html">
+          <div class="n">06 · Checklist</div>
+          <h3>Casillas obligatorias</h3>
+          <p>No deja imprimir hasta marcar “ya cobré” o elegir alternativa.</p>
+        </a>
+        <a class="card" href="07-tres-caminos.html">
+          <div class="n">07 · 3 caminos</div>
+          <h3>Radios de ruta</h3>
+          <p>Ya cobrado · Se cobrará · Histórico — un solo modal.</p>
+        </a>
+        <a class="card" href="08-toast-expand.html">
+          <div class="n">08 · Toast+</div>
+          <h3>Confirmación compacta</h3>
+          <p>Toast con Sí/No; al No se expande con fechas.</p>
+        </a>
+        <a class="card" href="09-timeline.html">
+          <div class="n">09 · Timeline</div>
+          <h3>Línea de tiempo</h3>
+          <p>Visual: cobrado hoy / cobro futuro / mes pasado.</p>
+        </a>
+        <a class="card" href="10-status-first.html">
+          <div class="n">10 · Estado primero</div>
+          <h3>Estado + fecha</h3>
+          <p>Elige Pagado / Parcial / Pendiente y fecha, luego imprime.</p>
+        </a>
+        <a
+          class="card"
+          href="11-mix-cool.html"
+          style="
+            border-color: color-mix(in srgb, var(--gold-500) 55%, var(--line));
+            box-shadow: 0 14px 36px rgba(6, 38, 28, 0.14);
+          "
+        >
+          <div class="n">11 · Elegido · mix</div>
+          <h3>Checklist + estado cool</h3>
+          <p>
+            Completo / Parcial / Pendiente + confirmación + UI de botones e
+            inputs mejorada.
+          </p>
+        </a>
+      </section>
+    </main>
+  </body>
+</html>

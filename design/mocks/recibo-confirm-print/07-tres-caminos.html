@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>07 · Tres caminos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .paths {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .path {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+        cursor: pointer;
+        background: #fff;
+      }
+      .path[aria-pressed="true"] {
+        border-color: var(--green-700);
+        background: linear-gradient(
+          135deg,
+          var(--green-100),
+          color-mix(in srgb, var(--gold-100) 40%, #fff)
+        );
+      }
+      .path h4 {
+        margin: 0 0 4px;
+        font-family: var(--font-brand);
+        font-size: 1.2rem;
+        color: var(--green-900);
+      }
+    </style>
+  </head>
+  <body data-auto-open="#modal">
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.25rem; display: block"
+            >07 · Tres caminos</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            ><a href="index.html" style="color: inherit">← Galería</a></span
+          >
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="open">Imprimir</button>
+    </header>
+
+    <div class="backdrop hidden" id="modal">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h3>Elige el camino del recibo</h3>
+          <p class="mini" style="margin: 6px 0 0">
+            Un solo modal · tres rutas claras · sin “Sí/No” ambiguo.
+          </p>
+        </div>
+        <div class="sheet-body">
+          <div class="paths" id="paths">
+            <button
+              class="path"
+              type="button"
+              data-v="paid"
+              aria-pressed="true"
+            >
+              <h4>1 · Ya cobrado</h4>
+              <p class="mini" style="margin: 0">
+                Guarda el recibo como <strong>pagado</strong> e imprime.
+              </p>
+            </button>
+            <button
+              class="path"
+              type="button"
+              data-v="future"
+              aria-pressed="false"
+            >
+              <h4>2 · Se cobrará</h4>
+              <p class="mini" style="margin: 0">
+                Pendiente + fecha en que se recibirá el pago.
+              </p>
+              <label class="fld" style="margin-top: 10px; text-align: left">
+                <span>Fecha estimada</span>
+                <input type="date" value="2026-12-21" id="fd" />
+              </label>
+            </button>
+            <button
+              class="path"
+              type="button"
+              data-v="historic"
+              aria-pressed="false"
+            >
+              <h4>3 · Histórico</h4>
+              <p class="mini" style="margin: 0">
+                Generar recibo para otra fecha ya pasada.
+              </p>
+              <label class="fld" style="margin-top: 10px; text-align: left">
+                <span>Mes</span>
+                <select id="hm">
+                  <option>Noviembre 2026</option>
+                  <option>Octubre 2026</option>
+                  <option>Septiembre 2026</option>
+                </select>
+              </label>
+            </button>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <button class="btn btn-ghost" type="button" id="cancel">
+            Cancelar
+          </button>
+          <button class="btn btn-primary" type="button" id="go">
+            Continuar e imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="wrap studio" data-studio></main>
+
+    <script>
+      let path = "paid";
+      const modal = document.getElementById("modal");
+      document.querySelectorAll(".path").forEach((btn) => {
+        btn.onclick = () => {
+          path = btn.dataset.v;
+          document
+            .querySelectorAll(".path")
+            .forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        };
+      });
+      document.getElementById("open").onclick = () =>
+        modal.classList.remove("hidden");
+      document.getElementById("cancel").onclick = () =>
+        modal.classList.add("hidden");
+      document.getElementById("go").onclick = () => {
+        const msg =
+          path === "paid"
+            ? "pagado"
+            : path === "future"
+              ? "pendiente " + document.getElementById("fd").value
+              : "histórico " + document.getElementById("hm").value;
+        alert("Mock: " + msg + " + imprimir");
+        modal.classList.add("hidden");
+      };
+    </script>
+    <script src="_studio.js"></script>
+  </body>
+</html>

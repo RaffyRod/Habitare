@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>10 · Estado primero</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--seg-track);
+      }
+      .seg button {
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 8px;
+        background: transparent;
+        cursor: pointer;
+        font-weight: 800;
+        color: var(--muted);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--seg-active);
+        color: var(--seg-active-ink);
+        box-shadow: 0 6px 16px rgba(6, 38, 28, 0.12);
+      }
+    </style>
+  </head>
+  <body data-auto-open="#modal">
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.25rem; display: block"
+            >10 · Estado primero</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            ><a href="index.html" style="color: inherit">← Galería</a></span
+          >
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="open">Imprimir</button>
+    </header>
+
+    <div class="backdrop hidden" id="modal">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h3>Define el estado del cobro</h3>
+          <p class="mini" style="margin: 6px 0 0">
+            Luego confirma e imprime. Sin estado claro no hay impresión.
+          </p>
+        </div>
+        <div class="sheet-body">
+          <div class="seg" id="seg">
+            <button type="button" data-s="pagado" aria-pressed="false">
+              Pagado
+            </button>
+            <button type="button" data-s="parcial" aria-pressed="false">
+              Parcial
+            </button>
+            <button type="button" data-s="pendiente" aria-pressed="false">
+              Pendiente
+            </button>
+          </div>
+
+          <div id="blk-paid" class="hidden">
+            <p class="pill" style="justify-self: start">Confirmación</p>
+            <label
+              style="
+                display: flex;
+                gap: 8px;
+                align-items: flex-start;
+                margin-top: 10px;
+              "
+            >
+              <input type="checkbox" id="confirm-paid" />
+              <span
+                >Confirmo que el inquilino <strong>ya pagó</strong> esta
+                mensualidad.</span
+              >
+            </label>
+          </div>
+
+          <div id="blk-pending" class="hidden">
+            <label class="fld">
+              <span>¿Cuándo se recibirá el pago?</span>
+              <input type="date" value="2026-12-25" id="due" />
+            </label>
+            <p class="mini">
+              También puedes cambiar el período si en realidad es un recibo
+              histórico:
+            </p>
+            <label class="fld">
+              <span>Período del recibo (opcional)</span>
+              <select id="period">
+                <option value="current">Mantener Diciembre 2026</option>
+                <option>Noviembre 2026</option>
+                <option>Octubre 2026</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="blk-partial" class="hidden">
+            <label class="fld">
+              <span>Monto recibido ahora</span>
+              <input type="number" value="5000" />
+            </label>
+            <label class="fld">
+              <span>Fecha del abono</span>
+              <input type="date" value="2026-12-08" />
+            </label>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <button class="btn btn-ghost" type="button" id="cancel">
+            Cancelar
+          </button>
+          <button class="btn btn-primary" type="button" id="go" disabled>
+            Guardar e imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="wrap studio" data-studio></main>
+
+    <script>
+      let status = null;
+      const modal = document.getElementById("modal");
+      const go = document.getElementById("go");
+
+      function sync() {
+        document
+          .getElementById("blk-paid")
+          .classList.toggle("hidden", status !== "pagado");
+        document
+          .getElementById("blk-pending")
+          .classList.toggle("hidden", status !== "pendiente");
+        document
+          .getElementById("blk-partial")
+          .classList.toggle("hidden", status !== "parcial");
+        if (status === "pagado") {
+          go.disabled = !document.getElementById("confirm-paid").checked;
+        } else {
+          go.disabled = !status;
+        }
+      }
+
+      document.querySelectorAll("#seg button").forEach((btn) => {
+        btn.onclick = () => {
+          status = btn.dataset.s;
+          document
+            .querySelectorAll("#seg button")
+            .forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          sync();
+        };
+      });
+      document.getElementById("confirm-paid").onchange = sync;
+      document.getElementById("open").onclick = () => {
+        modal.classList.remove("hidden");
+        sync();
+      };
+      document.getElementById("cancel").onclick = () =>
+        modal.classList.add("hidden");
+      go.onclick = () => {
+        alert(
+          "Mock: estado=" +
+            status +
+            (status === "pendiente"
+              ? " due=" + document.getElementById("due").value
+              : ""),
+        );
+        modal.classList.add("hidden");
+      };
+    </script>
+    <script src="_studio.js"></script>
+  </body>
+</html>

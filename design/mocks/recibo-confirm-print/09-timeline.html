@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>09 · Timeline</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .tl {
+        display: grid;
+        gap: 0;
+        position: relative;
+        padding-left: 28px;
+      }
+      .tl::before {
+        content: "";
+        position: absolute;
+        left: 9px;
+        top: 8px;
+        bottom: 8px;
+        width: 2px;
+        background: var(--line);
+      }
+      .tl-item {
+        position: relative;
+        padding: 12px 12px 12px 0;
+        cursor: pointer;
+      }
+      .tl-item::before {
+        content: "";
+        position: absolute;
+        left: -23px;
+        top: 16px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid var(--line);
+      }
+      .tl-item[aria-pressed="true"]::before {
+        border-color: var(--green-700);
+        background: var(--green-700);
+      }
+      .tl-item[aria-pressed="true"] .cardish {
+        border-color: var(--green-700);
+        background: color-mix(in srgb, var(--green-100) 50%, #fff);
+      }
+      .cardish {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body data-auto-open="#modal">
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.25rem; display: block"
+            >09 · Timeline</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            ><a href="index.html" style="color: inherit">← Galería</a></span
+          >
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="open">Imprimir</button>
+    </header>
+
+    <div class="backdrop hidden" id="modal">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h3>¿En qué punto está este pago?</h3>
+          <p class="mini" style="margin: 6px 0 0">
+            Frank · Diciembre 2026 · RD$ 10,000
+          </p>
+        </div>
+        <div class="sheet-body">
+          <div class="tl" id="tl">
+            <div class="tl-item" data-v="past" aria-pressed="false">
+              <div class="cardish">
+                <strong>Mes pasado / histórico</strong>
+                <p class="mini" style="margin: 4px 0 0">
+                  Quiero generar el recibo de otro período ya vencido.
+                </p>
+                <select id="hm" style="margin-top: 8px; width: 100%">
+                  <option>Noviembre 2026</option>
+                  <option>Octubre 2026</option>
+                </select>
+              </div>
+            </div>
+            <div class="tl-item" data-v="now" aria-pressed="true">
+              <div class="cardish">
+                <strong>Hoy — ya cobré</strong>
+                <p class="mini" style="margin: 4px 0 0">
+                  Confirmo recepción del pago · guardar como pagado.
+                </p>
+              </div>
+            </div>
+            <div class="tl-item" data-v="future" aria-pressed="false">
+              <div class="cardish">
+                <strong>Futuro — se cobrará</strong>
+                <p class="mini" style="margin: 4px 0 0">
+                  Aún no pagó · indicar fecha estimada.
+                </p>
+                <input
+                  type="date"
+                  id="fd"
+                  value="2026-12-28"
+                  style="margin-top: 8px; width: 100%"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <button class="btn btn-ghost" type="button" id="cancel">
+            Cancelar
+          </button>
+          <button class="btn btn-primary" type="button" id="go">
+            Confirmar e imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="wrap studio" data-studio></main>
+
+    <script>
+      let v = "now";
+      const modal = document.getElementById("modal");
+      document.querySelectorAll(".tl-item").forEach((item) => {
+        item.onclick = () => {
+          v = item.dataset.v;
+          document
+            .querySelectorAll(".tl-item")
+            .forEach((i) => i.setAttribute("aria-pressed", String(i === item)));
+        };
+      });
+      document.getElementById("open").onclick = () =>
+        modal.classList.remove("hidden");
+      document.getElementById("cancel").onclick = () =>
+        modal.classList.add("hidden");
+      document.getElementById("go").onclick = () => {
+        const msg =
+          v === "now"
+            ? "pagado hoy"
+            : v === "future"
+              ? "pendiente " + document.getElementById("fd").value
+              : "histórico " + document.getElementById("hm").value;
+        alert("Mock: " + msg);
+        modal.classList.add("hidden");
+      };
+    </script>
+    <script src="_studio.js"></script>
+  </body>
+</html>

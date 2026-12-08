@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>08 · Toast expandible</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .toast {
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+      }
+    </style>
+  </head>
+  <body data-auto-open="#toast">
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.25rem; display: block"
+            >08 · Toast + expand</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            ><a href="index.html" style="color: inherit">← Galería</a></span
+          >
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="open">Imprimir</button>
+    </header>
+
+    <main class="wrap studio">
+      <section class="panel">
+        <div class="panel-head"><h2>Formulario</h2></div>
+        <div class="panel-body fake-form">
+          <div class="fake-input">Frank · 1A · Dic 2026</div>
+          <div class="fake-input">RD$ 10,000</div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Preview</h2></div>
+        <div class="panel-body">
+          <div class="preview-doc">
+            <h4>RECIBO DE PAGO DE ALQUILER</h4>
+            <p id="live">Esperando confirmación…</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast-stack hidden" id="toast">
+      <div class="toast">
+        <strong
+          class="font-brand"
+          style="font-size: 1.15rem; color: var(--green-900)"
+          >¿Ya cobraste este pago?</strong
+        >
+        <p class="mini" style="margin: 0">
+          Si dices que sí, se guarda como pagado antes de imprimir.
+        </p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button class="btn btn-primary" type="button" id="yes">Sí</button>
+          <button class="btn btn-ghost" type="button" id="no">No</button>
+          <button class="btn btn-ghost" type="button" id="cancel">
+            Cancelar
+          </button>
+        </div>
+        <div id="extra" class="hidden" style="display: grid; gap: 8px">
+          <div class="choice">
+            <label>
+              <input type="radio" name="x" value="f" checked />
+              <span
+                ><strong>Fecha de cobro futuro</strong
+                ><span><input type="date" value="2026-12-17" id="fd" /></span>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="x" value="h" />
+              <span
+                ><strong>Mes pasado</strong
+                ><span
+                  ><select id="hm">
+                    <option>Noviembre 2026</option>
+                    <option>Octubre 2026</option>
+                  </select></span
+                >
+              </span>
+            </label>
+          </div>
+          <button class="btn btn-primary" type="button" id="go">
+            Continuar e imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const toast = document.getElementById("toast");
+      const live = document.getElementById("live");
+      document.getElementById("open").onclick = () =>
+        toast.classList.remove("hidden");
+      document.getElementById("cancel").onclick = () =>
+        toast.classList.add("hidden");
+      document.getElementById("yes").onclick = () => {
+        live.textContent = "Estado: PAGADO · imprimiendo…";
+        toast.classList.add("hidden");
+      };
+      document.getElementById("no").onclick = () =>
+        document.getElementById("extra").classList.remove("hidden");
+      document.getElementById("go").onclick = () => {
+        const v = document.querySelector('input[name="x"]:checked').value;
+        live.textContent =
+          v === "f"
+            ? "Pendiente · cobro " + document.getElementById("fd").value
+            : "Histórico · " + document.getElementById("hm").value;
+        toast.classList.add("hidden");
+      };
+    </script>
+    <script src="_studio.js"></script>
+  </body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>05 · Split decisión + preview</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body data-auto-open="#modal">
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.25rem; display: block"
+            >05 · Split + preview</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            ><a href="index.html" style="color: inherit">← Galería</a></span
+          >
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="open">Imprimir</button>
+    </header>
+
+    <div class="backdrop hidden" id="modal">
+      <div class="sheet" style="width: min(920px, 100%)">
+        <div class="sheet-head">
+          <h3>Confirmar antes de imprimir</h3>
+          <p class="mini" style="margin: 6px 0 0">
+            La vista previa refleja tu decisión en vivo.
+          </p>
+        </div>
+        <div class="sheet-body split">
+          <div style="display: grid; gap: 12px">
+            <div class="choice">
+              <label>
+                <input type="radio" name="path" value="paid" checked />
+                <span
+                  ><strong>Ya cobré</strong
+                  ><span>Guarda pagado e imprime.</span></span
+                >
+              </label>
+              <label>
+                <input type="radio" name="path" value="future" />
+                <span
+                  ><strong>Se cobrará el…</strong
+                  ><span>Pendiente + fecha estimada.</span></span
+                >
+              </label>
+              <label>
+                <input type="radio" name="path" value="historic" />
+                <span
+                  ><strong>Mes pasado</strong
+                  ><span>Cambiar período del recibo.</span></span
+                >
+              </label>
+            </div>
+            <label class="fld hidden" id="f-date">
+              <span>Fecha de cobro</span>
+              <input type="date" value="2026-12-16" id="date" />
+            </label>
+            <label class="fld hidden" id="f-month">
+              <span>Período</span>
+              <select id="month">
+                <option>Noviembre 2026</option>
+                <option>Octubre 2026</option>
+              </select>
+            </label>
+          </div>
+          <div class="preview-doc" id="preview">
+            <h4>RECIBO DE PAGO DE ALQUILER</h4>
+            <p><strong>Inquilino:</strong> Frank Encarnacion Pérez</p>
+            <p>
+              <strong>Período:</strong>
+              <span id="p-period">Diciembre 2026</span>
+            </p>
+            <p><strong>Monto:</strong> RD$ 10,000.00</p>
+            <p>
+              <strong>Estado:</strong>
+              <span class="pill" id="p-status">Pagado</span>
+            </p>
+            <p class="mini" id="p-note">Se guardará como pagado al imprimir.</p>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <button class="btn btn-ghost" type="button" id="cancel">
+            Cancelar
+          </button>
+          <button class="btn btn-primary" type="button" id="go">
+            Confirmar e imprimir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main class="wrap studio" data-studio></main>
+
+    <script>
+      const modal = document.getElementById("modal");
+      function sync() {
+        const v = document.querySelector('input[name="path"]:checked').value;
+        document
+          .getElementById("f-date")
+          .classList.toggle("hidden", v !== "future");
+        document
+          .getElementById("f-month")
+          .classList.toggle("hidden", v !== "historic");
+        const st = document.getElementById("p-status");
+        const note = document.getElementById("p-note");
+        const period = document.getElementById("p-period");
+        if (v === "paid") {
+          st.textContent = "Pagado";
+          note.textContent = "Se guardará como pagado al imprimir.";
+          period.textContent = "Diciembre 2026";
+        } else if (v === "future") {
+          st.textContent = "Pendiente";
+          note.textContent =
+            "Cobro estimado: " + document.getElementById("date").value;
+          period.textContent = "Diciembre 2026";
+        } else {
+          st.textContent = "Pagado (histórico)";
+          period.textContent = document.getElementById("month").value;
+          note.textContent = "Recibo de período pasado.";
+        }
+      }
+      document.getElementById("open").onclick = () => {
+        modal.classList.remove("hidden");
+        sync();
+      };
+      document.getElementById("cancel").onclick = () =>
+        modal.classList.add("hidden");
+      document
+        .querySelectorAll('input[name="path"], #date, #month')
+        .forEach((el) => el.addEventListener("change", sync));
+      document.getElementById("go").onclick = () => {
+        alert("Mock: " + document.getElementById("p-note").textContent);
+        modal.classList.add("hidden");
+      };
+    </script>
+    <script src="_studio.js"></script>
+  </body>
+</html>

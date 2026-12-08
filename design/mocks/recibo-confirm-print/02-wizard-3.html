@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>02 · Wizard 3 pasos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.25rem; display: block"
+            >02 · Wizard 3 pasos</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            ><a href="index.html" style="color: inherit">← Galería</a></span
+          >
+        </div>
+      </div>
+      <button class="btn btn-gold" type="button" id="open">Imprimir</button>
+    </header>
+
+    <main class="wrap">
+      <div class="panel" style="max-width: 640px; margin: 0 auto">
+        <div class="panel-head">
+          <h2>Frank · Dic 2026 · RD$ 10,000</h2>
+          <div class="steps" id="steps">
+            <span class="on" data-s="1">1 Cobro</span>
+            <span data-s="2">2 Detalle</span>
+            <span data-s="3">3 Imprimir</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="s1">
+            <h3 class="font-brand" style="margin: 0; color: var(--green-900)">
+              ¿El inquilino ya pagó esta mensualidad?
+            </h3>
+            <div class="choice" style="margin-top: 12px">
+              <label>
+                <input type="radio" name="paid" value="yes" />
+                <span
+                  ><strong>Sí, ya cobré</strong
+                  ><span>Se guardará como pagado.</span></span
+                >
+              </label>
+              <label>
+                <input type="radio" name="paid" value="no" />
+                <span
+                  ><strong>Todavía no</strong
+                  ><span>Elegiré fecha futura o mes histórico.</span></span
+                >
+              </label>
+            </div>
+          </div>
+          <div id="s2" class="hidden">
+            <div id="paid-yes" class="hidden">
+              <p class="pill" style="justify-self: start">Pagado</p>
+              <p style="margin: 8px 0 0">
+                Confirmaste el cobro. El recibo se registrará como
+                <strong>pagado</strong> al imprimir.
+              </p>
+            </div>
+            <div id="paid-no" class="hidden">
+              <div class="choice">
+                <label>
+                  <input type="radio" name="when" value="future" checked />
+                  <span
+                    ><strong>Se cobrará el…</strong
+                    ><span
+                      >Deja el recibo pendiente con fecha estimada.</span
+                    ></span
+                  >
+                </label>
+                <label>
+                  <input type="radio" name="when" value="historic" />
+                  <span
+                    ><strong>Es de un mes pasado</strong
+                    ><span>Cambiar período del recibo.</span></span
+                  >
+                </label>
+              </div>
+              <label class="fld" id="w-future" style="margin-top: 10px">
+                <span>Fecha estimada de cobro</span>
+                <input type="date" value="2026-12-20" />
+              </label>
+              <label class="fld hidden" id="w-hist" style="margin-top: 10px">
+                <span>Período histórico</span>
+                <select>
+                  <option>Noviembre 2026</option>
+                  <option>Octubre 2026</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div id="s3" class="hidden">
+            <div class="preview-doc">
+              <h4>RESUMEN ANTES DE IMPRIMIR</h4>
+              <p id="summary">—</p>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; justify-content: flex-end">
+            <button class="btn btn-ghost hidden" type="button" id="back">
+              Atrás
+            </button>
+            <button class="btn btn-primary" type="button" id="next">
+              Siguiente
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      let step = 1;
+      const steps = document.querySelectorAll("#steps span");
+      function show(n) {
+        step = n;
+        [1, 2, 3].forEach((i) =>
+          document.getElementById("s" + i).classList.toggle("hidden", i !== n),
+        );
+        steps.forEach((el) =>
+          el.classList.toggle("on", Number(el.dataset.s) === n),
+        );
+        document.getElementById("back").classList.toggle("hidden", n === 1);
+        document.getElementById("next").textContent =
+          n === 3 ? "Confirmar e imprimir" : "Siguiente";
+        if (n === 2) {
+          const paid = document.querySelector('input[name="paid"]:checked');
+          document
+            .getElementById("paid-yes")
+            .classList.toggle("hidden", !paid || paid.value !== "yes");
+          document
+            .getElementById("paid-no")
+            .classList.toggle("hidden", !paid || paid.value !== "no");
+        }
+        if (n === 3) {
+          const paid = document.querySelector(
+            'input[name="paid"]:checked',
+          )?.value;
+          let t = "Sin decisión";
+          if (paid === "yes") t = "Guardar como PAGADO e imprimir ahora.";
+          if (paid === "no") {
+            const w = document.querySelector(
+              'input[name="when"]:checked',
+            )?.value;
+            t =
+              w === "historic"
+                ? "Generar recibo histórico (mes pasado) e imprimir."
+                : "Guardar PENDIENTE con fecha de cobro e imprimir.";
+          }
+          document.getElementById("summary").textContent = t;
+        }
+      }
+      document.getElementById("open").onclick = () => show(1);
+      document.getElementById("next").onclick = () => {
+        if (step === 1 && !document.querySelector('input[name="paid"]:checked'))
+          return alert("Elige una opción");
+        if (step < 3) show(step + 1);
+        else alert("Mock: " + document.getElementById("summary").textContent);
+      };
+      document.getElementById("back").onclick = () => show(step - 1);
+      document.querySelectorAll('input[name="when"]').forEach((el) => {
+        el.onchange = () => {
+          const v = document.querySelector('input[name="when"]:checked').value;
+          document
+            .getElementById("w-future")
+            .classList.toggle("hidden", v !== "future");
+          document
+            .getElementById("w-hist")
+            .classList.toggle("hidden", v !== "historic");
+        };
+      });
+    </script>
+  </body>
+</html>
