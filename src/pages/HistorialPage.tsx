@@ -351,13 +351,21 @@ export function HistorialPage() {
   const receiptCount = rows.filter((r) => r.doc === "recibo").length;
   const notifCount = rows.filter((r) => r.doc === "notif").length;
 
-  function clearFilters() {
-    setQuery("");
-    setYear(now.getFullYear());
-    setMonth(now.getMonth() + 1);
-    setType("");
-    setStatus("");
-  }
+  const typeChipLabel =
+    type === "aumento" || type === "desalojo"
+      ? NOTIFICATION_KIND_LABEL[type]
+      : type && type in TYPE_LABEL
+        ? TYPE_LABEL[type as ReceiptDto["type"]]
+        : type;
+
+  const statusChipLabel =
+    status === "emitida"
+      ? t("pages.history.statusIssued")
+      : status === "anulada"
+        ? t("pages.history.statusAnnulled")
+        : status && status in STATUS_LABEL
+          ? STATUS_LABEL[status as ReceiptDto["status"]]
+          : status;
 
   function openEditReceipt(row: ReceiptRow) {
     setEditingReceipt(row);
@@ -666,18 +674,58 @@ export function HistorialPage() {
           </div>
 
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span className="rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
-              {month === ""
-                ? `Año ${year}`
-                : `${monthNameEs(month - 1)} ${year}`}
-            </span>
-            <BtnGhost
-              type="button"
-              className="!px-3 !py-1.5 text-xs"
-              onClick={clearFilters}
-            >
-              {t("pages.history.clear")}
-            </BtnGhost>
+            {query.trim() ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
+                “{query.trim()}”
+                <button
+                  type="button"
+                  aria-label="Quitar"
+                  onClick={() => setQuery("")}
+                >
+                  ×
+                </button>
+              </span>
+            ) : null}
+            {month !== "" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
+                {monthNameEs(month - 1)} {year}
+                <button
+                  type="button"
+                  aria-label="Quitar"
+                  onClick={() => setMonth("")}
+                >
+                  ×
+                </button>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
+                Año {year}
+              </span>
+            )}
+            {type ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
+                {typeChipLabel}
+                <button
+                  type="button"
+                  aria-label="Quitar"
+                  onClick={() => setType("")}
+                >
+                  ×
+                </button>
+              </span>
+            ) : null}
+            {status ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
+                {statusChipLabel}
+                <button
+                  type="button"
+                  aria-label="Quitar"
+                  onClick={() => setStatus("")}
+                >
+                  ×
+                </button>
+              </span>
+            ) : null}
             <span className="font-semibold text-[var(--muted)]">
               {loading ? t("common.loading") : countLabel}
             </span>
@@ -692,7 +740,7 @@ export function HistorialPage() {
               <summary className="font-brand flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-lg font-semibold">
                 <span>{group.label}</span>
                 <span className="text-sm font-semibold text-[var(--muted)]">
-                  {group.items.length}
+                  {t("pages.history.groupCount", { n: group.items.length })}
                 </span>
               </summary>
               <div className="overflow-x-auto border-t border-[var(--line)] px-2 pb-2">

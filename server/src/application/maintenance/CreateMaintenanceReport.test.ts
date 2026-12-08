@@ -51,6 +51,7 @@ class MemoryMaintenance implements MaintenanceRepository {
       category: input.category ?? "general",
       boardOrder: input.boardOrder ?? 0,
       createdByUserId: input.createdByUserId ?? null,
+      createdByUsername: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -77,7 +78,8 @@ class MemoryMaintenance implements MaintenanceRepository {
   }
   async addEvent(input: {
     maintenanceId: string;
-    eventType: "created" | "status_changed" | "category_changed" | "updated" | "note";
+    eventType:
+      "created" | "status_changed" | "category_changed" | "updated" | "note";
     summary: string;
     fromValue?: string | null;
     toValue?: string | null;

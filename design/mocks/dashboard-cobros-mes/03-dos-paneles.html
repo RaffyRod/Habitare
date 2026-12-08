@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>03 · Dos paneles · Pendientes / Al día</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_page.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Propuestas</a></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">03 · Dos paneles</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="proposal-note">
+      <span class="chip ok verdict-tag">Propuesta 3</span>
+      Dos paneles lado a lado: izquierda pendientes/parciales, derecha al día.
+      Contraste fuerte; en móvil se apilan y alargan el scroll.
+    </p>
+    <div class="shell">
+      <div id="chrome"></div>
+      <div class="split">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="font-brand">Pendientes</h2>
+            <span class="meta" id="meta-pending"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Apt</th>
+                  <th>Inquilino</th>
+                  <th class="num">Monto</th>
+                  <th class="status">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="rows-pending"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="font-brand">Al día</h2>
+            <span class="meta" id="meta-ok"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Apt</th>
+                  <th>Inquilino</th>
+                  <th class="num">Monto</th>
+                  <th class="status">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="rows-ok"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script type="module">
+      import { ROWS, dashboardChrome, rowHtml, wireTheme } from "./_data.js";
+      wireTheme();
+      document.getElementById("chrome").innerHTML = dashboardChrome();
+      const pending = ROWS.filter((r) => r.status !== "ok");
+      const ok = ROWS.filter((r) => r.status === "ok");
+      document.getElementById("meta-pending").textContent =
+        `${pending.length} apts · sin recibo o parcial`;
+      document.getElementById("meta-ok").textContent =
+        `${ok.length} apts · cobro del mes`;
+      document.getElementById("rows-pending").innerHTML = pending
+        .map(rowHtml)
+        .join("");
+      document.getElementById("rows-ok").innerHTML = ok.map(rowHtml).join("");
+    </script>
+  </body>
+</html>

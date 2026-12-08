@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>08 · Drill-down</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      Empiezas en estructura; haces clic en un apto para ver su fórmula de neto.
+    </p>
+    <div class="shell" id="root"></div>
+    <script type="module">
+      import {
+        STRUCTURE,
+        APTS,
+        rd,
+        wireTheme,
+        demoBar,
+        structureFormula,
+      } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar("08 · Drill-down");
+      wireTheme();
+      let open = APTS[0].apt;
+      function paint() {
+        const sel = APTS.find((a) => a.apt === open);
+        document.getElementById("root").innerHTML = `
+        <div class="page-head">
+          <div>
+            <span class="chip admin">Solo admin</span>
+            <h1 class="font-brand">Ganancias</h1>
+          </div>
+        </div>
+        <div class="panel" style="padding:16px;margin-bottom:12px">
+          <div class="chip">Estructura</div>
+          <div class="kpi gain" style="margin:10px 0"><span>Ganancia neta</span><b>${rd(STRUCTURE.netStrict)}</b></div>
+          ${structureFormula()}
+        </div>
+        <div class="grid-2">
+          <div class="panel" style="padding:12px">
+            <h2 class="font-brand" style="margin:0 0 10px;font-size:1.25rem">Apartamentos</h2>
+            ${APTS.map(
+              (a) => `
+              <button type="button" data-apt="${a.apt}" class="btn btn-ghost" style="width:100%;justify-content:space-between;margin-bottom:6px;${a.apt === open ? "border-color:var(--gold-500);background:color-mix(in srgb,var(--gold-500) 12%,transparent)" : ""}">
+                <span><strong>${a.apt}</strong> · ${a.tenant}</span>
+                <span class="${a.net >= 0 ? "pos" : "neg"}">${rd(a.net)}</span>
+              </button>`,
+            ).join("")}
+          </div>
+          <div class="panel" style="padding:16px">
+            <div class="chip">Detalle apto</div>
+            <h2 class="font-brand" style="margin:8px 0">${sel.apt} · ${sel.tenant}</h2>
+            <div class="formula" style="margin:12px 0">
+              <span>${rd(sel.income)}</span><span class="op">−</span>
+              <span>${rd(sel.legal)} legales</span><span class="op">−</span>
+              <span>${rd(sel.maint)} mant.</span><span class="op">=</span>
+              <span class="${sel.net >= 0 ? "pos" : "neg"}">${rd(sel.net)}</span>
+            </div>
+            <div class="grid-3">
+              <div class="kpi"><span>Ingreso</span><b>${rd(sel.income)}</b></div>
+              <div class="kpi"><span>Legales</span><b class="neg">${rd(sel.legal)}</b></div>
+              <div class="kpi"><span>Mant.</span><b class="neg">${rd(sel.maint)}</b></div>
+            </div>
+          </div>
+        </div>`;
+        document.querySelectorAll("[data-apt]").forEach((b) => {
+          b.addEventListener("click", () => {
+            open = b.dataset.apt;
+            paint();
+          });
+        });
+      }
+      paint();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 · Hero + segmented</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      Mismo patrón segmented que Historial / Inversión. Primero eliges nivel;
+      luego el contenido.
+    </p>
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <span class="chip admin">Solo admin</span>
+          <h1 class="font-brand">Ganancias</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Neto de la estructura y por apartamento
+          </p>
+        </div>
+        <div id="period"></div>
+      </div>
+      <section class="panel" style="padding: 14px 16px; margin-bottom: 12px">
+        <div
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+          "
+        >
+          <div>
+            <div class="chip">Vista principal</div>
+            <h2 class="font-brand" style="margin: 6px 0 0; font-size: 1.35rem">
+              ¿Qué quieres revisar?
+            </h2>
+          </div>
+          <div class="seg" role="tablist">
+            <button type="button" class="on" data-tab="struct">
+              Estructura
+            </button>
+            <button type="button" data-tab="apt">Apartamentos</button>
+          </div>
+        </div>
+      </section>
+      <div class="panel" style="padding: 16px" id="body"></div>
+    </div>
+    <script type="module">
+      import {
+        STRUCTURE,
+        APTS,
+        rd,
+        wireTheme,
+        demoBar,
+        periodFilters,
+        structureFormula,
+        aptFormula,
+        aptTableRows,
+      } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar(
+        "01 · Hero + segmented",
+      );
+      document.getElementById("period").innerHTML = periodFilters();
+      wireTheme();
+      let tab = "struct";
+      const body = document.getElementById("body");
+      function paint() {
+        document
+          .querySelectorAll(".seg button")
+          .forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+        if (tab === "struct") {
+          body.innerHTML = `
+          <div class="kpi gain" style="margin-bottom:12px;padding:20px">
+            <span>Ganancia neta · estructura</span>
+            <b style="font-size:2.6rem">${rd(STRUCTURE.netStrict)}</b>
+            <p class="muted" style="margin:6px 0 0;font-weight:600">Ingresos − mant. aptos − mant. áreas comunes</p>
+          </div>
+          ${structureFormula()}
+          <div class="grid-3" style="margin-top:12px">
+            <div class="kpi"><span>Ingresos</span><b>${rd(STRUCTURE.income)}</b></div>
+            <div class="kpi"><span>Mant. aptos</span><b class="neg">${rd(STRUCTURE.maintApts)}</b></div>
+            <div class="kpi"><span>Mant. áreas</span><b class="neg">${rd(STRUCTURE.maintAreas)}</b></div>
+          </div>
+          <p class="muted" style="margin:12px 0 0;font-size:.85rem">Gastos legales del mes: ${rd(STRUCTURE.legal)} (se ven en vista Apartamentos).</p>`;
+        } else {
+          body.innerHTML = `
+          ${aptFormula()}
+          <div class="table-wrap" style="margin-top:12px">
+            <table>
+              <thead><tr><th>Apto</th><th>Ingreso</th><th>Legales</th><th>Mant.</th><th>Neto</th></tr></thead>
+              <tbody>${aptTableRows()}</tbody>
+            </table>
+          </div>`;
+        }
+      }
+      document.querySelectorAll(".seg button").forEach((b) =>
+        b.addEventListener("click", () => {
+          tab = b.dataset.tab;
+          paint();
+        }),
+      );
+      paint();
+    </script>
+  </body>
+</html>

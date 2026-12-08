@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import * as allure from "allure-js-commons";
 import { goTo, loginAsAdmin } from "./helpers/auth";
+import { openMaintBoard, seedBoardCards } from "./helpers/maintenance";
 
 test.describe("Mantenimientos", () => {
   test.beforeEach(async ({ page }) => {
@@ -35,14 +36,57 @@ test.describe("Mantenimientos", () => {
   test("positivo: abre Tablero kanban", async ({ page }) => {
     await allure.story("Kanban");
     await allure.severity("critical");
-    await page
-      .getByRole("button", { name: "Tablero", exact: true })
-      .first()
-      .click();
-    await expect(page.getByText(/Por hacer/i).first()).toBeVisible();
+    await openMaintBoard(page);
+    await expect(page.getByTestId("board-col-todo")).toBeVisible();
+    await expect(page.getByTestId("board-col-in_progress")).toBeVisible();
+    await expect(page.getByTestId("board-col-done")).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Nuevo registro/i }),
     ).toBeVisible();
+  });
+
+  test("positivo: columnas, clave MNT, tooltip y paginación", async ({
+    page,
+    request,
+  }) => {
+    await allure.story("Board rail + tooltip + pager");
+    await allure.severity("critical");
+
+    const seeded = await seedBoardCards(request, { doneCount: 6 });
+    const todo = seeded.cards.find((c) => c.status === "todo");
+    expect(todo).toBeTruthy();
+
+    await page.reload();
+    await loginAsAdmin(page);
+    await goTo(page, "/mantenimientos");
+    await openMaintBoard(page);
+
+    await expect(page.getByTestId("board-col-todo-count")).toBeVisible();
+    await expect(page.getByTestId("board-col-done-count")).toBeVisible();
+
+    const todoCard = page.getByTestId(`board-card-${todo!.id}`);
+    await expect(todoCard).toBeVisible();
+    await expect(todoCard.getByText(/^MNT-/)).toBeVisible();
+    await expect(
+      todoCard.getByRole("heading", { name: todo!.title }),
+    ).toBeVisible();
+
+    await todoCard.hover();
+    const hint = page.getByTestId(`board-card-hint-${todo!.id}`);
+    await expect(hint).toBeVisible();
+    await expect(hint.locator(".maint-board-card__hint-title")).toHaveText(
+      todo!.title,
+    );
+    await expect(hint.getByText("Creado por", { exact: true })).toBeVisible();
+    await expect(hint.getByText("Fecha", { exact: true })).toBeVisible();
+
+    const donePager = page.getByTestId("board-col-done-pagination");
+    await expect(donePager).toBeVisible();
+    await expect(page.getByTestId("board-col-done-page")).toHaveText(/1\//);
+    await page.getByTestId("board-col-done-next").click();
+    await expect(page.getByTestId("board-col-done-page")).toHaveText(/2\//);
+    await page.getByTestId("board-col-done-prev").click();
+    await expect(page.getByTestId("board-col-done-page")).toHaveText(/1\//);
   });
 
   test("negativo: formulario visible sin enviar basura", async ({ page }) => {

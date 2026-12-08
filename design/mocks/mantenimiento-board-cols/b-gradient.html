@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Gradient tint · columnas tablero</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="board.css" />
+  </head>
+  <body>
+    <header class="demo-bar">
+      <a href="index.html">← Todas las propuestas</a>
+      <div class="demo-actions">
+        <a href="a-pastel.html">← A</a>
+        <a href="c-solid.html">C →</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>B · Gradient tint</h1>
+      <p class="note">
+        Estilo actual de la app: gradientes por estado + cards elevadas. Hover
+        para tooltip.
+      </p>
+    </section>
+
+    <section class="shell">
+      <div class="dual">
+        <div class="pane" data-theme="light">
+          <div class="pane__label">Light</div>
+          <div class="pane__body">
+            <div data-board="v-gradient"></div>
+          </div>
+        </div>
+        <div class="pane" data-theme="dark">
+          <div class="pane__label">Dark</div>
+          <div class="pane__body">
+            <div data-board="v-gradient"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script src="_board.js"></script>
+  </body>
+</html>

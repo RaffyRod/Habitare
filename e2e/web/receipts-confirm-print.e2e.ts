@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import * as allure from "allure-js-commons";
 import { goTo, loginAsAdmin } from "./helpers/auth";
 import { copyFor } from "./helpers/locale";
+import { deactivateE2eTenants } from "./helpers/tenants";
 
 const copy = copyFor("es");
 
@@ -33,6 +34,10 @@ async function openConfirmModal(page: Page): Promise<void> {
 }
 
 test.describe("Recibos · verificación antes de imprimir", () => {
+  test.afterEach(async ({ request }) => {
+    await deactivateE2eTenants(request);
+  });
+
   test.beforeEach(async ({ page }) => {
     await allure.epic("Habitare");
     await allure.feature("Recibos confirmación cobro");

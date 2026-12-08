@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>11 · Trio · ganancia / egresos / faltante</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .page-head h1 {
+        margin: 0;
+        font-size: 2rem;
+      }
+      .trio {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 900px) {
+        .trio {
+          grid-template-columns: 1fr 1fr 1fr;
+        }
+      }
+      .hero {
+        border-radius: 22px;
+        padding: 20px;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: var(--shadow);
+        min-height: 160px;
+        display: flex;
+        flex-direction: column;
+        text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+      }
+      :root {
+        --hero-net-from: #1f7a54;
+        --hero-net-to: #0f3d2c;
+        --hero-out-from: #e11d48;
+        --hero-out-to: #9f1239;
+        --hero-gap-from: #a8842f;
+        --hero-gap-to: #5c4210;
+        --hero-chip-net: #0f3d2c;
+        --hero-chip-out: #9f1239;
+        --hero-chip-gap: #5c4210;
+        --hero-panel: rgba(0, 0, 0, 0.32);
+        --hero-ring: rgba(255, 255, 255, 0.18);
+      }
+      [data-theme="dark"] {
+        --hero-net-from: #12a36d;
+        --hero-net-to: #0b4f36;
+        --hero-out-from: #f43f5e;
+        --hero-out-to: #9f1239;
+        --hero-gap-from: #c9a84c;
+        --hero-gap-to: #6b4e14;
+        --hero-chip-net: #064e3b;
+        --hero-chip-out: #9f1239;
+        --hero-chip-gap: #3f2e08;
+        --hero-panel: rgba(0, 0, 0, 0.45);
+        --hero-ring: rgba(255, 255, 255, 0.22);
+      }
+      .hero--gain {
+        background: linear-gradient(
+          160deg,
+          var(--hero-net-from),
+          var(--hero-net-to)
+        );
+      }
+      .hero--out {
+        background: linear-gradient(
+          160deg,
+          var(--hero-out-from),
+          var(--hero-out-to)
+        );
+      }
+      .hero--gap {
+        background: linear-gradient(
+          160deg,
+          var(--hero-gap-from),
+          var(--hero-gap-to)
+        );
+      }
+      .hero__chip {
+        display: inline-flex;
+        align-self: flex-start;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--hero-chip-net);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .hero--out .hero__chip {
+        color: var(--hero-chip-out);
+      }
+      .hero--gap .hero__chip {
+        color: var(--hero-chip-gap);
+      }
+      .hero h2 {
+        margin: 14px 0 0;
+        font-family: var(--font-ui);
+        font-size: 0.98rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+      }
+      .hero__value {
+        margin: 8px 0 0;
+        font-family: var(--font-brand);
+        font-size: clamp(2rem, 1.4rem + 2vw, 2.7rem);
+        font-weight: 700;
+        line-height: 1;
+      }
+      .hero__lead {
+        margin-top: 12px;
+        display: inline-flex;
+        align-self: flex-start;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: color-mix(in srgb, #fff 16%, transparent);
+        border: 1px solid var(--hero-ring);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .hero p {
+        margin: 10px 0 0;
+        font-size: 0.88rem;
+        font-weight: 700;
+        line-height: 1.4;
+        opacity: 0.95;
+      }
+      .hero__math {
+        margin-top: auto;
+        padding-top: 14px;
+        font-size: 0.86rem;
+        font-weight: 800;
+      }
+      .hero__rows {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: var(--hero-panel);
+        border: 1px solid var(--hero-ring);
+        list-style: none;
+      }
+      .hero__rows li {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 0.84rem;
+        font-weight: 800;
+        padding: 4px 0;
+      }
+      .seg {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--muted) 10%, transparent);
+      }
+      .seg button {
+        border: 0;
+        border-radius: 10px;
+        padding: 8px 12px;
+        background: transparent;
+        cursor: pointer;
+        font-weight: 800;
+        color: var(--muted);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--green-800);
+        color: #fff;
+      }
+      .explain {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        border: 1px dashed color-mix(in srgb, var(--gold-500) 40%, var(--line));
+        background: color-mix(in srgb, var(--gold-100) 45%, var(--surface));
+        color: var(--ink);
+      }
+      .explain strong {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .explain strong {
+        color: var(--gold-100);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="demo-bar">
+      <div>
+        <strong>11 · Trio faltante</strong>
+        <div style="opacity: 0.75; font-size: 0.78rem">
+          <a href="index.html" style="color: inherit">← Galería</a> · ganancia
+          sin negativo
+        </div>
+      </div>
+      <div class="demo-actions">
+        <div class="seg" role="group" aria-label="Escenario">
+          <button type="button" id="btn-loss" aria-pressed="true">
+            Mes con faltante
+          </button>
+          <button type="button" id="btn-gain" aria-pressed="false">
+            Mes con ganancia
+          </button>
+        </div>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </header>
+
+    <p class="note">
+      La card de <strong>Ganancia</strong> nunca muestra negativo. Si egresos
+      &gt; cobrado, el hueco va a <strong>Dinero faltante</strong>.
+    </p>
+
+    <main class="shell">
+      <div class="page-head">
+        <div>
+          <h1>Ganancias</h1>
+          <p class="muted" id="period">
+            Diciembre 2026 · solo alquiler cobrado
+          </p>
+        </div>
+      </div>
+
+      <div class="trio" id="trio"></div>
+
+      <div class="explain" id="explain"></div>
+    </main>
+
+    <script>
+      const money = (n) =>
+        "RD$ " +
+        Number(n).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+
+      const scenarios = {
+        loss: {
+          label: "Diciembre 2026 · solo alquiler cobrado",
+          income: 10500,
+          maintApts: 4500,
+          maintAreas: 23200,
+          legal: 21002,
+          explain:
+            "Cobrado 10,500 − egresos 48,702 = faltante 38,202. La ganancia queda en 0; el hueco vive en su propia card.",
+        },
+        gain: {
+          label: "Noviembre 2026 · solo alquiler cobrado",
+          income: 86000,
+          maintApts: 4500,
+          maintAreas: 8200,
+          legal: 3100,
+          explain:
+            "Cobrado 86,000 − egresos 15,800 = ganancia 70,200. Dinero faltante = 0 (card en reposo).",
+        },
+      };
+
+      let mode = "loss";
+
+      function render() {
+        const s = scenarios[mode];
+        const egresos = s.maintApts + s.maintAreas + s.legal;
+        const gain = Math.max(0, s.income - egresos);
+        const faltante = Math.max(0, egresos - s.income);
+
+        document.getElementById("period").textContent = s.label;
+        document.getElementById("explain").innerHTML =
+          "<strong>Formula</strong>" +
+          "Ganancia = max(0, cobrado − egresos)<br/>" +
+          "Faltante = max(0, egresos − cobrado)<br/>" +
+          s.explain;
+
+        document.getElementById("trio").innerHTML = `
+          <section class="hero hero--gain">
+            <h2>Ganancia neta</h2>
+            <p class="hero__value">${money(gain)}</p>
+            <span class="hero__lead">Solo si cobrado &gt; egresos</span>
+          </section>
+
+          <section class="hero hero--out">
+            <h2>Total egresos</h2>
+            <p class="hero__value">${money(egresos)}</p>
+            <span class="hero__lead">Mant. aptos + áreas + legales</span>
+            <ul class="hero__rows">
+              <li><span>Mant. aptos</span><span>${money(s.maintApts)}</span></li>
+              <li><span>Mant. áreas</span><span>${money(s.maintAreas)}</span></li>
+              <li><span>Legales</span><span>${money(s.legal)}</span></li>
+            </ul>
+          </section>
+
+          <section class="hero hero--gap">
+            <h2>Dinero faltante</h2>
+            <p class="hero__value">${money(faltante)}</p>
+            <span class="hero__lead">Egresos − cobrado</span>
+          </section>
+        `;
+      }
+
+      document.getElementById("btn-loss").onclick = () => {
+        mode = "loss";
+        document
+          .getElementById("btn-loss")
+          .setAttribute("aria-pressed", "true");
+        document
+          .getElementById("btn-gain")
+          .setAttribute("aria-pressed", "false");
+        render();
+      };
+      document.getElementById("btn-gain").onclick = () => {
+        mode = "gain";
+        document
+          .getElementById("btn-gain")
+          .setAttribute("aria-pressed", "true");
+        document
+          .getElementById("btn-loss")
+          .setAttribute("aria-pressed", "false");
+        render();
+      };
+
+      const themeBtn = document.getElementById("theme");
+      themeBtn.onclick = () => {
+        const root = document.documentElement;
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      };
+
+      render();
+    </script>
+  </body>
+</html>

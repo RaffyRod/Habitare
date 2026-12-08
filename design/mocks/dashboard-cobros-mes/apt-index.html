@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · APT status badges</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_apt-icons.css" />
+    <style>
+      .gallery {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        max-width: 1100px;
+        margin: 0 auto 48px;
+        padding: 0 18px;
+      }
+      .card {
+        display: block;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        color: inherit;
+        transition: transform 0.15s ease;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+      }
+      .card__body {
+        padding: 14px 16px 16px;
+      }
+      .card h2 {
+        margin: 8px 0 6px;
+        font-size: 1.35rem;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .preview {
+        min-height: 120px;
+        padding: 18px 16px;
+        border-bottom: 1px solid var(--line);
+        background: linear-gradient(
+          165deg,
+          color-mix(in srgb, var(--green-100) 65%, transparent),
+          color-mix(in srgb, var(--gold-100) 40%, transparent)
+        );
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+      }
+      .verdict {
+        max-width: 1100px;
+        margin: 18px auto 16px;
+        padding: 0 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Cobros</a> · APT
+        badges</strong
+      >
+      <div class="demo-actions">
+        <span class="chip">Chips filtro + APT por estado</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <div class="panel" style="padding: 16px 18px">
+        <span class="chip ok">Elige estilo del APT</span>
+        <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.85rem">
+          Estrella · Bomba · Sierra
+        </h1>
+        <p class="muted" style="margin: 0; max-width: 72ch">
+          Base: <strong>chips filtro</strong>. APT verde + estrella (al día),
+          rojo + bomba (pendiente), amarillo + sierra (parcial). Prueba
+          claro/oscuro y dime <strong>APT 01–04</strong>.
+        </p>
+      </div>
+    </div>
+
+    <div class="gallery" id="gallery"></div>
+
+    <script type="module">
+      import { wireTheme } from "./_data.js";
+      import { aptBadge } from "./_apt-icons.js";
+      wireTheme();
+
+      const items = [
+        {
+          href: "apt-01-corner.html",
+          n: "01",
+          title: "Corner pin",
+          text: "Icono chico arriba-izquierda sobre el APT. Parcial amarillo + texto oscuro.",
+          variant: "corner",
+        },
+        {
+          href: "apt-02-burst.html",
+          n: "02",
+          title: "Corner burst",
+          text: "Misma idea, icono un poco más grande para leer de lejos.",
+          variant: "burst",
+        },
+        {
+          href: "apt-03-inline.html",
+          n: "03",
+          title: "Inline",
+          text: "Icono dentro del chip (★ A1A), sin flotar en la esquina.",
+          variant: "inline",
+        },
+        {
+          href: "apt-04-deep-partial.html",
+          n: "04",
+          title: "Corner + parcial deep",
+          text: "Corner pin; parcial ámbar oscuro con letra blanca.",
+          variant: "corner-deep",
+        },
+      ];
+
+      document.getElementById("gallery").innerHTML = items
+        .map(
+          (it) => `
+      <a class="card" href="${it.href}">
+        <div class="preview">
+          ${aptBadge("A1A", "ok", it.variant)}
+          ${aptBadge("A2A", "pending", it.variant)}
+          ${aptBadge("A4A", "partial", it.variant)}
+        </div>
+        <div class="card__body">
+          <span class="chip muted">APT ${it.n}</span>
+          <h2 class="font-brand">${it.title}</h2>
+          <p>${it.text}</p>
+        </div>
+      </a>`,
+        )
+        .join("");
+    </script>
+  </body>
+</html>

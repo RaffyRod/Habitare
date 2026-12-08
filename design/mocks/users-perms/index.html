@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Usuarios y páginas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong>Habitare · Mocks · Usuarios / páginas</strong>
+      <div class="demo-actions">
+        <span class="chip ok">Propuesta UI</span>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          id="theme"
+          style="color: #f7efd9; border-color: rgba(255, 255, 255, 0.2)"
+        >
+          Tema
+        </button>
+      </div>
+    </div>
+
+    <div class="shell">
+      <div class="panel" style="margin-bottom: 16px">
+        <div class="panel-body">
+          <span class="chip ok">Flujo</span>
+          <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.9rem">
+            Páginas visibles por usuario
+          </h1>
+          <p
+            style="
+              margin: 0;
+              max-width: 70ch;
+              color: var(--muted);
+              font-weight: 600;
+            "
+          >
+            Admin y Super admin eligen qué pantallas ve cada subadmin/operador
+            al crear o editar. Cada cambio queda en Historial de acciones.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="gallery">
+      <a class="card" href="00-account-menu.html">
+        <span class="chip admin">0 · Entrada</span>
+        <h2 class="font-brand">Menú de cuenta</h2>
+        <p>“Usuarios y permisos” junto a Salir · solo admin / superadmin.</p>
+      </a>
+      <a class="card" href="01-create-modal.html">
+        <span class="chip ok">1 · Crear</span>
+        <h2 class="font-brand">Modal nuevo usuario</h2>
+        <p>
+          Datos + rol + checkboxes de pantallas (Dashboard, Recibo, Inversión…).
+        </p>
+      </a>
+      <a class="card" href="02-users-list.html">
+        <span class="chip admin">2 · Lista</span>
+        <h2 class="font-brand">Lista de usuarios</h2>
+        <p>Resumen de pantallas + acción “Páginas” para editar.</p>
+      </a>
+      <a class="card" href="03-audit.html">
+        <span class="chip warn">3 · Acciones</span>
+        <h2 class="font-brand">Audit de permisos</h2>
+        <p>Cómo se ve “cambió páginas de lperez” en el historial admin.</p>
+      </a>
+    </div>
+
+    <script>
+      document.getElementById("theme").onclick = () => {
+        const root = document.documentElement;
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+      };
+    </script>
+  </body>
+</html>

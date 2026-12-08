@@ -22,6 +22,7 @@ import {
   type AuditActionGroup,
 } from "../lib/auditLabels";
 import { userHas } from "../lib/auth";
+import { TABLE_PAGE_SIZE } from "../lib/tablePagination";
 
 type AuditEntry = {
   id: string;
@@ -35,7 +36,7 @@ type AuditEntry = {
 type SortKey = "date" | "user" | "action";
 type SortDir = "desc" | "asc";
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = TABLE_PAGE_SIZE;
 
 const ACTION_PILL: Record<AuditActionGroup, string> = {
   create: "bg-[#1f8a5b] text-white ring-1 ring-[#18724b]",

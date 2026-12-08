@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Ganancias Bento mejorado</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong>Habitare · Mocks</strong>
+      <div class="demo-actions">
+        <span class="chip">Bento 06 · mejorado</span>
+        <span class="chip admin">Mes o año · gráficos</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <div class="panel">
+        <span class="chip ok">Iteración sobre 06</span>
+        <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.85rem">
+          Ganancias · Bento + gráficos
+        </h1>
+        <p class="muted" style="margin: 0; max-width: 68ch">
+          Misma composición bento (neto hero + mejor/peor apto + tabla), con
+          <strong>selector Mes / Año entero</strong> y gráficos Chart.js. Elige
+          la variante de visualización.
+        </p>
+      </div>
+    </div>
+
+    <div class="gallery">
+      <a class="card" href="a-donut-line.html">
+        <span class="chip ok">A · Recomendada</span>
+        <h2 class="font-brand">Donut + línea anual</h2>
+        <p>
+          Composición del periodo + tendencia de neto los 12 meses (mes
+          marcado).
+        </p>
+      </a>
+      <a class="card" href="b-stacked.html">
+        <span class="chip">B</span>
+        <h2 class="font-brand">Barras apiladas / periodo</h2>
+        <p>
+          En mes: barras de ingreso/costos/neto. En año: ingresos vs mant. por
+          mes.
+        </p>
+      </a>
+      <a class="card" href="c-dual.html">
+        <span class="chip">C</span>
+        <h2 class="font-brand">Tendencia + ranking</h2>
+        <p>Líneas ingreso/mant/neto + barras horizontales de neto por apto.</p>
+      </a>
+      <a class="card" href="d-area.html">
+        <span class="chip">D</span>
+        <h2 class="font-brand">Área de neto</h2>
+        <p>Gráfico de área suave del neto anual; foco en evolución.</p>
+      </a>
+      <a class="card" href="e-sparks.html">
+        <span class="chip">E</span>
+        <h2 class="font-brand">Sparks + mix aptos</h2>
+        <p>
+          Mini barras de los 12 meses + donut del mix legales/mant/neto aptos.
+        </p>
+      </a>
+    </div>
+
+    <script type="module">
+      import { wireTheme } from "./_shared.js";
+      wireTheme();
+    </script>
+  </body>
+</html>

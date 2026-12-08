@@ -11,10 +11,12 @@ import {
   selectClassName,
 } from "../components/ui";
 import { StatusPill } from "../components/StatusPill";
+import { TablePagination } from "../components/TablePagination";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
+import { paginateItems } from "../lib/tablePagination";
 import type { TenantDto } from "../types/tenant";
 
 type ContractFilter = "all" | "with" | "without" | "expired";
@@ -43,6 +45,7 @@ export function ContratosPage() {
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [filter, setFilter] = useState<ContractFilter>("all");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -94,6 +97,15 @@ export function ContratosPage() {
       .sort((a, b) => a.fullName.localeCompare(b.fullName, "es"));
   }, [tenants, filter, query]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [filter, query]);
+
+  const { slice: pagedRows, safePage } = useMemo(
+    () => paginateItems(rows, page),
+    [rows, page],
+  );
+
   return (
     <div>
       <PageHeader
@@ -109,35 +121,29 @@ export function ContratosPage() {
       />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-soft">
-          <div className="text-xs text-[var(--muted)]">
+        <div className="stat-card">
+          <div className="stat-card__label">
             {t("pages.contracts.statActive")}
           </div>
-          <div className="font-brand text-2xl font-semibold">{stats.total}</div>
+          <div className="stat-card__value">{stats.total}</div>
         </div>
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-soft">
-          <div className="text-xs text-[var(--muted)]">
+        <div className="stat-card">
+          <div className="stat-card__label">
             {t("pages.contracts.statWith")}
           </div>
-          <div className="font-brand text-2xl font-semibold text-[var(--green-700)]">
-            {stats.withC}
-          </div>
+          <div className="stat-card__value text-success">{stats.withC}</div>
         </div>
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-soft">
-          <div className="text-xs text-[var(--muted)]">
+        <div className="stat-card">
+          <div className="stat-card__label">
             {t("pages.contracts.statWithout")}
           </div>
-          <div className="font-brand text-2xl font-semibold">
-            {stats.without}
-          </div>
+          <div className="stat-card__value">{stats.without}</div>
         </div>
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-soft">
-          <div className="text-xs text-[var(--muted)]">
+        <div className="stat-card">
+          <div className="stat-card__label">
             {t("pages.contracts.statExpired")}
           </div>
-          <div className="font-brand text-2xl font-semibold text-red-700">
-            {stats.expired}
-          </div>
+          <div className="stat-card__value text-danger">{stats.expired}</div>
         </div>
       </div>
 
@@ -153,7 +159,7 @@ export function ContratosPage() {
         />
         <PanelBody>
           {error ? (
-            <p className="mb-3 text-sm text-red-700" role="alert">
+            <p className="mb-3 text-sm text-danger" role="alert">
               {error}
             </p>
           ) : null}
@@ -194,10 +200,10 @@ export function ContratosPage() {
                     {t("pages.contracts.colTenant")}
                   </th>
                   <th className="px-3 py-3">{t("pages.contracts.colUnit")}</th>
-                  <th className="px-3 py-3 text-right">
+                  <th className="px-3 py-3 text-left">
                     {t("pages.contracts.colRent")}
                   </th>
-                  <th className="px-3 py-3 text-right">
+                  <th className="px-3 py-3 text-left">
                     {t("pages.contracts.colExpiry")}
                   </th>
                   <th className="px-3 py-3 text-center">
@@ -207,7 +213,7 @@ export function ContratosPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((tenant) => {
+                {pagedRows.map((tenant) => {
                   const status = contractStatus(tenant);
                   return (
                     <tr
@@ -220,10 +226,10 @@ export function ContratosPage() {
                       <td className="px-3 py-3">
                         {tenant.section}-{tenant.apartment}
                       </td>
-                      <td className="px-3 py-3 text-right tabular-nums">
+                      <td className="px-3 py-3 text-left tabular-nums">
                         RD$ {tenant.rentAmount.toLocaleString("es-DO")}
                       </td>
-                      <td className="px-3 py-3 text-right tabular-nums text-[var(--muted)]">
+                      <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
                         {tenant.contractExpiresOn
                           ? new Date(
                               tenant.contractExpiresOn,
@@ -247,7 +253,7 @@ export function ContratosPage() {
                       </td>
                       <td className="px-3 py-3 text-right">
                         <Link
-                          className="text-sm font-semibold text-[var(--green-700)] underline-offset-2 hover:underline"
+                          className="btn-table inline-flex"
                           to={`/inquilinos`}
                         >
                           {t("pages.contracts.manage")}
@@ -269,6 +275,12 @@ export function ContratosPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={safePage}
+            totalItems={rows.length}
+            onPageChange={setPage}
+            testIdPrefix="contracts"
+          />
         </PanelBody>
       </Panel>
     </div>

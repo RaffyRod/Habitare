@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type {
   AuditLogEntry,
   AuditLogRepository,
@@ -195,5 +195,26 @@ describe("CreateLegalExpense", () => {
         actorUsername: "admin",
       }),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("refreshes ganancias ledger after expense create", async () => {
+    const afterMoneyMove = vi.fn(async () => undefined);
+    const useCase = new CreateLegalExpense(
+      new MemoryLegal(),
+      new MemoryTenants([tenant]),
+      new MemoryAudit(),
+      afterMoneyMove,
+    );
+    await useCase.execute({
+      tenantId: tenant.id,
+      kind: "abogado",
+      detail: "Honorarios",
+      amount: 500,
+      expenseDate: "2026-03-15",
+      actorRole: "admin",
+      actorUserId: "u-admin",
+      actorUsername: "admin",
+    });
+    expect(afterMoneyMove).toHaveBeenCalledWith(2026, 3);
   });
 });

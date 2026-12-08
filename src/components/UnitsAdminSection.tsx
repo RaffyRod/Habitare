@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { StatusPill } from "./StatusPill";
+import { TablePagination } from "./TablePagination";
 import {
   AptBadge,
   BtnGhost,
@@ -15,6 +16,7 @@ import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { canCreateData, canEditExistingData, type AuthUser } from "../lib/auth";
+import { paginateItems } from "../lib/tablePagination";
 
 type UnitDto = {
   id: string;
@@ -38,6 +40,7 @@ export function UnitsAdminSection({ token, currentUser }: Props) {
   const canCreate = canCreateData(currentUser);
   const canEdit = canEditExistingData(currentUser);
   const [items, setItems] = useState<UnitDto[]>([]);
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -47,6 +50,11 @@ export function UnitsAdminSection({ token, currentUser }: Props) {
     apartment: "",
     notes: "",
   });
+
+  const { slice: pagedUnits, safePage } = useMemo(
+    () => paginateItems(items, page),
+    [items, page],
+  );
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -219,7 +227,7 @@ export function UnitsAdminSection({ token, currentUser }: Props) {
               </tr>
             </thead>
             <tbody>
-              {items.map((u) => (
+              {pagedUnits.map((u) => (
                 <tr key={u.id} className="border-t border-[var(--line)]">
                   <td className="px-2 py-2">{u.section}</td>
                   <td className="px-2 py-2">
@@ -269,6 +277,12 @@ export function UnitsAdminSection({ token, currentUser }: Props) {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={safePage}
+          totalItems={items.length}
+          onPageChange={setPage}
+          testIdPrefix="units"
+        />
       </PanelBody>
     </Panel>
   );

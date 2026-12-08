@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A · Segmented · Inversión</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip">Opción A · Segmented</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Jerarquía clara: primero eliges el tipo de inversión; luego el contenido.
+      Prueba claro/oscuro.
+    </p>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1 class="font-brand">Inversión</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Mantenimiento del residencial y gastos legales por inquilino
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary" id="cta">
+          Registrar gasto
+        </button>
+      </div>
+
+      <section class="panel" style="padding: 14px 16px; margin-bottom: 12px">
+        <div
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+          "
+        >
+          <div>
+            <div class="chip">Vista principal</div>
+            <h2 class="font-brand" style="margin: 6px 0 0; font-size: 1.35rem">
+              ¿Qué quieres gestionar?
+            </h2>
+          </div>
+          <div class="seg" role="tablist" aria-label="Tipo de inversión">
+            <button type="button" class="on" data-tab="maint">
+              Mantenimientos <span class="count">12</span>
+            </button>
+            <button type="button" data-tab="legal">
+              Gastos legales <span class="count">3</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="panel" id="body"></div>
+    </div>
+
+    <script type="module">
+      import { renderLegalList, renderMaintPlaceholder } from "./_shared.js";
+      const body = document.getElementById("body");
+      const cta = document.getElementById("cta");
+      let tab = "maint";
+
+      function paint() {
+        document.querySelectorAll(".seg button").forEach((b) => {
+          b.classList.toggle("on", b.dataset.tab === tab);
+        });
+        if (tab === "legal") {
+          renderLegalList(body);
+          cta.textContent = "Nuevo gasto legal";
+          cta.className = "btn btn-legal";
+        } else {
+          renderMaintPlaceholder(body);
+          cta.textContent = "Registrar gasto";
+          cta.className = "btn btn-primary";
+        }
+      }
+
+      document.querySelectorAll(".seg button").forEach((b) => {
+        b.addEventListener("click", () => {
+          tab = b.dataset.tab;
+          paint();
+        });
+      });
+
+      document.getElementById("theme").addEventListener("click", () => {
+        const root = document.documentElement;
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        document.getElementById("theme").textContent =
+          next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+
+      paint();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parcial · iconos alternativos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_page.css" />
+    <link rel="stylesheet" href="_apt-icons.css" />
+    <style>
+      .pick {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 0 18px 40px;
+      }
+      .pick a,
+      .pick button.card {
+        text-align: left;
+        cursor: pointer;
+        width: 100%;
+        font: inherit;
+        color: inherit;
+      }
+      .pick .card {
+        padding: 16px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+      .pick .card:hover {
+        border-color: color-mix(in srgb, var(--gold-500) 55%, var(--line));
+      }
+      .pick .card.on {
+        outline: 2px solid var(--green-700);
+      }
+      .pick h2 {
+        margin: 10px 0 4px;
+        font-size: 1.25rem;
+      }
+      .pick p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+      .row-demo {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .note-top {
+        max-width: 980px;
+        margin: 16px auto;
+        padding: 0 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="apt-index.html" style="color: inherit">← APT</a> · Parcial
+        icon</strong
+      >
+      <div class="demo-actions">
+        <span class="chip">Corner burst · solo cambia parcial</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <div class="note-top panel" style="padding: 14px 16px">
+      <span class="chip ok">Sugerencia</span>
+      <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.7rem">
+        ¿Qué icono para Parcial?
+      </h1>
+      <p class="muted" style="margin: 0">
+        Al día = estrella · Pendiente = bomba · Parcial = elige abajo.
+        Recomiendo <strong>medio círculo</strong> (se entiende “a medias” sin
+        explicación).
+      </p>
+      <div class="row-demo" style="margin-top: 14px" id="live"></div>
+    </div>
+
+    <div class="pick" id="pick"></div>
+
+    <script type="module">
+      import { wireTheme } from "./_data.js";
+      import { ICO, aptBadge } from "./_apt-icons.js";
+      wireTheme();
+
+      const HALF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 1 0 18V3z"/><path fill="currentColor" opacity=".35" d="M12 3a9 9 0 0 1 0 18V3z" transform="scale(-1,1) translate(-24,0)"/></svg>`;
+      const PCT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.5 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zm9 10a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zM17.7 5.3l1.4 1.4L6.7 18.7 5.3 17.3 17.7 5.3z"/></svg>`;
+      const COIN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 .01 20.01A10 10 0 0 0 12 2zm0 2.2a7.8 7.8 0 0 1 0 15.6V4.2z"/><path fill="currentColor" opacity=".45" d="M12 4.2v15.6A7.8 7.8 0 0 1 12 4.2z"/></svg>`;
+      const CLOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 .01 20.01A10 10 0 0 0 12 2zm1 5v4.2l3.2 1.9-1 1.7L11 12.3V7h2z"/></svg>`;
+
+      const options = [
+        {
+          id: "half",
+          title: "Medio círculo",
+          text: "Recomendado. Lee como “cobrado a medias”.",
+          ico: HALF,
+        },
+        {
+          id: "pct",
+          title: "Porcentaje %",
+          text: "Habla de abono / fracción del monto.",
+          ico: PCT,
+        },
+        {
+          id: "coin",
+          title: "Moneda a medias",
+          text: "Dinero parcial; un poco más “caja”.",
+          ico: COIN,
+        },
+        {
+          id: "clock",
+          title: "Reloj",
+          text: "En proceso / aún no cierra el mes.",
+          ico: CLOCK,
+        },
+      ];
+
+      let selected = "half";
+      const live = document.getElementById("live");
+      const pick = document.getElementById("pick");
+
+      function badgeWith(status, ico) {
+        const prev = ICO.saw;
+        ICO.saw = ico; // aptBadge uses saw for partial
+        const html = aptBadge(
+          status === "ok" ? "A1A" : status === "pending" ? "A2A" : "A4A",
+          status,
+          "burst",
+        );
+        ICO.saw = prev;
+        return html;
+      }
+
+      function render() {
+        const opt = options.find((o) => o.id === selected);
+        live.innerHTML = `
+        ${badgeWith("ok", ICO.star)}
+        ${badgeWith("pending", ICO.bomb)}
+        ${badgeWith("partial", opt.ico)}
+        <span class="muted" style="font-weight:800">Parcial = ${opt.title}</span>
+      `;
+        pick.innerHTML = options
+          .map(
+            (o) => `
+        <button type="button" class="card ${o.id === selected ? "on" : ""}" data-id="${o.id}">
+          <div class="row-demo">${badgeWith("partial", o.ico)}</div>
+          <h2 class="font-brand">${o.title}</h2>
+          <p>${o.text}</p>
+        </button>`,
+          )
+          .join("");
+        pick.querySelectorAll("button.card").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selected = btn.dataset.id;
+            render();
+          });
+        });
+      }
+
+      // Allow aptBadge partial to use injected ico via temporary ICO.saw swap in badgeWith
+      render();
+    </script>
+  </body>
+</html>

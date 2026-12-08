@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>1 · Modal crear usuario + páginas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Mocks</a> · Crear
+        usuario</strong
+      >
+      <div class="demo-actions">
+        <span class="chip super">Actor: Super admin</span>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          id="theme"
+          style="color: #f7efd9; border-color: rgba(255, 255, 255, 0.2)"
+        >
+          Tema
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Al crear un subadmin/operador, el modal incluye el bloque “Pantallas
+      visibles”. Admin/super no eligen páginas (tienen todo).
+    </p>
+
+    <div
+      class="shell"
+      style="filter: blur(1.5px); pointer-events: none; opacity: 0.55"
+    >
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="font-brand">Usuarios y permisos</h2>
+            <p>Configuración</p>
+          </div>
+          <button class="btn btn-primary" type="button">+ Nuevo usuario</button>
+        </div>
+        <div class="panel-body">
+          <div class="user-row">
+            <div class="user-main">
+              <strong>lperez</strong><span>Luis Pérez · Subadmin</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="m-title"
+    >
+      <div class="modal">
+        <div class="modal-head">
+          <div>
+            <span class="chip ok">Paso único</span>
+            <h3 class="font-brand" id="m-title">Nuevo usuario</h3>
+            <p>Define rol y qué pantallas podrá abrir en el menú.</p>
+          </div>
+          <button class="btn btn-ghost" type="button" aria-label="Cerrar">
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="grid-2">
+            <div class="field">
+              <label for="u">Usuario (login)</label>
+              <input id="u" value="mrojas" />
+            </div>
+            <div class="field">
+              <label for="n">Nombre completo</label>
+              <input id="n" value="María Rojas" />
+            </div>
+            <div class="field">
+              <label for="r">Rol</label>
+              <select id="r">
+                <option>Operador</option>
+                <option selected>Subadmin</option>
+                <option>Admin</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="p">Contraseña temporal</label>
+              <input id="p" type="password" value="••••••••" />
+            </div>
+          </div>
+
+          <div class="pages-box">
+            <h4 class="font-brand">Pantallas visibles</h4>
+            <p class="hint">
+              Solo aplica a subadmin y operador. El menú segmentado mostrará
+              únicamente lo marcado.
+            </p>
+            <div class="pages-toolbar">
+              <button class="btn" type="button">Todas</button>
+              <button class="btn" type="button">Ninguna</button>
+              <button class="btn" type="button">Según rol</button>
+            </div>
+            <div class="check-grid" id="pages">
+              <!-- filled by script -->
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="button">Crear usuario</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.getElementById("theme").onclick = () => {
+        const root = document.documentElement;
+        root.setAttribute(
+          "data-theme",
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark",
+        );
+      };
+      const pages = [
+        ["Dashboard", "Resumen del residencial", true],
+        ["Inquilinos", "Alta y ficha", true],
+        ["Contratos", "Vencimientos", true],
+        ["Generar recibo", "Impresión / PDF", true],
+        ["Notificaciones", "Aumento / desalojo", true],
+        ["Historial", "Recibos y cartas", true],
+        ["Inversión", "Mant. + legales", false],
+        ["Pagos", "Historial de pagos", true],
+        ["Ganancias", "No disponible para este rol", false],
+        ["Configuración", "No disponible para este rol", false],
+      ];
+      const root = document.getElementById("pages");
+      for (const [title, sub, on] of pages) {
+        const locked = title === "Ganancias" || title === "Configuración";
+        const el = document.createElement("label");
+        el.className = "check" + (on && !locked ? " on" : "");
+        el.innerHTML = `<input type="checkbox" ${on && !locked ? "checked" : ""} ${locked ? "disabled" : ""} />
+        <div><strong>${title}</strong><span>${locked ? "No disponible para este rol" : sub}</span></div>`;
+        if (!locked) {
+          el.querySelector("input").addEventListener("change", (e) => {
+            el.classList.toggle("on", e.target.checked);
+          });
+        }
+        root.appendChild(el);
+      }
+    </script>
+  </body>
+</html>

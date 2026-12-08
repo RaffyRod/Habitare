@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Tablero columnas · propuestas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .preview.a .t {
+        background: #fffaf2;
+        border-color: #e6d7bf;
+      }
+      .preview.a .p {
+        background: #f3f9fc;
+        border-color: #d3e2ec;
+      }
+      .preview.a .d {
+        background: #f2faf6;
+        border-color: #cfe3d8;
+      }
+      .preview.b .t {
+        background: linear-gradient(180deg, #fff4e2, #fffaf2);
+        border-color: #e2d0ad;
+      }
+      .preview.b .p {
+        background: linear-gradient(180deg, #e8f4fb, #f3f9fc);
+        border-color: #c5d9e8;
+      }
+      .preview.b .d {
+        background: linear-gradient(180deg, #dff5ea, #f2faf6);
+        border-color: #b9decc;
+      }
+      .preview.c .t {
+        background: #f6e7c8;
+        border-color: #d9b76a;
+      }
+      .preview.c .p {
+        background: #d7eaf7;
+        border-color: #7fb3d4;
+      }
+      .preview.c .d {
+        background: #d4f0e2;
+        border-color: #78c4a0;
+      }
+      .preview.d .t,
+      .preview.d .p,
+      .preview.d .d {
+        background: #f7f4ec;
+        border-color: #e2d9c8;
+        border-left-width: 4px;
+      }
+      .preview.d .t {
+        border-left-color: #c9a84c;
+      }
+      .preview.d .p {
+        border-left-color: #3b82f6;
+      }
+      .preview.d .d {
+        border-left-color: #12a36d;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="demo-bar">
+      <a href="../inversion-tabs/index.html">← Inversión mocks</a>
+      <div class="demo-actions">
+        <button type="button" id="themeBtn" class="on">Light / Dark</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Columnas del tablero · rediseño</h1>
+      <p class="muted">
+        Cuatro propuestas para Por hacer / En progreso / Finalizado. Cada una
+        muestra <strong>light y dark juntos</strong> para elegir fácil. Hover en
+        las tarjetas para ver el tooltip.
+      </p>
+    </section>
+
+    <section class="shell">
+      <div class="cards">
+        <a class="card" href="a-pastel.html">
+          <div class="preview a" aria-hidden="true">
+            <span class="t"></span><span class="p"></span
+            ><span class="d"></span>
+          </div>
+          <h2>A · Pastel</h2>
+          <p>Fondos crema/azul/verde suaves. El look original del kanban.</p>
+          <span class="chip">Clásico</span>
+        </a>
+
+        <a class="card" href="b-gradient.html">
+          <div class="preview b" aria-hidden="true">
+            <span class="t"></span><span class="p"></span
+            ><span class="d"></span>
+          </div>
+          <h2>B · Gradient tint</h2>
+          <p>Gradientes por estado. Es el estilo que está en la app ahora.</p>
+          <span class="chip ok">Actual</span>
+        </a>
+
+        <a class="card" href="c-solid.html">
+          <div class="preview c" aria-hidden="true">
+            <span class="t"></span><span class="p"></span
+            ><span class="d"></span>
+          </div>
+          <h2>C · Solid wash</h2>
+          <p>Columnas más saturadas; máximo contraste entre estados.</p>
+          <span class="chip">Fuerte</span>
+        </a>
+
+        <a class="card" href="d-rail.html">
+          <div class="preview d" aria-hidden="true">
+            <span class="t"></span><span class="p"></span
+            ><span class="d"></span>
+          </div>
+          <h2>D · Neutral + rail</h2>
+          <p>
+            Look Trello/Jira: listas grises, cards elevadas, ID MNT-###, avatar
+            y labels.
+          </p>
+          <span class="chip ok">Favorito</span>
+        </a>
+      </div>
+    </section>
+
+    <script>
+      const root = document.documentElement;
+      const btn = document.getElementById("themeBtn");
+      btn.addEventListener("click", () => {
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+      });
+    </script>
+  </body>
+</html>

@@ -10,6 +10,10 @@ import type { AuditLogRepository } from "../../domain/audit.js";
 import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
+import {
+  notifyMoneyMove,
+  type AfterMoneyMove,
+} from "../ganancias/afterMoneyMove.js";
 
 export type UpdateReceiptCommand = {
   receiptId: string;
@@ -44,6 +48,7 @@ export class UpdateReceipt {
     private readonly users: UserRepository,
     private readonly passwords: PasswordHasher,
     private readonly audit: AuditLogRepository,
+    private readonly afterMoneyMove?: AfterMoneyMove | null,
   ) {}
 
   async execute(input: UpdateReceiptCommand): Promise<Receipt> {
@@ -161,6 +166,25 @@ export class UpdateReceipt {
         },
       },
     });
+
+    if (updated.type !== "deposito") {
+      await notifyMoneyMove(
+        this.afterMoneyMove,
+        updated.periodYear,
+        updated.periodMonth,
+      );
+    }
+    if (
+      existing.type !== "deposito" &&
+      (existing.periodYear !== updated.periodYear ||
+        existing.periodMonth !== updated.periodMonth)
+    ) {
+      await notifyMoneyMove(
+        this.afterMoneyMove,
+        existing.periodYear,
+        existing.periodMonth,
+      );
+    }
 
     return updated;
   }

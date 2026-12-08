@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 · Hero span · Cobrado</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_frame.css" />
+    <style>
+      .stats--hero {
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 1024px) {
+        .stats--hero {
+          grid-template-columns: 2fr 1fr 1fr;
+          grid-template-areas: "cobrado tenants receipts" "cobrado contracts contracts";
+        }
+        .c-cobrado {
+          grid-area: cobrado;
+        }
+        .c-tenants {
+          grid-area: tenants;
+        }
+        .c-receipts {
+          grid-area: receipts;
+        }
+        .c-contracts {
+          grid-area: contracts;
+        }
+      }
+      .cobrado-hero {
+        background: linear-gradient(155deg, #1f7a54, #0f3d2c);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        min-height: 168px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+      }
+      .cobrado-hero .stat__label {
+        color: rgba(255, 255, 255, 0.82);
+      }
+      .cobrado-hero .stat__value {
+        font-size: clamp(2.6rem, 4vw, 3.6rem);
+        color: #fff;
+        letter-spacing: -0.02em;
+      }
+      .cobrado-hero .stat__hint {
+        color: rgba(247, 239, 217, 0.9);
+      }
+      .cobrado-hero .tag {
+        background: #fff;
+        color: #0f3d2c;
+        align-self: flex-start;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Propuestas</a></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">01 · Hero span</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1 class="font-brand">Dashboard</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Cobrado domina el grid (2 columnas).
+          </p>
+        </div>
+      </div>
+      <section class="stats stats--hero">
+        <article class="stat cobrado-hero c-cobrado">
+          <span class="tag">Mes actual · vivo</span>
+          <div>
+            <div class="stat__label">Cobrado (mes)</div>
+            <div class="stat__value">RD$&nbsp;74,001.75</div>
+            <div class="stat__hint">
+              Pagado + abonos parciales · misma fuente que Ganancias
+            </div>
+          </div>
+        </article>
+        <article class="stat stat--dim c-tenants">
+          <div class="stat__label">Inquilinos activos</div>
+          <div class="stat__value">24</div>
+          <div class="stat__hint">Secciones A–E</div>
+        </article>
+        <article class="stat stat--dim c-receipts">
+          <div class="stat__label">Recibos este mes</div>
+          <div class="stat__value">18</div>
+          <div class="stat__hint">6 pendientes por emitir</div>
+        </article>
+        <article class="stat stat--dim c-contracts">
+          <div class="stat__label">Contratos por vencer</div>
+          <div class="stat__value">3</div>
+          <div class="stat__hint">Próximos 90 días</div>
+        </article>
+      </section>
+    </div>
+    <script type="module">
+      import { wireTheme } from "./_shared.js";
+      wireTheme();
+    </script>
+  </body>
+</html>

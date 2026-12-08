@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
+import { TablePagination } from "../components/TablePagination";
 import {
   AptBadge,
   BtnGhost,
@@ -22,6 +23,7 @@ import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { canManageUsers, userHas } from "../lib/auth";
+import { paginateItems } from "../lib/tablePagination";
 import { parseTenantCsv } from "../lib/tenantCsv";
 import type { TenantDto } from "../types/tenant";
 
@@ -72,6 +74,7 @@ export function InquilinosPage() {
   const [contract, setContract] = useState("all");
   const [expiry, setExpiry] = useState("all");
   const [sort, setSort] = useState("apt");
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -151,6 +154,15 @@ export function InquilinosPage() {
       return a.apartment.localeCompare(b.apartment, "es", { numeric: true });
     });
   }, [tenants, query, section, contract, expiry, sort]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, section, contract, expiry, sort]);
+
+  const { slice: pagedTenants, safePage } = useMemo(
+    () => paginateItems(filtered, page),
+    [filtered, page],
+  );
 
   const sections = [...new Set(tenants.map((t) => t.section))].sort();
   const activeFilters =
@@ -294,7 +306,7 @@ export function InquilinosPage() {
       />
 
       {!showForm && !bajaTarget && error ? (
-        <p role="alert" className="mb-4 text-sm font-semibold text-red-700">
+        <p role="alert" className="mb-4 text-sm text-danger">
           {error}
         </p>
       ) : null}
@@ -426,16 +438,16 @@ export function InquilinosPage() {
                   <th className="px-3 py-3">{t("pages.tenants.colSection")}</th>
                   <th className="px-3 py-3">{t("pages.tenants.colApt")}</th>
                   <th className="px-3 py-3">{t("pages.tenants.colName")}</th>
-                  <th className="px-3 py-3 text-right">
+                  <th className="px-3 py-3 text-left">
                     {t("pages.tenants.colPhone")}
                   </th>
-                  <th className="px-3 py-3 text-right">
+                  <th className="px-3 py-3 text-left">
                     {t("pages.tenants.colRent")}
                   </th>
-                  <th className="px-3 py-3 text-right">
+                  <th className="px-3 py-3 text-left">
                     {t("pages.tenants.colPayDay")}
                   </th>
-                  <th className="px-3 py-3 text-right">
+                  <th className="px-3 py-3 text-left">
                     {t("pages.tenants.colExpiry")}
                   </th>
                   <th className="px-3 py-3 text-center">
@@ -445,7 +457,7 @@ export function InquilinosPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((tenant) => (
+                {pagedTenants.map((tenant) => (
                   <tr key={tenant.id} className="border-t border-[var(--line)]">
                     <td className="px-3 py-3">{tenant.section}</td>
                     <td className="px-3 py-3">
@@ -454,16 +466,16 @@ export function InquilinosPage() {
                     <td className="px-3 py-3 whitespace-nowrap">
                       {tenant.fullName}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums">
+                    <td className="px-3 py-3 text-left tabular-nums">
                       {tenant.phone ?? "—"}
                     </td>
-                    <td className="px-3 py-3 text-right font-semibold tabular-nums">
+                    <td className="px-3 py-3 text-left font-semibold tabular-nums">
                       {tenant.rentAmount.toLocaleString("es-DO")}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums">
+                    <td className="px-3 py-3 text-left tabular-nums">
                       {tenant.paymentDay}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-[var(--muted)]">
+                    <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
                       {tenant.contractExpiresOn
                         ? new Date(tenant.contractExpiresOn).toLocaleDateString(
                             "es-DO",
@@ -495,7 +507,7 @@ export function InquilinosPage() {
                       {tenant.isActive ? (
                         <Link
                           to={`/recibo?tenantId=${tenant.id}`}
-                          className="mr-2 rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
+                          className="btn-table mr-2 inline-flex"
                         >
                           {t("pages.tenants.actionReceipt")}
                         </Link>
@@ -503,7 +515,7 @@ export function InquilinosPage() {
                       {(canEdit || isAdmin) && tenant.isActive ? (
                         <button
                           type="button"
-                          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
+                          className="btn-table"
                           onClick={() => openEdit(tenant)}
                         >
                           {t("pages.tenants.actionEdit")}
@@ -512,7 +524,7 @@ export function InquilinosPage() {
                       {isAdmin && tenant.isActive ? (
                         <button
                           type="button"
-                          className="ml-2 rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold text-red-800"
+                          className="btn-table btn-table--danger ml-2"
                           onClick={() => {
                             setBajaTarget(tenant);
                             setBajaPassword("");
@@ -529,6 +541,12 @@ export function InquilinosPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={safePage}
+            totalItems={filtered.length}
+            onPageChange={setPage}
+            testIdPrefix="tenants"
+          />
         </PanelBody>
       </Panel>
 
@@ -553,10 +571,7 @@ export function InquilinosPage() {
               {t("pages.tenants.deactivateHint", { apt: bajaTarget.apartment })}
             </p>
             {error ? (
-              <p
-                className="mb-3 text-sm font-semibold text-red-700"
-                role="alert"
-              >
+              <p className="mb-3 text-sm text-danger" role="alert">
                 {error}
               </p>
             ) : null}
@@ -652,7 +667,7 @@ export function InquilinosPage() {
         onClose={closeTenantForm}
       >
         {error ? (
-          <p className="mb-3 text-sm font-semibold text-red-700" role="alert">
+          <p className="mb-3 text-sm text-danger" role="alert">
             {error}
           </p>
         ) : null}

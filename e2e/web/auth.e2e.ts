@@ -21,8 +21,8 @@ test.describe("Auth / Login", () => {
     await allure.story("Login inválido");
     await allure.severity("critical");
     await page.goto("/login");
-    await page.getByLabel("Usuario").fill(ADMIN_USER);
-    await page.getByLabel("Contraseña").fill("clave-incorrecta");
+    await page.getByRole("textbox", { name: "Usuario" }).fill(ADMIN_USER);
+    await page.locator("#pass").fill("clave-incorrecta");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Habitare" })).toBeVisible();
@@ -32,8 +32,8 @@ test.describe("Auth / Login", () => {
     await allure.story("Usuario inexistente");
     await allure.severity("normal");
     await page.goto("/login");
-    await page.getByLabel("Usuario").fill("no-existe-e2e");
-    await page.getByLabel("Contraseña").fill(ADMIN_PASS);
+    await page.getByRole("textbox", { name: "Usuario" }).fill("no-existe-e2e");
+    await page.locator("#pass").fill(ADMIN_PASS);
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
     await expect(page.getByRole("alert")).toBeVisible();
   });

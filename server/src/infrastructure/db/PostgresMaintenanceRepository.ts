@@ -9,10 +9,11 @@ import type {
   UpdateMaintenanceReportInput,
 } from "../../domain/maintenance.js";
 import type { Db } from "./client.js";
-import { maintenanceIssueEvents, maintenanceReports } from "./schema.js";
+import { maintenanceIssueEvents, maintenanceReports, users } from "./schema.js";
 
 function toReport(
   row: typeof maintenanceReports.$inferSelect,
+  createdByUsername: string | null = null,
 ): MaintenanceReport {
   return {
     id: row.id,
@@ -33,6 +34,7 @@ function toReport(
     category: row.category as MaintenanceReport["category"],
     boardOrder: row.boardOrder,
     createdByUserId: row.createdByUserId,
+    createdByUsername,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -97,7 +99,14 @@ export class PostgresMaintenanceRepository implements MaintenanceRepository {
       conditions.push(eq(maintenanceReports.category, filter.category));
     }
 
-    const query = this.db.select().from(maintenanceReports).$dynamic();
+    const query = this.db
+      .select({
+        report: maintenanceReports,
+        createdByUsername: users.username,
+      })
+      .from(maintenanceReports)
+      .leftJoin(users, eq(maintenanceReports.createdByUserId, users.id))
+      .$dynamic();
     const rows =
       conditions.length > 0
         ? await query
@@ -114,7 +123,9 @@ export class PostgresMaintenanceRepository implements MaintenanceRepository {
             )
             .limit(limit);
 
-    return rows.map(toReport);
+    return rows.map((row) =>
+      toReport(row.report, row.createdByUsername ?? null),
+    );
   }
 
   async findById(id: string): Promise<MaintenanceReport | null> {

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C · Checkboxes · Historial</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip sky">Opción C · Checkboxes</span>
+      </div>
+    </div>
+
+    <p class="note">
+      Activa Recibos, Notificaciones o ambos. Si marcas los dos, la tabla mezcla
+      con columna “Doc”.
+    </p>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1 class="font-brand">Historial</h1>
+          <p class="muted" style="margin: 4px 0 0">Elige qué tipos incluir</p>
+        </div>
+        <button type="button" class="btn btn-primary">Nuevo documento</button>
+      </div>
+
+      <div class="panel">
+        <div class="filters">
+          <div class="field" style="min-width: auto">
+            <label>Incluir</label>
+            <div class="check-row">
+              <label class="check-pill on" id="pill-r">
+                <input type="checkbox" id="chk-r" checked /> Recibos
+              </label>
+              <label class="check-pill on" id="pill-n">
+                <input type="checkbox" id="chk-n" checked /> Notificaciones
+              </label>
+            </div>
+          </div>
+          <div class="field grow">
+            <label for="q">Buscar</label>
+            <input id="q" placeholder="Inquilino, nº, apt…" />
+          </div>
+          <div class="field">
+            <label>Año</label>
+            <select>
+              <option>2026</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Mes</label>
+            <select>
+              <option>Todos los meses</option>
+            </select>
+          </div>
+        </div>
+        <div id="list"></div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { renderHistorial } from "./_shared.js";
+      const list = document.getElementById("list");
+      const chkR = document.getElementById("chk-r");
+      const chkN = document.getElementById("chk-n");
+      const pillR = document.getElementById("pill-r");
+      const pillN = document.getElementById("pill-n");
+
+      function paint() {
+        // Keep at least one checked
+        if (!chkR.checked && !chkN.checked) {
+          chkR.checked = true;
+        }
+        pillR.classList.toggle("on", chkR.checked);
+        pillN.classList.toggle("on", chkN.checked);
+        const mode = new Set();
+        if (chkR.checked) mode.add("recibos");
+        if (chkN.checked) mode.add("notificaciones");
+        renderHistorial(list, { mode });
+      }
+
+      chkR.addEventListener("change", paint);
+      chkN.addEventListener("change", paint);
+      paint();
+    </script>
+  </body>
+</html>

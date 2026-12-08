@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>D · Board legal · Inversión</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip warn">Opción D · Board legal</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Misma idea segmented, pero Gastos legales se ve como tablero de proceso
+      (Abierto → En proceso → Cerrado).
+    </p>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1 class="font-brand">Inversión</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Legales con flujo de estado
+          </p>
+        </div>
+        <button type="button" class="btn btn-legal">Nuevo gasto legal</button>
+      </div>
+
+      <section class="panel" style="padding: 14px 16px; margin-bottom: 12px">
+        <div
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+          "
+        >
+          <h2 class="font-brand" style="margin: 0; font-size: 1.35rem">
+            Gastos legales
+          </h2>
+          <div class="seg" role="tablist">
+            <button type="button" data-tab="maint">Mantenimientos</button>
+            <button type="button" class="on" data-tab="legal">
+              Gastos legales
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="panel" id="body"></div>
+    </div>
+
+    <script type="module">
+      import { renderMaintPlaceholder } from "./_shared.js";
+      const body = document.getElementById("body");
+
+      function renderBoard() {
+        body.innerHTML = `
+        <div class="stats">
+          <div class="stat"><span>Abiertos</span><b>1</b></div>
+          <div class="stat"><span>En proceso</span><b>1</b></div>
+          <div class="stat"><span>Cerrados / pagados</span><b>1</b></div>
+        </div>
+        <div class="kanban">
+          <div class="col">
+            <h3 class="font-brand">Abierto</h3>
+            <div class="mini">
+              <strong>Luis Alberto Rosario · 3C</strong>
+              <span>Demanda · RD$ 15,000 · 5 dic</span>
+            </div>
+          </div>
+          <div class="col">
+            <h3 class="font-brand">En proceso</h3>
+            <div class="mini">
+              <strong>Karla Noely Mateo Herrera · 2B</strong>
+              <span>Abogado · RD$ 8,500 · 28 nov</span>
+            </div>
+          </div>
+          <div class="col">
+            <h3 class="font-brand">Cerrado</h3>
+            <div class="mini">
+              <strong>Frank Encarnacion Pérez · 1A</strong>
+              <span>Notario · RD$ 3,200 · 12 nov</span>
+            </div>
+          </div>
+        </div>
+        <div class="composer">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+            <div>
+              <div class="chip legal">Alta rápida</div>
+              <h3 class="font-brand" style="margin:6px 0 0;font-size:1.2rem">Gasto legal por inquilino</h3>
+            </div>
+            <button type="button" class="btn btn-legal">Guardar</button>
+          </div>
+          <div class="composer-grid">
+            <div class="field"><label>Inquilino</label><select><option>Karla · 2B</option><option>Frank · 1A</option></select></div>
+            <div class="field"><label>Tipo</label><select><option>Abogado</option><option>Notario</option><option>Demanda</option></select></div>
+            <div class="field"><label>Monto</label><input value="8500" /></div>
+            <div class="field"><label>Estado</label><select><option>Abierto</option><option selected>En proceso</option><option>Cerrado</option></select></div>
+          </div>
+        </div>
+      `;
+      }
+
+      function paint(tab) {
+        document.querySelectorAll(".seg button").forEach((b) => {
+          b.classList.toggle("on", b.dataset.tab === tab);
+        });
+        if (tab === "legal") renderBoard();
+        else renderMaintPlaceholder(body);
+      }
+
+      document.querySelectorAll(".seg button").forEach((b) => {
+        b.addEventListener("click", () => paint(b.dataset.tab));
+      });
+
+      document.getElementById("theme").addEventListener("click", () => {
+        const root = document.documentElement;
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        document.getElementById("theme").textContent =
+          next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+
+      paint("legal");
+    </script>
+  </body>
+</html>

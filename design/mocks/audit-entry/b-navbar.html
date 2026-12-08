@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Navbar · Historial de acciones</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip warn">Opción B · Navbar</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Décima pestaña marcada con borde dorado. Compite con “Historial” (recibos)
+      y comprime todo el segmented nav — sobre todo en laptop.
+    </p>
+
+    <div class="shell">
+      <div class="chrome">
+        <div id="head"></div>
+        <div class="chrome-body">
+          <div class="callout">
+            <strong>Problema de UX</strong>
+            Ya hay 9 destinos. Sumar “Auditoría” (o “Acciones”) satura el
+            control y mezcla un informe sensible con pantallas de operación
+            diaria.
+          </div>
+          <div id="page"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { chromeOpen, auditPageHtml, wireTheme } from "./_shared.js";
+      wireTheme();
+      document.getElementById("head").outerHTML = chromeOpen({
+        menuOpen: false,
+        activeNav: "Auditoría",
+        extraNav: ["◉", "Auditoría"],
+        crowdedNav: true,
+      });
+      document.getElementById("page").innerHTML = auditPageHtml();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2 · Lista usuarios · editar páginas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Mocks</a> · Config ·
+        Usuarios</strong
+      >
+      <div class="demo-actions">
+        <span class="chip admin">Actor: Admin</span>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          id="theme"
+          style="color: #f7efd9; border-color: rgba(255, 255, 255, 0.2)"
+        >
+          Tema
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Demo · login <code>superadmin</code> / <code>super123</code>
+    </p>
+
+    <div class="shell">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="font-brand">Usuarios y permisos</h2>
+            <p>Pantallas del menú</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn" type="button">Grupos</button>
+            <button class="btn btn-primary" type="button">
+              + Nuevo usuario
+            </button>
+          </div>
+        </div>
+        <div class="panel-body" style="overflow: auto; padding-top: 8px">
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Usuario</th>
+                <th>Rol</th>
+                <th>Pantallas</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Super Admin</td>
+                <td class="mono">superadmin</td>
+                <td><span class="chip super">Super admin</span></td>
+                <td class="muted">Todas</td>
+                <td><span class="chip ok">Activo</span></td>
+                <td class="row-actions">
+                  <button class="link-btn" type="button" disabled>
+                    Páginas
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>Oficina</td>
+                <td class="mono">admin.ofic</td>
+                <td><span class="chip admin">Admin</span></td>
+                <td class="muted">Todas</td>
+                <td><span class="chip ok">Activo</span></td>
+                <td class="row-actions">
+                  <button class="link-btn" type="button" disabled>
+                    Páginas
+                  </button>
+                  <button class="link-btn danger" type="button" disabled>
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>Luis Pérez</td>
+                <td class="mono">lperez</td>
+                <td><span class="chip sub">Subadmin</span></td>
+                <td>
+                  <span
+                    class="pages-hint"
+                    tabindex="0"
+                    data-tip="Dashboard · Inquilinos · Recibo · Historial · Pagos"
+                    >5 pantallas</span
+                  >
+                </td>
+                <td><span class="chip ok">Activo</span></td>
+                <td class="row-actions">
+                  <a class="link-btn primary" href="02b-edit-pages.html"
+                    >Páginas</a
+                  >
+                  <button class="link-btn danger" type="button">
+                    Desactivar
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>Caja</td>
+                <td class="mono">cobros1</td>
+                <td><span class="chip op">Operador</span></td>
+                <td>
+                  <span
+                    class="pages-hint"
+                    tabindex="0"
+                    data-tip="Dashboard · Recibo · Notificaciones · Historial"
+                    >4 pantallas</span
+                  >
+                </td>
+                <td><span class="chip ok">Activo</span></td>
+                <td class="row-actions">
+                  <a class="link-btn primary" href="02b-edit-pages.html"
+                    >Páginas</a
+                  >
+                  <button class="link-btn danger" type="button">
+                    Desactivar
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.getElementById("theme").onclick = () => {
+        const root = document.documentElement;
+        root.setAttribute(
+          "data-theme",
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark",
+        );
+      };
+    </script>
+  </body>
+</html>

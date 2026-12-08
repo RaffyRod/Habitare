@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A · Segmented · Historial</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip">Opción A · jerarquía</span>
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <p class="note">
+      El tipo de documento va <strong>arriba y más grande</strong>. Buscar / año
+      / mes / tipo quedan como filtros secundarios. Prueba claro y oscuro con el
+      botón del demo.
+    </p>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1 class="font-brand">Historial</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Documentos emitidos del residencial
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary" id="cta">
+          Nuevo recibo
+        </button>
+      </div>
+
+      <section class="doc-switch" aria-label="Tipo de documento">
+        <div class="doc-switch__copy">
+          <p class="doc-switch__eyebrow">Vista principal</p>
+          <h2 class="doc-switch__title">¿Qué quieres revisar?</h2>
+          <p class="doc-switch__hint">
+            Cambia entre recibos y notificaciones sin mezclar el resto de
+            filtros.
+          </p>
+        </div>
+        <div class="seg" role="tablist" aria-label="Tipo de documento">
+          <button type="button" class="on" data-mode="recibos">
+            Recibos <span class="count">2</span>
+          </button>
+          <button type="button" data-mode="notificaciones">
+            Notificaciones <span class="count">2</span>
+          </button>
+          <button type="button" data-mode="todos">
+            Todos <span class="count">4</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="panel">
+        <div class="filters" aria-label="Filtros secundarios">
+          <div class="filters-label">Filtros</div>
+          <div class="field grow">
+            <label for="q">Buscar</label>
+            <input id="q" placeholder="Inquilino, nº, apt…" />
+          </div>
+          <div class="field field-year">
+            <label>Año</label>
+            <select>
+              <option>2026</option>
+            </select>
+          </div>
+          <div class="field field-month">
+            <label>Mes</label>
+            <select>
+              <option>Diciembre</option>
+              <option>Todos los meses</option>
+            </select>
+          </div>
+          <div class="field field-type" id="extra-filter">
+            <label>Tipo</label>
+            <select id="type-filter">
+              <option>Todos los tipos</option>
+              <option>Alquiler</option>
+            </select>
+          </div>
+        </div>
+        <div id="list"></div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { renderHistorial } from "./_shared.js";
+      const list = document.getElementById("list");
+      const cta = document.getElementById("cta");
+      const typeFilter = document.getElementById("type-filter");
+      const themeBtn = document.getElementById("theme-toggle");
+      let mode = "recibos";
+
+      function paint() {
+        renderHistorial(list, { mode });
+        cta.textContent =
+          mode === "notificaciones" ? "Nueva notificación" : "Nuevo recibo";
+        if (mode === "notificaciones") {
+          typeFilter.innerHTML =
+            "<option>Todos los tipos</option><option>Aumento</option><option>Desalojo</option>";
+        } else if (mode === "todos") {
+          typeFilter.innerHTML =
+            "<option>Todos los tipos</option><option>Alquiler</option><option>Aumento</option><option>Desalojo</option>";
+        } else {
+          typeFilter.innerHTML =
+            "<option>Todos los tipos</option><option>Alquiler</option><option>Mantenimiento</option>";
+        }
+        document.querySelectorAll(".seg button").forEach((b) => {
+          b.classList.toggle("on", b.dataset.mode === mode);
+        });
+      }
+
+      document.querySelectorAll(".seg button").forEach((b) => {
+        b.addEventListener("click", () => {
+          mode = b.dataset.mode;
+          paint();
+        });
+      });
+
+      themeBtn.addEventListener("click", () => {
+        const root = document.documentElement;
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+
+      paint();
+    </script>
+  </body>
+</html>

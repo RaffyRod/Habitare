@@ -5,9 +5,11 @@ import type {
 } from "../../domain/maintenance.js";
 import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
 import type { Tenant, TenantRepository } from "../../domain/tenant.js";
+import type { GananciasSnapshotRepository } from "../../domain/gananciasSnapshot.js";
 import {
   buildAptMoney,
   buildStructureMoney,
+  collectedRentCents,
   toCents,
   type StructureMoney,
 } from "../../domain/gananciasMath.js";
@@ -31,13 +33,20 @@ export type GananciasApartmentRow = {
   legal: number;
   egresos: number;
   net: number;
+  gain: number;
+  faltante: number;
 };
 
 export type GananciasMonthPoint = {
   month: number;
   income: number;
+  maintApts: number;
+  maintAreas: number;
+  legal: number;
   egresos: number;
   net: number;
+  gain: number;
+  faltante: number;
 };
 
 export type GananciasReport = {
@@ -55,10 +64,6 @@ export type GananciasReport = {
 
 function aptKey(section: string, apartment: string): string {
   return `${section.trim().toUpperCase()}|${apartment.trim().toUpperCase()}`;
-}
-
-function isPaidLike(status: Receipt["status"]): boolean {
-  return status === "pagado" || status === "parcial";
 }
 
 /**
@@ -101,8 +106,8 @@ function maintenanceInPeriod(
 }
 
 /**
- * Aggregates ingresos (alquiler cobrado), mantenimiento y legales
- * into structure + per-apartment nets. All nets verified in cents.
+ * Aggregates real collected rent (pagado + partial abonos), maintenance and
+ * legal expenses into structure + per-apartment nets. Never uses projected rent.
  */
 export class GetGanancias {
   constructor(
@@ -110,7 +115,18 @@ export class GetGanancias {
     private readonly receipts: ReceiptRepository,
     private readonly maintenance: MaintenanceRepository,
     private readonly legalExpenses: LegalExpenseRepository,
+    private readonly snapshots?: GananciasSnapshotRepository | null,
   ) {}
+
+  /**
+   * Recompute + persist month and year ledgers after money in/out.
+   * Safe to call from receipt/expense write paths (no permission check).
+   */
+  async refreshAfterMoneyMove(year: number, month: number): Promise<void> {
+    const m = Math.min(12, Math.max(1, Math.trunc(month)));
+    await this.computeAndPersist({ year, month: m });
+    await this.computeAndPersist({ year, month: null });
+  }
 
   async execute(
     actorRole: UserRole,
@@ -121,7 +137,12 @@ export class GetGanancias {
       { role: actorRole, permissions: [...actorPermissions] },
       "pages.ganancias",
     );
+    return this.computeAndPersist(query);
+  }
 
+  private async computeAndPersist(
+    query: GananciasQuery,
+  ): Promise<GananciasReport> {
     const year = query.year;
     const month =
       query.month == null || Number.isNaN(query.month)
@@ -147,13 +168,14 @@ export class GetGanancias {
     let maintAreasCents = 0;
 
     for (const r of receiptList) {
-      if (r.type !== "alquiler" || !isPaidLike(r.status)) continue;
+      const collected = collectedRentCents(r);
+      if (collected <= 0) continue;
       if (r.periodYear !== year) continue;
       if (month != null && r.periodMonth !== month) continue;
       const tenant = tenantsById.get(r.tenantId);
       if (!tenant) continue;
       const key = aptKey(tenant.section, tenant.apartment);
-      incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + toCents(r.amount));
+      incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + collected);
     }
 
     for (const m of maintList) {
@@ -262,12 +284,54 @@ export class GetGanancias {
       tenantsById,
     );
 
+    if (this.snapshots) {
+      await this.snapshots.upsertPeriod({
+        periodYear: year,
+        periodMonth: month ?? 0,
+        income: structure.income,
+        maintApts: structure.maintApts,
+        maintAreas: structure.maintAreas,
+        legal: structure.legal,
+        egresos: structure.egresos,
+        gain: structure.gain,
+        faltante: structure.faltante,
+        apartments: apartments.map((a) => ({
+          section: a.section,
+          apartment: a.apartment,
+          tenantName: a.tenantName,
+          income: a.income,
+          maint: a.maint,
+          legal: a.legal,
+          egresos: a.egresos,
+          gain: a.gain,
+          faltante: a.faltante,
+        })),
+      });
+      if (mode === "year") {
+        for (const point of monthly) {
+          await this.snapshots.upsertPeriod({
+            periodYear: year,
+            periodMonth: point.month,
+            income: point.income,
+            maintApts: point.maintApts,
+            maintAreas: point.maintAreas,
+            legal: point.legal,
+            egresos: point.egresos,
+            gain: point.gain,
+            faltante: point.faltante,
+            apartments: [],
+          });
+        }
+      }
+    }
+
     return {
       year,
       month,
       mode,
       formulaLead: mode === "year" ? "Valores de los 12 meses" : "",
-      formula: "Ingresos − mant. aptos − mant. áreas − legales",
+      formula:
+        "Alquiler cobrado (pagado + abonos) − mant. aptos − mant. áreas − legales",
       structure,
       apartments,
       bestApt,
@@ -293,12 +357,13 @@ export class GetGanancias {
       let maintAreasCents = 0;
 
       for (const r of receiptList) {
-        if (r.type !== "alquiler" || !isPaidLike(r.status)) continue;
+        const collected = collectedRentCents(r);
+        if (collected <= 0) continue;
         if (r.periodYear !== year || r.periodMonth !== m) continue;
         const tenant = tenantsById.get(r.tenantId);
         if (!tenant) continue;
         const key = aptKey(tenant.section, tenant.apartment);
-        incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + toCents(r.amount));
+        incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + collected);
       }
 
       for (const row of maintList) {
@@ -351,8 +416,13 @@ export class GetGanancias {
       points.push({
         month: m,
         income: structure.income,
+        maintApts: structure.maintApts,
+        maintAreas: structure.maintAreas,
+        legal: structure.legal,
         egresos: structure.egresos,
         net: structure.net,
+        gain: structure.gain,
+        faltante: structure.faltante,
       });
     }
 

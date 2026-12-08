@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CreateReceipt } from "./CreateReceipt.js";
 import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
 import type { Tenant, TenantRepository } from "../../domain/tenant.js";
@@ -135,6 +135,7 @@ describe("CreateReceipt", () => {
       status: "pagado" as const,
       filePath: null,
       isHistoric: false,
+      details: null,
       createdByUserId: null,
       createdAt: new Date(),
     };
@@ -229,5 +230,36 @@ describe("CreateReceipt", () => {
       kind: "deposito",
       amounts: [10000, 10000],
     });
+  });
+
+  it("refreshes ganancias ledger after alquiler cobro", async () => {
+    const afterMoneyMove = vi.fn(async () => undefined);
+    const useCase = new CreateReceipt(tenants, makeRepos(), afterMoneyMove);
+    await useCase.execute({
+      tenantId: "t1",
+      type: "alquiler",
+      issueDate: "2026-03-05",
+      periodYear: 2026,
+      periodMonth: 3,
+      amount: 10000,
+      status: "pagado",
+    });
+    expect(afterMoneyMove).toHaveBeenCalledWith(2026, 3);
+  });
+
+  it("does not refresh ganancias for deposito receipts", async () => {
+    const afterMoneyMove = vi.fn(async () => undefined);
+    const useCase = new CreateReceipt(tenants, makeRepos(), afterMoneyMove);
+    await useCase.execute({
+      tenantId: "t1",
+      type: "deposito",
+      issueDate: "2026-03-05",
+      periodYear: 2026,
+      periodMonth: 3,
+      amount: 20000,
+      status: "pagado",
+      details: { kind: "deposito", amounts: [20000] },
+    });
+    expect(afterMoneyMove).not.toHaveBeenCalled();
   });
 });

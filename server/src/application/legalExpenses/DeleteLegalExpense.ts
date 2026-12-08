@@ -8,6 +8,11 @@ import type { LegalExpenseRepository } from "../../domain/legalExpense.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type { TenantRepository } from "../../domain/tenant.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
+import {
+  notifyMoneyMove,
+  periodFromIsoDate,
+  type AfterMoneyMove,
+} from "../ganancias/afterMoneyMove.js";
 
 export type DeleteLegalExpenseCommand = {
   id: string;
@@ -27,6 +32,7 @@ export class DeleteLegalExpense {
     private readonly users: UserRepository,
     private readonly passwords: PasswordHasher,
     private readonly audit: AuditLogRepository,
+    private readonly afterMoneyMove?: AfterMoneyMove | null,
   ) {}
 
   async execute(input: DeleteLegalExpenseCommand): Promise<void> {
@@ -76,5 +82,10 @@ export class DeleteLegalExpense {
         status: existing.status,
       },
     });
+
+    const period = periodFromIsoDate(existing.expenseDate);
+    if (period) {
+      await notifyMoneyMove(this.afterMoneyMove, period.year, period.month);
+    }
   }
 }

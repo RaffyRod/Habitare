@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Inversión · tabs</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="../logo.png" alt="Habitare" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.35rem; display: block"
+            >Habitare</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            >Mocks · Inversión</span
+          >
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Inversión: Mantenimientos + Gastos legales</h1>
+      <p class="muted">
+        Misma sección <strong>Inversión</strong>, con dos vistas. Los gastos
+        legales van <strong>por inquilino</strong> (abogado, notario, demanda…).
+        Elige el patrón de tabs / layout.
+      </p>
+    </section>
+
+    <section class="cards">
+      <a class="card" href="a-segmented.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 16px;
+              top: 28px;
+              display: flex;
+              gap: 4px;
+              padding: 4px;
+              border-radius: 999px;
+              background: #e8f2ec;
+              border: 1px solid #e2d9c8;
+            "
+          >
+            <span
+              style="
+                background: #fff;
+                border-radius: 999px;
+                padding: 7px 12px;
+                font-size: 10px;
+                font-weight: 800;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+              "
+              >Mantenimientos</span
+            >
+            <span
+              style="
+                padding: 7px 12px;
+                font-size: 10px;
+                font-weight: 700;
+                color: #5c6b64;
+              "
+              >Gastos legales</span
+            >
+          </div>
+        </div>
+        <h2>A · Segmented</h2>
+        <p>
+          Píldoras arriba (como Historial). Legal: lista + composer rápido por
+          inquilino.
+        </p>
+        <span class="chip ok">Recomendado</span>
+      </a>
+
+      <a class="card" href="b-underline-tabs.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 12px;
+              right: 12px;
+              top: 22px;
+              border-bottom: 1px solid #e2d9c8;
+              display: flex;
+              gap: 10px;
+              padding: 0 6px;
+            "
+          >
+            <span
+              style="
+                padding: 10px 4px;
+                font-size: 11px;
+                font-weight: 800;
+                border-bottom: 2px solid #c9a84c;
+                color: #0b3d2e;
+              "
+              >Mantenimientos</span
+            >
+            <span
+              style="
+                padding: 10px 4px;
+                font-size: 11px;
+                font-weight: 700;
+                color: #5c6b64;
+              "
+              >Gastos legales</span
+            >
+          </div>
+        </div>
+        <h2>B · Tabs underline</h2>
+        <p>Pestañas clásicas bajo el título. Muy claro; ocupa poco.</p>
+        <span class="chip">Clásico</span>
+      </a>
+
+      <a class="card" href="c-side-rail.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 10px;
+              top: 14px;
+              bottom: 14px;
+              width: 28%;
+              border-radius: 12px;
+              background: #e8f2ec;
+              border: 1px solid #e2d9c8;
+            "
+          ></div>
+          <div
+            style="
+              position: absolute;
+              left: 36%;
+              right: 12px;
+              top: 18px;
+              height: 64px;
+              border-radius: 12px;
+              background: #f7f1e4;
+              border: 1px solid #dccfb3;
+            "
+          ></div>
+        </div>
+        <h2>C · Rail lateral</h2>
+        <p>Menú vertical Inversión · ideal si luego hay más tipos de gasto.</p>
+        <span class="chip legal">Escalable</span>
+      </a>
+
+      <a class="card" href="d-legal-board.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 10px;
+              right: 10px;
+              top: 18px;
+              display: grid;
+              grid-template-columns: 1fr 1fr 1fr;
+              gap: 6px;
+            "
+          >
+            <div
+              style="
+                height: 58px;
+                border-radius: 10px;
+                background: #fff4e5;
+                border: 1px solid #e2d9c8;
+              "
+            ></div>
+            <div
+              style="
+                height: 58px;
+                border-radius: 10px;
+                background: #e8f3fa;
+                border: 1px solid #e2d9c8;
+              "
+            ></div>
+            <div
+              style="
+                height: 58px;
+                border-radius: 10px;
+                background: #e6f5ee;
+                border: 1px solid #e2d9c8;
+              "
+            ></div>
+          </div>
+        </div>
+        <h2>D · Board legal</h2>
+        <p>
+          Gastos legales en columnas (Abierto / En proceso / Cerrado) por
+          inquilino.
+        </p>
+        <span class="chip warn">Proceso</span>
+      </a>
+    </section>
+  </body>
+</html>

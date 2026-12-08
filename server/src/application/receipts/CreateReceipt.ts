@@ -5,6 +5,10 @@ import {
 } from "../../domain/errors.js";
 import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
 import type { TenantRepository } from "../../domain/tenant.js";
+import {
+  notifyMoneyMove,
+  type AfterMoneyMove,
+} from "../ganancias/afterMoneyMove.js";
 import { GetNextReceiptNumber } from "./GetNextReceiptNumber.js";
 
 export type CreateReceiptInput = {
@@ -68,6 +72,7 @@ export class CreateReceipt {
   constructor(
     private readonly tenants: TenantRepository,
     private readonly receipts: ReceiptRepository,
+    private readonly afterMoneyMove?: AfterMoneyMove | null,
   ) {}
 
   async execute(input: CreateReceiptInput): Promise<Receipt> {
@@ -133,7 +138,7 @@ export class CreateReceipt {
       year: Number(input.issueDate.slice(0, 4)) || input.periodYear,
     });
 
-    return this.receipts.create({
+    const created = await this.receipts.create({
       number: next.number,
       tenantId: input.tenantId,
       type: input.type,
@@ -146,5 +151,15 @@ export class CreateReceipt {
       details: input.details ?? null,
       createdByUserId: input.createdByUserId ?? null,
     });
+
+    if (created.type !== "deposito") {
+      await notifyMoneyMove(
+        this.afterMoneyMove,
+        created.periodYear,
+        created.periodMonth,
+      );
+    }
+
+    return created;
   }
 }

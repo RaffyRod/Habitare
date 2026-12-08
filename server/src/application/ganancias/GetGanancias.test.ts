@@ -25,6 +25,11 @@ import type {
   Tenant,
   TenantRepository,
 } from "../../domain/tenant.js";
+import type {
+  GananciasPeriodSnapshot,
+  GananciasSnapshotRepository,
+  UpsertGananciasPeriodInput,
+} from "../../domain/gananciasSnapshot.js";
 import { toCents } from "../../domain/gananciasMath.js";
 import { GetGanancias } from "./GetGanancias.js";
 
@@ -191,6 +196,7 @@ function receipt(
     periodYear: 2026,
     filePath: null,
     isHistoric: false,
+    details: null,
     createdByUserId: null,
     createdAt: new Date(),
     ...partial,
@@ -217,6 +223,7 @@ function maint(
     category: "general",
     boardOrder: 0,
     createdByUserId: null,
+    createdByUsername: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...partial,
@@ -253,6 +260,7 @@ describe("GetGanancias", () => {
       amount: 12_000.2,
       periodMonth: 3,
       status: "parcial",
+      details: { cobro: { partialAmount: 12_000.2 } },
     }),
     receipt({
       tenantId: tenantA.id,
@@ -328,7 +336,7 @@ describe("GetGanancias", () => {
 
     expect(report.mode).toBe("month");
     expect(report.month).toBe(3);
-    expect(report.formula).toMatch(/Ingresos/);
+    expect(report.formula).toMatch(/Alquiler cobrado/);
 
     const income = 10_000.1 + 12_000.2;
     const maintApts = 1_100.3;
@@ -395,6 +403,30 @@ describe("GetGanancias", () => {
     expect(report.structure.income).toBeGreaterThan(0);
   });
 
+  it("ignores parcial alquiler without recorded abono amount", async () => {
+    const uc = new GetGanancias(
+      new MemoryTenants([tenantA, tenantB]),
+      new MemoryReceipts([
+        receipt({
+          tenantId: tenantA.id,
+          amount: 10_000,
+          periodMonth: 3,
+          status: "pagado",
+        }),
+        receipt({
+          tenantId: tenantB.id,
+          amount: 12_000,
+          periodMonth: 3,
+          status: "parcial",
+        }),
+      ]),
+      new MemoryMaintenance([]),
+      new MemoryLegal([]),
+    );
+    const report = await uc.execute("admin", [], { year: 2026, month: 3 });
+    expect(toCents(report.structure.income)).toBe(toCents(10_000));
+  });
+
   it("keeps year structure net equal to sum of monthly nets", async () => {
     const withYearMaint: MaintenanceReport[] = [
       ...maintenance,
@@ -425,5 +457,54 @@ describe("GetGanancias", () => {
     expect(toCents(report.monthly[5]!.egresos)).toBeGreaterThanOrEqual(
       toCents(3_000),
     );
+  });
+
+  it("refreshAfterMoneyMove persists month and year snapshots", async () => {
+    const upserts: UpsertGananciasPeriodInput[] = [];
+    const snapshots: GananciasSnapshotRepository = {
+      async upsertPeriod(input) {
+        upserts.push(input);
+        return {
+          id: `${input.periodYear}-${input.periodMonth}`,
+          periodYear: input.periodYear,
+          periodMonth: input.periodMonth,
+          income: input.income,
+          maintApts: input.maintApts,
+          maintAreas: input.maintAreas,
+          legal: input.legal,
+          egresos: input.egresos,
+          gain: input.gain,
+          faltante: input.faltante,
+          computedAt: new Date(),
+        } satisfies GananciasPeriodSnapshot;
+      },
+      async findPeriod() {
+        return null;
+      },
+      async listApts() {
+        return [];
+      },
+    };
+
+    const uc = new GetGanancias(
+      new MemoryTenants([tenantA, tenantB]),
+      new MemoryReceipts(receipts),
+      new MemoryMaintenance(maintenance),
+      new MemoryLegal(legales),
+      snapshots,
+    );
+
+    await uc.refreshAfterMoneyMove(2026, 3);
+
+    const monthSnap = upserts.find(
+      (u) => u.periodYear === 2026 && u.periodMonth === 3,
+    );
+    const yearSnap = upserts.find(
+      (u) => u.periodYear === 2026 && u.periodMonth === 0,
+    );
+    expect(monthSnap).toBeTruthy();
+    expect(yearSnap).toBeTruthy();
+    expect(toCents(monthSnap!.income)).toBe(toCents(10_000.1 + 12_000.2));
+    expect(monthSnap!.income).toBeGreaterThan(0);
   });
 });

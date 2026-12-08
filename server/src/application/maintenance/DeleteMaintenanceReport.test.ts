@@ -36,7 +36,8 @@ class MemoryMaintenance implements MaintenanceRepository {
   }
   async addEvent(input: {
     maintenanceId: string;
-    eventType: "created" | "status_changed" | "category_changed" | "updated" | "note";
+    eventType:
+      "created" | "status_changed" | "category_changed" | "updated" | "note";
     summary: string;
     fromValue?: string | null;
     toValue?: string | null;
@@ -101,6 +102,7 @@ const existing: MaintenanceReport = {
   category: "general",
   boardOrder: 0,
   createdByUserId: "u1",
+  createdByUsername: "admin",
   createdAt: new Date(),
   updatedAt: new Date(),
 };

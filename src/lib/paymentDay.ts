@@ -35,6 +35,7 @@ export function shouldSendReminderToday(
   paymentDay: number,
   now: Date = new Date(),
 ): boolean {
+  if (!isValidPaymentDay(paymentDay)) return false;
   const reminder = resolveReminderDate(
     now.getFullYear(),
     now.getMonth(),

@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Navigate } from "react-router-dom";
+import { GananciasTrendChart } from "../components/GananciasTrendChart";
 import {
+  BtnGhost,
   Field,
   PageHeader,
   Panel,
   PanelBody,
   PanelHead,
   filterSelectClassName,
+  inputClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -15,6 +19,12 @@ import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
 import { userHas } from "../lib/auth";
 import { formatRd } from "../lib/money";
+import { TABLE_PAGE_SIZE } from "../lib/tablePagination";
+
+type AptSortKey = "apt" | "income" | "legal" | "maint" | "gain" | "faltante";
+type SortDir = "asc" | "desc";
+
+const APT_PAGE_SIZE = TABLE_PAGE_SIZE;
 
 type StructureMoney = {
   income: number;
@@ -23,6 +33,8 @@ type StructureMoney = {
   legal: number;
   egresos: number;
   net: number;
+  gain: number;
+  faltante: number;
 };
 
 type AptRow = {
@@ -35,6 +47,16 @@ type AptRow = {
   legal: number;
   egresos: number;
   net: number;
+  gain: number;
+  faltante: number;
+};
+
+type MonthPoint = {
+  month: number;
+  income: number;
+  egresos: number;
+  gain: number;
+  faltante: number;
 };
 
 type GananciasReport = {
@@ -47,6 +69,7 @@ type GananciasReport = {
   apartments: AptRow[];
   bestApt: AptRow | null;
   worstApt: AptRow | null;
+  monthly: MonthPoint[];
 };
 
 const MONTHS = [
@@ -86,31 +109,205 @@ export function GananciasPage() {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [report, setReport] = useState<GananciasReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** null = all apartments visible (Excel default). */
+  const [selectedAptKeys, setSelectedAptKeys] = useState<string[] | null>(null);
+  const [aptFilterOpen, setAptFilterOpen] = useState(false);
+  const [aptFilterQuery, setAptFilterQuery] = useState("");
+  const [aptFilterPos, setAptFilterPos] = useState({ top: 0, left: 0 });
+  const aptFilterBtnRef = useRef<HTMLButtonElement>(null);
+  const aptFilterMenuRef = useRef<HTMLDivElement>(null);
+  const [sortKey, setSortKey] = useState<AptSortKey>("apt");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [page, setPage] = useState(1);
 
   const years = useMemo(() => {
     const y = now.getFullYear();
     return [y, y - 1, y - 2];
   }, [now]);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
     if (!token || !canView) return;
+    let cancelled = false;
     const params = new URLSearchParams();
     params.set("year", String(year));
     if (mode === "month") params.set("month", String(month));
-    const data = await apiRequest<GananciasReport>(
-      `/api/ganancias?${params.toString()}`,
-      { token },
-    );
-    setReport(data);
-    setError(null);
-  }, [token, canView, year, month, mode]);
+
+    void apiRequest<GananciasReport>(`/api/ganancias?${params.toString()}`, {
+      token,
+    })
+      .then((data) => {
+        if (cancelled) return;
+        setReport(data);
+        setError(null);
+      })
+      .catch((err: Error) => {
+        if (cancelled) return;
+        setError(err.message);
+        toast.error(err.message);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, canView, year, month, mode, toast]);
 
   useEffect(() => {
-    void load().catch((err: Error) => {
-      setError(err.message);
-      toast.error(err.message);
+    setSelectedAptKeys(null);
+    setAptFilterOpen(false);
+    setAptFilterQuery("");
+  }, [year, month, mode, report?.year, report?.month]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [
+    selectedAptKeys,
+    sortKey,
+    sortDir,
+    year,
+    month,
+    mode,
+    report?.apartments.length,
+  ]);
+
+  useEffect(() => {
+    if (!aptFilterOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (aptFilterBtnRef.current?.contains(target)) return;
+      if (aptFilterMenuRef.current?.contains(target)) return;
+      setAptFilterOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAptFilterOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [aptFilterOpen]);
+
+  function toggleSort(key: AptSortKey) {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortKey(key);
+    setSortDir(key === "apt" ? "asc" : "desc");
+  }
+
+  function openAptFilter() {
+    const rect = aptFilterBtnRef.current?.getBoundingClientRect();
+    if (rect) {
+      const menuWidth = 288;
+      const left = Math.max(
+        12,
+        Math.min(rect.left, window.innerWidth - menuWidth - 12),
+      );
+      const top =
+        rect.bottom + 4 + 320 > window.innerHeight
+          ? Math.max(12, rect.top - 324)
+          : rect.bottom + 4;
+      setAptFilterPos({ top, left });
+    }
+    setAptFilterOpen((open) => !open);
+  }
+
+  const allAptKeys = useMemo(
+    () => (report?.apartments ?? []).map((r) => r.key),
+    [report?.apartments],
+  );
+
+  const aptFilterActive =
+    selectedAptKeys != null && selectedAptKeys.length !== allAptKeys.length;
+
+  const filterOptions = useMemo(() => {
+    const q = aptFilterQuery.trim().toLowerCase();
+    const rows = [...(report?.apartments ?? [])];
+    rows.sort((a, b) =>
+      `${a.section}${a.apartment}`.localeCompare(
+        `${b.section}${b.apartment}`,
+        "es",
+      ),
+    );
+    if (!q) return rows;
+    return rows.filter((row) => {
+      const unit = `${row.section}${row.apartment}`.toLowerCase();
+      return unit.includes(q) || row.tenantName.toLowerCase().includes(q);
     });
-  }, [load, toast]);
+  }, [report?.apartments, aptFilterQuery]);
+
+  const filteredApts = useMemo(() => {
+    const rows = [...(report?.apartments ?? [])];
+    const matched =
+      selectedAptKeys == null
+        ? rows
+        : rows.filter((row) => selectedAptKeys.includes(row.key));
+
+    const dir = sortDir === "desc" ? -1 : 1;
+    matched.sort((a, b) => {
+      if (sortKey === "apt") {
+        const ua = `${a.section}${a.apartment}`.toLowerCase();
+        const ub = `${b.section}${b.apartment}`.toLowerCase();
+        if (ua < ub) return -1 * dir;
+        if (ua > ub) return 1 * dir;
+        const na = a.tenantName.toLowerCase();
+        const nb = b.tenantName.toLowerCase();
+        if (na < nb) return -1 * dir;
+        if (na > nb) return 1 * dir;
+        return 0;
+      }
+      const av = a[sortKey];
+      const bv = b[sortKey];
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return 0;
+    });
+    return matched;
+  }, [report?.apartments, selectedAptKeys, sortKey, sortDir]);
+
+  function isAptChecked(key: string): boolean {
+    if (selectedAptKeys == null) return true;
+    return selectedAptKeys.includes(key);
+  }
+
+  function toggleAptKey(key: string) {
+    const current =
+      selectedAptKeys == null ? [...allAptKeys] : [...selectedAptKeys];
+    const next = current.includes(key)
+      ? current.filter((k) => k !== key)
+      : [...current, key];
+    if (next.length === allAptKeys.length) {
+      setSelectedAptKeys(null);
+      return;
+    }
+    setSelectedAptKeys(next);
+  }
+
+  function toggleSelectAllApts() {
+    if (
+      selectedAptKeys == null ||
+      selectedAptKeys.length === allAptKeys.length
+    ) {
+      setSelectedAptKeys([]);
+      return;
+    }
+    setSelectedAptKeys(null);
+  }
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredApts.length / APT_PAGE_SIZE),
+  );
+  const safePage = Math.min(page, totalPages);
+  const pageRows = filteredApts.slice(
+    (safePage - 1) * APT_PAGE_SIZE,
+    safePage * APT_PAGE_SIZE,
+  );
+  const from =
+    filteredApts.length === 0 ? 0 : (safePage - 1) * APT_PAGE_SIZE + 1;
+  const to = Math.min(safePage * APT_PAGE_SIZE, filteredApts.length);
 
   if (!canView) {
     return <Navigate to="/dashboard" replace />;
@@ -121,6 +318,15 @@ export function GananciasPage() {
     mode === "year"
       ? `${t("common.year")} ${year}`
       : `${t(`common.month.${month}` as MessageKey)} ${year}`;
+
+  const sortColumns: Array<[AptSortKey, MessageKey]> = [
+    ["apt", "pages.earnings.colApt"],
+    ["income", "pages.earnings.colIncome"],
+    ["legal", "pages.earnings.colLegal"],
+    ["maint", "pages.earnings.colMaint"],
+    ["gain", "pages.earnings.colGain"],
+    ["faltante", "pages.earnings.colFaltante"],
+  ];
 
   return (
     <div className="ganancias-page">
@@ -202,68 +408,106 @@ export function GananciasPage() {
       ) : null}
 
       {structure ? (
-        <div className="mb-4 grid gap-3 md:grid-cols-2">
-          <section className="ganancias-hero ganancias-hero--net rounded-2xl p-5 text-white shadow-soft">
-            <span className="ganancias-hero__chip">
-              {mode === "year"
-                ? t("pages.earnings.scopeYear")
-                : t("pages.earnings.scopeMonth")}
-            </span>
-            <h2 className="mt-3 text-base font-extrabold tracking-wide">
-              {t("pages.earnings.netTitle")}
+        <div
+          className="mb-4 grid gap-3 lg:grid-cols-3"
+          data-testid="ganancias-trio"
+          data-income={structure.income.toFixed(2)}
+          data-egresos={structure.egresos.toFixed(2)}
+          data-gain={structure.gain.toFixed(2)}
+          data-faltante={structure.faltante.toFixed(2)}
+        >
+          <section className="ganancias-hero ganancias-hero--net rounded-2xl p-5 shadow-soft">
+            <h2 className="text-base font-extrabold tracking-wide">
+              {t("pages.earnings.netGainTitle")}
             </h2>
-            <p className="font-brand mt-1 text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-semibold leading-none">
-              {formatRd(structure.net)}
+            <p
+              className="ganancias-hero__value font-brand mt-2"
+              data-testid="ganancias-gain"
+              data-value={structure.gain.toFixed(2)}
+            >
+              {formatRd(structure.gain)}
             </p>
-            <div className="mt-3 flex flex-col items-start gap-2">
-              {report?.formulaLead ? (
-                <span className="ganancias-hero__lead">
-                  {report.formulaLead}
-                </span>
-              ) : null}
-              <p className="text-sm font-bold leading-relaxed">
-                {report?.formula}
-              </p>
-            </div>
-            <p className="mt-3 text-sm font-extrabold">
-              {formatRd(structure.income)} − {formatRd(structure.egresos)} ={" "}
-              {formatRd(structure.net)}
+            <p
+              className="mt-2 text-sm font-bold tabular-nums text-[var(--muted)]"
+              data-testid="ganancias-income"
+              data-value={structure.income.toFixed(2)}
+            >
+              {t("pages.earnings.colIncome")}: {formatRd(structure.income)}
             </p>
+            <span className="ganancias-hero__lead mt-3">
+              {t("pages.earnings.gainOnlyHint")}
+            </span>
           </section>
 
-          <section className="ganancias-hero ganancias-hero--out rounded-2xl p-5 text-white shadow-soft">
-            <span className="ganancias-hero__chip ganancias-hero__chip--out">
-              {t("pages.earnings.egresosChip")}
-            </span>
-            <h2 className="mt-3 text-base font-extrabold tracking-wide">
+          <section className="ganancias-hero ganancias-hero--out rounded-2xl p-5 shadow-soft">
+            <h2 className="text-base font-extrabold tracking-wide">
               {t("pages.earnings.egresosTitle")}
             </h2>
-            <p className="font-brand mt-1 text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-semibold leading-none">
+            <p
+              className="ganancias-hero__value font-brand mt-2"
+              data-testid="ganancias-egresos"
+              data-value={structure.egresos.toFixed(2)}
+            >
               {formatRd(structure.egresos)}
             </p>
-            <div className="mt-3 flex flex-col items-start gap-2">
-              <span className="ganancias-hero__lead">
-                {report?.formulaLead || periodLabel}
-              </span>
-              <p className="text-sm font-bold">
-                {t("pages.earnings.egresosFormula")}
-              </p>
-            </div>
+            <span className="ganancias-hero__lead mt-3">
+              {t("pages.earnings.egresosFormula")}
+            </span>
             <ul className="ganancias-hero__rows space-y-2 text-sm font-bold">
               <li className="flex justify-between gap-3">
                 <span>{t("pages.earnings.maintApts")}</span>
-                <span>{formatRd(structure.maintApts)}</span>
+                <span
+                  data-testid="ganancias-maint-apts"
+                  data-value={structure.maintApts.toFixed(2)}
+                >
+                  {formatRd(structure.maintApts)}
+                </span>
               </li>
               <li className="flex justify-between gap-3">
                 <span>{t("pages.earnings.maintAreas")}</span>
-                <span>{formatRd(structure.maintAreas)}</span>
+                <span
+                  data-testid="ganancias-maint-areas"
+                  data-value={structure.maintAreas.toFixed(2)}
+                >
+                  {formatRd(structure.maintAreas)}
+                </span>
               </li>
               <li className="flex justify-between gap-3">
                 <span>{t("pages.earnings.legalRow")}</span>
-                <span>{formatRd(structure.legal)}</span>
+                <span
+                  data-testid="ganancias-legal"
+                  data-value={structure.legal.toFixed(2)}
+                >
+                  {formatRd(structure.legal)}
+                </span>
               </li>
             </ul>
           </section>
+
+          <section className="ganancias-hero ganancias-hero--gap rounded-2xl p-5 shadow-soft">
+            <h2 className="text-base font-extrabold tracking-wide">
+              {t("pages.earnings.faltanteTitle")}
+            </h2>
+            <p
+              className="ganancias-hero__value font-brand mt-2"
+              data-testid="ganancias-faltante"
+              data-value={structure.faltante.toFixed(2)}
+            >
+              {formatRd(structure.faltante)}
+            </p>
+            <span className="ganancias-hero__lead mt-3">
+              {t("pages.earnings.faltanteFormula")}
+            </span>
+          </section>
+        </div>
+      ) : null}
+
+      {report?.monthly?.length ? (
+        <div className="mb-4">
+          <GananciasTrendChart
+            title={t("pages.earnings.chartTitle", { year })}
+            points={report.monthly}
+          />
         </div>
       ) : null}
 
@@ -283,9 +527,9 @@ export function GananciasPage() {
                   {report.bestApt.tenantName}
                 </p>
                 <p
-                  className={`mt-2 text-xl font-extrabold ${moneyClass(report.bestApt.net)}`}
+                  className={`mt-2 text-xl font-extrabold ${moneyClass(report.bestApt.gain)}`}
                 >
-                  {formatRd(report.bestApt.net)}
+                  {formatRd(report.bestApt.gain)}
                 </p>
               </>
             ) : (
@@ -310,9 +554,17 @@ export function GananciasPage() {
                   {report.worstApt.tenantName}
                 </p>
                 <p
-                  className={`mt-2 text-xl font-extrabold ${moneyClass(report.worstApt.net)}`}
+                  className={`mt-2 text-xl font-extrabold ${
+                    report.worstApt.faltante > 0
+                      ? "text-[var(--loss)]"
+                      : moneyClass(report.worstApt.gain)
+                  }`}
                 >
-                  {formatRd(report.worstApt.net)}
+                  {formatRd(
+                    report.worstApt.faltante > 0
+                      ? report.worstApt.faltante
+                      : report.worstApt.gain,
+                  )}
                 </p>
               </>
             ) : (
@@ -324,7 +576,7 @@ export function GananciasPage() {
         </Panel>
       </div>
 
-      <Panel>
+      <Panel className="ganancias-apts-panel">
         <PanelHead
           title={t("pages.earnings.panelTitle")}
           meta={
@@ -333,29 +585,78 @@ export function GananciasPage() {
             </span>
           }
         />
-        <div className="overflow-x-auto">
-          <table className="ganancias-table w-full min-w-[720px] text-sm">
+        <div className="overflow-x-auto" data-testid="ganancias-apts-panel">
+          <table className="ganancias-table w-full min-w-[820px] text-sm">
             <colgroup>
-              <col style={{ width: "32%" }} />
-              <col style={{ width: "15%" }} />
-              <col style={{ width: "15%" }} />
-              <col style={{ width: "13%" }} />
+              <col style={{ width: "28%" }} />
+              <col style={{ width: "14%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "17%" }} />
               <col style={{ width: "17%" }} />
             </colgroup>
             <thead>
               <tr className="border-b border-[var(--line)] bg-black/[0.03] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
-                <th className="px-3 py-2.5">{t("pages.earnings.colApt")}</th>
-                <th className="px-3 py-2.5">{t("pages.earnings.colIncome")}</th>
-                <th className="px-3 py-2.5">{t("pages.earnings.colLegal")}</th>
-                <th className="px-3 py-2.5">{t("pages.earnings.colMaint")}</th>
-                <th className="px-3 py-2.5">{t("pages.earnings.colNet")}</th>
+                {sortColumns.map(([key, labelKey]) => {
+                  const label = t(labelKey);
+                  const active = sortKey === key;
+                  return (
+                    <th key={key} className="px-3 py-2.5">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1.5 font-extrabold tracking-wide uppercase hover:text-[var(--ink)]"
+                          aria-label={t("pages.earnings.sortLabel", { label })}
+                          aria-pressed={active}
+                          data-testid={`ganancias-sort-${key}`}
+                          onClick={() => toggleSort(key)}
+                        >
+                          {label}
+                          <span
+                            aria-hidden
+                            className={`text-[0.85rem] normal-case ${active ? "" : "opacity-40"}`}
+                          >
+                            {active ? (sortDir === "desc" ? "↓" : "↑") : "↕"}
+                          </span>
+                        </button>
+                        {key === "apt" ? (
+                          <button
+                            ref={aptFilterBtnRef}
+                            type="button"
+                            className={`inline-grid h-6 w-6 place-items-center rounded-md border text-[0.7rem] transition-colors ${
+                              aptFilterActive || aptFilterOpen
+                                ? "border-[var(--green-700)] bg-[var(--green-700)] text-white"
+                                : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--green-700)] hover:text-[var(--ink)]"
+                            }`}
+                            aria-label={t("pages.earnings.filterApt")}
+                            aria-expanded={aptFilterOpen}
+                            aria-haspopup="dialog"
+                            data-testid="ganancias-apt-filter"
+                            onClick={openAptFilter}
+                          >
+                            <svg
+                              viewBox="0 0 16 16"
+                              width="12"
+                              height="12"
+                              aria-hidden="true"
+                              fill="currentColor"
+                            >
+                              <path d="M1.5 2.5h13l-4.5 5.2V13l-4-1.5V7.7L1.5 2.5z" />
+                            </svg>
+                          </button>
+                        ) : null}
+                      </div>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
-              {(report?.apartments ?? []).map((row) => (
+              {pageRows.map((row) => (
                 <tr
                   key={row.key}
                   className="border-t border-[var(--line)] even:bg-black/[0.02] dark:even:bg-white/[0.03]"
+                  data-testid={`ganancias-apt-${row.section}${row.apartment}`}
                 >
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
@@ -374,36 +675,55 @@ export function GananciasPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-2.5 font-bold tabular-nums">
+                  <td
+                    className="px-3 py-2.5 font-bold tabular-nums"
+                    data-testid={`ganancias-apt-income-${row.section}${row.apartment}`}
+                    data-value={row.income.toFixed(2)}
+                  >
                     {formatRd(row.income)}
                   </td>
                   <td
                     className={`px-3 py-2.5 font-bold tabular-nums ${row.legal ? "text-[var(--loss)]" : "text-[var(--muted)]"}`}
+                    data-testid={`ganancias-apt-legal-${row.section}${row.apartment}`}
+                    data-value={row.legal.toFixed(2)}
                   >
                     {row.legal ? formatRd(row.legal) : "—"}
                   </td>
                   <td
                     className={`px-3 py-2.5 font-bold tabular-nums ${row.maint ? "text-[var(--loss)]" : "text-[var(--muted)]"}`}
+                    data-testid={`ganancias-apt-maint-${row.section}${row.apartment}`}
+                    data-value={row.maint.toFixed(2)}
                   >
                     {row.maint ? formatRd(row.maint) : "—"}
                   </td>
                   <td className="px-3 py-2.5">
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
-                        row.net >= 0
-                          ? "bg-[var(--gain-soft)] text-[var(--gain)]"
-                          : "bg-[var(--loss-soft)] text-[var(--loss)]"
-                      }`}
+                      className="inline-flex rounded-full bg-[var(--gain-soft)] px-2.5 py-1 text-xs font-extrabold tabular-nums text-[var(--gain)]"
+                      data-testid={`ganancias-apt-gain-${row.section}${row.apartment}`}
+                      data-value={row.gain.toFixed(2)}
                     >
-                      {formatRd(row.net)}
+                      {formatRd(row.gain)}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
+                        row.faltante > 0
+                          ? "bg-[var(--loss-soft)] text-[var(--loss)]"
+                          : "bg-black/[0.05] text-[var(--muted)] dark:bg-white/10"
+                      }`}
+                      data-testid={`ganancias-apt-faltante-${row.section}${row.apartment}`}
+                      data-value={row.faltante.toFixed(2)}
+                    >
+                      {formatRd(row.faltante)}
                     </span>
                   </td>
                 </tr>
               ))}
-              {!report?.apartments.length ? (
+              {pageRows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-3 py-8 text-center text-[var(--muted)]"
                   >
                     {t("pages.earnings.empty")}
@@ -413,7 +733,119 @@ export function GananciasPage() {
             </tbody>
           </table>
         </div>
+        <PanelBody className="border-t border-[var(--line)]">
+          <div
+            className="flex flex-wrap items-center justify-between gap-3"
+            data-testid="ganancias-apt-pagination"
+          >
+            <p
+              className="m-0 text-sm text-[var(--muted)]"
+              data-testid="ganancias-apt-results"
+            >
+              {filteredApts.length === 0
+                ? t("pages.earnings.resultsZero")
+                : t("pages.earnings.resultsRange", {
+                    from,
+                    to,
+                    total: filteredApts.length,
+                  })}
+            </p>
+            <div className="flex items-center gap-2">
+              <BtnGhost
+                type="button"
+                className="text-xs"
+                disabled={safePage <= 1}
+                data-testid="ganancias-apt-prev"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                {t("pages.earnings.prev")}
+              </BtnGhost>
+              <span
+                className="text-sm font-bold tabular-nums"
+                data-testid="ganancias-apt-page"
+              >
+                {safePage} / {totalPages}
+              </span>
+              <BtnGhost
+                type="button"
+                className="text-xs"
+                disabled={safePage >= totalPages}
+                data-testid="ganancias-apt-next"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                {t("pages.earnings.next")}
+              </BtnGhost>
+            </div>
+          </div>
+        </PanelBody>
       </Panel>
+
+      {aptFilterOpen
+        ? createPortal(
+            <div
+              ref={aptFilterMenuRef}
+              role="dialog"
+              aria-label={t("pages.earnings.filterApt")}
+              data-testid="ganancias-apt-filter-menu"
+              className="fixed z-[80] w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--line)] bg-white p-2 shadow-[0_16px_40px_rgba(6,38,28,0.22)] dark:bg-[#121c18]"
+              style={{ top: aptFilterPos.top, left: aptFilterPos.left }}
+            >
+              <input
+                type="search"
+                className={`${inputClassName()} mb-2 h-9 text-sm`}
+                value={aptFilterQuery}
+                onChange={(e) => setAptFilterQuery(e.target.value)}
+                placeholder={t("pages.earnings.filterSearch")}
+                data-testid="ganancias-apt-filter-search"
+                autoFocus
+              />
+              <label className="mb-1 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
+                <input
+                  type="checkbox"
+                  checked={
+                    selectedAptKeys == null ||
+                    selectedAptKeys.length === allAptKeys.length
+                  }
+                  onChange={toggleSelectAllApts}
+                  data-testid="ganancias-apt-filter-all"
+                />
+                <span>{t("pages.earnings.filterSelectAll")}</span>
+              </label>
+              <ul className="m-0 max-h-56 list-none overflow-y-auto p-0">
+                {filterOptions.map((row) => {
+                  const unit = `${row.section}${row.apartment}`;
+                  return (
+                    <li key={row.key}>
+                      <label className="flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={isAptChecked(row.key)}
+                          onChange={() => toggleAptKey(row.key)}
+                          data-testid={`ganancias-apt-filter-opt-${unit}`}
+                        />
+                        <span className="min-w-0">
+                          <strong className="block truncate font-extrabold">
+                            {unit}
+                          </strong>
+                          <span className="block truncate text-xs text-[var(--muted)]">
+                            {row.tenantName}
+                          </span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+                {filterOptions.length === 0 ? (
+                  <li className="px-2 py-3 text-center text-xs text-[var(--muted)]">
+                    {t("pages.earnings.filterEmpty")}
+                  </li>
+                ) : null}
+              </ul>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

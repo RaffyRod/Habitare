@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>APT 03 · Inline icon</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_page.css" />
+    <link rel="stylesheet" href="_apt-icons.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="apt-index.html" style="color: inherit"
+          >← APT badges</a
+        ></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">APT 03 · Inline</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="proposal-note">
+      Icono dentro del chip a la izquierda del código (★ A1A). Más compacto; no
+      “flota” sobre la esquina.
+    </p>
+    <div class="shell" id="app"></div>
+    <script type="module">
+      import {
+        ROWS,
+        counts,
+        dashboardChrome,
+        rd,
+        statusLabel,
+        statusPillClass,
+        wireTheme,
+      } from "./_data.js";
+      import { aptBadge } from "./_apt-icons.js";
+      wireTheme();
+      const VARIANT = "inline";
+      let filter = "all";
+      function rowHtml(row) {
+        return `<tr>
+        <td>${aptBadge(row.apt, row.status, VARIANT)}</td>
+        <td>${row.name}</td>
+        <td class="num amount">${rd(row.amount)}</td>
+        <td class="status"><span class="${statusPillClass(row.status)}">${statusLabel(row.status)}</span></td>
+      </tr>`;
+      }
+      document.getElementById("app").innerHTML = `
+      ${dashboardChrome()}
+      <section class="panel">
+        <div class="panel-head"><h2 class="font-brand">Cobros del mes</h2><span class="meta" id="meta"></span></div>
+        <div class="legend-apt">
+          <span>${aptBadge("A1A", "ok", VARIANT)} Al día</span>
+          <span>${aptBadge("A2A", "pending", VARIANT)} Pendiente</span>
+          <span>${aptBadge("A4A", "partial", VARIANT)} Parcial</span>
+        </div>
+        <div class="filters">
+          <button type="button" class="filter-chip on" data-filter="all">Todos</button>
+          <button type="button" class="filter-chip" data-filter="pending">Pendientes</button>
+          <button type="button" class="filter-chip" data-filter="ok">Al día</button>
+          <button type="button" class="filter-chip" data-filter="partial">Parcial</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Apt</th><th>Inquilino</th><th class="num">Monto</th><th class="status">Estado</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </section>`;
+      const meta = document.getElementById("meta");
+      const tbody = document.getElementById("rows");
+      const chips = [...document.querySelectorAll(".filter-chip")];
+      function render() {
+        const c = counts();
+        meta.textContent = `${c.ok} al día · ${c.partial} parcial · ${c.pending} pendientes`;
+        const visible =
+          filter === "all" ? ROWS : ROWS.filter((r) => r.status === filter);
+        tbody.innerHTML = visible.map(rowHtml).join("");
+        chips.forEach((b) =>
+          b.classList.toggle("on", b.dataset.filter === filter),
+        );
+      }
+      chips.forEach((b) =>
+        b.addEventListener("click", () => {
+          filter = b.dataset.filter;
+          render();
+        }),
+      );
+      render();
+    </script>
+  </body>
+</html>

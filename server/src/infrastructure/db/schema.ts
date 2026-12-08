@@ -372,3 +372,55 @@ export const legalExpenses = pgTable("legal_expenses", {
     .notNull()
     .defaultNow(),
 });
+
+/** Aggregated earnings snapshot. period_month 0 = full year. */
+export const gananciasPeriods = pgTable(
+  "ganancias_periods",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    periodYear: integer("period_year").notNull(),
+    periodMonth: integer("period_month").notNull(),
+    income: numeric("income", { precision: 12, scale: 2 }).notNull(),
+    maintApts: numeric("maint_apts", { precision: 12, scale: 2 }).notNull(),
+    maintAreas: numeric("maint_areas", { precision: 12, scale: 2 }).notNull(),
+    legal: numeric("legal", { precision: 12, scale: 2 }).notNull(),
+    egresos: numeric("egresos", { precision: 12, scale: 2 }).notNull(),
+    gain: numeric("gain", { precision: 12, scale: 2 }).notNull(),
+    faltante: numeric("faltante", { precision: 12, scale: 2 }).notNull(),
+    computedAt: timestamp("computed_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("ganancias_periods_ym_uidx").on(
+      table.periodYear,
+      table.periodMonth,
+    ),
+  ],
+);
+
+export const gananciasPeriodApts = pgTable(
+  "ganancias_period_apts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    periodId: uuid("period_id")
+      .notNull()
+      .references(() => gananciasPeriods.id, { onDelete: "cascade" }),
+    section: varchar("section", { length: 8 }).notNull(),
+    apartment: varchar("apartment", { length: 16 }).notNull(),
+    tenantName: varchar("tenant_name", { length: 200 }).notNull(),
+    income: numeric("income", { precision: 12, scale: 2 }).notNull(),
+    maint: numeric("maint", { precision: 12, scale: 2 }).notNull(),
+    legal: numeric("legal", { precision: 12, scale: 2 }).notNull(),
+    egresos: numeric("egresos", { precision: 12, scale: 2 }).notNull(),
+    gain: numeric("gain", { precision: 12, scale: 2 }).notNull(),
+    faltante: numeric("faltante", { precision: 12, scale: 2 }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("ganancias_period_apts_uidx").on(
+      table.periodId,
+      table.section,
+      table.apartment,
+    ),
+  ],
+);

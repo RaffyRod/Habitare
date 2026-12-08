@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Historial recibos + notificaciones</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="../logo.png" alt="Habitare" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.35rem; display: block"
+            >Habitare</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            >Mocks · Historial unificado</span
+          >
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Historial: recibos y notificaciones</h1>
+      <p class="muted">
+        Misma pestaña <strong>Historial</strong>, con forma de cambiar qué se
+        lista. Acciones iguales en espíritu: <strong>Ver</strong>,
+        <strong>PDF</strong>, <strong>Editar</strong> (admin). Elige el control
+        de filtro que más te guste.
+      </p>
+    </section>
+
+    <section class="cards">
+      <a class="card" href="a-segmented.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 14px;
+              top: 28px;
+              display: flex;
+              gap: 4px;
+              padding: 4px;
+              border-radius: 999px;
+              background: #e8f2ec;
+              border: 1px solid #e2d9c8;
+            "
+          >
+            <span
+              style="
+                background: #fff;
+                border-radius: 999px;
+                padding: 6px 12px;
+                font-size: 10px;
+                font-weight: 700;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+              "
+              >Recibos</span
+            >
+            <span
+              style="
+                padding: 6px 12px;
+                font-size: 10px;
+                font-weight: 700;
+                color: #5c6b64;
+              "
+              >Notificaciones</span
+            >
+            <span
+              style="
+                padding: 6px 12px;
+                font-size: 10px;
+                font-weight: 700;
+                color: #5c6b64;
+              "
+              >Todos</span
+            >
+          </div>
+        </div>
+        <h2>A · Segmented</h2>
+        <p>
+          Píldoras Recibos / Notificaciones / Todos. Encaja con el nav actual de
+          Habitare.
+        </p>
+        <span class="chip ok">Recomendado</span>
+      </a>
+
+      <a class="card" href="b-dropdown.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 14px;
+              top: 30px;
+              width: 42%;
+              height: 34px;
+              border-radius: 12px;
+              border: 1px solid #e2d9c8;
+              background: #fff;
+              display: flex;
+              align-items: center;
+              padding: 0 10px;
+              font-size: 11px;
+              font-weight: 700;
+              color: #5c6b64;
+            "
+          >
+            Mostrar: Notificaciones ▾
+          </div>
+        </div>
+        <h2>B · Dropdown</h2>
+        <p>
+          Un select “Mostrar” junto a Año/Mes. Compacto, familiar, poco espacio.
+        </p>
+        <span class="chip">Compacto</span>
+      </a>
+
+      <a class="card" href="c-checkboxes.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 14px;
+              top: 30px;
+              display: flex;
+              gap: 8px;
+            "
+          >
+            <span
+              style="
+                border-radius: 999px;
+                border: 1px solid #1a6b4a;
+                background: #e8f2ec;
+                padding: 7px 11px;
+                font-size: 10px;
+                font-weight: 700;
+              "
+              >☑ Recibos</span
+            >
+            <span
+              style="
+                border-radius: 999px;
+                border: 1px solid #1a6b4a;
+                background: #e8f2ec;
+                padding: 7px 11px;
+                font-size: 10px;
+                font-weight: 700;
+              "
+              >☑ Notificaciones</span
+            >
+          </div>
+        </div>
+        <h2>C · Checkboxes</h2>
+        <p>
+          Activas uno, otro o ambos a la vez. Ideal si quieres ver mezclado sin
+          “Todos”.
+        </p>
+        <span class="chip sky">Multi</span>
+      </a>
+
+      <a class="card" href="d-tabs.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 10px;
+              right: 10px;
+              top: 18px;
+              border-bottom: 1px solid #e2d9c8;
+              display: flex;
+              gap: 8px;
+              padding: 0 6px;
+            "
+          >
+            <span
+              style="
+                padding: 10px 8px;
+                font-size: 11px;
+                font-weight: 700;
+                border-bottom: 2px solid #c9a84c;
+                color: #0b3d2e;
+              "
+              >Recibos</span
+            >
+            <span
+              style="
+                padding: 10px 8px;
+                font-size: 11px;
+                font-weight: 700;
+                color: #5c6b64;
+              "
+              >Notificaciones</span
+            >
+          </div>
+        </div>
+        <h2>D · Tabs</h2>
+        <p>
+          Dos pestañas claras bajo el título. Muy explícito; no mezcla tipos.
+        </p>
+        <span class="chip muted">Clásico</span>
+      </a>
+    </section>
+  </body>
+</html>

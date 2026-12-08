@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>E1 · Dúo Neto + Egresos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note" id="note"></p>
+    <div class="shell" id="root"></div>
+    <script type="module">
+      import { mount } from "./_app.js";
+      mount({
+        label: "E1 · Dúo (recomendada)",
+        note: "Dos héroes al mismo nivel: Ganancia neta (verde) y Total egresos (rojo), con desglose de mant. + legales.",
+        tableVariant: "badge",
+        egresosLayout: "duo",
+      });
+    </script>
+  </body>
+</html>

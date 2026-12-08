@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Dropdown · Historial</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip">Opción B · Dropdown</span>
+      </div>
+    </div>
+
+    <p class="note">
+      Un select “Mostrar” en la fila de filtros. Ocupa poco y se parece a
+      Año/Mes/Tipo.
+    </p>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1 class="font-brand">Historial de documentos</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Recibos y notificaciones en un solo lugar
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary" id="cta">
+          Nuevo recibo
+        </button>
+      </div>
+
+      <div class="panel">
+        <div class="filters">
+          <div class="field">
+            <label for="show">Mostrar</label>
+            <select id="show">
+              <option value="recibos">Recibos</option>
+              <option value="notificaciones">Notificaciones</option>
+              <option value="todos">Todos</option>
+            </select>
+          </div>
+          <div class="field grow">
+            <label for="q">Buscar</label>
+            <input id="q" placeholder="Inquilino, nº, apt…" />
+          </div>
+          <div class="field">
+            <label>Año</label>
+            <select>
+              <option>2026</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Mes</label>
+            <select>
+              <option>Diciembre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tipo</label>
+            <select id="type-filter">
+              <option>Todos los tipos</option>
+            </select>
+          </div>
+        </div>
+        <div id="list"></div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { renderHistorial } from "./_shared.js";
+      const list = document.getElementById("list");
+      const show = document.getElementById("show");
+      const cta = document.getElementById("cta");
+      const typeFilter = document.getElementById("type-filter");
+
+      function paint() {
+        const mode = show.value;
+        renderHistorial(list, { mode });
+        cta.textContent =
+          mode === "notificaciones" ? "Nueva notificación" : "Nuevo recibo";
+        typeFilter.innerHTML =
+          mode === "notificaciones"
+            ? "<option>Todos</option><option>Aumento</option><option>Desalojo</option>"
+            : mode === "todos"
+              ? "<option>Todos</option><option>Alquiler</option><option>Aumento</option><option>Desalojo</option>"
+              : "<option>Todos</option><option>Alquiler</option><option>Mantenimiento</option>";
+      }
+      show.addEventListener("change", paint);
+      paint();
+    </script>
+  </body>
+</html>

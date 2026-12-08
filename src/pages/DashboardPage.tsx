@@ -1,62 +1,269 @@
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
+import { TablePagination } from "../components/TablePagination";
 import {
   AptBadge,
+  type AptBadgeStatus,
   PageHeader,
   Panel,
-  PanelBody,
   PanelHead,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
+import { useToast } from "../context/ToastContext";
+import { apiRequest } from "../lib/api";
+import { userHas } from "../lib/auth";
+import { formatRd } from "../lib/money";
+import { shouldSendReminderToday } from "../lib/paymentDay";
+import { paginateItems, TABLE_PAGE_SIZE } from "../lib/tablePagination";
+import type { TenantDto } from "../types/tenant";
 
-const todayReminders = [
-  { apt: "1A", name: "Frank Encarnacion Pérez", day: 5, amount: "10,000" },
-  { apt: "2A", name: "Raúl Peguero", day: 5, amount: "10,000" },
-];
+type ReceiptDto = {
+  id: string;
+  tenantId: string;
+  type: string;
+  status: string;
+  amount: number;
+  periodYear: number;
+  periodMonth: number;
+  details?: Record<string, unknown> | null;
+};
 
-const pendingWeek = [
-  {
-    apt: "1A",
-    name: "Frank Encarnacion Pérez",
-    amount: "RD$ 10,000",
-    status: "no-receipt" as const,
-  },
-  {
-    apt: "3C",
-    name: "Emily Zamora",
-    amount: "RD$ 8,500",
-    status: "no-receipt" as const,
-  },
-  {
-    apt: "7B",
-    name: "Yanileise Morales",
-    amount: "RD$ 9,000",
-    status: "draft" as const,
-  },
-];
+type CobroFilter = "all" | AptBadgeStatus;
 
+type CobroRow = TenantDto & { cobroStatus: AptBadgeStatus };
+
+function cobroStatusForTenant(
+  tenantId: string,
+  receipts: ReceiptDto[],
+): AptBadgeStatus {
+  const mine = receipts.filter((r) => r.tenantId === tenantId);
+  if (mine.some((r) => r.status === "pagado")) return "ok";
+  if (mine.some((r) => r.status === "parcial")) return "partial";
+  return "pending";
+}
+
+type MonthCollected = {
+  income: number;
+};
+
+function daysUntil(isoDate: string, now = new Date()): number {
+  const end = new Date(`${isoDate}T12:00:00`);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.ceil((end.getTime() - start.getTime()) / 86_400_000);
+}
+
+/**
+ * Home metrics: live Cobrado (stack hero) + real tenant/receipt/contract counts.
+ */
 export function DashboardPage() {
-  const { user } = useAuth();
-  const { t } = useLocale();
+  const { token, user } = useAuth();
+  const { t, locale } = useLocale();
+  const toast = useToast();
+  const canReadGanancias = userHas(user, "pages.ganancias");
+  const canViewTenants = userHas(user, "tenants.view");
+  const canViewReceipts = userHas(user, "receipts.view");
 
-  const activity = [
-    {
-      title: t("pages.dashboard.activityGmailTitle"),
-      hint: t("pages.dashboard.activityReminderHint"),
-    },
-    {
-      title: t("pages.dashboard.activityPdfTitle"),
-      hint: t("pages.dashboard.activityPdfHint"),
-    },
-    {
-      title: t("pages.dashboard.activityBackupTitle"),
-      hint: t("pages.dashboard.activityBackupHint"),
-    },
-  ];
+  const now = useMemo(() => new Date(), []);
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const dateLocale = locale === "en" ? "en-US" : "es-DO";
+
+  const [collectedMonth, setCollectedMonth] = useState<number | null>(null);
+  const [tenants, setTenants] = useState<TenantDto[]>([]);
+  const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [cobroFilter, setCobroFilter] = useState<CobroFilter>("pending");
+  const [montoSortDir, setMontoSortDir] = useState<"asc" | "desc" | null>(null);
+  const [cobrosPage, setCobrosPage] = useState(1);
+
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+
+    const tasks: Promise<void>[] = [];
+
+    if (canReadGanancias) {
+      const params = new URLSearchParams({
+        year: String(year),
+        month: String(month),
+      });
+      tasks.push(
+        apiRequest<{ structure: MonthCollected }>(
+          `/api/ganancias?${params.toString()}`,
+          { token },
+        ).then((data) => {
+          if (!cancelled) setCollectedMonth(data.structure.income);
+        }),
+      );
+    } else {
+      setCollectedMonth(null);
+    }
+
+    if (canViewTenants) {
+      tasks.push(
+        apiRequest<{ items: TenantDto[] }>("/api/tenants", { token }).then(
+          (data) => {
+            if (!cancelled) setTenants(data.items);
+          },
+        ),
+      );
+    }
+
+    if (canViewReceipts) {
+      const params = new URLSearchParams({
+        periodYear: String(year),
+        periodMonth: String(month),
+        type: "alquiler",
+      });
+      tasks.push(
+        apiRequest<{ items: ReceiptDto[] }>(
+          `/api/receipts?${params.toString()}`,
+          { token },
+        ).then((data) => {
+          if (!cancelled) setReceipts(data.items);
+        }),
+      );
+    }
+
+    void Promise.all(tasks)
+      .catch((err: Error) => {
+        if (!cancelled) toast.error(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    token,
+    canReadGanancias,
+    canViewTenants,
+    canViewReceipts,
+    year,
+    month,
+    toast,
+  ]);
+
+  const activeTenants = useMemo(
+    () => tenants.filter((t) => t.isActive),
+    [tenants],
+  );
+
+  const receiptsThisMonth = receipts.length;
+
+  const contractsExpiring = useMemo(
+    () =>
+      activeTenants.filter((t) => {
+        if (!t.contractExpiresOn) return false;
+        const d = daysUntil(t.contractExpiresOn, now);
+        return d >= 0 && d <= 90;
+      }).length,
+    [activeTenants, now],
+  );
+
+  const todayReminders = useMemo(
+    () =>
+      activeTenants
+        .filter((t) => {
+          const day = Number(t.paymentDay);
+          return Number.isFinite(day) && shouldSendReminderToday(day, now);
+        })
+        .sort((a, b) =>
+          `${a.section}${a.apartment}`.localeCompare(
+            `${b.section}${b.apartment}`,
+            "es",
+          ),
+        ),
+    [activeTenants, now],
+  );
+
+  const monthCobros = useMemo<CobroRow[]>(() => {
+    return activeTenants
+      .map((t) => ({
+        ...t,
+        cobroStatus: cobroStatusForTenant(t.id, receipts),
+      }))
+      .sort((a, b) =>
+        `${a.section}${a.apartment}`.localeCompare(
+          `${b.section}${b.apartment}`,
+          "es",
+        ),
+      );
+  }, [activeTenants, receipts]);
+
+  const cobroCounts = useMemo(() => {
+    let ok = 0;
+    let partial = 0;
+    let pending = 0;
+    for (const row of monthCobros) {
+      if (row.cobroStatus === "ok") ok += 1;
+      else if (row.cobroStatus === "partial") partial += 1;
+      else pending += 1;
+    }
+    return { ok, partial, pending, total: monthCobros.length };
+  }, [monthCobros]);
+
+  const filteredCobros = useMemo(() => {
+    const base =
+      cobroFilter === "all"
+        ? [...monthCobros]
+        : monthCobros.filter((r) => r.cobroStatus === cobroFilter);
+    if (montoSortDir == null) return base;
+    const dir = montoSortDir === "desc" ? -1 : 1;
+    base.sort(
+      (a, b) =>
+        (Number(a.rentAmount) - Number(b.rentAmount)) * dir ||
+        `${a.section}${a.apartment}`.localeCompare(
+          `${b.section}${b.apartment}`,
+          "es",
+        ),
+    );
+    return base;
+  }, [monthCobros, cobroFilter, montoSortDir]);
+
+  const { slice: pagedCobros, safePage: cobrosSafePage } = useMemo(
+    () => paginateItems(filteredCobros, cobrosPage, TABLE_PAGE_SIZE),
+    [filteredCobros, cobrosPage],
+  );
+
+  const expectedMonthRent = useMemo(
+    () =>
+      activeTenants.reduce((sum, t) => sum + (Number(t.rentAmount) || 0), 0),
+    [activeTenants],
+  );
+
+  const pendingCollect =
+    canViewTenants && canReadGanancias && collectedMonth != null
+      ? Math.max(0, expectedMonthRent - collectedMonth)
+      : null;
+
+  const collectedValue = loading
+    ? "…"
+    : collectedMonth == null
+      ? "—"
+      : formatRd(collectedMonth);
+
+  const pendingCollectValue = loading
+    ? "…"
+    : pendingCollect == null
+      ? "—"
+      : formatRd(pendingCollect);
+
+  const monthLabel = now.toLocaleDateString(dateLocale, {
+    month: "long",
+    year: "numeric",
+  });
 
   return (
-    <div>
+    <div className="dashboard-page">
       <PageHeader
         title={t("pages.dashboard.title")}
         description={t("pages.dashboard.description", {
@@ -80,41 +287,120 @@ export function DashboardPage() {
         }
       />
 
-      <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: t("pages.dashboard.statTenants"),
-            value: "24",
-            hint: t("pages.dashboard.statActiveHint"),
-          },
-          {
-            label: t("pages.dashboard.statReceipts"),
-            value: "18",
-            hint: t("pages.dashboard.statReceiptsHint"),
-          },
-          {
-            label: t("pages.dashboard.statContracts"),
-            value: "3",
-            hint: t("pages.dashboard.statContractsHint"),
-          },
-          {
-            label: t("pages.dashboard.statCollected"),
-            value: "RD$162k",
-            hint: t("pages.dashboard.statCollectedHint"),
-          },
-        ].map((stat) => (
+      <section className="dashboard-stack mb-6 grid gap-3">
+        <div className="dashboard-stack__money">
           <article
-            key={stat.label}
+            className="dashboard-cobrado rounded-2xl p-5 shadow-soft sm:p-6"
+            data-testid="dashboard-collected-card"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-sm font-bold tracking-wide text-white/80">
+                  {t("pages.dashboard.statCollected")}
+                </div>
+                <div
+                  className="dashboard-cobrado__value font-brand mt-1"
+                  data-testid="dashboard-collected-month"
+                  data-value={
+                    collectedMonth != null
+                      ? collectedMonth.toFixed(2)
+                      : undefined
+                  }
+                >
+                  {collectedValue}
+                </div>
+                <div className="mt-2 text-xs font-semibold text-[var(--gold-100)]">
+                  {t("pages.dashboard.statCollectedHint")} · {monthLabel}
+                </div>
+              </div>
+              {canReadGanancias ? (
+                <Link
+                  to="/ganancias"
+                  className="dashboard-cobrado__link shrink-0"
+                >
+                  {t("pages.dashboard.viewGanancias")}
+                </Link>
+              ) : null}
+            </div>
+          </article>
+
+          <article
+            className="dashboard-pending-collect rounded-2xl p-5 shadow-soft sm:p-6"
+            data-testid="dashboard-pending-collect-card"
+          >
+            <div className="text-sm font-bold tracking-wide text-white/85">
+              {t("pages.dashboard.statPendingCollect")}
+            </div>
+            <div
+              className="dashboard-pending-collect__value font-brand mt-1 tabular-nums"
+              data-testid="dashboard-pending-collect"
+              data-value={
+                pendingCollect != null ? pendingCollect.toFixed(2) : undefined
+              }
+            >
+              {pendingCollectValue}
+            </div>
+            <div className="mt-2 text-xs font-semibold text-white/80">
+              {t("pages.dashboard.statPendingCollectHint")} · {monthLabel}
+            </div>
+          </article>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <article
             className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
             style={{ background: "var(--surface)" }}
           >
-            <div className="text-sm text-[var(--muted)]">{stat.label}</div>
-            <div className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]">
-              {stat.value}
+            <div className="text-sm text-[var(--muted)]">
+              {t("pages.dashboard.statTenants")}
             </div>
-            <div className="mt-2 text-xs text-[var(--muted)]">{stat.hint}</div>
+            <div
+              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
+              data-testid="dashboard-stat-tenants"
+            >
+              {loading ? "…" : canViewTenants ? activeTenants.length : "—"}
+            </div>
+            <div className="mt-2 text-xs text-[var(--muted)]">
+              {t("pages.dashboard.statActiveHint")}
+            </div>
           </article>
-        ))}
+          <article
+            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
+            style={{ background: "var(--surface)" }}
+          >
+            <div className="text-sm text-[var(--muted)]">
+              {t("pages.dashboard.statReceipts")}
+            </div>
+            <div
+              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
+              data-testid="dashboard-stat-receipts"
+            >
+              {loading ? "…" : canViewReceipts ? receiptsThisMonth : "—"}
+            </div>
+            <div className="mt-2 text-xs text-[var(--muted)]">
+              {t("pages.dashboard.statReceiptsHintLive", {
+                n: cobroCounts.pending,
+              })}
+            </div>
+          </article>
+          <article
+            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
+            style={{ background: "var(--surface)" }}
+          >
+            <div className="text-sm text-[var(--muted)]">
+              {t("pages.dashboard.statContracts")}
+            </div>
+            <div
+              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
+              data-testid="dashboard-stat-contracts"
+            >
+              {loading ? "…" : canViewTenants ? contractsExpiring : "—"}
+            </div>
+            <div className="mt-2 text-xs text-[var(--muted)]">
+              {t("pages.dashboard.statContractsHint")}
+            </div>
+          </article>
+        </div>
       </section>
 
       <section className="mb-6 grid gap-3 md:grid-cols-3">
@@ -155,48 +441,49 @@ export function DashboardPage() {
         <PanelHead
           title={t("pages.dashboard.todayReminders")}
           meta={
-            <StatusPill tone="warn">
-              {t("pages.dashboard.remindersSent", { n: 2 })}
+            <StatusPill tone={todayReminders.length ? "warn" : "info"}>
+              {t("pages.dashboard.remindersDue", { n: todayReminders.length })}
             </StatusPill>
           }
         />
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
               <tr>
                 <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
-                <th className="px-4 py-3">{t("pages.dashboard.colTenant")}</th>
-                <th className="px-4 py-3 text-right">
+                <th className="px-4 py-3 w-full">
+                  {t("pages.dashboard.colTenant")}
+                </th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">
                   {t("pages.dashboard.colDayAgreed")}
                 </th>
-                <th className="px-4 py-3 text-right">
+                <th className="px-4 py-3 text-right whitespace-nowrap">
                   {t("pages.dashboard.colAmount")}
-                </th>
-                <th className="px-4 py-3 text-center">
-                  {t("pages.dashboard.colReminder")}
                 </th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>
               {todayReminders.map((row) => (
-                <tr key={row.apt} className="border-t border-[var(--line)]">
+                <tr key={row.id} className="border-t border-[var(--line)]">
                   <td className="px-4 py-3">
-                    <AptBadge>{row.apt}</AptBadge>
+                    <AptBadge>
+                      {row.section}
+                      {row.apartment}
+                    </AptBadge>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">{row.name}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    Día {row.day}
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {row.fullName}
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums">
-                    {row.amount}
+                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                    {t("pages.dashboard.dayN", { n: row.paymentDay })}
                   </td>
-                  <td className="px-4 py-3 text-center">
-                    <StatusPill tone="ok">Enviado 00:00</StatusPill>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
+                    {formatRd(row.rentAmount)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link
-                      to="/recibo"
+                      to={`/recibo?tenantId=${row.id}`}
                       className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                     >
                       {t("nav.receipts_new")}
@@ -204,81 +491,158 @@ export function DashboardPage() {
                   </td>
                 </tr>
               ))}
+              {!loading && todayReminders.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="px-4 py-8 text-center text-[var(--muted)]"
+                  >
+                    {t("pages.dashboard.emptyReminders")}
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel>
-          <PanelHead
-            title={t("pages.dashboard.pendingWeek")}
-            meta={<span className="text-xs text-[var(--muted)]">6 apts</span>}
-          />
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
-                <tr>
-                  <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
-                  <th className="px-4 py-3">
-                    {t("pages.dashboard.colTenant")}
-                  </th>
-                  <th className="px-4 py-3 text-right">
+      <Panel>
+        <PanelHead
+          title={t("pages.dashboard.monthCobros")}
+          meta={
+            <span className="text-xs text-[var(--muted)]">
+              {t("pages.dashboard.cobrosMeta", {
+                ok: cobroCounts.ok,
+                partial: cobroCounts.partial,
+                pending: cobroCounts.pending,
+              })}
+            </span>
+          }
+        />
+        <div
+          className="dashboard-cobro-filters"
+          role="tablist"
+          aria-label={t("pages.dashboard.cobrosFilterLabel")}
+        >
+          {(
+            [
+              ["all", t("pages.dashboard.filterAll")],
+              ["pending", t("pages.dashboard.filterPending")],
+              ["ok", t("pages.dashboard.filterOk")],
+              ["partial", t("pages.dashboard.filterPartial")],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={cobroFilter === key}
+              className={`dashboard-cobro-filter${cobroFilter === key ? " is-on" : ""}`}
+              onClick={() => {
+                setCobroFilter(key);
+                setCobrosPage(1);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="dashboard-cobros-table w-full min-w-[560px] text-sm">
+            <colgroup>
+              <col className="dashboard-cobros-table__apt" />
+              <col />
+              <col className="dashboard-cobros-table__monto" />
+              <col className="dashboard-cobros-table__estado" />
+            </colgroup>
+            <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
+              <tr>
+                <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
+                <th className="px-4 py-3">{t("pages.dashboard.colTenant")}</th>
+                <th className="px-4 py-3 text-left whitespace-nowrap">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 font-extrabold tracking-wide uppercase hover:text-[var(--ink)]"
+                    aria-label={t("pages.dashboard.sortAmount")}
+                    aria-pressed={montoSortDir != null}
+                    data-testid="dashboard-sort-monto"
+                    onClick={() => {
+                      setMontoSortDir((prev) =>
+                        prev == null ? "desc" : prev === "desc" ? "asc" : null,
+                      );
+                      setCobrosPage(1);
+                    }}
+                  >
                     {t("pages.dashboard.colAmount")}
-                  </th>
-                  <th className="px-4 py-3 text-center">
-                    {t("pages.dashboard.colStatus")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {pendingWeek.map((row) => (
-                  <tr key={row.apt} className="border-t border-[var(--line)]">
-                    <td className="px-4 py-3">
-                      <AptBadge>{row.apt}</AptBadge>
-                    </td>
-                    <td className="px-4 py-3">{row.name}</td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
-                      {row.amount}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <StatusPill
-                        tone={row.status === "draft" ? "info" : "warn"}
-                      >
-                        {row.status === "draft"
-                          ? t("pages.dashboard.statusDraft")
+                    <span
+                      aria-hidden
+                      className={`text-[0.85rem] normal-case ${montoSortDir ? "" : "opacity-40"}`}
+                    >
+                      {montoSortDir == null
+                        ? "↕"
+                        : montoSortDir === "desc"
+                          ? "↓"
+                          : "↑"}
+                    </span>
+                  </button>
+                </th>
+                <th className="px-4 py-3 text-left whitespace-nowrap">
+                  {t("pages.dashboard.colStatus")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {pagedCobros.map((row) => (
+                <tr key={row.id} className="border-t border-[var(--line)]">
+                  <td className="dashboard-cobros-table__apt-cell px-4 py-3 align-middle">
+                    <AptBadge status={row.cobroStatus}>
+                      {row.section}
+                      {row.apartment}
+                    </AptBadge>
+                  </td>
+                  <td className="px-4 py-3 align-middle">{row.fullName}</td>
+                  <td className="px-4 py-3 align-middle text-left font-semibold tabular-nums whitespace-nowrap">
+                    {formatRd(row.rentAmount)}
+                  </td>
+                  <td className="px-4 py-3 align-middle text-left whitespace-nowrap">
+                    <StatusPill
+                      tone={
+                        row.cobroStatus === "ok"
+                          ? "ok"
+                          : row.cobroStatus === "partial"
+                            ? "warn"
+                            : "bad"
+                      }
+                    >
+                      {row.cobroStatus === "ok"
+                        ? t("pages.dashboard.statusOk")
+                        : row.cobroStatus === "partial"
+                          ? t("pages.dashboard.statusPartial")
                           : t("pages.dashboard.statusNoReceipt")}
-                      </StatusPill>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-
-        <Panel>
-          <PanelHead title={t("pages.dashboard.recentActivity")} />
-          <PanelBody className="grid gap-3">
-            {activity.map((item) => (
-              <div
-                key={item.title}
-                className="flex items-center justify-between gap-3 border-b border-[var(--line)] pb-3 last:border-0 last:pb-0"
-              >
-                <div>
-                  <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                    {item.title}
-                  </strong>
-                  <span className="text-xs text-[var(--muted)]">
-                    {item.hint}
-                  </span>
-                </div>
-                <StatusPill tone="ok">OK</StatusPill>
-              </div>
-            ))}
-          </PanelBody>
-        </Panel>
-      </div>
+                    </StatusPill>
+                  </td>
+                </tr>
+              ))}
+              {!loading && filteredCobros.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="px-4 py-8 text-center text-[var(--muted)]"
+                  >
+                    {t("pages.dashboard.emptyCobrosFilter")}
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+        <TablePagination
+          page={cobrosSafePage}
+          totalItems={filteredCobros.length}
+          onPageChange={setCobrosPage}
+          testIdPrefix="dashboard-cobros"
+        />
+      </Panel>
     </div>
   );
 }

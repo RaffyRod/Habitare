@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>09 · Comparar periodos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      Este mes vs anterior: delta del neto de estructura, luego tabla de aptos
+      del periodo actual.
+    </p>
+    <div class="shell" id="root"></div>
+    <script type="module">
+      import {
+        STRUCTURE,
+        rd,
+        wireTheme,
+        demoBar,
+        aptTableRows,
+      } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar(
+        "09 · Comparar periodos",
+      );
+      wireTheme();
+      const prev = Math.round(STRUCTURE.netStrict * 0.91);
+      const delta = STRUCTURE.netStrict - prev;
+      document.getElementById("root").innerHTML = `
+      <div class="page-head">
+        <div>
+          <span class="chip admin">Solo admin</span>
+          <h1 class="font-brand">Ganancias</h1>
+          <p class="muted" style="margin:4px 0 0">Comparativo mensuales · estructura</p>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:12px">
+        <div class="kpi"><span>Nov 2026</span><b>${rd(prev)}</b></div>
+        <div class="kpi gain"><span>Dic 2026</span><b>${rd(STRUCTURE.netStrict)}</b></div>
+        <div class="kpi ${delta >= 0 ? "gain" : "loss"}"><span>Δ vs mes anterior</span><b>${delta >= 0 ? "+" : ""}${rd(delta)}</b></div>
+      </div>
+      <div class="panel" style="padding:16px;margin-bottom:12px">
+        <h2 class="font-brand" style="margin:0 0 8px">Cómo se arma Dic</h2>
+        <div class="formula">
+          <span>${rd(STRUCTURE.income)} ingresos</span>
+          <span class="op">−</span>
+          <span>${rd(STRUCTURE.maintApts)} mant. aptos</span>
+          <span class="op">−</span>
+          <span>${rd(STRUCTURE.maintAreas)} mant. áreas</span>
+          <span class="op">=</span>
+          <span class="pos">${rd(STRUCTURE.netStrict)}</span>
+        </div>
+      </div>
+      <div class="panel" style="padding:16px">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <h2 class="font-brand" style="margin:0">Apartamentos · Dic 2026</h2>
+          <span class="chip muted">Ingreso − legales − mant.</span>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Apto</th><th>Ingreso</th><th>Legales</th><th>Mant.</th><th>Neto</th></tr></thead>
+          <tbody>${aptTableRows()}</tbody>
+        </table></div>
+      </div>`;
+    </script>
+  </body>
+</html>

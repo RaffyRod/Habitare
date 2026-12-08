@@ -1,0 +1,173 @@
+/* Apt status badges · icon variants */
+
+.apt-s {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 9px;
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.apt-s__ico {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+.apt-s__ico svg {
+  width: 10px;
+  height: 10px;
+  display: block;
+}
+
+/* Status colors — both themes · high-contrast icons */
+.apt-s--ok {
+  background: #176b45;
+  color: #fff;
+}
+.apt-s--ok .apt-s__ico {
+  background: #0a3d28;
+  color: #ffe566;
+}
+.apt-s--pending {
+  background: #b42318;
+  color: #fff;
+}
+.apt-s--pending .apt-s__ico {
+  background: #5c100c;
+  color: #fff;
+}
+.apt-s--partial {
+  background: #b8860b;
+  color: #fff;
+}
+.apt-s--partial .apt-s__ico {
+  background: #5c4505;
+  color: #ffe9a8;
+}
+
+[data-theme="dark"] .apt-s--ok {
+  background: #22a066;
+  color: #fff;
+}
+[data-theme="dark"] .apt-s--ok .apt-s__ico {
+  background: #0d4a30;
+  color: #ffe566;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px rgba(255, 229, 102, 0.35);
+}
+[data-theme="dark"] .apt-s--pending {
+  background: #e04b40;
+  color: #fff;
+}
+[data-theme="dark"] .apt-s--pending .apt-s__ico {
+  background: #7a1812;
+  color: #fff;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px rgba(255, 255, 255, 0.28);
+}
+[data-theme="dark"] .apt-s--partial {
+  background: #d4a017;
+  color: #141000;
+}
+[data-theme="dark"] .apt-s--partial .apt-s__ico {
+  background: #6b5208;
+  color: #ffe9a8;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px rgba(255, 233, 168, 0.4);
+}
+
+/* Variant B · larger corner burst */
+.apt-s--burst {
+  padding: 0.42rem 0.65rem;
+  border-radius: 11px;
+}
+.apt-s--burst .apt-s__ico {
+  top: -8px;
+  left: -8px;
+  width: 18px;
+  height: 18px;
+}
+.apt-s--burst .apt-s__ico svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* Variant C · inline icon (no corner) */
+.apt-s--inline {
+  gap: 5px;
+  padding-left: 0.45rem;
+}
+.apt-s--inline .apt-s__ico {
+  position: static;
+  width: 14px;
+  height: 14px;
+  box-shadow: none;
+  border: 0;
+  background: transparent !important;
+}
+.apt-s--inline.apt-s--ok .apt-s__ico {
+  color: #ffe566;
+}
+.apt-s--inline.apt-s--pending .apt-s__ico {
+  color: #fff;
+}
+.apt-s--inline.apt-s--partial .apt-s__ico {
+  color: #1a1400;
+}
+.apt-s--inline .apt-s__ico svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Variant D · deep partial (white text on amber) */
+.apt-s--partial-deep {
+  background: #b8860b;
+  color: #fff;
+}
+.apt-s--partial-deep .apt-s__ico {
+  background: #8a6508;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+[data-theme="dark"] .apt-s--partial-deep {
+  background: #d4a017;
+  color: #141000;
+}
+[data-theme="dark"] .apt-s--partial-deep .apt-s__ico {
+  background: #a67c00;
+  color: #fff;
+}
+
+.legend-apt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 16px 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.legend-apt > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

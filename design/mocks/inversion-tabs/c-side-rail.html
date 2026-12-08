@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C · Rail · Inversión</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip legal">Opción C · Rail</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Navegación lateral fija. Encaja si más adelante agregas otros tipos
+      (seguros, mejoras, etc.).
+    </p>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1 class="font-brand">Inversión</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Menú de categorías a la izquierda
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary" id="cta">
+          Registrar gasto
+        </button>
+      </div>
+
+      <div class="panel">
+        <div class="rail">
+          <nav aria-label="Categorías">
+            <button type="button" class="on" data-tab="maint">
+              Mantenimientos
+            </button>
+            <button type="button" data-tab="legal">Gastos legales</button>
+            <div
+              style="
+                margin-top: 16px;
+                padding: 10px;
+                border-radius: 12px;
+                border: 1px dashed var(--line);
+                font-size: 0.8rem;
+                color: var(--muted);
+              "
+            >
+              Futuro: Seguros, Mejoras…
+            </div>
+          </nav>
+          <div id="body"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { renderLegalList, renderMaintPlaceholder } from "./_shared.js";
+      const body = document.getElementById("body");
+      const cta = document.getElementById("cta");
+      let tab = "maint";
+
+      function paint() {
+        document.querySelectorAll(".rail nav button[data-tab]").forEach((b) => {
+          b.classList.toggle("on", b.dataset.tab === tab);
+        });
+        if (tab === "legal") {
+          renderLegalList(body);
+          cta.textContent = "Nuevo gasto legal";
+          cta.className = "btn btn-legal";
+        } else {
+          renderMaintPlaceholder(body);
+          cta.textContent = "Registrar gasto";
+          cta.className = "btn btn-primary";
+        }
+      }
+
+      document.querySelectorAll(".rail nav button[data-tab]").forEach((b) => {
+        b.addEventListener("click", () => {
+          tab = b.dataset.tab;
+          paint();
+        });
+      });
+
+      document.getElementById("theme").addEventListener("click", () => {
+        const root = document.documentElement;
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        document.getElementById("theme").textContent =
+          next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+
+      paint();
+    </script>
+  </body>
+</html>

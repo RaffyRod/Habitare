@@ -77,7 +77,7 @@ export function PanelHead({
 
 /** Compact control for toolbar filters (not full h-11 form fields). */
 export function filterSelectClassName() {
-  return "box-border h-8 w-auto min-w-[5.5rem] rounded-lg border border-[var(--line)] bg-white px-2 pr-7 text-sm leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]";
+  return "box-border h-8 w-max min-w-[5.5rem] shrink-0 rounded-lg border border-[var(--line)] bg-white px-2 pr-7 text-sm leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]";
 }
 
 export function PanelBody({
@@ -204,10 +204,59 @@ export function MoneyInput({
   );
 }
 
-export function AptBadge({ children }: { children: ReactNode }) {
+export type AptBadgeStatus = "ok" | "pending" | "partial";
+
+function AptStatusIcon({ status }: { status: AptBadgeStatus }) {
+  if (status === "ok") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M12 2.6l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.8 6.2 20.2l1.5-6.5-5-4.4 6.6-.6L12 2.6z"
+        />
+      </svg>
+    );
+  }
+  if (status === "partial") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M7.5 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zm9 10a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zM17.7 5.3l1.4 1.4L6.7 18.7 5.3 17.3 17.7 5.3z"
+        />
+      </svg>
+    );
+  }
   return (
-    <span className="rounded-md bg-[var(--gold-100)] px-2 py-0.5 text-xs font-bold text-[var(--green-900)]">
-      {children}
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M14.2 3.1c.3-.4.9-.5 1.3-.2l1.2.9c.4.3.5.9.2 1.3l-.5.7c.9.4 1.7 1 2.3 1.8l.8-.3c.5-.2 1 .1 1.2.6l.4 1.3c.2.5-.1 1-.6 1.2l-.9.3c.1.5.1 1 .1 1.5 0 4.1-3.3 7.4-7.4 7.4S5 16.4 5 12.3 8.3 4.9 12.4 4.9c.7 0 1.4.1 2 .3l-.2-.7zm-1.8 6.2c-2.3 0-4.1 1.9-4.1 4.1s1.9 4.1 4.1 4.1 4.1-1.9 4.1-4.1-1.8-4.1-4.1-4.1z"
+      />
+      <circle fill="currentColor" cx="18.2" cy="4.2" r="1.1" />
+    </svg>
+  );
+}
+
+/**
+ * Apartment chip. Optional status uses corner-burst icon (star / bomb / %).
+ */
+export function AptBadge({
+  children,
+  status,
+}: {
+  children: ReactNode;
+  status?: AptBadgeStatus;
+}) {
+  if (!status) {
+    return <span className="apt-badge">{children}</span>;
+  }
+  return (
+    <span className={`apt-status apt-status--${status} apt-status--burst`}>
+      <span className="apt-status__ico" aria-hidden="true">
+        <AptStatusIcon status={status} />
+      </span>
+      <span className="apt-status__label">{children}</span>
     </span>
   );
 }

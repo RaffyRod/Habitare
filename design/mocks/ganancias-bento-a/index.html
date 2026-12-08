@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Ganancias mocks</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong>Habitare · Mocks</strong>
+      <div class="demo-actions">
+        <span class="chip">Ganancias A</span>
+        <span class="chip admin">¿Dónde van los egresos?</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <div class="panel">
+        <span class="chip ok">Nuevo</span>
+        <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.8rem">
+          Dónde mostrar el total de egresos
+        </h1>
+        <p class="muted" style="margin: 0; max-width: 70ch">
+          Hoy el hero destaca el neto. Aquí hay 3 sitios para el total de
+          egresos (mant. aptos + áreas + legales). Recomiendo E1.
+        </p>
+      </div>
+    </div>
+
+    <div class="gallery">
+      <a class="card" href="e1-duo.html">
+        <span class="chip ok">E1 · Recomendada</span>
+        <h2 class="font-brand">Dúo Neto + Egresos</h2>
+        <p>
+          Dos héroes al mismo peso visual: verde = neto, rojo = egresos con
+          desglose.
+        </p>
+      </a>
+      <a class="card" href="e2-strip.html">
+        <span class="chip">E2</span>
+        <h2 class="font-brand">Franja Ingresos | Egresos | Neto</h2>
+        <p>
+          Barra bajo los filtros. Rápida de escanear; el hero queda para
+          detalle.
+        </p>
+      </a>
+      <a class="card" href="e3-kpi.html">
+        <span class="chip">E3</span>
+        <h2 class="font-brand">KPI al lado de aptos</h2>
+        <p>
+          Tarjeta Egresos entre Mejor apto y Menor neto, sin romper el hero.
+        </p>
+      </a>
+    </div>
+
+    <div class="verdict" style="margin-top: 8px">
+      <div class="panel">
+        <span class="chip muted">Tabla</span>
+        <h2 class="font-brand" style="margin: 8px 0 6px; font-size: 1.35rem">
+          Skins de tabla (T4)
+        </h2>
+      </div>
+    </div>
+    <div class="gallery">
+      <a class="card" href="t4-badge.html">
+        <span class="chip">T4a</span>
+        <h2 class="font-brand">Píldora + zebra</h2>
+        <p>Tabla limpia alineada.</p>
+      </a>
+      <a class="card" href="t4-ledger.html">
+        <span class="chip">T4b</span>
+        <h2 class="font-brand">Ledger</h2>
+        <p>Cabecera oscura.</p>
+      </a>
+      <a class="card" href="t4-band.html">
+        <span class="chip">T4c</span>
+        <h2 class="font-brand">Bandas</h2>
+        <p>Tintado por tipo.</p>
+      </a>
+      <a class="card" href="t4-lift.html">
+        <span class="chip">T4d</span>
+        <h2 class="font-brand">Hover</h2>
+        <p>Acento dorado.</p>
+      </a>
+    </div>
+
+    <script type="module">
+      import { wireTheme } from "./_shared.js";
+      wireTheme();
+    </script>
+  </body>
+</html>

@@ -8,6 +8,11 @@ import type {
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { TenantRepository } from "../../domain/tenant.js";
 import type { UserRole } from "../../domain/user.js";
+import {
+  maintenanceLedgerMonth,
+  notifyMoneyMove,
+  type AfterMoneyMove,
+} from "../ganancias/afterMoneyMove.js";
 
 export type CreateMaintenanceReportCommand = CreateMaintenanceReportInput & {
   actorRole: UserRole;
@@ -20,6 +25,7 @@ export class CreateMaintenanceReport {
     private readonly maintenance: MaintenanceRepository,
     private readonly tenants: TenantRepository,
     private readonly audit: AuditLogRepository,
+    private readonly afterMoneyMove?: AfterMoneyMove | null,
   ) {}
 
   async execute(
@@ -160,6 +166,12 @@ export class CreateMaintenanceReport {
       actorUserId: input.actorUserId,
       actorUsername: input.actorUsername,
     });
+
+    await notifyMoneyMove(
+      this.afterMoneyMove,
+      report.periodYear,
+      maintenanceLedgerMonth(report),
+    );
 
     return report;
   }

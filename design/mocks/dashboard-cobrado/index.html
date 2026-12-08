@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Dashboard Cobrado · propuestas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong>Habitare · Mocks</strong>
+      <div class="demo-actions">
+        <span class="chip">Dashboard · Cobrado (mes)</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <div class="panel" style="margin: 16px 18px; padding: 16px 18px">
+        <span class="chip ok">Más visible</span>
+        <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.85rem">
+          Card Cobrado (mes)
+        </h1>
+        <p class="muted" style="margin: 0; max-width: 72ch">
+          El total ya es real (API Ganancias). Elige cómo destacarlo frente a
+          las otras 3 métricas mock. Mínimo 6 propuestas — ábrelas y dime el
+          número.
+        </p>
+      </div>
+    </div>
+
+    <div
+      class="gallery"
+      id="gallery"
+      style="
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        padding: 0 18px 40px;
+      "
+    ></div>
+
+    <script type="module">
+      import { wireTheme } from "./_shared.js";
+      wireTheme();
+      const items = [
+        [
+          "01-hero-span.html",
+          "01 · Hero span",
+          "Cobrado ocupa 2 columnas · fondo verde · cifra enorme.",
+        ],
+        [
+          "02-gold-rail.html",
+          "02 · Gold rail",
+          "Barra dorada lateral · número brand · chip LIVE.",
+        ],
+        [
+          "03-ledger-band.html",
+          "03 · Ledger band",
+          "Franja oscura tipo libro contable · tipografía clara.",
+        ],
+        [
+          "04-delta-split.html",
+          "04 · Delta split",
+          "Cobrado grande + delta vs mes anterior.",
+        ],
+        [
+          "05-ring-mark.html",
+          "05 · Ring mark",
+          "Borde verde grueso · marca circular · cifra centrada.",
+        ],
+        [
+          "06-stack-focus.html",
+          "06 · Stack focus",
+          "Cobrado arriba a ancho completo; las otras 3 debajo.",
+        ],
+      ];
+      document.getElementById("gallery").innerHTML = items
+        .map(
+          ([href, title, text], i) => `
+      <a class="card panel" href="${href}" style="display:block;padding:14px;color:inherit">
+        <span class="chip muted">${String(i + 1).padStart(2, "0")}</span>
+        <h2 class="font-brand" style="margin:8px 0 4px;font-size:1.35rem">${title.replace(/^\d+ · /, "")}</h2>
+        <p class="muted" style="margin:0;font-size:0.9rem">${text}</p>
+      </a>`,
+        )
+        .join("");
+    </script>
+  </body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>04 · Scorecard + ranking</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      Cuatro KPIs de estructura y tabla completa de aptos con barras de
+      contribución al neto.
+    </p>
+    <div class="shell" id="root"></div>
+    <script type="module">
+      import {
+        STRUCTURE,
+        APTS,
+        rd,
+        wireTheme,
+        demoBar,
+        periodFilters,
+        aptTableRows,
+      } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar(
+        "04 · Scorecard + ranking",
+      );
+      wireTheme();
+      const maxNet = Math.max(...APTS.map((a) => Math.abs(a.net)), 1);
+      document.getElementById("root").innerHTML = `
+      <div class="page-head">
+        <div>
+          <span class="chip admin">Solo admin</span>
+          <h1 class="font-brand">Ganancias</h1>
+          <p class="muted" style="margin:4px 0 0">Scorecard del residencial + detalle por apto</p>
+        </div>
+      </div>
+      ${periodFilters()}
+      <div class="grid-4" style="margin-bottom:14px">
+        <div class="kpi gain"><span>Neto estructura</span><b>${rd(STRUCTURE.netStrict)}</b></div>
+        <div class="kpi"><span>Ingresos</span><b>${rd(STRUCTURE.income)}</b></div>
+        <div class="kpi"><span>Mant. aptos</span><b class="neg">${rd(STRUCTURE.maintApts)}</b></div>
+        <div class="kpi"><span>Mant. áreas</span><b class="neg">${rd(STRUCTURE.maintAreas)}</b></div>
+      </div>
+      <div class="panel" style="padding:16px">
+        <h2 class="font-brand" style="margin:0 0 4px">Por apartamento</h2>
+        <p class="muted" style="margin:0 0 12px;font-size:.85rem">Ingreso − legales − mant. del apto</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Apto</th><th>Ingreso</th><th>Legales</th><th>Mant.</th><th>Neto</th><th>Peso</th></tr></thead>
+            <tbody>
+              ${APTS.map(
+                (a) => `<tr>
+                <td><strong>${a.apt}</strong></td>
+                <td>${rd(a.income)}</td>
+                <td class="neg">${rd(a.legal)}</td>
+                <td class="neg">${rd(a.maint)}</td>
+                <td class="${a.net >= 0 ? "pos" : "neg"}">${rd(a.net)}</td>
+                <td style="min-width:100px"><div class="bar"><i style="width:${(Math.abs(a.net) / maxNet) * 100}%;background:${a.net >= 0 ? "var(--green-700)" : "#c45c5c"}"></i></div></td>
+              </tr>`,
+              ).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    </script>
+  </body>
+</html>

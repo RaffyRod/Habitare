@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3 · Audit · cambios de pantallas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Mocks</a> · Historial de
+        acciones</strong
+      >
+      <div class="demo-actions">
+        <span class="chip admin">Actor: Admin</span>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          id="theme"
+          style="color: #f7efd9; border-color: rgba(255, 255, 255, 0.2)"
+        >
+          Tema
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Misma tabla de Acciones: solo se agregan filas de pantallas (summary en
+      una línea). Sin payload crudo.
+    </p>
+
+    <div class="shell">
+      <div class="panel" style="margin-bottom: 14px">
+        <div class="panel-body">
+          <h1 class="font-brand" style="margin: 0; font-size: 1.85rem">
+            Historial de acciones
+          </h1>
+          <p style="margin: 6px 0 0; color: var(--muted); font-weight: 600">
+            Quién creó, editó pantallas o desactivó usuarios
+          </p>
+        </div>
+      </div>
+
+      <div class="audit-kpis">
+        <div class="kpi">
+          <p>Hoy</p>
+          <strong>4</strong>
+        </div>
+        <div class="kpi">
+          <p>Cambios de pantallas</p>
+          <strong>2</strong>
+        </div>
+        <div class="kpi">
+          <p>Usuarios</p>
+          <strong>3</strong>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="font-brand">Eventos</h2>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <select class="btn" style="min-width: 140px">
+              <option>Entidad: Usuario</option>
+            </select>
+            <select class="btn" style="min-width: 140px">
+              <option>Acción: Todas</option>
+            </select>
+          </div>
+        </div>
+        <div class="panel-body" style="overflow: auto">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Usuario</th>
+                <th>Acción</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="nowrap">Hoy · 15:02</td>
+                <td class="nowrap">admin.ofic</td>
+                <td><span class="pill-action update">Editar</span></td>
+                <td class="detail-line">
+                  Actualizó pantallas de lperez · +Inversión · −Pagos
+                </td>
+              </tr>
+              <tr>
+                <td class="nowrap">Hoy · 14:41</td>
+                <td class="nowrap">superadmin</td>
+                <td><span class="pill-action create">Crear</span></td>
+                <td class="detail-line">
+                  Creó usuario mrojas (subadmin) · pantallas: Dashboard,
+                  Inquilinos, Contratos, Recibo, Notificaciones, Historial,
+                  Pagos
+                </td>
+              </tr>
+              <tr>
+                <td class="nowrap">Ayer · 18:10</td>
+                <td class="nowrap">superadmin</td>
+                <td><span class="pill-action update">Editar</span></td>
+                <td class="detail-line">
+                  Actualizó pantallas de cobros1 · −Inquilinos
+                </td>
+              </tr>
+              <tr>
+                <td class="nowrap">Ayer · 11:22</td>
+                <td class="nowrap">admin.ofic</td>
+                <td><span class="pill-action delete">Desactivar</span></td>
+                <td class="detail-line">
+                  Desactivó usuario temp.caja (operador) · motivo: fin de
+                  temporada
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.getElementById("theme").onclick = () => {
+        const root = document.documentElement;
+        root.setAttribute(
+          "data-theme",
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark",
+        );
+      };
+    </script>
+  </body>
+</html>

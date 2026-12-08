@@ -48,6 +48,18 @@ test.describe("Dashboard", () => {
     await expect(
       page.getByText(/Inquilinos|Recibos|Cobrado/i).first(),
     ).toBeVisible();
+    const collected = page.getByTestId("dashboard-collected-month");
+    await expect(collected).toBeVisible();
+    await expect(collected).not.toHaveText("…");
+    await expect(collected).not.toHaveText("RD$162k");
+    await expect(collected).toHaveText(/^(—|RD\$)/);
+    await expect(page.getByTestId("dashboard-collected-card")).toBeVisible();
+    await expect(page.getByTestId("dashboard-stat-tenants")).toHaveText(
+      /^\d+$/,
+    );
+    await expect(page.getByTestId("dashboard-stat-receipts")).toHaveText(
+      /^\d+$/,
+    );
   });
 
   test("negativo: /dashboard sin auth vuelve a login", async ({ page }) => {

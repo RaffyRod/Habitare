@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>03 · Doble panel</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      Ambos niveles a la vez: estructura y ranking de apartamentos sin cambiar
+      de tab.
+    </p>
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <span class="chip admin">Solo admin</span>
+          <h1 class="font-brand">Ganancias</h1>
+        </div>
+      </div>
+      <div class="grid-2" id="body"></div>
+    </div>
+    <script type="module">
+      import {
+        STRUCTURE,
+        APTS,
+        rd,
+        wireTheme,
+        demoBar,
+        structureFormula,
+      } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar("03 · Doble panel");
+      wireTheme();
+      const ranked = [...APTS].sort((a, b) => b.net - a.net);
+      document.getElementById("body").innerHTML = `
+      <div class="panel" style="padding:16px">
+        <div class="chip">Estructura</div>
+        <h2 class="font-brand" style="margin:8px 0">Neto residencial</h2>
+        <div class="kpi gain" style="margin:10px 0"><span>Ganancia neta</span><b>${rd(STRUCTURE.netStrict)}</b></div>
+        ${structureFormula()}
+        <div class="grid-2" style="margin-top:12px">
+          <div class="kpi"><span>Ingresos</span><b>${rd(STRUCTURE.income)}</b></div>
+          <div class="kpi"><span>Mant. total</span><b class="neg">${rd(STRUCTURE.maintTotal)}</b></div>
+        </div>
+      </div>
+      <div class="panel" style="padding:16px">
+        <div class="chip">Apartamentos</div>
+        <h2 class="font-brand" style="margin:8px 0">Ranking neto</h2>
+        <p class="muted" style="margin:0 0 10px;font-size:.85rem">Ingreso − legales − mant. del apto</p>
+        ${ranked
+          .map(
+            (a) => `
+          <div style="display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)">
+            <div><strong>${a.apt}</strong> <span class="muted">${a.tenant}</span></div>
+            <div class="${a.net >= 0 ? "pos" : "neg"}">${rd(a.net)}</div>
+          </div>`,
+          )
+          .join("")}
+      </div>`;
+    </script>
+  </body>
+</html>

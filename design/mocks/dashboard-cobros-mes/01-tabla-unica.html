@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 · Tabla única · Cobros del mes</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_page.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Propuestas</a></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">01 · Tabla única</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="proposal-note">
+      <span class="chip ok verdict-tag">Propuesta 1</span>
+      Una sola tabla con todos los activos. Pills: Al día (verde) · Parcial
+      (ámbar) · Sin recibo (ámbar). Meta: conteo mixto. Ideal para ver el mes
+      completo; más filas.
+    </p>
+    <div class="shell">
+      <div id="chrome"></div>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="font-brand">Cobros del mes</h2>
+          <span class="meta" id="meta"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Apt</th>
+                <th>Inquilino</th>
+                <th class="num">Monto</th>
+                <th class="status">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <script type="module">
+      import {
+        ROWS,
+        counts,
+        dashboardChrome,
+        rowHtml,
+        wireTheme,
+      } from "./_data.js";
+      wireTheme();
+      document.getElementById("chrome").innerHTML = dashboardChrome();
+      const c = counts();
+      document.getElementById("meta").textContent =
+        `${c.ok} al día · ${c.partial} parcial · ${c.pending} pendientes`;
+      document.getElementById("rows").innerHTML = ROWS.map(rowHtml).join("");
+    </script>
+  </body>
+</html>

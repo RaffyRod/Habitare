@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>D · Neutral + rail · Trello/Jira</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="board.css" />
+    <style>
+      .shell {
+        max-width: 1280px;
+      }
+      .pane__body {
+        min-height: 520px;
+      }
+      .pane[data-theme="light"] .pane__body {
+        background: #f4f5f7;
+      }
+      .pane[data-theme="dark"] .pane__body {
+        background: #1d2125;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 0 0 14px;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .legend b {
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="demo-bar">
+      <a href="index.html">← Todas las propuestas</a>
+      <div class="demo-actions">
+        <a href="c-solid.html">← C</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>D · Neutral + rail · estilo Trello/Jira</h1>
+      <p class="note">
+        Listas grises, cards blancas con sombra, clave tipo
+        <strong>MNT-214</strong>, labels, avatar del creador, riel de color por
+        estado y “+ Añadir tarjeta”. Hover en una card para el tooltip completo.
+      </p>
+      <p class="legend">
+        <span><b>Rail:</b> ámbar / azul / verde</span>
+        <span><b>Clave:</b> ID estilo Jira</span>
+        <span><b>Avatar:</b> quién creó</span>
+      </p>
+    </section>
+
+    <section class="shell">
+      <div class="dual">
+        <div class="pane" data-theme="light">
+          <div class="pane__label">Light</div>
+          <div class="pane__body">
+            <div data-board="v-rail"></div>
+          </div>
+        </div>
+        <div class="pane" data-theme="dark">
+          <div class="pane__label">Dark</div>
+          <div class="pane__body">
+            <div data-board="v-rail"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script src="_board.js"></script>
+  </body>
+</html>

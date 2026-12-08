@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Ganancias · 10 propuestas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong>Habitare · Mocks</strong>
+      <div class="demo-actions">
+        <span class="chip">Ganancias netas</span>
+        <span class="chip admin">Solo admin · menú avatar</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <div class="panel">
+        <span class="chip ok">Feature</span>
+        <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.85rem">
+          Dashboard de ganancias
+        </h1>
+        <p class="muted" style="margin: 0; max-width: 70ch">
+          <strong>Estructura:</strong> ingresos − mantenimiento (aptos + áreas
+          comunes). <strong>Apartamento:</strong> ingreso − gastos legales −
+          mantenimiento de ese apto. Entrará en el menú de la foto, solo admin.
+          Elige una de las 10.
+        </p>
+      </div>
+    </div>
+
+    <div class="gallery" id="gallery"></div>
+
+    <script type="module">
+      import { wireTheme } from "./_shared.js";
+      wireTheme();
+      const items = [
+        [
+          "01-hero-segmented.html",
+          "01 · Hero + segmented",
+          "Neto grande arriba · tabs Estructura / Apartamentos (como Historial).",
+        ],
+        [
+          "02-waterfall.html",
+          "02 · Cascada",
+          "Flujo visual Ingresos → − mant. → neto. Ideal para explicar la fórmula.",
+        ],
+        [
+          "03-dual-pane.html",
+          "03 · Doble panel",
+          "Estructura a la izquierda, ranking de aptos a la derecha.",
+        ],
+        [
+          "04-scorecard-rank.html",
+          "04 · Scorecard + ranking",
+          "4 KPIs + tabla ordenable por ganancia neta por apto.",
+        ],
+        [
+          "05-pl-statement.html",
+          "05 · Estado de resultados",
+          "Estilo contable P&L: líneas de ingreso/gasto y total neto.",
+        ],
+        [
+          "06-bento.html",
+          "06 · Bento",
+          "Composición: neto hero + desglose + top/bottom aptos.",
+        ],
+        [
+          "07-heatmap.html",
+          "07 · Mapa de aptos",
+          "Cuadrícula del edificio coloreada por ganancia neta.",
+        ],
+        [
+          "08-drilldown.html",
+          "08 · Drill-down",
+          "Resumen estructura · tarjetas de apto expandibles con fórmula.",
+        ],
+        [
+          "09-compare-periods.html",
+          "09 · Comparar periodos",
+          "Este mes vs anterior + delta, luego detalle por apto.",
+        ],
+        [
+          "10-ops-console.html",
+          "10 · Consola ops",
+          "Filtros densos, split neto/costos, tabla con barras de contribución.",
+        ],
+        [
+          "11-trio-faltante.html",
+          "11 · Trio faltante",
+          "Ganancia (>=0) + Egresos + Dinero faltante. El negativo nunca vive en ganancia.",
+        ],
+      ];
+      document.getElementById("gallery").innerHTML = items
+        .map(
+          ([href, title, text], i) => `
+      <a class="card" href="${href}">
+        <div class="preview" aria-hidden="true" style="background:linear-gradient(135deg,color-mix(in srgb,var(--green-100) 70%,transparent),color-mix(in srgb,var(--gold-100) 50%,transparent))"></div>
+        <span class="chip muted">${String(i + 1).padStart(2, "0")}</span>
+        <h2 class="font-brand">${title.replace(/^\d+ · /, "")}</h2>
+        <p>${text}</p>
+      </a>`,
+        )
+        .join("");
+    </script>
+  </body>
+</html>

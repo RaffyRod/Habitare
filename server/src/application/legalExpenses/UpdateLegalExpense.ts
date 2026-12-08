@@ -10,6 +10,11 @@ import type {
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { TenantRepository } from "../../domain/tenant.js";
 import type { UserRole } from "../../domain/user.js";
+import {
+  notifyMoneyMove,
+  periodFromIsoDate,
+  type AfterMoneyMove,
+} from "../ganancias/afterMoneyMove.js";
 
 const KINDS: LegalExpenseKind[] = [
   "abogado",
@@ -37,6 +42,7 @@ export class UpdateLegalExpense {
     private readonly legalExpenses: LegalExpenseRepository,
     private readonly tenants: TenantRepository,
     private readonly audit: AuditLogRepository,
+    private readonly afterMoneyMove?: AfterMoneyMove | null,
   ) {}
 
   async execute(input: UpdateLegalExpenseCommand): Promise<LegalExpense> {
@@ -114,6 +120,19 @@ export class UpdateLegalExpense {
         },
       },
     });
+
+    const after = periodFromIsoDate(updated.expenseDate);
+    if (after) {
+      await notifyMoneyMove(this.afterMoneyMove, after.year, after.month);
+    }
+    const before = periodFromIsoDate(existing.expenseDate);
+    if (
+      before &&
+      after &&
+      (before.year !== after.year || before.month !== after.month)
+    ) {
+      await notifyMoneyMove(this.afterMoneyMove, before.year, before.month);
+    }
 
     return updated;
   }

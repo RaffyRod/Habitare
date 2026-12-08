@@ -17,6 +17,7 @@ const receipt: Receipt = {
   status: "pagado",
   filePath: null,
   isHistoric: false,
+  details: null,
   createdByUserId: "u1",
   createdAt: new Date("2026-12-01T00:00:00Z"),
 };
@@ -85,12 +86,7 @@ const audit: AuditLogRepository = {
 
 describe("UpdateReceipt", () => {
   it("updates amount after admin password confirmation", async () => {
-    const useCase = new UpdateReceipt(
-      makeReceipts(),
-      users,
-      passwords,
-      audit,
-    );
+    const useCase = new UpdateReceipt(makeReceipts(), users, passwords, audit);
     const updated = await useCase.execute({
       receiptId: "r1",
       type: "alquiler",
@@ -108,12 +104,7 @@ describe("UpdateReceipt", () => {
   });
 
   it("rejects wrong password", async () => {
-    const useCase = new UpdateReceipt(
-      makeReceipts(),
-      users,
-      passwords,
-      audit,
-    );
+    const useCase = new UpdateReceipt(makeReceipts(), users, passwords, audit);
     await expect(
       useCase.execute({
         receiptId: "r1",
@@ -132,12 +123,7 @@ describe("UpdateReceipt", () => {
   });
 
   it("rejects non-admin actors", async () => {
-    const useCase = new UpdateReceipt(
-      makeReceipts(),
-      users,
-      passwords,
-      audit,
-    );
+    const useCase = new UpdateReceipt(makeReceipts(), users, passwords, audit);
     await expect(
       useCase.execute({
         receiptId: "r1",

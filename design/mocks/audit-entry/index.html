@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Dónde poner el historial de acciones</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong>Habitare · Mocks</strong>
+      <div class="demo-actions">
+        <span class="chip">Audit entry · solo admin</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <div class="verdict" style="margin-top: 18px">
+      <div class="panel">
+        <span class="chip ok">Recomendación</span>
+        <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.8rem">
+          Menú del avatar (foto de cuenta)
+        </h1>
+        <p class="muted" style="margin: 0; max-width: 62ch">
+          El navbar ya tiene 9 secciones. Meter “Auditoría” ahí lo aprieta y
+          mezcla un control de admin con el trabajo diario. En el menú de la
+          foto queda junto a
+          <strong>Mi perfil</strong> y <strong>Salir</strong>, solo visible para
+          admin, sin romper la navegación.
+        </p>
+      </div>
+    </div>
+
+    <div class="gallery">
+      <a class="card" href="a-avatar-menu.html">
+        <span class="chip ok">A · Recomendada</span>
+        <h2 class="font-brand">Menú del avatar</h2>
+        <p>Foto → Mi perfil · Historial de acciones · Salir. Navbar intacto.</p>
+        <div class="tag">
+          <span class="chip admin">Solo admin ve el ítem</span>
+        </div>
+      </a>
+      <a class="card" href="b-navbar.html">
+        <span class="chip warn">B · No ideal</span>
+        <h2 class="font-brand">Ítem en el navbar</h2>
+        <p>
+          Décima pestaña. Se ve apretado y confunde con Historial de recibos.
+        </p>
+        <div class="tag"><span class="chip muted">Rompe densidad</span></div>
+      </a>
+      <a class="card" href="c-config-hub.html">
+        <span class="chip">C · Alternativa</span>
+        <h2 class="font-brand">Dentro de Config</h2>
+        <p>
+          Atajo “Historial de acciones” en Configuración. Navbar igual; un clic
+          más.
+        </p>
+        <div class="tag"><span class="chip muted">Ya existe ahí hoy</span></div>
+      </a>
+    </div>
+
+    <script type="module">
+      import { wireTheme } from "./_shared.js";
+      wireTheme();
+    </script>
+  </body>
+</html>

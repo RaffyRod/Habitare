@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Tabs · Inversión</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip">Opción B · Underline tabs</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Pestañas bajo el título: familiar y ligero. El contenido cambia sin un
+      bloque “vista principal” extra.
+    </p>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1 class="font-brand">Inversión</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Elige la pestaña y trabaja ahí
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary" id="cta">
+          Registrar gasto
+        </button>
+      </div>
+
+      <div class="panel">
+        <div class="tabs" role="tablist" aria-label="Tipo de inversión">
+          <button type="button" class="on" data-tab="maint">
+            Mantenimientos
+          </button>
+          <button type="button" data-tab="legal">Gastos legales</button>
+        </div>
+        <div id="body"></div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { renderLegalList, renderMaintPlaceholder } from "./_shared.js";
+      const body = document.getElementById("body");
+      const cta = document.getElementById("cta");
+      let tab = "maint";
+
+      function paint() {
+        document.querySelectorAll(".tabs button").forEach((b) => {
+          b.classList.toggle("on", b.dataset.tab === tab);
+        });
+        if (tab === "legal") {
+          renderLegalList(body);
+          cta.textContent = "Nuevo gasto legal";
+          cta.className = "btn btn-legal";
+        } else {
+          renderMaintPlaceholder(body);
+          cta.textContent = "Registrar gasto";
+          cta.className = "btn btn-primary";
+        }
+      }
+
+      document.querySelectorAll(".tabs button").forEach((b) => {
+        b.addEventListener("click", () => {
+          tab = b.dataset.tab;
+          paint();
+        });
+      });
+
+      document.getElementById("theme").addEventListener("click", () => {
+        const root = document.documentElement;
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        document.getElementById("theme").textContent =
+          next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+
+      paint();
+    </script>
+  </body>
+</html>

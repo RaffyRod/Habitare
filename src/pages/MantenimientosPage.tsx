@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LegalExpensesPanel } from "../components/LegalExpensesPanel";
 import { StatusPill } from "../components/StatusPill";
+import { TablePagination } from "../components/TablePagination";
 import {
   BtnGhost,
   BtnPrimary,
@@ -30,6 +31,7 @@ import {
   type MaintenanceStatus,
 } from "../lib/maintenanceLabels";
 import { formatRd } from "../lib/money";
+import { BOARD_COL_PAGE_SIZE, paginateItems } from "../lib/tablePagination";
 import type { TenantDto } from "../types/tenant";
 
 type Scope = "apartment" | "area" | "tenant" | "infrastructure";
@@ -55,6 +57,8 @@ type MaintenanceDto = {
   status: MaintenanceStatus;
   category: MaintenanceCategory;
   boardOrder: number;
+  createdByUserId?: string | null;
+  createdByUsername?: string | null;
   createdAt: string;
   updatedAt?: string;
 };
@@ -89,6 +93,35 @@ function scopeLabel(
   return translate("pages.investment.aptLabel", {
     apartment: r.apartment ?? "—",
   });
+}
+
+/** Short Jira-style key from maintenance id. */
+function maintenanceKey(id: string): string {
+  return `MNT-${id.replace(/-/g, "").slice(-4).toUpperCase()}`;
+}
+
+/** Initials for board avatar. */
+function usernameInitials(name: string | null | undefined): string {
+  const raw = (name ?? "").trim();
+  if (!raw) return "?";
+  const parts = raw.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
+  }
+  return raw.slice(0, 2).toUpperCase();
+}
+
+function categoryTagClass(category: MaintenanceCategory): string {
+  if (category === "plomeria" || category === "pintura") {
+    return "maint-board-card__tag--gold";
+  }
+  if (category === "electricidad" || category === "seguridad") {
+    return "maint-board-card__tag--blue";
+  }
+  if (category === "limpieza" || category === "general") {
+    return "maint-board-card__tag--green";
+  }
+  return "";
 }
 
 function emptyForm(now: Date) {
@@ -149,6 +182,14 @@ export function MantenimientosPage() {
   const [listFilter, setListFilter] = useState<"all" | "board" | "archived">(
     "all",
   );
+  const [registroPage, setRegistroPage] = useState(1);
+  const [boardPages, setBoardPages] = useState<
+    Record<"todo" | "in_progress" | "done", number>
+  >({
+    todo: 1,
+    in_progress: 1,
+    done: 1,
+  });
 
   const [filterYear, setFilterYear] = useState(now.getFullYear());
   const [filterKind, setFilterKind] = useState<PeriodKind | "">("");
@@ -175,6 +216,7 @@ export function MantenimientosPage() {
         status: r.status ?? "todo",
         category: r.category ?? "general",
         boardOrder: r.boardOrder ?? 0,
+        createdByUsername: r.createdByUsername ?? null,
       })),
     );
     setTenants(ten.items);
@@ -237,6 +279,16 @@ export function MantenimientosPage() {
     }
     return filteredItems;
   }, [filteredItems, listFilter]);
+
+  useEffect(() => {
+    setRegistroPage(1);
+    setBoardPages({ todo: 1, in_progress: 1, done: 1 });
+  }, [listFilter, categoryFilter, filterYear, filterKind]);
+
+  const { slice: pagedRegistro, safePage: registroSafePage } = useMemo(
+    () => paginateItems(registroItems, registroPage),
+    [registroItems, registroPage],
+  );
 
   const totalCost = useMemo(
     () => filteredItems.reduce((sum, r) => sum + Number(r.cost), 0),
@@ -339,7 +391,7 @@ export function MantenimientosPage() {
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                     view === "registro"
                       ? "bg-[var(--green-800)] text-white"
-                      : "text-[var(--muted)]"
+                      : "text-[var(--ink)]/70 dark:text-[#c5d4cc]"
                   }`}
                   onClick={() => {
                     setView("registro");
@@ -353,7 +405,7 @@ export function MantenimientosPage() {
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                     view === "board"
                       ? "bg-[var(--green-800)] text-white"
-                      : "text-[var(--muted)]"
+                      : "text-[var(--ink)]/70 dark:text-[#c5d4cc]"
                   }`}
                   onClick={() => setView("board")}
                 >
@@ -425,12 +477,18 @@ export function MantenimientosPage() {
                   className={`inline-flex items-center gap-2 rounded-xl px-4 text-[0.95rem] font-extrabold whitespace-nowrap ${
                     on
                       ? "bg-white text-[var(--green-800)] shadow-[0_8px_18px_rgba(6,38,28,0.14)] dark:bg-[var(--green-700)] dark:text-[var(--gold-100)]"
-                      : "text-[var(--muted)]"
+                      : "text-[var(--ink)]/75 hover:text-[var(--ink)] dark:text-[#c5d4cc]"
                   }`}
                   onClick={() => setInversionTab(tab)}
                 >
                   {label}
-                  <span className="rounded-full bg-black/5 px-2 py-0.5 text-[0.7rem] font-extrabold tabular-nums dark:bg-white/10">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[0.7rem] font-extrabold tabular-nums ${
+                      on
+                        ? "bg-black/5 dark:bg-black/25 dark:text-[var(--gold-100)]"
+                        : "bg-black/5 text-[var(--ink)] dark:bg-white/12 dark:text-[#e8f2ec]"
+                    }`}
+                  >
                     {count}
                   </span>
                 </button>
@@ -886,30 +944,27 @@ export function MantenimientosPage() {
 
           {view === "board" ? (
             <div className="grid gap-4 xl:grid-cols-[1.35fr_0.8fr]">
-              <div className="grid gap-3 md:grid-cols-3">
+              <div
+                className="maint-board grid gap-3 md:grid-cols-3"
+                data-testid="maint-board"
+              >
                 {STATUS_COLUMNS.map((col) => {
                   const cards = boardItems
                     .filter((i) => i.status === col.id)
                     .sort((a, b) => a.boardOrder - b.boardOrder);
+                  const page = boardPages[col.id] ?? 1;
+                  const {
+                    slice: pagedCards,
+                    safePage,
+                    totalPages,
+                    from,
+                    to,
+                  } = paginateItems(cards, page, BOARD_COL_PAGE_SIZE);
                   return (
                     <section
                       key={col.id}
-                      className={`rounded-2xl border border-[var(--line)] p-3 shadow-soft ${
-                        col.id === "todo"
-                          ? "bg-[#fffaf2]"
-                          : col.id === "in_progress"
-                            ? "bg-[#f3f9fc]"
-                            : "bg-[#f2faf6]"
-                      }`}
-                      style={{
-                        borderTopWidth: 4,
-                        borderTopColor:
-                          col.id === "todo"
-                            ? "#9a5b12"
-                            : col.id === "in_progress"
-                              ? "#1d5f8a"
-                              : "#1f6b45",
-                      }}
+                      className={`maint-board-col maint-board-col--${col.id}`}
+                      data-testid={`board-col-${col.id}`}
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={() => {
                         if (dragId) {
@@ -922,49 +977,190 @@ export function MantenimientosPage() {
                         }
                       }}
                     >
-                      <div className="mb-3 flex items-center justify-between">
-                        <h2 className="text-xs font-extrabold uppercase tracking-wide">
-                          {col.label}
-                        </h2>
-                        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold">
+                      <div className="maint-board-col__head">
+                        <h2 className="maint-board-col__title">{col.label}</h2>
+                        <span
+                          className="maint-board-col__count"
+                          data-testid={`board-col-${col.id}-count`}
+                        >
                           {cards.length}
                         </span>
                       </div>
-                      {cards.map((card) => (
-                        <article
-                          key={card.id}
-                          draggable={canCreate}
-                          onDragStart={() => setDragId(card.id)}
-                          onClick={() => setSelectedId(card.id)}
-                          className={`mb-2 cursor-pointer rounded-xl border bg-white p-3 shadow-sm ${
-                            selectedId === card.id
-                              ? "border-[var(--gold-500)] ring-2 ring-[var(--gold-500)]/30"
-                              : "border-[var(--line)]"
-                          }`}
+                      <div className="maint-board-col__cards">
+                        {pagedCards.map((card) => (
+                          <article
+                            key={card.id}
+                            draggable={canCreate}
+                            onDragStart={() => setDragId(card.id)}
+                            onClick={() => setSelectedId(card.id)}
+                            className={`maint-board-card${
+                              selectedId === card.id ? " is-selected" : ""
+                            }`}
+                            data-testid={`board-card-${card.id}`}
+                          >
+                            <div className="maint-board-card__key">
+                              <span className="maint-board-card__key-dot" />
+                              {maintenanceKey(card.id)}
+                            </div>
+                            <h3 className="maint-board-card__title">
+                              {card.title}
+                            </h3>
+                            {card.description ? (
+                              <p className="maint-board-card__desc">
+                                {card.description}
+                              </p>
+                            ) : null}
+                            <div className="maint-board-card__foot">
+                              <div className="maint-board-card__labels">
+                                <span
+                                  className={`maint-board-card__tag ${categoryTagClass(card.category)}`}
+                                >
+                                  {categoryLabel(card.category)}
+                                </span>
+                                <span className="maint-board-card__meta">
+                                  {scopeLabel(card, t)}
+                                  {" · "}
+                                  {card.cost > 0
+                                    ? formatRd(card.cost)
+                                    : card.performedOn}
+                                </span>
+                              </div>
+                              <span
+                                className="maint-board-card__avatar"
+                                title={
+                                  card.createdByUsername?.trim() ||
+                                  t("pages.investment.hintUnknownUser")
+                                }
+                              >
+                                {usernameInitials(card.createdByUsername)}
+                              </span>
+                            </div>
+                            <div
+                              className="maint-board-card__hint"
+                              role="tooltip"
+                              data-testid={`board-card-hint-${card.id}`}
+                            >
+                              <p className="maint-board-card__hint-title">
+                                {card.title}
+                              </p>
+                              {card.description ? (
+                                <p className="maint-board-card__hint-body">
+                                  {card.description}
+                                </p>
+                              ) : null}
+                              <div className="maint-board-card__hint-meta">
+                                <div className="maint-board-card__hint-row">
+                                  <span className="maint-board-card__hint-label">
+                                    {t("pages.investment.hintLocation")}
+                                  </span>
+                                  <span className="maint-board-card__hint-value">
+                                    {scopeLabel(card, t)}
+                                  </span>
+                                </div>
+                                <div className="maint-board-card__hint-row">
+                                  <span className="maint-board-card__hint-label">
+                                    {t("pages.investment.hintCost")}
+                                  </span>
+                                  <span className="maint-board-card__hint-value">
+                                    {formatRd(card.cost)}
+                                  </span>
+                                </div>
+                                <div className="maint-board-card__hint-row">
+                                  <span className="maint-board-card__hint-label">
+                                    {t("pages.history.colStatus")}
+                                  </span>
+                                  <span className="maint-board-card__hint-value">
+                                    {categoryLabel(card.category)} ·{" "}
+                                    {statusLabel(card.status)}
+                                  </span>
+                                </div>
+                                <div className="maint-board-card__hint-row">
+                                  <span className="maint-board-card__hint-label">
+                                    {t("pages.investment.hintCreatedBy")}
+                                  </span>
+                                  <span className="maint-board-card__hint-value">
+                                    {card.createdByUsername?.trim() ||
+                                      t("pages.investment.hintUnknownUser")}
+                                  </span>
+                                </div>
+                                <div className="maint-board-card__hint-row">
+                                  <span className="maint-board-card__hint-label">
+                                    {t("pages.investment.hintCreatedAt")}
+                                  </span>
+                                  <span className="maint-board-card__hint-value">
+                                    {new Date(card.createdAt).toLocaleString(
+                                      "es-DO",
+                                      {
+                                        day: "numeric",
+                                        month: "short",
+                                        year: "numeric",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      },
+                                    )}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </article>
+                        ))}
+                        {cards.length === 0 ? (
+                          <p className="px-1 py-6 text-center text-xs text-[var(--muted)] dark:text-[#b4c4bb]">
+                            {t("pages.investment.noCards")}
+                          </p>
+                        ) : null}
+                      </div>
+                      {cards.length > BOARD_COL_PAGE_SIZE ? (
+                        <div
+                          className="maint-board-pager"
+                          data-testid={`board-col-${col.id}-pagination`}
                         >
-                          <span className="mb-1 inline-block rounded-full bg-[var(--gold-100)] px-2 py-0.5 text-[0.65rem] font-extrabold uppercase text-[#7a5b16]">
-                            {categoryLabel(card.category)}
-                          </span>
-                          <h3 className="text-sm font-bold">{card.title}</h3>
-                          {card.description ? (
-                            <p className="mt-1 text-xs text-[var(--muted)]">
-                              {card.description}
-                            </p>
-                          ) : null}
-                          <div className="mt-2 flex justify-between text-[0.7rem] font-semibold text-[var(--muted)]">
-                            <span>{scopeLabel(card, t)}</span>
-                            <span>
-                              {card.cost > 0
-                                ? formatRd(card.cost)
-                                : card.performedOn}
+                          <p className="maint-board-pager__range">
+                            {t("common.tableResultsRange", {
+                              from,
+                              to,
+                              total: cards.length,
+                            })}
+                          </p>
+                          <div className="maint-board-pager__nav">
+                            <button
+                              type="button"
+                              className="maint-board-pager__btn"
+                              disabled={safePage <= 1}
+                              aria-label={t("common.tablePrev")}
+                              data-testid={`board-col-${col.id}-prev`}
+                              onClick={() =>
+                                setBoardPages((prev) => ({
+                                  ...prev,
+                                  [col.id]: Math.max(1, safePage - 1),
+                                }))
+                              }
+                            >
+                              ‹
+                            </button>
+                            <span
+                              className="maint-board-pager__page"
+                              data-testid={`board-col-${col.id}-page`}
+                            >
+                              {safePage}/{totalPages}
                             </span>
+                            <button
+                              type="button"
+                              className="maint-board-pager__btn"
+                              disabled={safePage >= totalPages}
+                              aria-label={t("common.tableNext")}
+                              data-testid={`board-col-${col.id}-next`}
+                              onClick={() =>
+                                setBoardPages((prev) => ({
+                                  ...prev,
+                                  [col.id]: Math.min(totalPages, safePage + 1),
+                                }))
+                              }
+                            >
+                              ›
+                            </button>
                           </div>
-                        </article>
-                      ))}
-                      {cards.length === 0 ? (
-                        <p className="px-1 py-6 text-center text-xs text-[var(--muted)]">
-                          {t("pages.investment.noCards")}
-                        </p>
+                        </div>
                       ) : null}
                     </section>
                   );
@@ -1160,7 +1356,7 @@ export function MantenimientosPage() {
                         <th className="whitespace-nowrap px-3 py-2">
                           {t("pages.investment.colPeriod")}
                         </th>
-                        <th className="whitespace-nowrap px-3 py-2 text-right">
+                        <th className="whitespace-nowrap px-3 py-2 text-left">
                           {t("pages.investment.colInvestment")}
                         </th>
                         <th className="whitespace-nowrap px-3 py-2 text-right">
@@ -1169,7 +1365,7 @@ export function MantenimientosPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {registroItems.map((r) => (
+                      {pagedRegistro.map((r) => (
                         <tr key={r.id}>
                           <td className="whitespace-nowrap border-t border-[var(--line)] px-3 py-3 align-top tabular-nums">
                             {r.performedOn}
@@ -1198,7 +1394,7 @@ export function MantenimientosPage() {
                           <td className="whitespace-nowrap border-t border-[var(--line)] px-3 py-3 align-top">
                             {periodLabel(r)}
                           </td>
-                          <td className="whitespace-nowrap border-t border-[var(--line)] px-3 py-3 align-top text-right font-semibold tabular-nums">
+                          <td className="whitespace-nowrap border-t border-[var(--line)] px-3 py-3 align-top text-left font-semibold tabular-nums">
                             {formatRd(r.cost)}
                           </td>
                           <td className="border-t border-[var(--line)] px-3 py-3 align-top">
@@ -1253,7 +1449,7 @@ export function MantenimientosPage() {
                               {canDelete ? (
                                 <button
                                   type="button"
-                                  className="whitespace-nowrap rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold text-red-700"
+                                  className="btn-table btn-table--danger whitespace-nowrap"
                                   disabled={busy}
                                   onClick={() => {
                                     void remove(r.id).catch((err: Error) => {
@@ -1283,6 +1479,12 @@ export function MantenimientosPage() {
                     </tbody>
                   </table>
                 </div>
+                <TablePagination
+                  page={registroSafePage}
+                  totalItems={registroItems.length}
+                  onPageChange={setRegistroPage}
+                  testIdPrefix="investment-registro"
+                />
               </PanelBody>
             </Panel>
           )}

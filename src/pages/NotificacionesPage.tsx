@@ -479,7 +479,7 @@ export function NotificacionesPage() {
                     <div className="text-[0.72rem] text-[var(--muted)]">
                       {t("pages.notifications.labelNewRent")}
                     </div>
-                    <div className="font-brand text-lg font-semibold text-[var(--green-700)]">
+                    <div className="font-brand text-lg font-semibold text-success">
                       {newRent ? `RD$${moneyPlain(Number(newRent) || 0)}` : "—"}
                     </div>
                   </div>
@@ -494,6 +494,7 @@ export function NotificacionesPage() {
                     <input
                       id="n-pct"
                       type="range"
+                      className="range-input"
                       min={1}
                       max={20}
                       value={Math.min(20, Math.max(1, Math.round(pct)))}

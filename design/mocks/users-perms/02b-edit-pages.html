@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2b · Editar pantallas de usuario</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="02-users-list.html" style="color: inherit">← Lista</a> ·
+        Editar páginas</strong
+      >
+      <div class="demo-actions">
+        <span class="chip admin">Actor: Admin</span>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          id="theme"
+          style="color: #f7efd9; border-color: rgba(255, 255, 255, 0.2)"
+        >
+          Tema
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Misma grilla que en el alta. Al guardar → API + audit: “Actualizó
+      pantallas de lperez · +Inversión · −Pagos”.
+    </p>
+
+    <div class="backdrop" role="dialog" aria-modal="true">
+      <div class="modal">
+        <div class="modal-head">
+          <div>
+            <span class="chip sub">Subadmin</span>
+            <h3 class="font-brand">Pantallas · lperez</h3>
+            <p>Luis Pérez · lo que marque aquí es lo que verá en el menú.</p>
+          </div>
+          <a class="btn btn-ghost" href="02-users-list.html" aria-label="Cerrar"
+            >✕</a
+          >
+        </div>
+        <div class="modal-body">
+          <div class="pages-toolbar">
+            <button class="btn" type="button" id="all">Todas permitidas</button>
+            <button class="btn" type="button" id="none">Solo Dashboard</button>
+          </div>
+          <div class="check-grid" id="pages"></div>
+        </div>
+        <div class="modal-foot">
+          <a class="btn btn-ghost" href="02-users-list.html">Cancelar</a>
+          <a class="btn btn-primary" href="03-audit.html">Guardar pantallas</a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.getElementById("theme").onclick = () => {
+        const root = document.documentElement;
+        root.setAttribute(
+          "data-theme",
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark",
+        );
+      };
+      const pages = [
+        ["Dashboard", true, false],
+        ["Inquilinos", true, false],
+        ["Contratos", true, false],
+        ["Generar recibo", true, false],
+        ["Notificaciones", true, false],
+        ["Historial", true, false],
+        ["Inversión", false, false],
+        ["Pagos", true, false],
+        ["Ganancias", false, true],
+        ["Configuración", false, true],
+        ["Historial de acciones", false, true],
+      ];
+      const root = document.getElementById("pages");
+      const boxes = [];
+      for (const [title, on, locked] of pages) {
+        const el = document.createElement("label");
+        el.className = "check" + (on && !locked ? " on" : "");
+        el.innerHTML = `<input type="checkbox" ${on && !locked ? "checked" : ""} ${locked ? "disabled" : ""} />
+        <div><strong>${title}</strong><span>${locked ? "No disponible para este rol" : "Menú principal"}</span></div>`;
+        const input = el.querySelector("input");
+        if (!locked) {
+          boxes.push(input);
+          input.addEventListener("change", () =>
+            el.classList.toggle("on", input.checked),
+          );
+        }
+        root.appendChild(el);
+      }
+      document.getElementById("all").onclick = () =>
+        boxes.forEach((b) => {
+          b.checked = true;
+          b.dispatchEvent(new Event("change"));
+        });
+      document.getElementById("none").onclick = () =>
+        boxes.forEach((b, i) => {
+          b.checked = i === 0;
+          b.dispatchEvent(new Event("change"));
+        });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>10 · Consola ops</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      Consola densa: filtros, neto + costos, y tabla con contribución visual.
+      Pensada para uso frecuente del admin.
+    </p>
+    <div class="shell" id="root"></div>
+    <script type="module">
+      import {
+        STRUCTURE,
+        APTS,
+        rd,
+        wireTheme,
+        demoBar,
+        periodFilters,
+      } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar("10 · Consola ops");
+      wireTheme();
+      const max = Math.max(...APTS.map((a) => a.income), 1);
+      document.getElementById("root").innerHTML = `
+      <div class="page-head">
+        <div>
+          <span class="chip admin">Solo admin</span>
+          <h1 class="font-brand">Ganancias</h1>
+          <p class="muted" style="margin:4px 0 0">Consola operativa</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-tiny">Exportar CSV</button>
+      </div>
+      ${periodFilters()}
+      <div class="grid-2" style="margin-bottom:12px">
+        <div class="panel" style="padding:14px">
+          <div class="chip">Estructura</div>
+          <div class="kpi gain" style="border:0;padding:8px 0"><span>Neto</span><b>${rd(STRUCTURE.netStrict)}</b></div>
+          <div style="display:grid;gap:6px;font-weight:700;font-size:.9rem">
+            <div style="display:flex;justify-content:space-between"><span class="muted">Ingresos</span><span>${rd(STRUCTURE.income)}</span></div>
+            <div style="display:flex;justify-content:space-between"><span class="muted">Mant. aptos</span><span class="neg">−${rd(STRUCTURE.maintApts)}</span></div>
+            <div style="display:flex;justify-content:space-between"><span class="muted">Mant. áreas</span><span class="neg">−${rd(STRUCTURE.maintAreas)}</span></div>
+          </div>
+        </div>
+        <div class="panel" style="padding:14px">
+          <div class="chip muted">Costos del mes</div>
+          <div class="grid-2" style="margin-top:8px">
+            <div class="kpi"><span>Mantenimiento total</span><b class="neg">${rd(STRUCTURE.maintTotal)}</b></div>
+            <div class="kpi"><span>Gastos legales</span><b class="neg">${rd(STRUCTURE.legal)}</b></div>
+          </div>
+          <p class="muted" style="margin:10px 0 0;font-size:.8rem">Legales impactan el neto solo en la vista por apartamento.</p>
+        </div>
+      </div>
+      <div class="panel" style="padding:14px">
+        <h2 class="font-brand" style="margin:0 0 10px;font-size:1.25rem">Detalle por apartamento</h2>
+        <div class="table-wrap"><table>
+          <thead>
+            <tr>
+              <th>Apto</th><th>Ingreso</th><th>Legales</th><th>Mant.</th><th>Neto</th><th>Ingreso relativo</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${APTS.map(
+              (a) => `<tr>
+              <td><strong>${a.apt}</strong><div class="muted" style="font-size:.75rem">${a.tenant}</div></td>
+              <td>${rd(a.income)}</td>
+              <td class="neg">${rd(a.legal)}</td>
+              <td class="neg">${rd(a.maint)}</td>
+              <td class="${a.net >= 0 ? "pos" : "neg"}">${rd(a.net)}</td>
+              <td style="min-width:120px"><div class="bar"><i style="width:${(a.income / max) * 100}%"></i></div></td>
+            </tr>`,
+            ).join("")}
+          </tbody>
+        </table></div>
+      </div>`;
+    </script>
+  </body>
+</html>

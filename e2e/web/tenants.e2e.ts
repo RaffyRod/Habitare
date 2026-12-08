@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import * as allure from "allure-js-commons";
 import { goTo, loginAsAdmin } from "./helpers/auth";
+import { deactivateE2eTenants } from "./helpers/tenants";
 
 test.describe("Inquilinos", () => {
   test.beforeEach(async ({ page }) => {
@@ -11,6 +12,10 @@ test.describe("Inquilinos", () => {
     await expect(
       page.getByRole("heading", { name: "Inquilinos" }),
     ).toBeVisible();
+  });
+
+  test.afterEach(async ({ request }) => {
+    await deactivateE2eTenants(request);
   });
 
   test("positivo: lista inquilinos y abre formulario nuevo", async ({
@@ -41,6 +46,12 @@ test.describe("Inquilinos", () => {
     await page.getByLabel(/Monto alquiler/i).fill("8500");
     await page.getByLabel(/Día de pago/i).fill("5");
     await page.getByRole("button", { name: /Guardar inquilino/i }).click();
+    const search = page
+      .getByRole("searchbox")
+      .or(page.getByPlaceholder(/Buscar|Inquilino|nombre/i));
+    if (await search.first().isVisible()) {
+      await search.first().fill(`E2E Tenant ${stamp}`);
+    }
     await expect(
       page.getByRole("cell", { name: `E2E Tenant ${stamp}` }),
     ).toBeVisible();

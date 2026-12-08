@@ -5,6 +5,8 @@ import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
   auditLogs,
+  gananciasPeriodApts,
+  gananciasPeriods,
   legalExpenses,
   maintenanceIssueEvents,
   maintenanceReports,
@@ -156,10 +158,18 @@ export class RestoreDatabaseBackup {
     const membershipRows = asNormalizedRows(tables.userWorkGroups);
     const settingsRows = asNormalizedRows(tables.appSettings);
     const auditRows = asNormalizedRows(tables.auditLogs);
+    const gananciasPeriodRows = asNormalizedRows(
+      (tables as { gananciasPeriods?: unknown }).gananciasPeriods,
+    );
+    const gananciasAptRows = asNormalizedRows(
+      (tables as { gananciasPeriodApts?: unknown }).gananciasPeriodApts,
+    );
 
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`
         TRUNCATE TABLE
+          ganancias_period_apts,
+          ganancias_periods,
           maintenance_issue_events,
           audit_logs,
           legal_expenses,
@@ -189,6 +199,8 @@ export class RestoreDatabaseBackup {
       await insertRows(tx, maintenanceReports, maintenanceRows);
       await insertRows(tx, maintenanceIssueEvents, maintenanceEventRows);
       await insertRows(tx, auditLogs, auditRows);
+      await insertRows(tx, gananciasPeriods, gananciasPeriodRows);
+      await insertRows(tx, gananciasPeriodApts, gananciasAptRows);
     });
 
     const counts = {
@@ -205,6 +217,8 @@ export class RestoreDatabaseBackup {
       userWorkGroups: membershipRows.length,
       appSettings: settingsRows.length,
       auditLogs: auditRows.length,
+      gananciasPeriods: gananciasPeriodRows.length,
+      gananciasPeriodApts: gananciasAptRows.length,
     };
 
     await this.audit.create({

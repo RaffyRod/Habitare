@@ -1,8 +1,5 @@
 export type MaintenanceScope =
-  | "apartment"
-  | "area"
-  | "tenant"
-  | "infrastructure";
+  "apartment" | "area" | "tenant" | "infrastructure";
 export type MaintenancePeriodKind = "week" | "month" | "year";
 export type MaintenanceStatus = "todo" | "in_progress" | "done" | "archived";
 export type MaintenanceCategory =
@@ -34,6 +31,7 @@ export type MaintenanceReport = {
   category: MaintenanceCategory;
   boardOrder: number;
   createdByUserId: string | null;
+  createdByUsername: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -80,11 +78,7 @@ export type ListMaintenanceFilter = {
 };
 
 export type MaintenanceIssueEventType =
-  | "created"
-  | "status_changed"
-  | "category_changed"
-  | "updated"
-  | "note";
+  "created" | "status_changed" | "category_changed" | "updated" | "note";
 
 export type MaintenanceIssueEvent = {
   id: string;

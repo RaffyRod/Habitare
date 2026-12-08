@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Dashboard cobros · propuestas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .gallery {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        max-width: 1100px;
+        margin: 0 auto 48px;
+        padding: 0 18px;
+      }
+      .card {
+        display: block;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        color: inherit;
+        transition:
+          transform 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+        border-color: color-mix(in srgb, var(--gold-500) 55%, var(--line));
+      }
+      .card__body {
+        padding: 14px 16px 16px;
+      }
+      .card h2 {
+        margin: 8px 0 6px;
+        font-size: 1.4rem;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .preview {
+        height: 148px;
+        border-bottom: 1px solid var(--line);
+        padding: 14px;
+        background: linear-gradient(
+          165deg,
+          color-mix(in srgb, var(--green-100) 70%, transparent),
+          color-mix(in srgb, var(--gold-100) 45%, transparent)
+        );
+        position: relative;
+      }
+      .preview__money {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .preview__cobrado,
+      .preview__faltante {
+        border-radius: 10px;
+        padding: 8px 10px;
+        color: #fff;
+        font-size: 0.62rem;
+        font-weight: 800;
+      }
+      .preview__cobrado {
+        background: linear-gradient(120deg, #176b45, #0b3d2e);
+      }
+      .preview__faltante {
+        background: linear-gradient(120deg, #c9a84c, #6b4e14);
+      }
+      .preview__cobrado b,
+      .preview__faltante b {
+        display: block;
+        font-family: var(--font-brand);
+        font-size: 0.95rem;
+        margin-top: 2px;
+      }
+      .preview__rows {
+        display: grid;
+        gap: 5px;
+      }
+      .preview__row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 8px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        font-size: 0.65rem;
+        font-weight: 700;
+      }
+      .pill {
+        display: inline-flex;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 0.58rem;
+        font-weight: 800;
+      }
+      .pill-ok {
+        background: #e7f6ee;
+        color: #176b45;
+      }
+      .pill-warn {
+        background: #fff4e5;
+        color: #9a6700;
+      }
+      .chips-mini {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 6px;
+      }
+      .chips-mini span {
+        padding: 3px 7px;
+        border-radius: 999px;
+        font-size: 0.55rem;
+        font-weight: 800;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        background: var(--surface);
+      }
+      .chips-mini span.on {
+        background: var(--green-800);
+        border-color: var(--green-800);
+        color: #fff;
+      }
+      .split-mini {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .split-mini > div {
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        padding: 6px;
+        min-height: 54px;
+      }
+      .split-mini strong {
+        display: block;
+        font-size: 0.62rem;
+        margin-bottom: 4px;
+      }
+      .verdict {
+        max-width: 1100px;
+        margin: 18px auto 16px;
+        padding: 0 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong>Habitare · Mocks</strong>
+      <div class="demo-actions">
+        <span class="chip">Dashboard · Cobros del mes</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <div class="verdict">
+      <div class="panel" style="padding: 16px 18px">
+        <span class="chip ok">Elige una</span>
+        <h1 class="font-brand" style="margin: 8px 0 6px; font-size: 1.85rem">
+          Pendientes + al día
+        </h1>
+        <p class="muted" style="margin: 0; max-width: 72ch">
+          Layout elegido: <strong>chips filtro</strong>. Siguiente paso: estilo
+          del badge APT (estrella / bomba / sierra) →
+          <a
+            href="apt-index.html"
+            style="
+              color: var(--green-800);
+              font-weight: 800;
+              text-decoration: underline;
+            "
+            >abrir APT badges</a
+          >.
+        </p>
+      </div>
+    </div>
+
+    <div class="gallery">
+      <a class="card" href="01-tabla-unica.html">
+        <div class="preview" aria-hidden="true">
+          <div class="preview__money">
+            <div class="preview__cobrado">Cobrado<b>RD$ 20.5k</b></div>
+            <div class="preview__faltante">Falta<b>RD$ 198k</b></div>
+          </div>
+          <div class="preview__rows">
+            <div class="preview__row">
+              <span>A1A Frank</span><span class="pill pill-ok">Al día</span>
+            </div>
+            <div class="preview__row">
+              <span>A2A Raúl</span
+              ><span class="pill pill-warn">Sin recibo</span>
+            </div>
+            <div class="preview__row">
+              <span>A4A Nutello</span
+              ><span class="pill pill-warn">Parcial</span>
+            </div>
+          </div>
+        </div>
+        <div class="card__body">
+          <span class="chip muted">01</span>
+          <h2 class="font-brand">Tabla única</h2>
+          <p>Todos juntos con pills Al día / Parcial / Sin recibo.</p>
+        </div>
+      </a>
+
+      <a class="card" href="02-chips-filtro.html">
+        <div class="preview" aria-hidden="true">
+          <div class="preview__money">
+            <div class="preview__cobrado">Cobrado<b>RD$ 20.5k</b></div>
+            <div class="preview__faltante">Falta<b>RD$ 198k</b></div>
+          </div>
+          <div class="chips-mini">
+            <span>Todos</span><span class="on">Pendientes</span
+            ><span>Al día</span><span>Parcial</span>
+          </div>
+          <div class="preview__rows">
+            <div class="preview__row">
+              <span>A2A Raúl</span
+              ><span class="pill pill-warn">Sin recibo</span>
+            </div>
+            <div class="preview__row">
+              <span>A3A Roberto</span
+              ><span class="pill pill-warn">Sin recibo</span>
+            </div>
+          </div>
+        </div>
+        <div class="card__body">
+          <span class="chip ok">02 · recomendada</span>
+          <h2 class="font-brand">Chips filtro</h2>
+          <p>Default pendientes; chips para ver al día o parcial.</p>
+        </div>
+      </a>
+
+      <a class="card" href="03-dos-paneles.html">
+        <div class="preview" aria-hidden="true">
+          <div class="preview__money">
+            <div class="preview__cobrado">Cobrado<b>RD$ 20.5k</b></div>
+            <div class="preview__faltante">Falta<b>RD$ 198k</b></div>
+          </div>
+          <div class="split-mini">
+            <div>
+              <strong>Pendientes</strong>
+              <div class="preview__row" style="margin: 0">
+                <span>A2A</span><span class="pill pill-warn">Sin</span>
+              </div>
+            </div>
+            <div>
+              <strong>Al día</strong>
+              <div class="preview__row" style="margin: 0">
+                <span>A1A</span><span class="pill pill-ok">Ok</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card__body">
+          <span class="chip muted">03</span>
+          <h2 class="font-brand">Dos paneles</h2>
+          <p>Pendientes a la izquierda, al día a la derecha.</p>
+        </div>
+      </a>
+    </div>
+
+    <script type="module">
+      import { wireTheme } from "./_data.js";
+      wireTheme();
+    </script>
+  </body>
+</html>

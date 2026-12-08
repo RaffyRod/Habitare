@@ -9,6 +9,11 @@ import type {
 } from "../../domain/maintenance.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { UserRole } from "../../domain/user.js";
+import {
+  maintenanceLedgerMonth,
+  notifyMoneyMove,
+  type AfterMoneyMove,
+} from "../ganancias/afterMoneyMove.js";
 
 const STATUSES: MaintenanceStatus[] = [
   "todo",
@@ -48,6 +53,7 @@ export class UpdateMaintenanceReport {
   constructor(
     private readonly maintenance: MaintenanceRepository,
     private readonly audit: AuditLogRepository,
+    private readonly afterMoneyMove?: AfterMoneyMove | null,
   ) {}
 
   async execute(
@@ -148,6 +154,24 @@ export class UpdateMaintenanceReport {
       summary: `Actualizó incidente «${updated.title}» · ${updated.status} · ${updated.category}`,
       metadata: { ...patch },
     });
+
+    if (patch.cost !== undefined) {
+      await notifyMoneyMove(
+        this.afterMoneyMove,
+        updated.periodYear,
+        maintenanceLedgerMonth(updated),
+      );
+      if (
+        existing.periodYear !== updated.periodYear ||
+        maintenanceLedgerMonth(existing) !== maintenanceLedgerMonth(updated)
+      ) {
+        await notifyMoneyMove(
+          this.afterMoneyMove,
+          existing.periodYear,
+          maintenanceLedgerMonth(existing),
+        );
+      }
+    }
 
     return updated;
   }

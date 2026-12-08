@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>05 · Estado de resultados</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      Lectura contable: estado de resultados de la estructura; debajo el mismo
+      lenguaje por apto.
+    </p>
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <span class="chip admin">Solo admin</span>
+          <h1 class="font-brand">Ganancias</h1>
+        </div>
+        <div class="seg">
+          <button type="button" class="on" data-tab="struct">Estructura</button>
+          <button type="button" data-tab="apt">Apartamentos</button>
+        </div>
+      </div>
+      <div class="panel" style="padding: 20px" id="body"></div>
+    </div>
+    <script type="module">
+      import { STRUCTURE, APTS, rd, wireTheme, demoBar } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar(
+        "05 · Estado de resultados",
+      );
+      wireTheme();
+      let tab = "struct";
+      function paint() {
+        document
+          .querySelectorAll(".seg button")
+          .forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+        const body = document.getElementById("body");
+        if (tab === "struct") {
+          body.innerHTML = `
+          <div class="chip muted">Diciembre 2026 · P&L</div>
+          <h2 class="font-brand" style="margin:10px 0 16px">Estado de resultados · estructura</h2>
+          <div class="stmt">
+            <div class="stmt-row"><span class="lab">(+) Ingresos por alquiler</span><span>${rd(STRUCTURE.income)}</span></div>
+            <div class="stmt-row"><span class="lab">(−) Mantenimiento de apartamentos</span><span class="neg">${rd(STRUCTURE.maintApts)}</span></div>
+            <div class="stmt-row"><span class="lab">(−) Mantenimiento de áreas comunes</span><span class="neg">${rd(STRUCTURE.maintAreas)}</span></div>
+            <div class="stmt-row total"><span>Ganancia neta</span><span class="pos">${rd(STRUCTURE.netStrict)}</span></div>
+          </div>
+          <p class="muted" style="margin:16px 0 0;font-size:.85rem">Nota: legales no restan a nivel estructura aquí; sí a nivel apto.</p>`;
+        } else {
+          body.innerHTML = APTS.map(
+            (a) => `
+          <div class="apt-card" style="margin-bottom:10px">
+            <h3 class="font-brand">${a.apt} · ${a.tenant}</h3>
+            <div class="stmt">
+              <div class="stmt-row"><span class="lab">Ingreso</span><span>${rd(a.income)}</span></div>
+              <div class="stmt-row"><span class="lab">Gastos legales</span><span class="neg">${rd(a.legal)}</span></div>
+              <div class="stmt-row"><span class="lab">Mantenimiento</span><span class="neg">${rd(a.maint)}</span></div>
+              <div class="stmt-row total"><span>Neto</span><span class="${a.net >= 0 ? "pos" : "neg"}">${rd(a.net)}</span></div>
+            </div>
+          </div>`,
+          ).join("");
+        }
+      }
+      document.querySelectorAll(".seg button").forEach((b) =>
+        b.addEventListener("click", () => {
+          tab = b.dataset.tab;
+          paint();
+        }),
+      );
+      paint();
+    </script>
+  </body>
+</html>

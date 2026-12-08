@@ -3,6 +3,8 @@ import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
   auditLogs,
+  gananciasPeriodApts,
+  gananciasPeriods,
   legalExpenses,
   maintenanceIssueEvents,
   maintenanceReports,
@@ -39,6 +41,8 @@ export type DatabaseBackupPayload = {
     userWorkGroups: unknown[];
     appSettings: unknown[];
     auditLogs: unknown[];
+    gananciasPeriods: unknown[];
+    gananciasPeriodApts: unknown[];
   };
 };
 
@@ -68,6 +72,8 @@ export class ExportDatabaseBackup {
       membershipRows,
       settingsRows,
       auditRows,
+      gananciasPeriodRows,
+      gananciasAptRows,
     ] = await Promise.all([
       this.db.select().from(tenants),
       this.db.select().from(units),
@@ -82,6 +88,8 @@ export class ExportDatabaseBackup {
       this.db.select().from(userWorkGroups),
       this.db.select().from(appSettings),
       this.db.select().from(auditLogs),
+      this.db.select().from(gananciasPeriods),
+      this.db.select().from(gananciasPeriodApts),
     ]);
 
     const payload: DatabaseBackupPayload = {
@@ -101,6 +109,8 @@ export class ExportDatabaseBackup {
         userWorkGroups: membershipRows.length,
         appSettings: settingsRows.length,
         auditLogs: auditRows.length,
+        gananciasPeriods: gananciasPeriodRows.length,
+        gananciasPeriodApts: gananciasAptRows.length,
       },
       tables: {
         tenants: tenantRows,
@@ -116,6 +126,8 @@ export class ExportDatabaseBackup {
         userWorkGroups: membershipRows,
         appSettings: settingsRows,
         auditLogs: auditRows,
+        gananciasPeriods: gananciasPeriodRows,
+        gananciasPeriodApts: gananciasAptRows,
       },
     };
 

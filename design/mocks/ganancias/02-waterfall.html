@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>02 · Cascada</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      La cascada cuenta la historia: de cuánto entra a cuánto queda tras
+      mantenimiento.
+    </p>
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <span class="chip admin">Solo admin</span>
+          <h1 class="font-brand">Ganancias</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Cascada de la estructura · luego aptos
+          </p>
+        </div>
+      </div>
+      <div class="seg" style="margin-bottom: 12px">
+        <button type="button" class="on" data-tab="struct">Estructura</button>
+        <button type="button" data-tab="apt">Apartamentos</button>
+      </div>
+      <div class="panel" style="padding: 16px" id="body"></div>
+    </div>
+    <script type="module">
+      import {
+        STRUCTURE,
+        rd,
+        wireTheme,
+        demoBar,
+        aptTableRows,
+        aptFormula,
+      } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar("02 · Cascada");
+      wireTheme();
+      let tab = "struct";
+      const max = STRUCTURE.income;
+      function row(label, amount, fill, color, leftPct) {
+        return `<div class="wf-row">
+        <div>${label}</div>
+        <div class="wf-track"><div class="wf-fill" style="left:${leftPct}%;width:${Math.max(2, (Math.abs(amount) / max) * 100)}%;background:${color}"></div></div>
+        <div style="text-align:right;font-weight:800">${rd(amount)}</div>
+      </div>`;
+      }
+      function paint() {
+        document
+          .querySelectorAll(".seg button")
+          .forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+        const body = document.getElementById("body");
+        if (tab === "struct") {
+          const afterApts = STRUCTURE.income - STRUCTURE.maintApts;
+          body.innerHTML = `
+          <h2 class="font-brand" style="margin:0 0 12px">Del ingreso al neto</h2>
+          <div class="waterfall">
+            ${row("Ingresos", STRUCTURE.income, 100, "var(--green-700)", 0)}
+            ${row("− Mant. aptos", -STRUCTURE.maintApts, 0, "#c45c5c", (afterApts / max) * 100)}
+            ${row("− Mant. áreas", -STRUCTURE.maintAreas, 0, "#d4a017", 0)}
+            ${row("= Neto estructura", STRUCTURE.netStrict, 0, "var(--gold-500)", 0)}
+          </div>
+          <p class="muted" style="margin:14px 0 0">Áreas comunes afectan solo la vista estructura.</p>`;
+        } else {
+          body.innerHTML = `${aptFormula()}<div class="table-wrap" style="margin-top:12px"><table>
+          <thead><tr><th>Apto</th><th>Ingreso</th><th>Legales</th><th>Mant.</th><th>Neto</th></tr></thead>
+          <tbody>${aptTableRows()}</tbody></table></div>`;
+        }
+      }
+      document.querySelectorAll(".seg button").forEach((b) =>
+        b.addEventListener("click", () => {
+          tab = b.dataset.tab;
+          paint();
+        }),
+      );
+      paint();
+    </script>
+  </body>
+</html>

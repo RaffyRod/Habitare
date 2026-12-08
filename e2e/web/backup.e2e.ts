@@ -5,6 +5,7 @@ import {
   writeInvalidImportFixture,
   writeTenantImportFixture,
 } from "./helpers/files";
+import { deactivateE2eTenants } from "./helpers/tenants";
 
 test.describe("Importar y backup", () => {
   test.beforeEach(async ({ page }) => {
@@ -12,6 +13,10 @@ test.describe("Importar y backup", () => {
     await allure.feature("Backup e importación");
     await loginAsAdmin(page);
     await goTo(page, "/configuracion");
+  });
+
+  test.afterEach(async ({ request }) => {
+    await deactivateE2eTenants(request);
   });
 
   test("positivo: muestra restaurar backup e importar inquilinos", async ({

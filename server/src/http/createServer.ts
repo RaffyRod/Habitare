@@ -926,6 +926,7 @@ export async function createServer(
     });
     reply.code(201).send({
       ...report,
+      createdByUsername: request.user.username,
       createdAt: report.createdAt.toISOString(),
       updatedAt: report.updatedAt.toISOString(),
     });

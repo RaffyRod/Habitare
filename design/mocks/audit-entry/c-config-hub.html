@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C · Config · Historial de acciones</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip">Opción C · Config</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Navbar intacto. En Config aparece una tarjeta/atajo “Historial de
+      acciones” (hoy ya hay una tabla al fondo de Usuarios). Mejorable, pero un
+      clic más lejos.
+    </p>
+
+    <div class="shell">
+      <div class="chrome">
+        <div id="head"></div>
+        <div class="chrome-body">
+          <div class="page-head">
+            <div>
+              <h1 class="font-brand" style="margin: 0">Configuración</h1>
+              <p class="muted" style="margin: 4px 0 0">
+                Branding, usuarios, backup y auditoría
+              </p>
+            </div>
+          </div>
+          <div
+            style="
+              display: grid;
+              gap: 12px;
+              grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+              margin-bottom: 14px;
+            "
+          >
+            <div class="panel" style="padding: 14px">
+              <div class="chip muted">Identidad</div>
+              <h3 class="font-brand" style="margin: 8px 0 4px">
+                Branding y tema
+              </h3>
+              <p class="muted" style="margin: 0; font-size: 0.88rem">
+                Logo, nombre, colores
+              </p>
+            </div>
+            <div class="panel" style="padding: 14px">
+              <div class="chip muted">Equipo</div>
+              <h3 class="font-brand" style="margin: 8px 0 4px">
+                Usuarios y grupos
+              </h3>
+              <p class="muted" style="margin: 0; font-size: 0.88rem">
+                Permisos y roles
+              </p>
+            </div>
+            <a
+              href="#"
+              class="panel"
+              id="goto"
+              style="
+                padding: 14px;
+                border-color: color-mix(
+                  in srgb,
+                  var(--gold-500) 55%,
+                  var(--line)
+                );
+                background: color-mix(
+                  in srgb,
+                  var(--gold-500) 10%,
+                  var(--surface-2)
+                );
+              "
+            >
+              <div class="chip admin">Solo admin</div>
+              <h3 class="font-brand" style="margin: 8px 0 4px">
+                Historial de acciones
+              </h3>
+              <p class="muted" style="margin: 0; font-size: 0.88rem">
+                Quién hizo qué · abrir vista completa
+              </p>
+            </a>
+            <div class="panel" style="padding: 14px">
+              <div class="chip muted">Respaldo</div>
+              <h3 class="font-brand" style="margin: 8px 0 4px">Backup local</h3>
+              <p class="muted" style="margin: 0; font-size: 0.88rem">
+                Exportar / restaurar
+              </p>
+            </div>
+          </div>
+          <div id="page" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { chromeOpen, auditPageHtml, wireTheme } from "./_shared.js";
+      wireTheme();
+      document.getElementById("head").outerHTML = chromeOpen({
+        menuOpen: false,
+        activeNav: "Config",
+      });
+      document.getElementById("goto").addEventListener("click", (e) => {
+        e.preventDefault();
+        const page = document.getElementById("page");
+        page.hidden = false;
+        page.innerHTML = auditPageHtml();
+        page.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A · Menú avatar · Historial de acciones</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .menu a.on,
+      .menu .admin-only.on {
+        background: color-mix(in srgb, var(--green-100) 70%, transparent);
+      }
+      .pulse {
+        box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.55);
+        animation: pulse 1.6s ease-out infinite;
+      }
+      @keyframes pulse {
+        70% {
+          box-shadow: 0 0 0 10px rgba(201, 168, 76, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(201, 168, 76, 0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a href="index.html">← Galería</a>
+      <div class="demo-actions">
+        <span class="chip">Opción A · Avatar</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <p class="note">
+      Haz clic en la foto (MM). El ítem de auditoría solo aparece si el rol es
+      admin. El navbar no cambia.
+    </p>
+
+    <div class="shell">
+      <div class="chrome" id="chrome"></div>
+    </div>
+
+    <script type="module">
+      import { chromeOpen, auditPageHtml, wireTheme } from "./_shared.js";
+      wireTheme();
+
+      let menuOpen = true;
+      let showPage = false;
+      const chrome = document.getElementById("chrome");
+
+      function paint() {
+        if (showPage) {
+          chrome.innerHTML =
+            chromeOpen({ menuOpen: false, activeNav: "Config" }) +
+            `<div class="chrome-body">${auditPageHtml()}</div>`;
+          document.getElementById("avatar")?.addEventListener("click", () => {
+            menuOpen = true;
+            showPage = false;
+            paint();
+          });
+          return;
+        }
+
+        chrome.innerHTML =
+          chromeOpen({
+            menuOpen,
+            highlightAudit: true,
+            activeNav: "Dashboard",
+          }) +
+          `<div class="chrome-body">
+          <div class="callout">
+            <strong>Punto de entrada</strong>
+            La auditoría vive fuera del navbar. Un admin abre su foto →
+            <em>Historial de acciones</em>. Operadores no ven ese ítem.
+          </div>
+          <div class="panel" style="padding:28px 18px;text-align:center">
+            <div class="chip">Dashboard (ejemplo)</div>
+            <h2 class="font-brand" style="margin:10px 0 6px;font-size:1.6rem">Trabajo diario sin ruido</h2>
+            <p class="muted" style="max-width:420px;margin:0 auto">
+              El menú de la cuenta concentra cosas de sesión y admin.
+              Pulsa la foto resaltada.
+            </p>
+          </div>
+        </div>`;
+
+        const av = document.getElementById("avatar");
+        if (av) {
+          av.classList.add("pulse");
+          av.addEventListener("click", () => {
+            menuOpen = !menuOpen;
+            paint();
+          });
+        }
+        chrome
+          .querySelector(".menu a.admin-only")
+          ?.addEventListener("click", (e) => {
+            e.preventDefault();
+            showPage = true;
+            menuOpen = false;
+            paint();
+          });
+      }
+
+      paint();
+    </script>
+  </body>
+</html>

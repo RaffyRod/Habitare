@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
+import { TablePagination } from "../components/TablePagination";
 import {
   BtnGhost,
   BtnPrimary,
@@ -16,6 +17,7 @@ import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { formatRd } from "../lib/money";
+import { paginateItems } from "../lib/tablePagination";
 import {
   buildTenantPaymentHistory,
   summarizePaymentHistory,
@@ -133,6 +135,7 @@ export function PagosPage() {
   const [periodMode, setPeriodMode] = useState<"year" | "month">("year");
   const [typeFilter, setTypeFilter] = useState<ReceiptTypeFilter>("alquiler");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Todos");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -249,6 +252,24 @@ export function PagosPage() {
     if (statusFilter === "Todos") return allRows;
     return allRows.filter((r) => r.status === statusFilter);
   }, [allRows, statusFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [
+    statusFilter,
+    scope,
+    tenantId,
+    section,
+    year,
+    monthIndex,
+    periodMode,
+    typeFilter,
+  ]);
+
+  const { slice: pagedRows, safePage } = useMemo(
+    () => paginateItems(rows, page),
+    [rows, page],
+  );
 
   const stats = useMemo(() => summarizePaymentHistory(allRows), [allRows]);
   const timeline = useMemo(() => rows.slice(0, 24).map(toTimelineItem), [rows]);
@@ -605,10 +626,10 @@ export function PagosPage() {
                   <th className="px-3 py-3">{t("pages.payments.colPeriod")}</th>
                   <th className="px-3 py-3">{t("pages.payments.colDue")}</th>
                   <th className="px-3 py-3">{t("pages.payments.colPaid")}</th>
-                  <th className="px-3 py-3 text-right">
+                  <th className="px-3 py-3 text-left">
                     {t("pages.payments.colAmount")}
                   </th>
-                  <th className="px-3 py-3 text-right">
+                  <th className="px-3 py-3 text-left">
                     {t("pages.payments.colBalance")}
                   </th>
                   <th className="px-3 py-3 text-center">
@@ -633,7 +654,7 @@ export function PagosPage() {
                     </td>
                   </tr>
                 ) : (
-                  rows.map((row) => (
+                  pagedRows.map((row) => (
                     <tr
                       key={`${row.periodKey}-${row.periodLabel}-${row.receiptId ?? "x"}`}
                       className="border-t border-[var(--line)]"
@@ -647,11 +668,11 @@ export function PagosPage() {
                       <td className="px-3 py-3 tabular-nums text-[var(--muted)]">
                         {row.paid}
                       </td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums">
+                      <td className="px-3 py-3 text-left font-semibold tabular-nums">
                         {row.amount}
                       </td>
                       <td
-                        className={`px-3 py-3 text-right font-semibold tabular-nums ${
+                        className={`px-3 py-3 text-left font-semibold tabular-nums ${
                           row.balanceValue > 0 ? "text-amber-700" : ""
                         }`}
                       >
@@ -698,6 +719,12 @@ export function PagosPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={safePage}
+            totalItems={rows.length}
+            onPageChange={setPage}
+            testIdPrefix="payments"
+          />
           <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3">
             <div>
               <div className="text-xs text-[var(--muted)]">

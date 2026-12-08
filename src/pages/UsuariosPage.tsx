@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
+import { TablePagination } from "../components/TablePagination";
 import {
   BtnGhost,
   BtnPrimary,
@@ -23,6 +24,7 @@ import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
+import { paginateItems } from "../lib/tablePagination";
 import {
   canManageUsers,
   isPrivilegedAdmin,
@@ -113,6 +115,7 @@ export function UsuariosPage() {
   const [busy, setBusy] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<ApiUser | null>(null);
   const [draftPages, setDraftPages] = useState<PermissionKey[]>([]);
@@ -176,6 +179,15 @@ export function UsuariosPage() {
     });
     return rows;
   }, [users, sortKey, sortDir]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [sortKey, sortDir]);
+
+  const { slice: pagedUsers, safePage } = useMemo(
+    () => paginateItems(sorted, page),
+    [sorted, page],
+  );
 
   function openEdit(u: ApiUser) {
     setShowCreate(false);
@@ -332,7 +344,7 @@ export function UsuariosPage() {
                 </tr>
               </thead>
               <tbody>
-                {sorted.map((u) => {
+                {pagedUsers.map((u) => {
                   const pagesLabel = pagesCountLabel(t, u.role, u.permissions);
                   const tip = isPrivilegedAdmin(u.role)
                     ? t("users.pagesAll")
@@ -399,6 +411,12 @@ export function UsuariosPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={safePage}
+            totalItems={sorted.length}
+            onPageChange={setPage}
+            testIdPrefix="usuarios"
+          />
         </PanelBody>
       </Panel>
 

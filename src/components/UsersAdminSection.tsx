@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusPill } from "./StatusPill";
+import { TablePagination } from "./TablePagination";
 import {
   BtnGhost,
   BtnPrimary,
@@ -14,6 +15,7 @@ import {
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
+import { paginateItems } from "../lib/tablePagination";
 import {
   canManageUsers,
   isPrivilegedAdmin,
@@ -59,6 +61,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
   const allowed = canManageUsers(currentUser);
   const [users, setUsers] = useState<ApiUser[]>([]);
   const [groups, setGroups] = useState<WorkGroup[]>([]);
+  const [usersPage, setUsersPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showUserForm, setShowUserForm] = useState(false);
@@ -81,6 +84,11 @@ export function UsersAdminSection({ token, currentUser }: Props) {
     description: "",
   });
   const [assign, setAssign] = useState({ groupId: "", userId: "" });
+
+  const { slice: pagedUsers, safePage: usersSafePage } = useMemo(
+    () => paginateItems(users, usersPage),
+    [users, usersPage],
+  );
 
   const permGroups = useMemo(() => {
     const map = new Map<string, typeof PERMISSION_CATALOG>();
@@ -448,7 +456,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
+                {pagedUsers.map((u) => (
                   <tr key={u.id} className="border-t border-[var(--line)]">
                     <td className="px-2 py-2">{u.displayName}</td>
                     <td className="px-2 py-2">{u.username}</td>
@@ -507,6 +515,12 @@ export function UsersAdminSection({ token, currentUser }: Props) {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={usersSafePage}
+            totalItems={users.length}
+            onPageChange={setUsersPage}
+            testIdPrefix="users"
+          />
         </PanelBody>
       </Panel>
 

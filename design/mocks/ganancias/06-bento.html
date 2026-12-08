@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>06 · Bento</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div id="bar"></div>
+    <p class="note">
+      Composición bento: el neto domina; al lado desglose y extremos (mejor/peor
+      apto).
+    </p>
+    <div class="shell" id="root"></div>
+    <script type="module">
+      import {
+        STRUCTURE,
+        APTS,
+        rd,
+        wireTheme,
+        demoBar,
+        aptTableRows,
+      } from "./_shared.js";
+      document.getElementById("bar").outerHTML = demoBar("06 · Bento");
+      wireTheme();
+      const best = [...APTS].sort((a, b) => b.net - a.net)[0];
+      const worst = [...APTS].sort((a, b) => a.net - b.net)[0];
+      document.getElementById("root").innerHTML = `
+      <div class="page-head">
+        <div>
+          <span class="chip admin">Solo admin</span>
+          <h1 class="font-brand">Ganancias</h1>
+        </div>
+      </div>
+      <div class="bento">
+        <div class="panel hero-net" style="background:linear-gradient(160deg,var(--green-800),var(--green-900));color:#f4efe4;border:0">
+          <div class="chip" style="background:rgba(201,168,76,.25);color:#f7efd9">Estructura</div>
+          <h2 class="font-brand" style="margin:14px 0 6px;font-size:1.5rem;color:#fff">Ganancia neta</h2>
+          <div style="font-family:var(--font-brand);font-size:3rem;font-weight:700">${rd(STRUCTURE.netStrict)}</div>
+          <p style="opacity:.8;margin:10px 0 0">Ingresos − mant. aptos − mant. áreas</p>
+          <div style="margin-top:22px;display:grid;gap:8px">
+            <div style="display:flex;justify-content:space-between"><span>Ingresos</span><strong>${rd(STRUCTURE.income)}</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Mant. aptos</span><strong>−${rd(STRUCTURE.maintApts)}</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Mant. áreas</span><strong>−${rd(STRUCTURE.maintAreas)}</strong></div>
+          </div>
+        </div>
+        <div class="panel" style="padding:14px">
+          <div class="chip ok">Mejor apto</div>
+          <h3 class="font-brand" style="margin:8px 0 0">${best.apt}</h3>
+          <p class="muted" style="margin:0">${best.tenant}</p>
+          <p class="pos" style="font-size:1.4rem;margin:8px 0 0">${rd(best.net)}</p>
+        </div>
+        <div class="panel" style="padding:14px">
+          <div class="chip warn">Menor neto</div>
+          <h3 class="font-brand" style="margin:8px 0 0">${worst.apt}</h3>
+          <p class="muted" style="margin:0">${worst.tenant}</p>
+          <p class="${worst.net >= 0 ? "pos" : "neg"}" style="font-size:1.4rem;margin:8px 0 0">${rd(worst.net)}</p>
+        </div>
+      </div>
+      <div class="panel" style="padding:16px;margin-top:12px">
+        <h2 class="font-brand" style="margin:0 0 10px">Todos los apartamentos</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Apto</th><th>Ingreso</th><th>Legales</th><th>Mant.</th><th>Neto</th></tr></thead>
+          <tbody>${aptTableRows()}</tbody>
+        </table></div>
+      </div>`;
+    </script>
+  </body>
+</html>

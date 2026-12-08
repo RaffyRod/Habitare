@@ -41,6 +41,7 @@ import { RestoreDatabaseBackup } from "../application/backup/RestoreDatabaseBack
 import type { Env } from "../infrastructure/config/env.js";
 import { createDb } from "../infrastructure/db/client.js";
 import { PostgresAuditRepository } from "../infrastructure/db/PostgresAuditRepository.js";
+import { PostgresGananciasSnapshotRepository } from "../infrastructure/db/PostgresGananciasSnapshotRepository.js";
 import { PostgresLegalExpenseRepository } from "../infrastructure/db/PostgresLegalExpenseRepository.js";
 import { PostgresMaintenanceRepository } from "../infrastructure/db/PostgresMaintenanceRepository.js";
 import { PostgresNotificationRepository } from "../infrastructure/db/PostgresNotificationRepository.js";
@@ -66,6 +67,7 @@ export async function buildApp(env: Env) {
   const auditRepo = new PostgresAuditRepository(db);
   const maintenanceRepo = new PostgresMaintenanceRepository(db);
   const legalExpenseRepo = new PostgresLegalExpenseRepository(db);
+  const gananciasSnapshotRepo = new PostgresGananciasSnapshotRepository(db);
   const unitRepo = new PostgresUnitRepository(db);
   const userPermissionRepo = new PostgresUserPermissionRepository(db);
   const passwords = new Argon2PasswordHasher();
@@ -84,6 +86,16 @@ export async function buildApp(env: Env) {
     },
   });
 
+  const getGanancias = new GetGanancias(
+    tenantRepo,
+    receiptRepo,
+    maintenanceRepo,
+    legalExpenseRepo,
+    gananciasSnapshotRepo,
+  );
+  const afterMoneyMove = (year: number, month: number) =>
+    getGanancias.refreshAfterMoneyMove(year, month);
+
   const services: AppServices = {
     loginUser,
     getCurrentUser: new GetCurrentUser(userRepo),
@@ -101,13 +113,6 @@ export async function buildApp(env: Env) {
       tenantRepo,
       receiptRepo,
       "Moreta Reyes",
-    ),
-    createReceipt: new CreateReceipt(tenantRepo, receiptRepo),
-    updateReceipt: new UpdateReceipt(
-      receiptRepo,
-      userRepo,
-      passwords,
-      auditRepo,
     ),
     getReceipt: new GetReceipt(receiptRepo),
     listReceipts: new ListReceipts(receiptRepo),
@@ -141,21 +146,26 @@ export async function buildApp(env: Env) {
     ),
     listAuditLogs: new ListAuditLogs(auditRepo),
     recordAudit: new RecordAudit(auditRepo),
-    getGanancias: new GetGanancias(
-      tenantRepo,
+    getGanancias,
+    createReceipt: new CreateReceipt(tenantRepo, receiptRepo, afterMoneyMove),
+    updateReceipt: new UpdateReceipt(
       receiptRepo,
-      maintenanceRepo,
-      legalExpenseRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+      afterMoneyMove,
     ),
     listMaintenanceReports: new ListMaintenanceReports(maintenanceRepo),
     createMaintenanceReport: new CreateMaintenanceReport(
       maintenanceRepo,
       tenantRepo,
       auditRepo,
+      afterMoneyMove,
     ),
     updateMaintenanceReport: new UpdateMaintenanceReport(
       maintenanceRepo,
       auditRepo,
+      afterMoneyMove,
     ),
     listMaintenanceIssueHistory: new ListMaintenanceIssueHistory(
       maintenanceRepo,
@@ -163,17 +173,20 @@ export async function buildApp(env: Env) {
     deleteMaintenanceReport: new DeleteMaintenanceReport(
       maintenanceRepo,
       auditRepo,
+      afterMoneyMove,
     ),
     listLegalExpenses: new ListLegalExpenses(legalExpenseRepo),
     createLegalExpense: new CreateLegalExpense(
       legalExpenseRepo,
       tenantRepo,
       auditRepo,
+      afterMoneyMove,
     ),
     updateLegalExpense: new UpdateLegalExpense(
       legalExpenseRepo,
       tenantRepo,
       auditRepo,
+      afterMoneyMove,
     ),
     deleteLegalExpense: new DeleteLegalExpense(
       legalExpenseRepo,
@@ -181,6 +194,7 @@ export async function buildApp(env: Env) {
       userRepo,
       passwords,
       auditRepo,
+      afterMoneyMove,
     ),
     listUnits: new ListUnits(unitRepo),
     createUnit: new CreateUnit(unitRepo, auditRepo),

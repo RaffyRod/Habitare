@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C · Solid wash · columnas tablero</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="board.css" />
+  </head>
+  <body>
+    <header class="demo-bar">
+      <a href="index.html">← Todas las propuestas</a>
+      <div class="demo-actions">
+        <a href="b-gradient.html">← B</a>
+        <a href="d-rail.html">D →</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>C · Solid wash</h1>
+      <p class="note">
+        Columnas saturadas: máximo contraste entre Por hacer / En progreso /
+        Finalizado.
+      </p>
+    </section>
+
+    <section class="shell">
+      <div class="dual">
+        <div class="pane" data-theme="light">
+          <div class="pane__label">Light</div>
+          <div class="pane__body">
+            <div data-board="v-solid"></div>
+          </div>
+        </div>
+        <div class="pane" data-theme="dark">
+          <div class="pane__label">Dark</div>
+          <div class="pane__body">
+            <div data-board="v-solid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script src="_board.js"></script>
+  </body>
+</html>

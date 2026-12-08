@@ -250,16 +250,9 @@ export function LegalExpensesPanel({
           [t("legal.openCases"), String(openCases)],
           [t("legal.statTenants"), String(tenantCount)],
         ].map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-[var(--line)] bg-white px-4 py-3 dark:bg-[#101a16]"
-          >
-            <p className="m-0 text-[0.7rem] font-extrabold tracking-wider text-[var(--muted)] uppercase">
-              {label}
-            </p>
-            <p className="font-brand m-0 mt-1 text-2xl font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-              {value}
-            </p>
+          <div key={label} className="stat-card">
+            <p className="stat-card__label uppercase tracking-wider">{label}</p>
+            <p className="stat-card__value">{value}</p>
           </div>
         ))}
       </div>
@@ -291,7 +284,7 @@ export function LegalExpensesPanel({
                   <span className="rounded-full bg-[color-mix(in_srgb,var(--green-100)_80%,white)] px-3 py-1 text-xs font-extrabold text-[var(--green-800)] dark:bg-[color-mix(in_srgb,var(--green-700)_40%,transparent)] dark:text-[var(--cream-100)]">
                     {tenantLabel(row.tenantId)}
                   </span>
-                  <span className="rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-bold text-[var(--muted)]">
+                  <span className="rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-bold text-[var(--ink)]/80 dark:text-[#d0ddd6]">
                     {t(KIND_KEYS[row.kind])}
                   </span>
                   <span
@@ -313,19 +306,19 @@ export function LegalExpensesPanel({
                 </p>
                 <div className="flex flex-wrap justify-end gap-2">
                   {canCreate ? (
-                    <BtnGhost
+                    <button
                       type="button"
-                      className="text-xs"
+                      className="btn-table"
                       disabled={busy}
                       onClick={() => startEdit(row)}
                     >
                       {t("pages.history.actionEdit")}
-                    </BtnGhost>
+                    </button>
                   ) : null}
                   {canDelete ? (
-                    <BtnGhost
+                    <button
                       type="button"
-                      className="text-xs text-red-700 dark:text-red-300"
+                      className="btn-table btn-table--danger"
                       disabled={busy}
                       onClick={() => {
                         setDeleteTarget(row);
@@ -334,7 +327,7 @@ export function LegalExpensesPanel({
                       }}
                     >
                       {t("pages.investment.delete")}
-                    </BtnGhost>
+                    </button>
                   ) : null}
                 </div>
               </div>
