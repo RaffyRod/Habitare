@@ -35,7 +35,7 @@ type ReceiptDto = {
   id: string;
   number: string;
   tenantId: string;
-  type: "alquiler" | "mantenimiento" | "servicios" | "otro";
+  type: "alquiler" | "mantenimiento" | "servicios" | "otro" | "deposito";
   issueDate: string;
   periodYear: number;
   periodMonth: number;
@@ -43,6 +43,7 @@ type ReceiptDto = {
   status: "pagado" | "parcial" | "pendiente";
   isHistoric: boolean;
   createdAt: string;
+  details?: Record<string, unknown> | null;
 };
 
 type NotificationDto = {
@@ -162,6 +163,7 @@ export function HistorialPage() {
       mantenimiento: t("pages.history.typeMaint"),
       servicios: t("pages.history.typeServices"),
       otro: t("pages.history.typeOther"),
+      deposito: t("pages.history.typeDeposit"),
     }),
     [t],
   );
@@ -211,7 +213,8 @@ export function HistorialPage() {
       type === "alquiler" ||
       type === "mantenimiento" ||
       type === "servicios" ||
-      type === "otro"
+      type === "otro" ||
+      type === "deposito"
     ) {
       receiptParams.set("type", type);
     }
@@ -613,6 +616,9 @@ export function HistorialPage() {
                     {t("pages.history.typeServices")}
                   </option>
                   <option value="otro">{t("pages.history.typeOther")}</option>
+                  <option value="deposito">
+                    {t("pages.history.typeDeposit")}
+                  </option>
                 </>
               ) : null}
               {docMode !== "recibos" ? (
@@ -906,6 +912,9 @@ export function HistorialPage() {
                     {t("pages.history.typeServices")}
                   </option>
                   <option value="otro">{t("pages.history.typeOther")}</option>
+                  <option value="deposito">
+                    {t("pages.history.typeDeposit")}
+                  </option>
                 </select>
               </Field>
               <Field

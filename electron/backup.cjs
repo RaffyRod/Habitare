@@ -171,15 +171,17 @@ function writeNotificationPdf(documentsPath, relative, pdf) {
 }
 
 /**
- * Documents\Habitare\{Inquilino}\{Mes Año}\{Inquilino} - {Mes} - 01.pdf
- * Max 5 PDFs per tenant/month (al 06 borra el 01).
+ * Documents\Habitare\{Inquilino}\{Mes Año}\{mensualidad|deposito}\{Inquilino} - {Mes} - 01.pdf
+ * Max 5 PDFs per tenant/month/type (al 06 borra el 01).
  * @param {string} documentsPath
- * @param {{ tenantFolder: string, monthFolder: string, fileBase: string }} relative
+ * @param {{ tenantFolder: string, monthFolder: string, typeFolder?: string, fileBase: string }} relative
  * @param {Buffer} pdf
  */
 function writeReceiptPdf(documentsPath, relative, pdf) {
   const tenantFolder = String(relative?.tenantFolder ?? "").trim();
   const monthFolder = String(relative?.monthFolder ?? "").trim();
+  const typeFolderRaw = String(relative?.typeFolder ?? "mensualidad").trim();
+  const typeFolder = typeFolderRaw === "deposito" ? "deposito" : "mensualidad";
   const fileBase = String(relative?.fileBase ?? "").trim();
   if (!tenantFolder || !monthFolder || !fileBase) {
     throw new Error("Ruta de recibo incompleta");
@@ -199,6 +201,7 @@ function writeReceiptPdf(documentsPath, relative, pdf) {
     habitareDirectory(documentsPath),
     tenantFolder,
     monthFolder,
+    typeFolder,
   );
   fs.mkdirSync(dir, { recursive: true });
 

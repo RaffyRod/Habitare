@@ -213,7 +213,7 @@ const es = {
     "Documents o Mis documentos según el idioma de Windows",
   "config.printExample": "Ejemplo al imprimir",
   "config.printExampleHint":
-    "Habitare\\Inquilino\\Mes · secuencia 01… · al 06 borra el 01 (máx. 5 PDFs por mes del inquilino)",
+    "Habitare\\Inquilino\\Mes\\mensualidad|deposito · secuencia 01… · al 06 borra el 01 (máx. 5 PDFs por carpeta)",
   "config.openHabitareFolder": "Abrir carpeta Habitare",
   "config.desktopFolderHint":
     "Abre Habitare en escritorio para ver Documentos\\Habitare",
@@ -643,13 +643,16 @@ const es = {
   "pages.contracts.manage": "Gestionar",
   "pages.contracts.empty": "No hay inquilinos con ese filtro",
   "pages.setup.checking": "Comprobando instalación anterior…",
-  "pages.setup.panelCompany": "1 · Empresa / residencial",
+  "pages.setup.panelLanguage": "1 · Idioma de la aplicación",
+  "pages.setup.languageHint":
+    "Elige cómo verás menús, pantallas y avisos. Puedes cambiarlo después en Configuración.",
+  "pages.setup.panelCompany": "2 · Empresa / residencial",
   "pages.setup.fieldCompany": "Nombre de la empresa",
-  "pages.setup.panelLogo": "2 · Logo",
+  "pages.setup.panelLogo": "3 · Logo",
   "pages.setup.logoPlaceholder": "Sin logo",
   "pages.setup.loadLogo": "Cargar logo…",
   "pages.setup.logoHint": "PNG o JPG · se usa en recibos y notificaciones",
-  "pages.setup.panelDatabase": "3 · Cargar base de datos (opcional)",
+  "pages.setup.panelDatabase": "4 · Cargar base de datos (opcional)",
   "pages.setup.databaseHint":
     "Excel, CSV o JSON de inquilinos (mismo formato que Configuración → Importar).",
   "pages.setup.importing": "Importando…",
@@ -980,9 +983,9 @@ const es = {
   "pages.receipt.periodHint":
     "Elige año/mes y completa las fechas de inicio y fin del período. Meses futuros no están permitidos.",
   "pages.receipt.savePathHint":
-    "Habitare\\Inquilino\\Mes · secuencia 01… · máx. 5 PDFs por mes (al 06 borra el 01)",
-  "pages.receipt.signLandlord": "Firma del Arrendador",
-  "pages.receipt.signTenant": "Firma del Arrendatario",
+    "Habitare\\Inquilino\\Mes\\mensualidad|deposito · secuencia 01… · máx. 5 PDFs por carpeta (al 06 borra el 01)",
+  "pages.receipt.signLandlord": "Firma propietario",
+  "pages.receipt.signTenant": "Firma inquilino",
   "pages.receipt.includeTenantSig": "Incluir firma del inquilino",
   "pages.receipt.signatureOptHint":
     "Opcional · si lo desmarcas solo sale la firma del arrendador",
@@ -996,6 +999,36 @@ const es = {
   "users.permNone": "Sin permisos asignados",
   "users.permCountWithReceipts": "{n} permisos · incluye generar recibos",
   "users.permCountAssigned": "{n} permisos asignados",
+
+  "pages.receipt.typeDeposit": "Depósito",
+  "pages.receipt.depositClassLabel": "Clase de recibo",
+  "pages.receipt.depositClassMensualidad": "Mensualidad",
+  "pages.receipt.depositClassDeposito": "Depósito",
+  "pages.receipt.depositClassHint":
+    "Fondos en garantía al iniciar o renovar el contrato — no es pago de alquiler.",
+  "pages.receipt.depositCount": "Cantidad de depósitos",
+  "pages.receipt.depositValueSingular": "Valor del depósito",
+  "pages.receipt.depositValuePlural": "Valor de cada depósito",
+  "pages.receipt.depositTotalReceived": "Total recibido",
+  "pages.receipt.depositReceivedFrom": "Recibido de",
+  "pages.receipt.depositDeliveredTo": "Entregado a",
+  "pages.receipt.depositUnit": "Unidad",
+  "pages.receipt.depositReceptionDate": "Fecha de recepción",
+  "pages.receipt.depositTitleSingular":
+    "RECIBO DE RECEPCIÓN DE DEPÓSITO EN GARANTÍA",
+  "pages.receipt.depositTitlePlural":
+    "RECIBO DE RECEPCIÓN DE DEPÓSITOS EN GARANTÍA",
+  "pages.receipt.depositLegalSingular":
+    "Se hace constar que se ha recibido de {from}, la suma total que se detalla a continuación, en concepto de un depósito en garantía, entregados a {to} (arrendador / administración).",
+  "pages.receipt.depositLegalPlural":
+    "Se hace constar que se ha recibido de {from}, la suma total que se detalla a continuación, en concepto de {count} depósitos en garantía, entregados a {to} (arrendador / administración).",
+  "pages.receipt.depositLineLabel": "Depósito en garantía",
+  "pages.receipt.depositValueLabel": "Valor depósito {n}",
+  "pages.receipt.depositNotesSingular":
+    "Un depósito en garantía equivalente a una mensualidad, según contrato.",
+  "pages.receipt.depositNotesPlural":
+    "{count} depósitos en garantía equivalentes a {count} mensualidades, según contrato.",
+  "pages.history.typeDeposit": "Depósito",
 } as const;
 
 const en: Record<MessageKey, string> = {
@@ -1208,7 +1241,7 @@ const en: Record<MessageKey, string> = {
     "Documents or Mis documentos depending on Windows language",
   "config.printExample": "Print example",
   "config.printExampleHint":
-    "Habitare\\Tenant\\Month · sequence 01… · at 06 deletes 01 (max 5 PDFs per tenant month)",
+    "Habitare\\Tenant\\Month\\mensualidad|deposito · sequence 01… · at 06 deletes 01 (max 5 PDFs per folder)",
   "config.openHabitareFolder": "Open Habitare folder",
   "config.desktopFolderHint":
     "Open Habitare on desktop to view Documents\\Habitare",
@@ -1635,13 +1668,16 @@ const en: Record<MessageKey, string> = {
   "pages.contracts.manage": "Manage",
   "pages.contracts.empty": "No tenants match this filter",
   "pages.setup.checking": "Checking for prior install…",
-  "pages.setup.panelCompany": "1 · Company / residential",
+  "pages.setup.panelLanguage": "1 · Application language",
+  "pages.setup.languageHint":
+    "Choose how menus, screens and notices look. You can change this later in Settings.",
+  "pages.setup.panelCompany": "2 · Company / residential",
   "pages.setup.fieldCompany": "Company name",
-  "pages.setup.panelLogo": "2 · Logo",
+  "pages.setup.panelLogo": "3 · Logo",
   "pages.setup.logoPlaceholder": "No logo",
   "pages.setup.loadLogo": "Load logo…",
   "pages.setup.logoHint": "PNG or JPG · used on receipts and notifications",
-  "pages.setup.panelDatabase": "3 · Load database (optional)",
+  "pages.setup.panelDatabase": "4 · Load database (optional)",
   "pages.setup.databaseHint":
     "Excel, CSV or JSON of tenants (same format as Settings → Import).",
   "pages.setup.importing": "Importing…",
@@ -1965,9 +2001,9 @@ const en: Record<MessageKey, string> = {
   "pages.receipt.periodHint":
     "Select a year/month and fill in the period start and end dates. Future months are not allowed.",
   "pages.receipt.savePathHint":
-    "Habitare\\Tenant\\Month · sequence 01… · max 5 PDFs per tenant month (at 06 deletes 01)",
-  "pages.receipt.signLandlord": "Landlord Signature",
-  "pages.receipt.signTenant": "Tenant Signature",
+    "Habitare\\Tenant\\Month\\mensualidad|deposito · sequence 01… · max 5 PDFs per folder (at 06 deletes 01)",
+  "pages.receipt.signLandlord": "Owner signature",
+  "pages.receipt.signTenant": "Tenant signature",
   "pages.receipt.includeTenantSig": "Include tenant signature",
   "pages.receipt.signatureOptHint":
     "Optional · if unchecked only the landlord signature line will appear",
@@ -1982,6 +2018,34 @@ const en: Record<MessageKey, string> = {
   "users.permCountWithReceipts":
     "{n} permissions · includes generating receipts",
   "users.permCountAssigned": "{n} permissions assigned",
+
+  "pages.receipt.typeDeposit": "Deposit",
+  "pages.receipt.depositClassLabel": "Receipt class",
+  "pages.receipt.depositClassMensualidad": "Monthly",
+  "pages.receipt.depositClassDeposito": "Deposit",
+  "pages.receipt.depositClassHint":
+    "Guarantee funds at lease start or renewal — not a rent payment.",
+  "pages.receipt.depositCount": "Number of deposits",
+  "pages.receipt.depositValueSingular": "Deposit value",
+  "pages.receipt.depositValuePlural": "Value per deposit",
+  "pages.receipt.depositTotalReceived": "Total received",
+  "pages.receipt.depositReceivedFrom": "Received from",
+  "pages.receipt.depositDeliveredTo": "Delivered to",
+  "pages.receipt.depositUnit": "Unit",
+  "pages.receipt.depositReceptionDate": "Reception date",
+  "pages.receipt.depositTitleSingular": "GUARANTEE DEPOSIT RECEIPT",
+  "pages.receipt.depositTitlePlural": "GUARANTEE DEPOSITS RECEIPT",
+  "pages.receipt.depositLegalSingular":
+    "This acknowledges receipt from {from}, of the total amount detailed below, as one guarantee deposit, delivered to {to} (landlord / management).",
+  "pages.receipt.depositLegalPlural":
+    "This acknowledges receipt from {from}, of the total amount detailed below, as {count} guarantee deposits, delivered to {to} (landlord / management).",
+  "pages.receipt.depositLineLabel": "Guarantee deposit",
+  "pages.receipt.depositValueLabel": "Deposit value {n}",
+  "pages.receipt.depositNotesSingular":
+    "One guarantee deposit equivalent to one monthly payment, per contract.",
+  "pages.receipt.depositNotesPlural":
+    "{count} guarantee deposits equivalent to {count} monthly payments, per contract.",
+  "pages.history.typeDeposit": "Deposit",
 };
 
 const catalogs: Record<AppLocale, Record<MessageKey, string>> = { es, en };

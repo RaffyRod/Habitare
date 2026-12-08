@@ -22,7 +22,9 @@ export function PageHeader({
           {title}
         </h1>
         {description ? (
-          <p className="mt-1.5 text-[0.95rem] text-[var(--muted)]">{description}</p>
+          <p className="mt-1.5 text-[0.95rem] text-[var(--muted)]">
+            {description}
+          </p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -143,6 +145,11 @@ export function inputClassName() {
   return `box-border ${CONTROL_H} w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-white px-3 text-[0.95rem] leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]`;
 }
 
+/** Multi-line control — no fixed height; padded so text is not flush to the border */
+export function textareaClassName() {
+  return `box-border min-h-[5.5rem] w-full min-w-0 resize-y rounded-[10px] border border-[var(--line)] bg-white px-3.5 py-3.5 text-[0.95rem] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]`;
+}
+
 /** Extra right padding so native chevron never clips option text */
 export function selectClassName() {
   return `${inputClassName()} appearance-auto pr-10`;
@@ -189,11 +196,9 @@ export function MoneyInput({
         id={id}
         type="number"
         readOnly={readOnly}
-        className="min-w-0 flex-1 border-0 bg-transparent px-3 text-[0.95rem] font-semibold tabular-nums outline-none dark:text-[#e8f2ec]"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-[0.95rem] font-semibold leading-none tabular-nums outline-none dark:text-[#e8f2ec]"
         value={value}
-        onChange={
-          onChange ? (e) => onChange(e.target.value) : undefined
-        }
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
       />
     </div>
   );

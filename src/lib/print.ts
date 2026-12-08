@@ -14,6 +14,7 @@ export type HabitarePrintApi = {
           kind?: "receipt";
           tenantFolder: string;
           monthFolder: string;
+          typeFolder?: "mensualidad" | "deposito";
           fileBase: string;
         }
       | {
@@ -41,6 +42,10 @@ export type HabitarePrintApi = {
     documentsPath: string;
     habitareDir?: string;
     backupsDir: string;
+  }>;
+  getInstallLocale?: () => Promise<{
+    locale: "es" | "en" | null;
+    filePath?: string;
   }>;
   detectPriorInstall?: () => Promise<{
     hasAppData: boolean;
@@ -157,6 +162,7 @@ export type PrintHtmlSave =
       kind?: "receipt";
       tenantFolder: string;
       monthFolder: string;
+      typeFolder?: "mensualidad" | "deposito";
       fileBase: string;
     }
   | {

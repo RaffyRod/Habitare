@@ -24,6 +24,7 @@ export const receiptTypeEnum = pgEnum("receipt_type", [
   "mantenimiento",
   "servicios",
   "otro",
+  "deposito",
 ]);
 export const paymentStatusEnum = pgEnum("payment_status", [
   "pagado",
@@ -309,6 +310,7 @@ export const receipts = pgTable(
     status: paymentStatusEnum("status").notNull().default("pagado"),
     filePath: text("file_path"),
     isHistoric: boolean("is_historic").notNull().default(false),
+    details: jsonb("details").$type<Record<string, unknown> | null>(),
     createdByUserId: uuid("created_by_user_id").references(() => users.id),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

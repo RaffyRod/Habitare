@@ -2,7 +2,7 @@ export type Receipt = {
   id: string;
   number: string;
   tenantId: string;
-  type: "alquiler" | "mantenimiento" | "servicios" | "otro";
+  type: "alquiler" | "mantenimiento" | "servicios" | "otro" | "deposito";
   issueDate: string;
   periodYear: number;
   periodMonth: number;
@@ -10,6 +10,7 @@ export type Receipt = {
   status: "pagado" | "parcial" | "pendiente";
   filePath: string | null;
   isHistoric: boolean;
+  details: Record<string, unknown> | null;
   createdByUserId: string | null;
   createdAt: Date;
 };
@@ -25,6 +26,7 @@ export type CreateReceiptInput = {
   status: Receipt["status"];
   filePath?: string | null;
   isHistoric?: boolean;
+  details?: Record<string, unknown> | null;
   createdByUserId?: string | null;
 };
 
@@ -36,6 +38,7 @@ export type UpdateReceiptInput = {
   amount: number;
   status: Receipt["status"];
   isHistoric: boolean;
+  details?: Record<string, unknown> | null;
 };
 
 export interface ReceiptRepository {

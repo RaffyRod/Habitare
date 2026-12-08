@@ -13,6 +13,7 @@ import {
   PanelBody,
   PanelHead,
   selectClassName,
+  textareaClassName,
 } from "../components/ui";
 import { StatusPill } from "../components/StatusPill";
 import { useAuth } from "../context/AuthContext";
@@ -42,9 +43,13 @@ import type { MessageKey } from "../i18n/messages";
 import type { TenantDto } from "../types/tenant";
 import defaultLogoUrl from "../../design/mocks/logo.png";
 
+type ReceiptClass = "mensualidad" | "deposito";
+
 function toApiReceiptType(
   type: string,
-): "alquiler" | "mantenimiento" | "servicios" | "otro" {
+  receiptClass: ReceiptClass = "mensualidad",
+): "alquiler" | "mantenimiento" | "servicios" | "otro" | "deposito" {
+  if (receiptClass === "deposito") return "deposito";
   const key = type.toLowerCase();
   if (key === "mantenimiento") return "mantenimiento";
   if (key === "servicios") return "servicios";
@@ -60,13 +65,18 @@ function toApiStatus(status: string): "pagado" | "parcial" | "pendiente" {
 }
 
 function typeFromApi(
-  type: "alquiler" | "mantenimiento" | "servicios" | "otro",
+  type: "alquiler" | "mantenimiento" | "servicios" | "otro" | "deposito",
 ): string {
+  if (type === "deposito") return "Deposito";
   if (type === "mantenimiento") return "Mantenimiento";
   if (type === "servicios") return "Servicios";
   if (type === "otro") return "Otro";
   return "Alquiler";
 }
+
+const DEFAULT_DEPOSIT_AMOUNT = 10000;
+const MAX_DEPOSITS = 12;
+const NOTES_MAX_LENGTH = 100;
 
 function statusFromApi(status: "pagado" | "parcial" | "pendiente"): string {
   if (status === "parcial") return "Parcial";
@@ -122,6 +132,16 @@ export function ReciboPage() {
   );
   const landlord = loadLandlordProfile();
 
+  const [receiptClass, setReceiptClass] = useState<ReceiptClass>("mensualidad");
+  const [depositCount, setDepositCount] = useState(1);
+  const [depositAmounts, setDepositAmounts] = useState<number[]>([
+    DEFAULT_DEPOSIT_AMOUNT,
+  ]);
+  const [receivedFrom, setReceivedFrom] = useState("");
+  const [deliveredTo, setDeliveredTo] = useState(() => landlord.name);
+  const isDeposit = receiptClass === "deposito";
+  const depositSingular = depositCount === 1;
+
   useEffect(() => {
     const refreshLogo = () => {
       setLogoSrc(loadStoredLogoDataUrl() ?? defaultLogoUrl);
@@ -151,12 +171,14 @@ export function ReciboPage() {
             id: string;
             number: string;
             tenantId: string;
-            type: "alquiler" | "mantenimiento" | "servicios" | "otro";
+            type:
+              "alquiler" | "mantenimiento" | "servicios" | "otro" | "deposito";
             issueDate: string;
             periodYear: number;
             periodMonth: number;
             amount: number;
             status: "pagado" | "parcial" | "pendiente";
+            details?: Record<string, unknown> | null;
           }>(`/api/receipts/${receiptIdParam}`, { token });
           if (cancelled) return;
           setViewingExistingId(receipt.id);
@@ -165,7 +187,32 @@ export function ReciboPage() {
           setReceiptType(typeFromApi(receipt.type));
           setIssueDate(receipt.issueDate);
           setPayStatus(statusFromApi(receipt.status));
-          setRent(String(receipt.amount));
+          if (receipt.type === "deposito") {
+            setReceiptClass("deposito");
+            const det = receipt.details ?? {};
+            const amounts = Array.isArray(det.amounts)
+              ? (det.amounts as number[])
+              : [receipt.amount];
+            setDepositCount(amounts.length);
+            setDepositAmounts(amounts);
+            setReceivedFrom(
+              typeof det.receivedFrom === "string" ? det.receivedFrom : "",
+            );
+            setDeliveredTo(
+              typeof det.deliveredTo === "string"
+                ? det.deliveredTo
+                : landlord.name,
+            );
+            if (typeof det.payMethod === "string") setPayMethod(det.payMethod);
+            if (typeof det.bankRef === "string") setBankRef(det.bankRef);
+            if (typeof det.notes === "string") {
+              setNotes(det.notes.slice(0, NOTES_MAX_LENGTH));
+            }
+            setRent("0");
+          } else {
+            setReceiptClass("mensualidad");
+            setRent(String(receipt.amount));
+          }
           setMaintenance("0");
           setServices("0");
           setDiscount("0");
@@ -234,7 +281,10 @@ export function ReciboPage() {
     if (!selected || viewingExistingId) return;
     setRent(String(selected.rentAmount));
     setAddress(`Apartamento ${selected.apartment}, Calle Penetración No. 65`);
-  }, [selected, viewingExistingId]);
+    if (isDeposit) {
+      setReceivedFrom(selected.fullName);
+    }
+  }, [selected, viewingExistingId, isDeposit]);
 
   useEffect(() => {
     if (viewingExistingId) return;
@@ -262,25 +312,50 @@ export function ReciboPage() {
 
   const savePathInfo = useMemo(() => {
     if (!selected) return null;
+    const pathMonthIndex = isDeposit
+      ? Math.max(0, Number(issueDate.slice(5, 7)) - 1)
+      : monthIndex;
+    const pathYear = isDeposit ? Number(issueDate.slice(0, 4)) || year : year;
     return buildReceiptSavePath({
       tenantName: selected.fullName,
-      monthIndex,
-      year,
+      monthIndex: Number.isFinite(pathMonthIndex) ? pathMonthIndex : monthIndex,
+      year: Number.isFinite(pathYear) ? pathYear : year,
       sequence: 1,
+      kind: isDeposit ? "deposito" : "mensualidad",
     });
-  }, [selected, monthIndex, year]);
+  }, [selected, monthIndex, year, isDeposit, issueDate]);
 
-  const total =
-    Number(rent || 0) +
-    Number(maintenance || 0) +
-    Number(services || 0) -
-    Number(discount || 0);
+  const depositTotal = depositAmounts.reduce((s, n) => s + n, 0);
+  const total = isDeposit
+    ? depositTotal
+    : Number(rent || 0) +
+      Number(maintenance || 0) +
+      Number(services || 0) -
+      Number(discount || 0);
   const periodText = formatPeriodRange(periodFrom, periodTo);
   const periodLine = `${periodText} · ${monthNameEs(monthIndex)}`;
 
   useEffect(() => {
     setAmountWords(amountToDominicanPesosWords(total));
   }, [total]);
+
+  useEffect(() => {
+    setDepositAmounts((prev) => {
+      const next = prev.slice(0, depositCount);
+      while (next.length < depositCount) {
+        next.push(DEFAULT_DEPOSIT_AMOUNT);
+      }
+      return next;
+    });
+  }, [depositCount]);
+
+  useEffect(() => {
+    if (!isDeposit || viewingExistingId) return;
+    const next = depositSingular
+      ? t("pages.receipt.depositNotesSingular")
+      : t("pages.receipt.depositNotesPlural", { count: depositCount });
+    setNotes(next.slice(0, NOTES_MAX_LENGTH));
+  }, [isDeposit, depositSingular, depositCount, viewingExistingId, t]);
 
   function applyMonth(
     nextYear: number,
@@ -298,6 +373,7 @@ export function ReciboPage() {
 
   function resetForm() {
     setViewingExistingId(null);
+    setReceiptClass("mensualidad");
     setReceiptType("Alquiler");
     setIssueDate(new Date().toISOString().slice(0, 10));
     setMaintenance("0");
@@ -309,6 +385,10 @@ export function ReciboPage() {
     setNotes("");
     setPeriodFrom("");
     setPeriodTo("");
+    setDepositCount(1);
+    setDepositAmounts([DEFAULT_DEPOSIT_AMOUNT]);
+    setReceivedFrom(selected?.fullName ?? "");
+    setDeliveredTo(landlord.name);
     if (selected) {
       setRent(String(selected.rentAmount));
       const next = clampPeriod(
@@ -330,19 +410,34 @@ export function ReciboPage() {
     return resolveReceiptLogoDataUrl(logoSrc);
   }
 
-  const receiptLines = useMemo(
-    () =>
-      buildReceiptLines({
-        monthLabel: monthNameEs(monthIndex),
-        year,
-        rent: Number(rent || 0),
-        maintenance: Number(maintenance || 0),
-        services: Number(services || 0),
-        discount: Number(discount || 0),
-        formatAmount: formatRd,
-      }),
-    [monthIndex, year, rent, maintenance, services, discount],
-  );
+  const receiptLines = useMemo(() => {
+    if (isDeposit) {
+      return depositAmounts.map((amt, i) => ({
+        concept: t("pages.receipt.depositValueLabel", { n: i + 1 }),
+        description: t("pages.receipt.depositLineLabel"),
+        amountFormatted: formatRd(amt),
+      }));
+    }
+    return buildReceiptLines({
+      monthLabel: monthNameEs(monthIndex),
+      year,
+      rent: Number(rent || 0),
+      maintenance: Number(maintenance || 0),
+      services: Number(services || 0),
+      discount: Number(discount || 0),
+      formatAmount: formatRd,
+    });
+  }, [
+    isDeposit,
+    depositAmounts,
+    monthIndex,
+    year,
+    rent,
+    maintenance,
+    services,
+    discount,
+    t,
+  ]);
 
   function printReceipt() {
     const save = savePathInfo
@@ -350,25 +445,41 @@ export function ReciboPage() {
           kind: "receipt" as const,
           tenantFolder: savePathInfo.tenantFolder,
           monthFolder: savePathInfo.monthFolder,
+          typeFolder: savePathInfo.typeFolder,
           fileBase: savePathInfo.fileBase,
         }
       : undefined;
+    const depositLegalText = isDeposit
+      ? depositSingular
+        ? t("pages.receipt.depositLegalSingular", {
+            from: receivedFrom || selected?.fullName || "—",
+            to: deliveredTo || landlord.name,
+          })
+        : t("pages.receipt.depositLegalPlural", {
+            from: receivedFrom || selected?.fullName || "—",
+            to: deliveredTo || landlord.name,
+            count: depositCount,
+          })
+      : undefined;
+
     void resolveLogoSrc()
       .then((logoSrc) =>
         printReceiptHtml(
           buildReceiptPrintHtml({
             logoSrc,
-            receiptType,
+            receiptType: isDeposit
+              ? t("pages.receipt.typeDeposit")
+              : receiptType,
             receiptNumber,
             issueDateDisplay: issueDate.split("-").reverse().join("/"),
             landlordName: landlord.name,
             landlordIdLabel: landlordIdLabel(landlord.idType),
             landlordIdNumber: landlord.idNumber,
             landlordPhone: landlord.phone,
-            tenantName: selected?.fullName ?? "—",
+            tenantName: receivedFrom || selected?.fullName || "—",
             apartment: selected?.apartment ?? "—",
             address,
-            periodLine,
+            periodLine: isDeposit ? "" : periodLine,
             lines: receiptLines,
             totalFormatted: formatRd(total),
             amountWords,
@@ -377,6 +488,13 @@ export function ReciboPage() {
             bankRef,
             notes,
             includeTenantSignature,
+            documentKind: isDeposit ? "deposit" : "payment",
+            headingOverride: isDeposit
+              ? depositSingular
+                ? t("pages.receipt.depositTitleSingular")
+                : t("pages.receipt.depositTitlePlural")
+              : undefined,
+            legalText: depositLegalText,
           }),
           { token, save },
         ),
@@ -416,6 +534,31 @@ export function ReciboPage() {
     }
     setSaving(true);
     try {
+      const apiType = toApiReceiptType(receiptType, receiptClass);
+      const body: Record<string, unknown> = {
+        tenantId,
+        type: apiType,
+        issueDate,
+        periodYear: isDeposit ? Number(issueDate.slice(0, 4)) : year,
+        periodMonth: isDeposit ? Number(issueDate.slice(5, 7)) : monthIndex + 1,
+        amount: total,
+        status: toApiStatus(payStatus),
+      };
+      if (isDeposit) {
+        body.details = {
+          kind: "deposito",
+          amounts: depositAmounts,
+          receivedFrom,
+          deliveredTo,
+          payMethod,
+          bankRef,
+          notes,
+          amountWords,
+          unitLabel: selected ? `${selected.apartment}` : "",
+          address,
+          city,
+        };
+      }
       const saved = await apiRequest<{
         id: string;
         number: string;
@@ -425,15 +568,7 @@ export function ReciboPage() {
       }>("/api/receipts", {
         method: "POST",
         token,
-        body: {
-          tenantId,
-          type: toApiReceiptType(receiptType),
-          issueDate,
-          periodYear: year,
-          periodMonth: monthIndex + 1,
-          amount: total,
-          status: toApiStatus(payStatus),
-        },
+        body,
       });
       setReceiptNumber(saved.number);
       setViewingExistingId(saved.id);
@@ -529,26 +664,68 @@ export function ReciboPage() {
             }
           />
           <PanelBody className="grid gap-4">
+            <div className="grid gap-2.5">
+              <p className="font-brand text-[1.08rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                {t("pages.receipt.depositClassLabel")}
+              </p>
+              <div
+                className="grid grid-cols-2 gap-2"
+                role="group"
+                aria-label={t("pages.receipt.depositClassLabel")}
+              >
+                {(["mensualidad", "deposito"] as const).map((cls) => {
+                  const on = receiptClass === cls;
+                  return (
+                    <button
+                      key={cls}
+                      type="button"
+                      aria-pressed={on}
+                      className={`rounded-xl border px-3 py-2.5 text-sm font-bold transition-colors ${
+                        on
+                          ? "border-[var(--green-700)] bg-[var(--green-700)] text-white"
+                          : "border-[var(--line)] bg-transparent text-[var(--ink)]"
+                      }`}
+                      onClick={() => setReceiptClass(cls)}
+                    >
+                      {cls === "mensualidad"
+                        ? t("pages.receipt.depositClassMensualidad")
+                        : t("pages.receipt.depositClassDeposito")}
+                    </button>
+                  );
+                })}
+              </div>
+              {isDeposit && (
+                <p className="text-xs text-[var(--muted)]">
+                  {t("pages.receipt.depositClassHint")}
+                </p>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
-              <Field label={t("pages.receipt.fieldReceiptType")} htmlFor="type">
-                <select
-                  id="type"
-                  className={selectClassName()}
-                  value={receiptType}
-                  onChange={(e) => setReceiptType(e.target.value)}
+              {!isDeposit && (
+                <Field
+                  label={t("pages.receipt.fieldReceiptType")}
+                  htmlFor="type"
                 >
-                  <option value="Alquiler">
-                    {t("pages.receipt.typeRent")}
-                  </option>
-                  <option value="Mantenimiento">
-                    {t("pages.receipt.typeMaint")}
-                  </option>
-                  <option value="Servicios">
-                    {t("pages.receipt.typeServices")}
-                  </option>
-                  <option value="Otro">{t("pages.receipt.typeOther")}</option>
-                </select>
-              </Field>
+                  <select
+                    id="type"
+                    className={selectClassName()}
+                    value={receiptType}
+                    onChange={(e) => setReceiptType(e.target.value)}
+                  >
+                    <option value="Alquiler">
+                      {t("pages.receipt.typeRent")}
+                    </option>
+                    <option value="Mantenimiento">
+                      {t("pages.receipt.typeMaint")}
+                    </option>
+                    <option value="Servicios">
+                      {t("pages.receipt.typeServices")}
+                    </option>
+                    <option value="Otro">{t("pages.receipt.typeOther")}</option>
+                  </select>
+                </Field>
+              )}
               <Field
                 label={t("pages.receipt.fieldReceiptNum")}
                 htmlFor="number"
@@ -574,110 +751,115 @@ export function ReciboPage() {
               </Field>
             </div>
 
-            <FormSection title={t("pages.receipt.sectionPeriod")}>
-              <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
-                <Field label={t("common.year")} htmlFor="year">
-                  <select
-                    id="year"
-                    className={selectClassName()}
-                    value={year}
-                    onChange={(e) => {
-                      const nextYear = Number(e.target.value);
-                      const allowed = availableMonthsForYear(periods, nextYear);
-                      const nextMonth = allowed.includes(monthIndex)
-                        ? monthIndex
-                        : (allowed[allowed.length - 1] ?? monthIndex);
-                      applyMonth(nextYear, nextMonth, false);
-                    }}
-                    disabled={years.length === 0}
-                  >
-                    {years.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={t("common.month")} htmlFor="month">
-                  <select
-                    id="month"
-                    className={selectClassName()}
-                    value={monthIndex}
-                    onChange={(e) =>
-                      applyMonth(year, Number(e.target.value), false)
-                    }
-                    disabled={months.length === 0}
-                  >
-                    {months.map((m) => (
-                      <option key={m} value={m}>
-                        {t(`common.month.${m + 1}` as MessageKey)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field
-                  label={t("pages.receipt.fieldPeriodFrom")}
-                  htmlFor="period-from"
-                >
-                  <input
-                    id="period-from"
-                    type="date"
-                    className={inputClassName()}
-                    value={periodFrom}
-                    max={periodTo || undefined}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setPeriodFrom(next);
-                      const [y, m] = next.split("-").map(Number);
-                      if (Number.isFinite(y) && Number.isFinite(m)) {
-                        setYear(y);
-                        setMonthIndex(m - 1);
+            {!isDeposit && (
+              <FormSection title={t("pages.receipt.sectionPeriod")}>
+                <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
+                  <Field label={t("common.year")} htmlFor="year">
+                    <select
+                      id="year"
+                      className={selectClassName()}
+                      value={year}
+                      onChange={(e) => {
+                        const nextYear = Number(e.target.value);
+                        const allowed = availableMonthsForYear(
+                          periods,
+                          nextYear,
+                        );
+                        const nextMonth = allowed.includes(monthIndex)
+                          ? monthIndex
+                          : (allowed[allowed.length - 1] ?? monthIndex);
+                        applyMonth(nextYear, nextMonth, false);
+                      }}
+                      disabled={years.length === 0}
+                    >
+                      {years.map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={t("common.month")} htmlFor="month">
+                    <select
+                      id="month"
+                      className={selectClassName()}
+                      value={monthIndex}
+                      onChange={(e) =>
+                        applyMonth(year, Number(e.target.value), false)
                       }
-                    }}
-                  />
-                </Field>
-                <Field
-                  label={t("pages.receipt.fieldPeriodTo")}
-                  htmlFor="period-to"
-                >
-                  <input
-                    id="period-to"
-                    type="date"
-                    className={inputClassName()}
-                    value={periodTo}
-                    min={periodFrom || undefined}
-                    onChange={(e) => setPeriodTo(e.target.value)}
-                  />
-                </Field>
-                <Field
-                  label={t("pages.receipt.fieldPeriodPaid")}
-                  htmlFor="period"
-                >
-                  <input
-                    id="period"
-                    className={inputClassName()}
-                    value={periodText}
-                    readOnly
-                  />
-                </Field>
-              </div>
-              <p className="text-xs text-[var(--muted)]">
-                {t("pages.receipt.periodHint")}
-              </p>
-              {savePathInfo ? (
-                <div className="rounded-xl border border-dashed border-[var(--line)] bg-black/[0.03] p-4 dark:bg-white/[0.04]">
-                  <div className="field-label font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-                    {t("pages.notifications.savePathTitle")}
-                  </div>
-                  <code className="mt-2 block break-all font-mono text-xs leading-relaxed">
-                    {savePathInfo.fullPath}
-                  </code>
-                  <p className="mt-2 text-xs text-[var(--muted)]">
-                    {t("pages.receipt.savePathHint")}
-                  </p>
+                      disabled={months.length === 0}
+                    >
+                      {months.map((m) => (
+                        <option key={m} value={m}>
+                          {t(`common.month.${m + 1}` as MessageKey)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field
+                    label={t("pages.receipt.fieldPeriodFrom")}
+                    htmlFor="period-from"
+                  >
+                    <input
+                      id="period-from"
+                      type="date"
+                      className={inputClassName()}
+                      value={periodFrom}
+                      max={periodTo || undefined}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setPeriodFrom(next);
+                        const [y, m] = next.split("-").map(Number);
+                        if (Number.isFinite(y) && Number.isFinite(m)) {
+                          setYear(y);
+                          setMonthIndex(m - 1);
+                        }
+                      }}
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.receipt.fieldPeriodTo")}
+                    htmlFor="period-to"
+                  >
+                    <input
+                      id="period-to"
+                      type="date"
+                      className={inputClassName()}
+                      value={periodTo}
+                      min={periodFrom || undefined}
+                      onChange={(e) => setPeriodTo(e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.receipt.fieldPeriodPaid")}
+                    htmlFor="period"
+                  >
+                    <input
+                      id="period"
+                      className={inputClassName()}
+                      value={periodText}
+                      readOnly
+                    />
+                  </Field>
                 </div>
-              ) : null}
-            </FormSection>
+                <p className="text-xs text-[var(--muted)]">
+                  {t("pages.receipt.periodHint")}
+                </p>
+                {savePathInfo ? (
+                  <div className="rounded-xl border border-dashed border-[var(--line)] bg-black/[0.03] p-4 dark:bg-white/[0.04]">
+                    <div className="field-label font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                      {t("pages.notifications.savePathTitle")}
+                    </div>
+                    <code className="mt-2 block break-all font-mono text-xs leading-relaxed">
+                      {savePathInfo.fullPath}
+                    </code>
+                    <p className="mt-2 text-xs text-[var(--muted)]">
+                      {t("pages.receipt.savePathHint")}
+                    </p>
+                  </div>
+                ) : null}
+              </FormSection>
+            )}
 
             <FormSection title={t("pages.receipt.sectionTenant")}>
               <Field label={t("pages.receipt.searchTenant")} htmlFor="tenant">
@@ -688,13 +870,39 @@ export function ReciboPage() {
                   disabled={loading || tenants.length === 0}
                   onChange={(e) => setTenantId(e.target.value)}
                 >
-                  {tenants.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.fullName} · {t.apartment}
+                  {tenants.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.fullName} · {row.apartment}
                     </option>
                   ))}
                 </select>
               </Field>
+              {isDeposit ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label={t("pages.receipt.depositReceivedFrom")}
+                    htmlFor="received-from"
+                  >
+                    <input
+                      id="received-from"
+                      className={inputClassName()}
+                      value={receivedFrom}
+                      onChange={(e) => setReceivedFrom(e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.receipt.depositDeliveredTo")}
+                    htmlFor="delivered-to"
+                  >
+                    <input
+                      id="delivered-to"
+                      className={inputClassName()}
+                      value={deliveredTo}
+                      onChange={(e) => setDeliveredTo(e.target.value)}
+                    />
+                  </Field>
+                </div>
+              ) : null}
               <Field label={t("pages.receipt.fieldAddress")} htmlFor="address">
                 <input
                   id="address"
@@ -705,56 +913,148 @@ export function ReciboPage() {
               </Field>
             </FormSection>
 
-            <FormSection title={t("pages.receipt.sectionAmounts")}>
-              <div className="grid gap-4 sm:grid-cols-2">
+            {isDeposit ? (
+              <FormSection title={t("pages.receipt.sectionAmounts")}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label={t("pages.receipt.depositCount")}
+                    htmlFor="deposit-count"
+                  >
+                    <input
+                      id="deposit-count"
+                      type="number"
+                      min={1}
+                      max={12}
+                      className={inputClassName()}
+                      value={depositCount}
+                      onChange={(e) => {
+                        const n = Math.min(
+                          12,
+                          Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                        );
+                        setDepositCount(n);
+                      }}
+                    />
+                  </Field>
+                  <Field label={t("pages.receipt.depositUnit")} htmlFor="unit">
+                    <input
+                      id="unit"
+                      className={inputClassName()}
+                      value={
+                        selected
+                          ? `${selected.section} · Apt ${selected.apartment}`
+                          : ""
+                      }
+                      readOnly
+                    />
+                  </Field>
+                </div>
+                <div className="grid gap-3">
+                  <p className="font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                    {depositSingular
+                      ? t("pages.receipt.depositValueSingular")
+                      : t("pages.receipt.depositValuePlural")}
+                  </p>
+                  {depositAmounts.map((amt, i) => (
+                    <Field
+                      key={`dep-${i}`}
+                      label={t("pages.receipt.depositValueLabel", {
+                        n: i + 1,
+                      })}
+                      htmlFor={`deposit-amt-${i}`}
+                    >
+                      <div className="grid grid-cols-[2.25rem_1fr] items-center gap-2.5">
+                        <span
+                          className="grid h-11 w-9 place-items-center rounded-full bg-[var(--green-100)] text-sm font-extrabold text-[var(--green-800)]"
+                          aria-hidden="true"
+                        >
+                          {i + 1}
+                        </span>
+                        <MoneyInput
+                          id={`deposit-amt-${i}`}
+                          value={amt}
+                          onChange={(v) => {
+                            const next = [...depositAmounts];
+                            next[i] = Number(v) || 0;
+                            setDepositAmounts(next);
+                          }}
+                        />
+                      </div>
+                    </Field>
+                  ))}
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-[color-mix(in_srgb,var(--gold-500)_28%,var(--line))] bg-[linear-gradient(135deg,var(--green-100),color-mix(in_srgb,var(--gold-100)_55%,white))] px-3.5 py-3">
+                    <span className="text-sm font-bold text-[var(--muted)]">
+                      {t("pages.receipt.depositTotalReceived")}
+                    </span>
+                    <strong className="font-brand text-xl leading-none text-[var(--green-900)]">
+                      {formatRd(depositTotal)}
+                    </strong>
+                  </div>
+                </div>
                 <Field
-                  label={t("pages.receipt.fieldRentPayment")}
-                  htmlFor="rent"
+                  label={t("pages.receipt.fieldAmountWords")}
+                  htmlFor="words"
                 >
-                  <MoneyInput id="rent" value={rent} onChange={setRent} />
-                </Field>
-                <Field label={t("pages.receipt.typeMaint")} htmlFor="maint">
-                  <MoneyInput
-                    id="maint"
-                    value={maintenance}
-                    onChange={setMaintenance}
+                  <input
+                    id="words"
+                    className={inputClassName()}
+                    value={amountWords}
+                    onChange={(e) => setAmountWords(e.target.value)}
                   />
                 </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
+              </FormSection>
+            ) : (
+              <FormSection title={t("pages.receipt.sectionAmounts")}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label={t("pages.receipt.fieldRentPayment")}
+                    htmlFor="rent"
+                  >
+                    <MoneyInput id="rent" value={rent} onChange={setRent} />
+                  </Field>
+                  <Field label={t("pages.receipt.typeMaint")} htmlFor="maint">
+                    <MoneyInput
+                      id="maint"
+                      value={maintenance}
+                      onChange={setMaintenance}
+                    />
+                  </Field>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label={t("pages.receipt.fieldServicesLate")}
+                    htmlFor="services"
+                  >
+                    <MoneyInput
+                      id="services"
+                      value={services}
+                      onChange={setServices}
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.receipt.fieldDiscount")}
+                    htmlFor="discount"
+                  >
+                    <MoneyInput
+                      id="discount"
+                      value={discount}
+                      onChange={setDiscount}
+                    />
+                  </Field>
+                </div>
                 <Field
-                  label={t("pages.receipt.fieldServicesLate")}
-                  htmlFor="services"
+                  label={t("pages.receipt.fieldAmountWords")}
+                  htmlFor="words"
                 >
-                  <MoneyInput
-                    id="services"
-                    value={services}
-                    onChange={setServices}
+                  <input
+                    id="words"
+                    className={inputClassName()}
+                    value={amountWords}
+                    onChange={(e) => setAmountWords(e.target.value)}
                   />
                 </Field>
-                <Field
-                  label={t("pages.receipt.fieldDiscount")}
-                  htmlFor="discount"
-                >
-                  <MoneyInput
-                    id="discount"
-                    value={discount}
-                    onChange={setDiscount}
-                  />
-                </Field>
-              </div>
-              <Field
-                label={t("pages.receipt.fieldAmountWords")}
-                htmlFor="words"
-              >
-                <input
-                  id="words"
-                  className={inputClassName()}
-                  value={amountWords}
-                  onChange={(e) => setAmountWords(e.target.value)}
-                />
-              </Field>
-            </FormSection>
+              </FormSection>
+            )}
 
             <FormSection title={t("pages.receipt.sectionPayment")}>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -810,14 +1110,18 @@ export function ReciboPage() {
               <Field
                 label={t("pages.receipt.fieldObservations")}
                 htmlFor="notes"
+                hint={`${notes.length}/${NOTES_MAX_LENGTH}`}
               >
                 <textarea
                   id="notes"
-                  rows={2}
-                  className={inputClassName()}
+                  rows={3}
+                  maxLength={NOTES_MAX_LENGTH}
+                  className={textareaClassName()}
                   placeholder={t("pages.receipt.notesOptional")}
                   value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  onChange={(e) =>
+                    setNotes(e.target.value.slice(0, NOTES_MAX_LENGTH))
+                  }
                 />
               </Field>
               <label className="flex cursor-pointer items-start gap-2.5 text-sm">
@@ -866,9 +1170,13 @@ export function ReciboPage() {
                   className="receipt-preview__logo"
                 />
                 <h3 className="receipt-preview__title">
-                  {t("pages.receipt.previewHeading", {
-                    type: receiptType.toUpperCase(),
-                  })}
+                  {isDeposit
+                    ? depositSingular
+                      ? t("pages.receipt.depositTitleSingular")
+                      : t("pages.receipt.depositTitlePlural")
+                    : t("pages.receipt.previewHeading", {
+                        type: receiptType.toUpperCase(),
+                      })}
                 </h3>
               </div>
 
@@ -897,7 +1205,7 @@ export function ReciboPage() {
                 </div>
                 <div className="receipt-preview__box">
                   <strong>{t("common.tenant")}</strong>
-                  {selected?.fullName ?? "—"}
+                  {receivedFrom || selected?.fullName || "—"}
                   <br />
                   {t("pages.receipt.previewAptId", {
                     apt: selected?.apartment ?? "—",
@@ -911,9 +1219,28 @@ export function ReciboPage() {
               >
                 <strong>{t("pages.receipt.previewProperty")}</strong>
                 {address}
-                <br />
-                {periodLine}
+                {!isDeposit ? (
+                  <>
+                    <br />
+                    {periodLine}
+                  </>
+                ) : null}
               </div>
+
+              {isDeposit ? (
+                <p className="mb-2 text-[11px] leading-relaxed">
+                  {depositSingular
+                    ? t("pages.receipt.depositLegalSingular", {
+                        from: receivedFrom || selected?.fullName || "—",
+                        to: deliveredTo || landlord.name,
+                      })
+                    : t("pages.receipt.depositLegalPlural", {
+                        from: receivedFrom || selected?.fullName || "—",
+                        to: deliveredTo || landlord.name,
+                        count: depositCount,
+                      })}
+                </p>
+              ) : null}
 
               <table className="receipt-preview__table">
                 <thead>

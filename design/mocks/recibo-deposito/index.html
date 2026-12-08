@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Recibo de depósitos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="Habitare" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.35rem; display: block"
+            >Habitare</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            >Mocks · Recibo de recepción de depósitos</span
+          >
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Recibo de recepción de depósitos</h1>
+      <p class="muted">
+        En República Dominicana, al arrendar un apartamento o casa suele
+        exigirse uno o más
+        <strong>depósitos en garantía</strong> (equivalentes a meses de
+        alquiler). Habitare emite un recibo formal de recepción, desde la misma
+        pantalla de <strong>Generar recibo</strong>, con historial, PDF e
+        impresión — igual que el recibo de mensualidad.
+      </p>
+    </section>
+
+    <section class="cards">
+      <a class="card" href="01-studio.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 12px;
+              top: 22px;
+              display: flex;
+              gap: 4px;
+              padding: 4px;
+              border-radius: 999px;
+              background: #e8f2ec;
+              border: 1px solid #e2d9c8;
+            "
+          >
+            <span
+              style="
+                padding: 6px 10px;
+                font-size: 9px;
+                font-weight: 700;
+                color: #5c6b64;
+              "
+              >Mensualidad</span
+            >
+            <span
+              style="
+                background: #fff;
+                border-radius: 999px;
+                padding: 6px 10px;
+                font-size: 9px;
+                font-weight: 700;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+              "
+              >Depósito</span
+            >
+          </div>
+          <div
+            style="
+              position: absolute;
+              right: 14px;
+              top: 28px;
+              width: 38%;
+              height: 48px;
+              border-radius: 8px;
+              background: #fff;
+              border: 1px solid #e2d9c8;
+            "
+          ></div>
+        </div>
+        <h2>1 · Studio Generar recibo</h2>
+        <p>
+          Selector Mensualidad / Depósito, cantidad de depósitos con un monto
+          por cada uno, inquilino desde DB o manual, y vista previa.
+        </p>
+        <span class="chip ok">Pantalla principal</span>
+      </a>
+
+      <a class="card" href="02-documento.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 18%;
+              top: 14px;
+              right: 18%;
+              bottom: 14px;
+              background: #fff;
+              border: 1px solid #e2d9c8;
+              border-radius: 4px;
+              padding: 10px;
+            "
+          >
+            <div
+              style="
+                height: 8px;
+                width: 70%;
+                margin: 0 auto 8px;
+                background: #06261c;
+                opacity: 0.85;
+                border-radius: 2px;
+              "
+            ></div>
+            <div
+              style="
+                height: 4px;
+                width: 90%;
+                background: #e2d9c8;
+                margin-bottom: 4px;
+              "
+            ></div>
+            <div
+              style="
+                height: 4px;
+                width: 80%;
+                background: #e2d9c8;
+                margin-bottom: 4px;
+              "
+            ></div>
+            <div
+              style="
+                height: 18px;
+                width: 100%;
+                background: #e8f2ec;
+                margin-top: 8px;
+              "
+            ></div>
+          </div>
+        </div>
+        <h2>2 · Documento impreso / PDF</h2>
+        <p>
+          Wording profesional RD: recepción de depósitos en garantía, detalle
+          por depósito, firmas de arrendador e inquilino.
+        </p>
+        <span class="chip">PDF · impresión</span>
+      </a>
+
+      <a class="card" href="03-historial.html">
+        <div class="preview" aria-hidden="true">
+          <div
+            style="
+              position: absolute;
+              left: 14px;
+              top: 26px;
+              display: flex;
+              gap: 6px;
+              align-items: center;
+            "
+          >
+            <span
+              style="
+                font-size: 9px;
+                font-weight: 800;
+                color: #5c6b64;
+                text-transform: uppercase;
+              "
+              >Tipo</span
+            >
+            <span
+              style="
+                border: 1px solid #e2d9c8;
+                background: #fff;
+                border-radius: 10px;
+                padding: 6px 10px;
+                font-size: 10px;
+                font-weight: 700;
+              "
+              >Depósito ▾</span
+            >
+            <span class="chip" style="font-size: 9px">DEP-2026-0042</span>
+          </div>
+        </div>
+        <h2>3 · Historial filtrable</h2>
+        <p>
+          Misma tabla de recibos con filtro Mensualidad / Depósito / Todos; Ver,
+          PDF y Editar (admin).
+        </p>
+        <span class="chip sky">Historial</span>
+      </a>
+    </section>
+  </body>
+</html>

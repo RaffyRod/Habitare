@@ -1,11 +1,20 @@
 ; Create Habitare folders under the installing user's Documents
 ; ($DOCUMENTS = Documents / Mis documentos / Documentos by OS language).
+; Also persist the NSIS UI language so first app launch can seed Habitare locale.
 !macro customInstall
   SetShellVarContext current
   CreateDirectory "$DOCUMENTS\Habitare"
   CreateDirectory "$DOCUMENTS\Habitare\backups"
   CreateDirectory "$DOCUMENTS\Habitare\DB Backups"
   CreateDirectory "$DOCUMENTS\Habitare\Notificaciones"
+
+  ; $LANGUAGE: 1033 = English, anything else in our installer → Spanish (3082).
+  StrCpy $1 "es"
+  StrCmp $LANGUAGE 1033 0 +2
+    StrCpy $1 "en"
+  FileOpen $0 "$DOCUMENTS\Habitare\install-locale.txt" w
+  FileWrite $0 "$1"
+  FileClose $0
 !macroend
 
 ; Before removing the app, snapshot AppData + Documents\Habitare into DB Backups.

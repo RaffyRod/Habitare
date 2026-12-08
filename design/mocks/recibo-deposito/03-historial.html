@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Historial · Depósitos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      table.hist {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      table.hist th {
+        text-align: left;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        background: color-mix(in srgb, var(--cream-50) 80%, white);
+      }
+      table.hist td {
+        padding: 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+      }
+      table.hist tr:hover td {
+        background: color-mix(in srgb, var(--green-100) 35%, transparent);
+      }
+      .row-actions {
+        display: flex;
+        gap: 6px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="Habitare" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.35rem; display: block"
+            >Habitare</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            >Historial · filtro depósitos</span
+          >
+        </div>
+      </div>
+      <a
+        class="btn btn-ghost btn-tiny"
+        href="index.html"
+        style="color: #f4efe4; border-color: rgba(244, 239, 228, 0.35)"
+        >← Mocks</a
+      >
+    </header>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1>Historial</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Documentos emitidos · recibos de mensualidad y de depósito
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button type="button" class="btn btn-ghost">
+            Nueva notificación
+          </button>
+          <button type="button" class="btn btn-primary">Nuevo recibo</button>
+        </div>
+      </div>
+
+      <div class="doc-switch">
+        <div class="doc-switch__copy">
+          <p class="doc-switch__eyebrow">Qué revisar</p>
+          <p class="doc-switch__title">Documentos del residencial</p>
+          <p class="doc-switch__hint">
+            Cambia el tipo sin mezclar el resto de filtros.
+          </p>
+        </div>
+        <div
+          class="seg"
+          style="
+            display: inline-flex;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 999px;
+            background: var(--seg-track);
+            border: 1px solid var(--line);
+          "
+        >
+          <button
+            type="button"
+            class="btn btn-tiny"
+            style="
+              background: var(--seg-active);
+              color: var(--seg-active-ink);
+              border: 0;
+              border-radius: 999px;
+              font-weight: 700;
+            "
+          >
+            Recibos
+          </button>
+          <button
+            type="button"
+            class="btn btn-tiny btn-ghost"
+            style="border: 0; border-radius: 999px; color: var(--muted)"
+          >
+            Notificaciones
+          </button>
+          <button
+            type="button"
+            class="btn btn-tiny btn-ghost"
+            style="border: 0; border-radius: 999px; color: var(--muted)"
+          >
+            Todos
+          </button>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="filters">
+          <div class="filters-label">Filtros</div>
+          <div class="field">
+            <label for="q">Buscar</label>
+            <input id="q" placeholder="Inquilino, nº, apt…" value="Frank" />
+          </div>
+          <div class="field">
+            <label for="kind">Clase de recibo</label>
+            <select id="kind">
+              <option>Todas</option>
+              <option>Mensualidad</option>
+              <option selected>Depósito en garantía</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="year">Año</label>
+            <select id="year">
+              <option>2026</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="month">Mes</label>
+            <select id="month">
+              <option>Todos los meses</option>
+              <option selected>Diciembre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="st">Estado</label>
+            <select id="st">
+              <option>Estado: todos</option>
+              <option selected>Emitido</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            class="btn btn-ghost btn-tiny"
+            style="align-self: flex-end"
+          >
+            Limpiar
+          </button>
+        </div>
+
+        <div
+          style="
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+          "
+        >
+          <span class="muted" style="font-size: 0.86rem"
+            >2 recibos de depósito visibles</span
+          >
+          <span class="chip">Filtro: Depósito en garantía</span>
+        </div>
+
+        <div style="overflow-x: auto">
+          <table class="hist">
+            <thead>
+              <tr>
+                <th>Nº</th>
+                <th>Doc</th>
+                <th>Clase</th>
+                <th>Apt</th>
+                <th>Inquilino</th>
+                <th>Detalle / Monto</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>DEP-2026-0042</strong></td>
+                <td><span class="chip">Recibo</span></td>
+                <td><span class="chip sky">Depósito</span></td>
+                <td>1A</td>
+                <td>Frank Encarnacion Pérez</td>
+                <td>2 depósitos · RD$ 20,000.00</td>
+                <td><span class="chip ok">Emitido</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-ghost btn-tiny">
+                      Ver
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-tiny">
+                      PDF
+                    </button>
+                    <button type="button" class="btn btn-soft btn-tiny">
+                      Editar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>DEP-2026-0038</strong></td>
+                <td><span class="chip">Recibo</span></td>
+                <td><span class="chip sky">Depósito</span></td>
+                <td>2A</td>
+                <td>Raúl Peguero</td>
+                <td>1 depósito · RD$ 10,000.00</td>
+                <td><span class="chip ok">Emitido</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-ghost btn-tiny">
+                      Ver
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-tiny">
+                      PDF
+                    </button>
+                    <button type="button" class="btn btn-soft btn-tiny">
+                      Editar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

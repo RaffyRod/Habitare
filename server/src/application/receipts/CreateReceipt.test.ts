@@ -40,6 +40,7 @@ function makeRepos(
         status: input.status,
         filePath: null,
         isHistoric: input.isHistoric ?? false,
+        details: input.details ?? null,
         createdByUserId: input.createdByUserId ?? null,
         createdAt: new Date(),
       }) satisfies Receipt,
@@ -187,5 +188,46 @@ describe("CreateReceipt", () => {
       status: "pagado",
     });
     expect(receipt.periodMonth).toBe(5);
+  });
+
+  it("deposito skips period conflict and stores details", async () => {
+    const existing = {
+      id: "r-dep",
+      number: "MR/A-1A/0012026",
+      tenantId: "t1",
+      type: "deposito" as const,
+      issueDate: "2026-12-01",
+      periodYear: 2026,
+      periodMonth: 12,
+      amount: 10000,
+      status: "pagado" as const,
+      filePath: null,
+      isHistoric: false,
+      details: null,
+      createdByUserId: null,
+      createdAt: new Date(),
+    };
+    const useCase = new CreateReceipt(
+      tenants,
+      makeRepos({
+        findByTenantPeriod: async () => existing,
+      }),
+    );
+    const receipt = await useCase.execute({
+      tenantId: "t1",
+      type: "deposito",
+      issueDate: "2026-12-07",
+      periodYear: 2026,
+      periodMonth: 12,
+      amount: 20000,
+      status: "pagado",
+      details: { kind: "deposito", amounts: [10000, 10000] },
+    });
+    expect(receipt.type).toBe("deposito");
+    expect(receipt.amount).toBe(20000);
+    expect(receipt.details).toEqual({
+      kind: "deposito",
+      amounts: [10000, 10000],
+    });
   });
 });

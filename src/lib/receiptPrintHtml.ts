@@ -26,6 +26,9 @@ export type ReceiptPrintModel = {
   notes: string;
   /** When false, only landlord signature line is printed (default). */
   includeTenantSignature?: boolean;
+  documentKind?: "payment" | "deposit";
+  legalText?: string;
+  headingOverride?: string;
 };
 
 /**
@@ -80,11 +83,34 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   const metaBlock =
     metaParts.length > 0 ? `<dl>${metaParts.join("")}</dl>` : "";
 
+  const heading =
+    model.headingOverride ??
+    `Recibo de pago de ${escapeHtml(model.receiptType)}`;
+
+  const legalBlock = model.legalText
+    ? `<p style="margin:0 0 8px">${escapeHtml(model.legalText)}</p>`
+    : "";
+
+  const isDeposit = model.documentKind === "deposit";
+  const propertyBlock = isDeposit
+    ? `<div class="box" style="margin-bottom:6px">
+      <strong>Inmueble</strong>
+      ${escapeHtml(model.address)}
+    </div>`
+    : `<div class="box" style="margin-bottom:6px">
+      <strong>Inmueble y período</strong>
+      ${escapeHtml(model.address)}<br/>
+      ${escapeHtml(model.periodLine)}
+    </div>`;
+
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8" />
 <title>Recibo ${escapeHtml(model.receiptNumber)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
 <style>
   @page { size: 8.5in 11in; margin: 0.45in; }
   * { box-sizing: border-box; }
@@ -93,7 +119,7 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     padding: 0;
     background: #fff;
     color: #121c18;
-    font-family: "Segoe UI", system-ui, sans-serif;
+    font-family: "Manrope", system-ui, sans-serif;
     font-size: 11pt;
     line-height: 1.35;
     -webkit-print-color-adjust: exact;
@@ -102,10 +128,7 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   .sheet {
     width: 100%;
     max-width: 7.6in;
-    min-height: 9.6in;
     margin: 0 auto;
-    display: flex;
-    flex-direction: column;
     page-break-inside: avoid;
     break-inside: avoid;
   }
@@ -130,6 +153,8 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   }
   h1 {
     margin: 0;
+    font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    font-weight: 600;
     font-size: 16pt;
     line-height: 1.15;
     letter-spacing: 0.03em;
@@ -159,6 +184,8 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   .box strong {
     display: block;
     margin-bottom: 4px;
+    font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    font-weight: 600;
     font-size: 9pt;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -174,6 +201,8 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     text-align: left;
     padding: 8px 4px;
     border-bottom: 1px solid #d5cdc0;
+    font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    font-weight: 600;
     text-transform: uppercase;
     font-size: 9pt;
     color: #6b7a72;
@@ -200,6 +229,8 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   }
   .words span {
     display: block;
+    font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    font-weight: 600;
     font-size: 9pt;
     text-transform: uppercase;
     color: #6b7a72;
@@ -217,6 +248,8 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   }
   dt {
     margin: 0;
+    font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    font-weight: 600;
     font-size: 8.5pt;
     text-transform: uppercase;
     color: #6b7a72;
@@ -232,8 +265,8 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 28px;
-    margin-top: auto;
-    padding-top: 28px;
+    margin-top: 36px;
+    padding-top: 8px;
     text-align: center;
     font-size: 10pt;
     color: #5a675f;
@@ -245,7 +278,7 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   }
   .signs > div {
     display: flex;
-    min-height: 72px;
+    min-height: 56px;
     flex-direction: column;
     justify-content: flex-end;
   }
@@ -255,7 +288,7 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     margin: 0 0 6px;
   }
   @media print {
-    html, body { width: 8.5in; height: 11in; }
+    html, body { width: 8.5in; }
     .sheet { page-break-after: avoid; page-break-inside: avoid; }
   }
 </style>
@@ -264,7 +297,7 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   <div class="sheet">
     <div class="head">
       ${logoBlock}
-      <h1>Recibo de pago de ${escapeHtml(model.receiptType)}</h1>
+      <h1>${heading}</h1>
     </div>
     <div class="meta">
       <div><strong>No.</strong> ${escapeHtml(model.receiptNumber)}</div>
@@ -283,11 +316,8 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
         Apt ${escapeHtml(model.apartment)} · Cédula: N/A
       </div>
     </div>
-    <div class="box" style="margin-bottom:6px">
-      <strong>Inmueble y período</strong>
-      ${escapeHtml(model.address)}<br/>
-      ${escapeHtml(model.periodLine)}
-    </div>
+    ${propertyBlock}
+    ${legalBlock}
     <table>
       <thead>
         <tr><th>Concepto</th><th>Descripción</th><th>Monto</th></tr>
@@ -303,10 +333,10 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     ${wordsBlock}
     ${metaBlock}
     <div class="signs${model.includeTenantSignature ? "" : " signs--single"}">
-      <div><div class="line"></div>Firma del Arrendador</div>
+      <div><div class="line"></div>Firma propietario</div>
       ${
         model.includeTenantSignature
-          ? `<div><div class="line"></div>Firma del Arrendatario</div>`
+          ? `<div><div class="line"></div>Firma inquilino</div>`
           : ""
       }
     </div>

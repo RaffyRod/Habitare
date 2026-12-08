@@ -20,6 +20,7 @@ import {
   saveBranding,
   LOGO_KEY,
 } from "../lib/brandingStorage";
+import type { AppLocale } from "../lib/locale";
 import {
   detectPriorInstall,
   hasPriorInstall,
@@ -43,7 +44,7 @@ type ImportResult = {
  */
 export function SetupPage() {
   const { token, user } = useAuth();
-  const { t } = useLocale();
+  const { locale, setLocale, t } = useLocale();
   const toast = useToast();
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -146,17 +147,23 @@ export function SetupPage() {
   }
 
   function finish() {
-    const name = companyName.trim() || "Mi residencial";
+    const name =
+      companyName.trim() ||
+      (locale === "en" ? "My residential" : "Mi residencial");
     const branding = loadBranding();
     saveBranding({
       ...branding,
       residentialName: name,
       sidebarLabel: name.length > 18 ? name.slice(0, 18) : name,
-      loginSubtitle: `Administración · ${name}`,
+      loginSubtitle:
+        locale === "en" ? `Management · ${name}` : `Administración · ${name}`,
     });
     const landlord = loadLandlordProfile();
     if (!landlord.name.trim()) {
-      saveLandlordProfile({ ...landlord, name: "Arrendador" });
+      saveLandlordProfile({
+        ...landlord,
+        name: locale === "en" ? "Landlord" : "Arrendador",
+      });
     }
     markSetupComplete();
     toast.success(t("common.setupDone"));
@@ -177,6 +184,41 @@ export function SetupPage() {
         title={t("pages.setup.title")}
         description={t("pages.setup.description")}
       />
+
+      <Panel className="mb-4">
+        <PanelHead title={t("pages.setup.panelLanguage")} />
+        <PanelBody className="grid gap-3">
+          <p className="text-sm text-[var(--muted)]">
+            {t("pages.setup.languageHint")}
+          </p>
+          <div
+            className="grid w-full max-w-md grid-cols-2 gap-2"
+            role="group"
+            aria-label={t("config.languageGroup")}
+          >
+            {(
+              [
+                { id: "es" as AppLocale, label: t("config.languageEs") },
+                { id: "en" as AppLocale, label: t("config.languageEn") },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={locale === opt.id}
+                onClick={() => setLocale(opt.id)}
+                className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+                  locale === opt.id
+                    ? "bg-[var(--green-700)] text-white"
+                    : "border border-[var(--line)]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </PanelBody>
+      </Panel>
 
       <Panel className="mb-4">
         <PanelHead title={t("pages.setup.panelCompany")} />

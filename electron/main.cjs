@@ -192,6 +192,23 @@ ipcMain.handle("habitare:get-paths", async () => {
 });
 
 /**
+ * Locale chosen in the NSIS installer (Documents/Habitare/install-locale.txt).
+ */
+ipcMain.handle("habitare:get-install-locale", async () => {
+  const documentsPath = app.getPath("documents");
+  const habitareDir = ensureHabitareDirectory(documentsPath);
+  const filePath = path.join(habitareDir, "install-locale.txt");
+  if (!fs.existsSync(filePath)) {
+    return { locale: null, filePath };
+  }
+  const raw = String(fs.readFileSync(filePath, "utf8") || "")
+    .trim()
+    .toLowerCase();
+  const locale = raw === "en" || raw === "es" ? raw : null;
+  return { locale, filePath };
+});
+
+/**
  * Detect leftover data from a previous Habitare install (AppData / DB Backups).
  */
 ipcMain.handle("habitare:detect-prior-install", async () => {
@@ -279,18 +296,26 @@ async function renderReceiptPdf(html) {
     await renderWin.loadFile(htmlPath);
     await renderWin.webContents.executeJavaScript(
       `new Promise((resolve) => {
-        const imgs = Array.from(document.images || []);
-        if (imgs.length === 0) { resolve(true); return; }
-        let left = imgs.length;
-        const done = () => { left -= 1; if (left <= 0) resolve(true); };
-        imgs.forEach((img) => {
-          if (img.complete && img.naturalWidth > 0) done();
-          else {
-            img.addEventListener("load", done, { once: true });
-            img.addEventListener("error", done, { once: true });
-          }
+        const finish = () => resolve(true);
+        const waitFonts = (document.fonts && document.fonts.ready)
+          ? document.fonts.ready.catch(() => undefined)
+          : Promise.resolve();
+        const waitImgs = new Promise((res) => {
+          const imgs = Array.from(document.images || []);
+          if (imgs.length === 0) { res(true); return; }
+          let left = imgs.length;
+          const done = () => { left -= 1; if (left <= 0) res(true); };
+          imgs.forEach((img) => {
+            if (img.complete && img.naturalWidth > 0) done();
+            else {
+              img.addEventListener("load", done, { once: true });
+              img.addEventListener("error", done, { once: true });
+            }
+          });
+          setTimeout(() => res(true), 2500);
         });
-        setTimeout(() => resolve(true), 2500);
+        Promise.all([waitFonts, waitImgs]).then(finish).catch(finish);
+        setTimeout(finish, 4000);
       })`,
     );
     const pdf = await renderWin.webContents.printToPDF({
@@ -489,6 +514,7 @@ ipcMain.handle("habitare:print-html", async (_event, payload = {}) => {
         save ?? {
           tenantFolder: "Sin clasificar",
           monthFolder: "Sin mes",
+          typeFolder: "mensualidad",
           fileBase: "Recibo",
         },
         pdf,
@@ -523,8 +549,7 @@ app.whenReady().then(async () => {
     try {
       runtime = await startLocalRuntime(app);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : String(error);
+      const message = error instanceof Error ? error.message : String(error);
       dialog.showErrorBox(
         "Habitare no pudo iniciar",
         `No se pudo arrancar la base de datos o el API local.\n\n${message}`,

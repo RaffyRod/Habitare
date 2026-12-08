@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Generar recibo · Depósito</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <style>
+      .layout {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+        align-items: start;
+      }
+      @media (max-width: 960px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+      .panel-head h2 {
+        margin: 0;
+        font-size: 1.4rem;
+        color: var(--green-900);
+      }
+      .panel-body {
+        padding: 18px;
+        display: grid;
+        gap: 22px;
+      }
+
+      .block {
+        display: grid;
+        gap: 10px;
+      }
+      .block-title {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.08rem;
+        font-weight: 600;
+        color: var(--green-900);
+      }
+      .block-hint {
+        margin: -4px 0 0;
+        font-size: 0.84rem;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+
+      .choice-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .choice-2 button {
+        border: 1px solid var(--line);
+        background: transparent;
+        border-radius: 12px;
+        padding: 11px 12px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: var(--ink);
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .choice-2 button[aria-pressed="true"] {
+        background: var(--green-700);
+        border-color: var(--green-700);
+        color: #fff;
+      }
+
+      .link-tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 2px;
+      }
+      .link-tabs button {
+        border: 0;
+        background: transparent;
+        padding: 8px 12px 10px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--muted);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+      }
+      .link-tabs button[aria-pressed="true"] {
+        color: var(--green-800);
+        border-bottom-color: var(--gold-500);
+      }
+
+      .fld {
+        display: grid;
+        gap: 6px;
+      }
+      .fld > span {
+        font-family: var(--font-brand);
+        font-size: 1.02rem;
+        font-weight: 600;
+        color: var(--green-900);
+      }
+      .fld input,
+      .fld select,
+      .fld textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: #fff;
+        color: var(--ink);
+        outline: none;
+      }
+      .fld input:focus,
+      .fld select:focus,
+      .fld textarea:focus {
+        border-color: var(--green-700);
+        box-shadow: 0 0 0 3px
+          color-mix(in srgb, var(--green-700) 16%, transparent);
+      }
+      .fld input[readonly] {
+        background: color-mix(in srgb, var(--cream-50) 80%, #fff);
+        color: var(--muted);
+      }
+
+      .grid-2 {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .deposit-stack {
+        display: grid;
+        gap: 8px;
+      }
+      .deposit-item {
+        display: grid;
+        grid-template-columns: 2.25rem 1fr;
+        gap: 10px;
+        align-items: center;
+      }
+      .deposit-num {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: var(--green-800);
+        background: var(--green-100);
+      }
+      .deposit-item input {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        background: #fff;
+      }
+      .total-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: linear-gradient(
+          135deg,
+          var(--green-100),
+          color-mix(in srgb, var(--gold-100) 55%, white)
+        );
+        border: 1px solid color-mix(in srgb, var(--gold-500) 28%, var(--line));
+      }
+      .total-bar span {
+        font-size: 0.86rem;
+        color: var(--muted);
+        font-weight: 700;
+      }
+      .total-bar strong {
+        font-family: var(--font-brand);
+        font-size: 1.35rem;
+        color: var(--green-900);
+      }
+
+      .divider {
+        height: 1px;
+        background: var(--line);
+        margin: 2px 0;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .preview-sheet {
+        background:
+          radial-gradient(
+            circle at 20% 10%,
+            rgba(201, 168, 76, 0.12),
+            transparent 40%
+          ),
+          linear-gradient(180deg, #d7e3db, #c5d4cb);
+        padding: 20px 16px 24px;
+        border-radius: 0 0 18px 18px;
+      }
+      .doc {
+        max-width: 640px;
+        margin: 0 auto;
+        background: #fff;
+        color: #141414;
+        padding: 28px 32px;
+        box-shadow: 0 22px 50px rgba(6, 38, 28, 0.16);
+        font-family: "Times New Roman", Times, serif;
+        font-size: 12.2px;
+        line-height: 1.55;
+        border-radius: 2px;
+      }
+      .doc h3 {
+        font-family: var(--font-brand);
+        text-align: center;
+        margin: 8px 0 14px;
+        font-size: 1.15rem;
+        color: #06261c;
+        letter-spacing: 0.02em;
+      }
+      .doc-head {
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        gap: 12px;
+        align-items: center;
+        border-bottom: 2px solid #06261c;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+      }
+      .doc-head img {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: 2px solid #c9a84c;
+        object-fit: cover;
+        background: #fff;
+      }
+      .doc-meta {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font-weight: 700;
+      }
+      .doc-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .doc-box {
+        border: 1px solid #d7d0c3;
+        border-radius: 8px;
+        padding: 10px;
+      }
+      .doc-box strong {
+        display: block;
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #5c6b64;
+        margin-bottom: 4px;
+        font-family: var(--font-ui);
+      }
+      table.doc-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0 14px;
+      }
+      table.doc-table th,
+      table.doc-table td {
+        border-bottom: 1px solid #e2d9c8;
+        padding: 7px 6px;
+        text-align: left;
+      }
+      table.doc-table th {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        color: #5c6b64;
+        font-family: var(--font-ui);
+      }
+      table.doc-table td:last-child,
+      table.doc-table th:last-child {
+        text-align: right;
+      }
+      .total-row td {
+        font-weight: 800;
+        color: #06261c;
+        border-top: 2px solid #06261c;
+      }
+      .signs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 28px;
+        margin-top: 36px;
+        text-align: center;
+      }
+      .signs .line {
+        border-top: 1px solid #333;
+        margin: 36px 16px 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img src="logo.png" alt="Habitare" />
+        <div>
+          <strong class="font-brand" style="font-size: 1.35rem; display: block"
+            >Habitare</strong
+          >
+          <span style="opacity: 0.75; font-size: 0.78rem"
+            >Los Pinos · Generar recibo</span
+          >
+        </div>
+      </div>
+      <a
+        class="btn btn-ghost btn-tiny"
+        href="index.html"
+        style="color: #f4efe4; border-color: rgba(244, 239, 228, 0.35)"
+        >← Mocks</a
+      >
+    </header>
+
+    <div class="shell">
+      <div class="page-head">
+        <div>
+          <h1>Generar recibo</h1>
+          <p class="muted" style="margin: 4px 0 0">
+            Mensualidad o depósitos en garantía · PDF en Documentos
+          </p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-ghost">Nuevo / Limpiar</button>
+          <button type="button" class="btn btn-primary">Guardar recibo</button>
+          <button type="button" class="btn btn-gold">Imprimir</button>
+        </div>
+      </div>
+
+      <div class="layout">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Datos del recibo</h2>
+          </div>
+          <div class="panel-body">
+            <div class="block">
+              <p class="block-title">Clase de recibo</p>
+              <div class="choice-2" role="group" aria-label="Clase de recibo">
+                <button type="button" aria-pressed="false">Mensualidad</button>
+                <button type="button" aria-pressed="true">Depósito</button>
+              </div>
+              <p class="block-hint">
+                Fondos en garantía al iniciar o renovar el contrato — no es pago
+                de alquiler.
+              </p>
+            </div>
+
+            <div class="block">
+              <p class="block-title">Inquilino</p>
+              <div
+                class="link-tabs"
+                role="group"
+                aria-label="Origen del nombre"
+              >
+                <button type="button" aria-pressed="true">
+                  Desde la lista
+                </button>
+                <button type="button" aria-pressed="false">
+                  Escribir nombre
+                </button>
+              </div>
+              <label class="fld">
+                <span
+                  class="visually-hidden"
+                  style="
+                    position: absolute;
+                    width: 1px;
+                    height: 1px;
+                    overflow: hidden;
+                    clip: rect(0, 0, 0, 0);
+                  "
+                  >Inquilino</span
+                >
+                <select aria-label="Seleccionar inquilino">
+                  <option>Frank Encarnacion Pérez · Apt 1A</option>
+                  <option>Raúl Peguero · Apt 2A</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="grid-2">
+              <label class="fld">
+                <span>Nº recibo</span>
+                <input value="DEP-2026-0042" readonly />
+              </label>
+              <label class="fld">
+                <span>Fecha de recepción</span>
+                <input type="date" value="2026-12-07" />
+              </label>
+            </div>
+
+            <div class="grid-2">
+              <label class="fld">
+                <span id="count-label">Cantidad de depósitos</span>
+                <input
+                  id="deposit-count"
+                  type="number"
+                  min="1"
+                  max="12"
+                  value="2"
+                />
+              </label>
+              <label class="fld">
+                <span>Unidad</span>
+                <input value="Sección A · Apt 1A" />
+              </label>
+            </div>
+
+            <div class="block">
+              <p class="block-title" id="values-title">
+                Valor de cada depósito
+              </p>
+              <div class="deposit-stack" id="deposit-stack"></div>
+              <div class="total-bar">
+                <span id="total-label">Total recibido</span>
+                <strong id="total-amount">RD$ 20,000.00</strong>
+              </div>
+            </div>
+
+            <div class="divider" aria-hidden="true"></div>
+
+            <div class="grid-2">
+              <label class="fld">
+                <span>Recibido de</span>
+                <input value="Frank Encarnacion Pérez" />
+              </label>
+              <label class="fld">
+                <span>Entregado a</span>
+                <input value="Mariel Moreta" />
+              </label>
+            </div>
+
+            <div class="grid-2">
+              <label class="fld">
+                <span>Método</span>
+                <select>
+                  <option>Efectivo</option>
+                  <option selected>Transferencia bancaria</option>
+                  <option>Cheque</option>
+                </select>
+              </label>
+              <label class="fld">
+                <span>Referencia</span>
+                <input placeholder="Banco u operación" value="BPD · 884291" />
+              </label>
+            </div>
+
+            <label class="fld">
+              <span>Observaciones</span>
+              <textarea id="notes" rows="2"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Vista previa</h2>
+            <span class="chip">A4</span>
+          </div>
+          <div class="preview-sheet">
+            <article
+              class="doc"
+              aria-label="Vista previa del recibo de depósito"
+            >
+              <div class="doc-head">
+                <img src="logo.png" alt="" />
+                <div>
+                  <strong
+                    style="
+                      font-family: var(--font-brand);
+                      font-size: 1.25rem;
+                      display: block;
+                    "
+                    >Habitare</strong
+                  >
+                  <div
+                    style="
+                      font-size: 10.5px;
+                      text-transform: uppercase;
+                      letter-spacing: 0.06em;
+                      color: #5c6b64;
+                    "
+                  >
+                    Residencial Los Pinos
+                  </div>
+                </div>
+              </div>
+              <h3 id="preview-title">
+                RECIBO DE RECEPCIÓN DE DEPÓSITOS EN GARANTÍA
+              </h3>
+              <div class="doc-meta">
+                <div>No. DEP-2026-0042</div>
+                <div>Fecha: 07/12/2026</div>
+              </div>
+              <div class="doc-grid">
+                <div class="doc-box">
+                  <strong>Arrendador / administración</strong>
+                  Mariel Moreta<br />
+                  Cédula: 402-2053282-0<br />
+                  Tel: 849-581-5572
+                </div>
+                <div class="doc-box">
+                  <strong>Inquilino / depositante</strong>
+                  Frank Encarnacion Pérez<br />
+                  Apt 1A · Sección A
+                </div>
+              </div>
+              <div class="doc-box" style="margin-bottom: 12px">
+                <strong>Inmueble</strong>
+                Calle Penetración No. 65, Santo Domingo Norte · Apt 1A
+              </div>
+              <p style="margin: 0 0 8px" id="preview-legal"></p>
+              <table class="doc-table">
+                <thead>
+                  <tr>
+                    <th>Concepto</th>
+                    <th>Descripción</th>
+                    <th>Monto</th>
+                  </tr>
+                </thead>
+                <tbody id="preview-rows"></tbody>
+              </table>
+              <p style="margin: 0 0 6px">
+                <strong>Cantidad en letras:</strong>
+                <span id="preview-words"></span>
+              </p>
+              <p style="margin: 0 0 6px">
+                <strong>Método de pago:</strong> Transferencia bancaria · BPD ·
+                884291
+              </p>
+              <div class="signs">
+                <div>
+                  <div class="line"></div>
+                  Firma del arrendador<br />
+                  <span style="font-size: 11px; color: #555"
+                    >Mariel Moreta</span
+                  >
+                </div>
+                <div>
+                  <div class="line"></div>
+                  Firma del inquilino<br />
+                  <span style="font-size: 11px; color: #555"
+                    >Frank Encarnacion Pérez</span
+                  >
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const DEFAULT_AMOUNT = 10000;
+      const countInput = document.getElementById("deposit-count");
+      const stack = document.getElementById("deposit-stack");
+      const countLabel = document.getElementById("count-label");
+      const valuesTitle = document.getElementById("values-title");
+      const totalLabel = document.getElementById("total-label");
+      const totalAmount = document.getElementById("total-amount");
+      const notes = document.getElementById("notes");
+      const previewTitle = document.getElementById("preview-title");
+      const previewLegal = document.getElementById("preview-legal");
+      const previewRows = document.getElementById("preview-rows");
+      const previewWords = document.getElementById("preview-words");
+
+      /** @type {number[]} */
+      let amounts = [DEFAULT_AMOUNT, DEFAULT_AMOUNT];
+
+      function formatRd(n) {
+        return (
+          "RD$ " +
+          n.toLocaleString("es-DO", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })
+        );
+      }
+
+      function parseRd(raw) {
+        const digits = String(raw || "").replace(/[^\d.]/g, "");
+        const n = Number(digits);
+        return Number.isFinite(n) ? n : 0;
+      }
+
+      const UNITS = [
+        "",
+        "un",
+        "dos",
+        "tres",
+        "cuatro",
+        "cinco",
+        "seis",
+        "siete",
+        "ocho",
+        "nueve",
+        "diez",
+        "once",
+        "doce",
+        "trece",
+        "catorce",
+        "quince",
+        "dieciséis",
+        "diecisiete",
+        "dieciocho",
+        "diecinueve",
+      ];
+      const TENS = [
+        "",
+        "",
+        "veinte",
+        "treinta",
+        "cuarenta",
+        "cincuenta",
+        "sesenta",
+        "setenta",
+        "ochenta",
+        "noventa",
+      ];
+      const HUNDREDS = [
+        "",
+        "ciento",
+        "doscientos",
+        "trescientos",
+        "cuatrocientos",
+        "quinientos",
+        "seiscientos",
+        "setecientos",
+        "ochocientos",
+        "novecientos",
+      ];
+
+      function underThousand(n) {
+        if (n === 0) return "";
+        if (n === 100) return "cien";
+        if (n < 20) return UNITS[n];
+        if (n < 30) return n === 20 ? "veinte" : "veinti" + UNITS[n - 20];
+        const t = Math.floor(n / 10);
+        const u = n % 10;
+        if (n < 100) return u ? TENS[t] + " y " + UNITS[u] : TENS[t];
+        const h = Math.floor(n / 100);
+        const rest = n % 100;
+        return rest ? HUNDREDS[h] + " " + underThousand(rest) : HUNDREDS[h];
+      }
+
+      function amountInWords(n) {
+        const pesos = Math.floor(n);
+        const cents = Math.round((n - pesos) * 100);
+        let words;
+        if (pesos === 0) words = "cero";
+        else if (pesos === 1) words = "un";
+        else if (pesos < 1000) words = underThousand(pesos);
+        else if (pesos < 1000000) {
+          const miles = Math.floor(pesos / 1000);
+          const rest = pesos % 1000;
+          const head = miles === 1 ? "mil" : underThousand(miles) + " mil";
+          words = rest ? head + " " + underThousand(rest) : head;
+        } else {
+          words = pesos.toLocaleString("es-DO");
+        }
+        const centPart = String(cents).padStart(2, "0");
+        const noun = pesos === 1 ? "peso dominicano" : "pesos dominicanos";
+        return (
+          words.charAt(0).toUpperCase() +
+          words.slice(1) +
+          " " +
+          noun +
+          " " +
+          centPart +
+          "/100"
+        );
+      }
+
+      function countWord(n) {
+        const map = {
+          1: "un",
+          2: "dos",
+          3: "tres",
+          4: "cuatro",
+          5: "cinco",
+          6: "seis",
+          7: "siete",
+          8: "ocho",
+          9: "nueve",
+          10: "diez",
+          11: "once",
+          12: "doce",
+        };
+        return map[n] || String(n);
+      }
+
+      function clampCount(raw) {
+        const n = Math.floor(Number(raw) || 1);
+        return Math.min(12, Math.max(1, n));
+      }
+
+      function syncAmountsLength(count) {
+        while (amounts.length < count) amounts.push(DEFAULT_AMOUNT);
+        if (amounts.length > count) amounts = amounts.slice(0, count);
+      }
+
+      function renderInputs() {
+        const count = clampCount(countInput.value);
+        countInput.value = String(count);
+        syncAmountsLength(count);
+
+        const singular = count === 1;
+        countLabel.textContent = singular
+          ? "Cantidad de depósitos"
+          : "Cantidad de depósitos";
+        valuesTitle.textContent = singular
+          ? "Valor del depósito"
+          : "Valor de cada depósito";
+        totalLabel.textContent = singular ? "Total recibido" : "Total recibido";
+
+        notes.value = singular
+          ? "Un depósito en garantía equivalente a una mensualidad, según contrato."
+          : countWord(count).charAt(0).toUpperCase() +
+            countWord(count).slice(1) +
+            " depósitos en garantía equivalentes a " +
+            countWord(count) +
+            " mensualidades, según contrato.";
+
+        previewTitle.textContent = singular
+          ? "RECIBO DE RECEPCIÓN DE DEPÓSITO EN GARANTÍA"
+          : "RECIBO DE RECEPCIÓN DE DEPÓSITOS EN GARANTÍA";
+
+        stack.innerHTML = "";
+        amounts.forEach((amount, i) => {
+          const row = document.createElement("div");
+          row.className = "deposit-item";
+          row.innerHTML =
+            '<span class="deposit-num" aria-hidden="true">' +
+            (i + 1) +
+            "</span>" +
+            '<input type="text" inputmode="decimal" value="' +
+            formatRd(amount) +
+            '" aria-label="Valor depósito ' +
+            (i + 1) +
+            '" data-index="' +
+            i +
+            '" />';
+          const input = row.querySelector("input");
+          input.addEventListener("change", () => {
+            amounts[i] = parseRd(input.value);
+            input.value = formatRd(amounts[i]);
+            renderTotalsAndPreview();
+          });
+          input.addEventListener("blur", () => {
+            amounts[i] = parseRd(input.value);
+            input.value = formatRd(amounts[i]);
+            renderTotalsAndPreview();
+          });
+          stack.appendChild(row);
+        });
+
+        renderTotalsAndPreview();
+      }
+
+      function renderTotalsAndPreview() {
+        const count = amounts.length;
+        const singular = count === 1;
+        const total = amounts.reduce((sum, n) => sum + n, 0);
+        totalAmount.textContent = formatRd(total);
+        previewWords.textContent = amountInWords(total);
+
+        const conceptLabel = singular
+          ? "depósito en garantía"
+          : "depósitos en garantía";
+        previewLegal.innerHTML =
+          "Se hace constar que se ha recibido de <strong>Frank Encarnacion Pérez</strong>, " +
+          "la suma total que se detalla a continuación, en concepto de " +
+          "<strong>" +
+          (singular
+            ? "un depósito en garantía"
+            : countWord(count) + " depósitos en garantía") +
+          "</strong>, entregados a <strong>Mariel Moreta</strong> (arrendador / administración).";
+
+        previewRows.innerHTML =
+          amounts
+            .map(
+              (amount, i) =>
+                "<tr><td>Depósito " +
+                (i + 1) +
+                "</td><td>Depósito en garantía</td><td>" +
+                formatRd(amount) +
+                "</td></tr>",
+            )
+            .join("") +
+          '<tr class="total-row"><td colspan="2">' +
+          (singular ? "TOTAL RECIBIDO" : "TOTAL RECIBIDO") +
+          "</td><td>" +
+          formatRd(total) +
+          "</td></tr>";
+      }
+
+      countInput.addEventListener("input", renderInputs);
+      countInput.addEventListener("change", renderInputs);
+      renderInputs();
+    </script>
+  </body>
+</html>

@@ -424,7 +424,8 @@ export async function createServer(
         query.type === "alquiler" ||
         query.type === "mantenimiento" ||
         query.type === "servicios" ||
-        query.type === "otro"
+        query.type === "otro" ||
+        query.type === "deposito"
           ? query.type
           : undefined,
     });
@@ -442,6 +443,7 @@ export async function createServer(
     const receipt = await services.getReceipt.execute(id);
     return {
       ...receipt,
+      details: receipt.details ?? null,
       createdAt: receipt.createdAt.toISOString(),
     };
   });
@@ -455,6 +457,7 @@ export async function createServer(
     const body = createReceiptBodySchema.parse(request.body);
     const receipt = await services.createReceipt.execute({
       ...body,
+      details: body.details ?? null,
       createdByUserId: request.user.sub,
     });
     await services.recordAudit.execute({

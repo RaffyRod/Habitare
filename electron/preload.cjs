@@ -29,8 +29,11 @@ contextBridge.exposeInMainWorld("habitare", {
    * Locale Documents path + Habitare backups folder.
    */
   getPaths: () => ipcRenderer.invoke("habitare:get-paths"),
-  detectPriorInstall: () =>
-    ipcRenderer.invoke("habitare:detect-prior-install"),
+  /**
+   * Locale written by the Windows installer (es | en), if any.
+   */
+  getInstallLocale: () => ipcRenderer.invoke("habitare:get-install-locale"),
+  detectPriorInstall: () => ipcRenderer.invoke("habitare:detect-prior-install"),
   /**
    * Create Documents/Habitare/backups if missing.
    */
@@ -42,5 +45,6 @@ contextBridge.exposeInMainWorld("habitare", {
   /**
    * Reveal a file or folder in the OS shell.
    */
-  openPath: (targetPath) => ipcRenderer.invoke("habitare:open-path", targetPath),
+  openPath: (targetPath) =>
+    ipcRenderer.invoke("habitare:open-path", targetPath),
 });

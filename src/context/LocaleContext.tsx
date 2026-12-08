@@ -11,6 +11,7 @@ import { translate, type MessageKey } from "../i18n/messages";
 import {
   applyLocaleToDocument,
   persistLocale,
+  readInstallLocale,
   readStoredLocale,
   resolveLocale,
   type AppLocale,
@@ -33,6 +34,19 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     applyLocaleToDocument(locale);
     persistLocale(locale);
   }, [locale]);
+
+  useEffect(() => {
+    if (readStoredLocale()) return;
+    let cancelled = false;
+    void readInstallLocale().then((installLocale) => {
+      if (cancelled || !installLocale) return;
+      if (readStoredLocale()) return;
+      setLocaleState(installLocale);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const setLocale = useCallback((next: AppLocale) => {
     setLocaleState(next);

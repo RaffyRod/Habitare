@@ -21,6 +21,7 @@ function toReceipt(row: typeof receipts.$inferSelect): Receipt {
     status: row.status,
     filePath: row.filePath,
     isHistoric: row.isHistoric,
+    details: (row.details as Record<string, unknown> | null) ?? null,
     createdByUserId: row.createdByUserId,
     createdAt: row.createdAt,
   };
@@ -102,16 +103,14 @@ export class PostgresReceiptRepository implements ReceiptRepository {
         status: input.status,
         filePath: input.filePath ?? null,
         isHistoric: input.isHistoric ?? false,
+        details: input.details ?? null,
         createdByUserId: input.createdByUserId ?? null,
       })
       .returning();
     return toReceipt(rows[0]!);
   }
 
-  async update(
-    id: string,
-    input: UpdateReceiptInput,
-  ): Promise<Receipt | null> {
+  async update(id: string, input: UpdateReceiptInput): Promise<Receipt | null> {
     const rows = await this.db
       .update(receipts)
       .set({
@@ -122,6 +121,7 @@ export class PostgresReceiptRepository implements ReceiptRepository {
         amount: String(input.amount),
         status: input.status,
         isHistoric: input.isHistoric,
+        ...(input.details !== undefined ? { details: input.details } : {}),
       })
       .where(eq(receipts.id, id))
       .returning();

@@ -49,9 +49,13 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 
 ## 🌐 Idioma (ES / EN)
 
-La interfaz está en **español** por defecto y se puede cambiar a **inglés** en **Configuración → Idioma**.
+La interfaz está en **español** por defecto y se puede cambiar a **inglés**.
 
-- El idioma se guarda en este equipo (`localStorage`).
+1. **Instalador Windows** — al inicio del Setup de Habitare eliges Español o English (NSIS). Ese idioma queda en `Documentos\Habitare\install-locale.txt` y la app lo usa en el primer arranque.
+2. **Configuración inicial** (usuarios nuevos) — paso **1 · Idioma** antes de empresa/logo.
+3. **Configuración → Idioma** — se puede cambiar en cualquier momento.
+
+- El idioma de la UI se guarda en este equipo (`localStorage`).
 - Aplica a menú, pantallas, toasts, roles y etiquetas de auditoría.
 - Los PDF / rutas en Documentos y el protocolo de cancelación de impresión siguen el flujo de escritorio (no son copy de UI).
 
@@ -160,7 +164,7 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 
 ### 2.0.0
 
-- 🌐 **Multilenguaje ES/EN** en toda la UI (Configuración → Idioma; default español).
+- 🌐 **Multilenguaje ES/EN** en toda la UI (instalador NSIS + Setup inicial + Configuración; default español).
 - 👤 Rol **super_admin**, página **Usuarios** y permisos por pantallas del menú.
 - 💰 **Ganancias** (admin): neto + egresos, tabla por apto, mes/año; math en centavos en el servidor.
 - ⚖️ **Gastos legales** dentro de Inversión (CRUD + auditoría).

@@ -5,6 +5,7 @@ import {
   formatReceiptPdfSequence,
   isHistoricPeriod,
   monthNameEs,
+  receiptTypeFolder,
   sanitizePathSegment,
 } from "./receiptPath";
 
@@ -25,8 +26,16 @@ describe("formatReceiptPdfSequence", () => {
   });
 });
 
+describe("receiptTypeFolder", () => {
+  it("maps deposit and defaults to mensualidad", () => {
+    expect(receiptTypeFolder("deposito")).toBe("deposito");
+    expect(receiptTypeFolder("mensualidad")).toBe("mensualidad");
+    expect(receiptTypeFolder(undefined)).toBe("mensualidad");
+  });
+});
+
 describe("buildReceiptSavePath", () => {
-  it("builds Habitare\\tenant\\month with sequence file", () => {
+  it("builds Habitare\\tenant\\month\\mensualidad with sequence file", () => {
     const path = buildReceiptSavePath({
       tenantName: "Frank Encarnacion Pérez",
       monthIndex: 11,
@@ -36,12 +45,26 @@ describe("buildReceiptSavePath", () => {
 
     expect(path.tenantFolder).toBe("Frank Encarnacion Pérez");
     expect(path.monthFolder).toBe("Diciembre 2026");
+    expect(path.typeFolder).toBe("mensualidad");
     expect(path.fileBase).toBe("Frank Encarnacion Pérez - Diciembre");
-    expect(path.fileName).toBe(
-      "Frank Encarnacion Pérez - Diciembre - 01.pdf",
-    );
+    expect(path.fileName).toBe("Frank Encarnacion Pérez - Diciembre - 01.pdf");
     expect(path.fullPath).toBe(
-      "Mis Documentos\\Habitare\\Frank Encarnacion Pérez\\Diciembre 2026\\Frank Encarnacion Pérez - Diciembre - 01.pdf",
+      "Mis Documentos\\Habitare\\Frank Encarnacion Pérez\\Diciembre 2026\\mensualidad\\Frank Encarnacion Pérez - Diciembre - 01.pdf",
+    );
+  });
+
+  it("builds deposito type folder when kind is deposito", () => {
+    const path = buildReceiptSavePath({
+      tenantName: "Frank Encarnacion Pérez",
+      monthIndex: 11,
+      year: 2026,
+      sequence: 1,
+      kind: "deposito",
+    });
+
+    expect(path.typeFolder).toBe("deposito");
+    expect(path.fullPath).toBe(
+      "Mis Documentos\\Habitare\\Frank Encarnacion Pérez\\Diciembre 2026\\deposito\\Frank Encarnacion Pérez - Diciembre - 01.pdf",
     );
   });
 

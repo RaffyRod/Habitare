@@ -76,6 +76,11 @@ describe("buildReceiptPrintHtml", () => {
     expect(html).toContain("Popular 123");
     expect(html).toContain('src="data:image/png;base64,xx"');
     expect(html).toContain("page-break-inside: avoid");
+    expect(html).toContain('"Manrope"');
+    expect(html).toContain('"Cormorant Garamond"');
+    expect(html).not.toContain("Segoe UI");
+    expect(html).not.toContain("min-height: 9.6in");
+    expect(html).not.toContain("margin-top: auto");
   });
 
   it("omits empty optional fields from printed receipt", () => {
@@ -112,8 +117,8 @@ describe("buildReceiptPrintHtml", () => {
     expect(html).not.toContain("Observaciones");
     expect(html).not.toContain("Cantidad en letras");
     expect(html).toContain("Método de pago");
-    expect(html).toContain("Firma del Arrendador");
-    expect(html).not.toContain("Firma del Arrendatario");
+    expect(html).toContain("Firma propietario");
+    expect(html).not.toContain("Firma inquilino");
     expect(html).toContain('class="signs signs--single"');
   });
 
@@ -147,9 +152,60 @@ describe("buildReceiptPrintHtml", () => {
       includeTenantSignature: true,
     });
 
-    expect(html).toContain("Firma del Arrendador");
-    expect(html).toContain("Firma del Arrendatario");
+    expect(html).toContain("Firma propietario");
+    expect(html).toContain("Firma inquilino");
     expect(html).toContain('class="signs"');
     expect(html).not.toContain('class="signs signs--single"');
+  });
+
+  it("renders deposit receipt heading, legal text and omits period block", () => {
+    const html = buildReceiptPrintHtml({
+      logoSrc: "data:image/png;base64,logo",
+      receiptType: "Depósito",
+      receiptNumber: "MR/0022026",
+      issueDateDisplay: "07/12/2026",
+      landlordName: "Mariel",
+      landlordIdLabel: "Cédula",
+      landlordIdNumber: "001",
+      landlordPhone: "809",
+      tenantName: "Frank Encarnacion Pérez",
+      apartment: "1A",
+      address: "Apt 1A",
+      periodLine: "",
+      lines: [
+        {
+          concept: "Valor depósito 1",
+          description: "Depósito en garantía",
+          amountFormatted: "RD$ 10,000",
+        },
+        {
+          concept: "Valor depósito 2",
+          description: "Depósito en garantía",
+          amountFormatted: "RD$ 10,000",
+        },
+      ],
+      totalFormatted: "RD$ 20,000",
+      amountWords: "Veinte mil",
+      payMethod: "Efectivo",
+      payStatus: "Pagado",
+      bankRef: "",
+      notes: "2 depósitos en garantía",
+      includeTenantSignature: true,
+      documentKind: "deposit",
+      headingOverride: "RECIBO DE RECEPCIÓN DE DEPÓSITOS EN GARANTÍA",
+      legalText:
+        "Se hace constar que se ha recibido de Frank Encarnacion Pérez, la suma total que se detalla a continuación, en concepto de 2 depósitos en garantía, entregados a Mariel Moreta (arrendador / administración).",
+    });
+
+    expect(html).toContain("RECIBO DE RECEPCIÓN DE DEPÓSITOS EN GARANTÍA");
+    expect(html).toContain("depósitos en garantía");
+    expect(html).toContain("Valor depósito 1");
+    expect(html).toContain("Valor depósito 2");
+    expect(html).toContain("Firma inquilino");
+    expect(html).toContain("<strong>Inmueble</strong>");
+    expect(html).toContain("Apt 1A");
+    expect(html).not.toContain("Inmueble y período");
+    expect(html).not.toContain("min-height: 9.6in");
+    expect(html).not.toContain("margin-top: auto");
   });
 });

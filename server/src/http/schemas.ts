@@ -36,16 +36,32 @@ export const updateTenantBodySchema = createTenantBodySchema.partial();
 
 export const createReceiptBodySchema = z.object({
   tenantId: z.string().uuid(),
-  type: z.enum(["alquiler", "mantenimiento", "servicios", "otro"]),
+  type: z.enum(["alquiler", "mantenimiento", "servicios", "otro", "deposito"]),
   issueDate: z.string().date(),
   periodYear: z.number().int().min(2000).max(2100),
   periodMonth: z.number().int().min(1).max(12),
   amount: z.number().nonnegative(),
   status: z.enum(["pagado", "parcial", "pendiente"]).default("pagado"),
+  details: z
+    .object({
+      kind: z.literal("deposito").optional(),
+      amounts: z.array(z.number().nonnegative()).min(1).max(12).optional(),
+      receivedFrom: z.string().max(200).optional(),
+      deliveredTo: z.string().max(200).optional(),
+      payMethod: z.string().max(120).optional(),
+      bankRef: z.string().max(200).optional(),
+      notes: z.string().max(100).optional(),
+      amountWords: z.string().max(500).optional(),
+      unitLabel: z.string().max(120).optional(),
+      address: z.string().max(300).optional(),
+      city: z.string().max(120).optional(),
+    })
+    .optional()
+    .nullable(),
 });
 
 export const updateReceiptBodySchema = z.object({
-  type: z.enum(["alquiler", "mantenimiento", "servicios", "otro"]),
+  type: z.enum(["alquiler", "mantenimiento", "servicios", "otro", "deposito"]),
   issueDate: z.string().date(),
   periodYear: z.number().int().min(2000).max(2100),
   periodMonth: z.number().int().min(1).max(12),

@@ -145,6 +145,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Habitare",
       "include": "build/installer.nsh",
+      "displayLanguageSelector": true,
+      "multiLanguageInstaller": true,
       "installerLanguages": [
         "es_ES",
         "en_US"

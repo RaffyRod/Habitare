@@ -1,4 +1,8 @@
-import { ConflictError, DomainError, NotFoundError } from "../../domain/errors.js";
+import {
+  ConflictError,
+  DomainError,
+  NotFoundError,
+} from "../../domain/errors.js";
 import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
 import type { TenantRepository } from "../../domain/tenant.js";
 import { GetNextReceiptNumber } from "./GetNextReceiptNumber.js";
@@ -13,9 +17,14 @@ export type CreateReceiptInput = {
   status: Receipt["status"];
   createdByUserId?: string | null;
   siteLabel?: string;
+  details?: Record<string, unknown> | null;
 };
 
-function isHistoricPeriod(periodYear: number, periodMonth: number, now = new Date()): boolean {
+function isHistoricPeriod(
+  periodYear: number,
+  periodMonth: number,
+  now = new Date(),
+): boolean {
   const current = now.getFullYear() * 12 + now.getMonth();
   const target = periodYear * 12 + (periodMonth - 1);
   return target < current;
@@ -94,23 +103,25 @@ export class CreateReceipt {
       );
     }
 
-    const existingPeriod = await this.receipts.findByTenantPeriod(
-      input.tenantId,
-      input.periodYear,
-      input.periodMonth,
-      input.type,
-    );
-    if (existingPeriod) {
-      throw new ConflictError(
-        `Ya existe el recibo ${existingPeriod.number} de ${input.type} para ${input.periodMonth}/${input.periodYear} de este inquilino`,
-        {
-          existingReceiptId: existingPeriod.id,
-          existingNumber: existingPeriod.number,
-          periodYear: existingPeriod.periodYear,
-          periodMonth: existingPeriod.periodMonth,
-          type: existingPeriod.type,
-        },
+    if (input.type !== "deposito") {
+      const existingPeriod = await this.receipts.findByTenantPeriod(
+        input.tenantId,
+        input.periodYear,
+        input.periodMonth,
+        input.type,
       );
+      if (existingPeriod) {
+        throw new ConflictError(
+          `Ya existe el recibo ${existingPeriod.number} de ${input.type} para ${input.periodMonth}/${input.periodYear} de este inquilino`,
+          {
+            existingReceiptId: existingPeriod.id,
+            existingNumber: existingPeriod.number,
+            periodYear: existingPeriod.periodYear,
+            periodMonth: existingPeriod.periodMonth,
+            type: existingPeriod.type,
+          },
+        );
+      }
     }
 
     const next = await new GetNextReceiptNumber(
@@ -132,6 +143,7 @@ export class CreateReceipt {
       amount: input.amount,
       status: input.status,
       isHistoric: isHistoricPeriod(input.periodYear, input.periodMonth),
+      details: input.details ?? null,
       createdByUserId: input.createdByUserId ?? null,
     });
   }

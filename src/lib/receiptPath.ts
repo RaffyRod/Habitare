@@ -13,8 +13,10 @@ const MONTHS_ES = [
   "Diciembre",
 ] as const;
 
-/** Max PDF files kept under each tenant/month folder. */
+/** Max PDF files kept under each tenant/month/type folder. */
 export const MAX_RECEIPT_PDFS_PER_MONTH = 5;
+
+export type ReceiptPathKind = "mensualidad" | "deposito";
 
 export type ReceiptPathInput = {
   tenantName: string;
@@ -22,6 +24,8 @@ export type ReceiptPathInput = {
   year: number;
   /** Optional preview of next slot (Electron assigns the real sequence). */
   sequence?: number;
+  /** Subfolder under month: mensualidad | deposito */
+  kind?: ReceiptPathKind;
 };
 
 /** Sanitize folder/file segments for Windows paths. */
@@ -60,13 +64,23 @@ export function buildReceiptFileBase(input: {
 }
 
 /**
- * Documents\Habitare\{Inquilino}\{Mes Año}\{Inquilino} - {Mes} - 01.pdf
- * Max 5 PDFs per tenant/month folder (01…05; al 06 borra el 01).
+ * Normalize receipt class folder name.
+ */
+export function receiptTypeFolder(
+  kind: ReceiptPathKind | string | undefined,
+): ReceiptPathKind {
+  return kind === "deposito" ? "deposito" : "mensualidad";
+}
+
+/**
+ * Documents\Habitare\{Inquilino}\{Mes Año}\{mensualidad|deposito}\{Inquilino} - {Mes} - 01.pdf
+ * Max 5 PDFs per tenant/month/type folder (01…05; al 06 borra el 01).
  */
 export function buildReceiptSavePath(input: ReceiptPathInput): {
   root: string;
   tenantFolder: string;
   monthFolder: string;
+  typeFolder: ReceiptPathKind;
   fileBase: string;
   fileName: string;
   fullPath: string;
@@ -76,12 +90,21 @@ export function buildReceiptSavePath(input: ReceiptPathInput): {
   const year = String(input.year);
   const tenantFolder = name;
   const monthFolder = sanitizePathSegment(`${month} ${year}`);
+  const typeFolder = receiptTypeFolder(input.kind);
   const fileBase = buildReceiptFileBase(input);
   const seq = formatReceiptPdfSequence(input.sequence ?? 1);
   const fileName = `${fileBase} - ${seq}.pdf`;
   const root = "Mis Documentos\\Habitare";
-  const fullPath = `${root}\\${tenantFolder}\\${monthFolder}\\${fileName}`;
-  return { root, tenantFolder, monthFolder, fileBase, fileName, fullPath };
+  const fullPath = `${root}\\${tenantFolder}\\${monthFolder}\\${typeFolder}\\${fileName}`;
+  return {
+    root,
+    tenantFolder,
+    monthFolder,
+    typeFolder,
+    fileBase,
+    fileName,
+    fullPath,
+  };
 }
 
 export function isHistoricPeriod(

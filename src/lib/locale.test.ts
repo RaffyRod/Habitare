@@ -4,6 +4,7 @@ import {
   DEFAULT_LOCALE,
   formatMessage,
   isAppLocale,
+  parseInstallLocaleContent,
   resolveLocale,
 } from "./locale";
 
@@ -13,6 +14,15 @@ describe("locale", () => {
     expect(resolveLocale(null)).toBe("es");
     expect(isAppLocale("en")).toBe(true);
     expect(isAppLocale("fr")).toBe(false);
+  });
+
+  it("prefers stored locale, then installer locale, then default", () => {
+    expect(resolveLocale("en", "es")).toBe("en");
+    expect(resolveLocale(null, "en")).toBe("en");
+    expect(resolveLocale(null, null)).toBe("es");
+    expect(parseInstallLocaleContent(" en \n")).toBe("en");
+    expect(parseInstallLocaleContent("ES")).toBe("es");
+    expect(parseInstallLocaleContent("fr")).toBeNull();
   });
 
   it("translates keys and interpolates vars", () => {
