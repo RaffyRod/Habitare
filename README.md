@@ -151,6 +151,7 @@ En el encabezado del Dashboard puedes cambiar el **mes / año** del resumen:
 
 - Solo aparecen periodos con **recibos reales** (más el mes actual para “Hoy”).
 - Icono de calendario con el día; tipografía de marca en saludo y periodo.
+- Hover sobre el mes muestra tooltip **Cambiar fecha** / **Change date** (debajo, sin underline).
 - Sin chips invasivos: el selector es discreto y usable en light y dark.
 
 ---
@@ -183,9 +184,12 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 - 🏠 Baja de inquilino: la unidad pasa a **Disponible** (opción A).
 - ⏰ **Hora de inicio** del aviso de cobro configurable (default 8:00 AM).
 - 📅 Dashboard: selector de **periodo mensual** con datos reales de recibos (`/api/receipts/periods`).
+- 💬 Tooltip **Cambiar fecha** / **Change date** bajo el mes del Dashboard (sin underline).
+- ↔️ Columna **Acciones** alineada a la izquierda con los botones de fila.
+- 🔤 Headers de tabla con fuente UI (Manrope); contraste ink light/dark.
 - 💾 Restore de backup: remint de JWT + sanitizado de FKs para no dejar la app en blanco.
 - 🛡️ Recuperación ante pantalla negra en Electron (reintentos de carga + `AppErrorBoundary`).
-- 🎨 Contraste legible light/dark en textos secundarios y headers de tablas.
+- 🎨 Contraste legible light/dark en textos secundarios.
 - 🧱 Superficies opacas (sin glassmorph) en paneles y modales.
 - 🧪 E2E Inquilinos acotado al diálogo (evita choque con botones “Ordenar”).
 

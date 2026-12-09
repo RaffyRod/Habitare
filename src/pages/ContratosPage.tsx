@@ -194,7 +194,7 @@ export function ContratosPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-black/[0.03] text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
+              <thead className="bg-black/[0.03] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
                 <tr>
                   <th className="px-3 py-3">
                     {t("pages.contracts.colTenant")}

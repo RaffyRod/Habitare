@@ -807,7 +807,7 @@ export function HistorialPage() {
               </summary>
               <div className="overflow-x-auto border-t border-[var(--line)] px-2 pb-2">
                 <table className="w-max min-w-full text-sm">
-                  <thead className="text-left font-brand text-xs font-semibold tracking-wide text-[var(--ink)] uppercase">
+                  <thead className="text-left text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase">
                     <tr>
                       <th className="px-3 py-2 whitespace-nowrap">
                         {t("pages.history.colNum")}

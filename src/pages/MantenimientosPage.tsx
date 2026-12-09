@@ -1339,7 +1339,7 @@ export function MantenimientosPage() {
               <PanelBody className="!py-3">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1080px] border-separate border-spacing-0 text-sm">
-                    <thead className="text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)]">
+                    <thead className="text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)]">
                       <tr>
                         <th className="whitespace-nowrap px-3 py-2">
                           {t("pages.investment.colDate")}
@@ -1359,7 +1359,7 @@ export function MantenimientosPage() {
                         <th className="whitespace-nowrap px-3 py-2 text-left">
                           {t("pages.investment.colInvestment")}
                         </th>
-                        <th className="whitespace-nowrap px-3 py-2 text-right">
+                        <th className="whitespace-nowrap px-3 py-2 text-left">
                           {t("pages.investment.colActions")}
                         </th>
                       </tr>
@@ -1398,7 +1398,7 @@ export function MantenimientosPage() {
                             {formatRd(r.cost)}
                           </td>
                           <td className="border-t border-[var(--line)] px-3 py-3 align-top">
-                            <div className="flex flex-nowrap justify-end gap-1.5">
+                            <div className="flex flex-nowrap justify-start gap-1.5">
                               {r.status === "archived" && canCreate ? (
                                 <button
                                   type="button"

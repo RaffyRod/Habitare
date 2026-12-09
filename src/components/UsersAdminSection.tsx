@@ -441,7 +441,7 @@ export function UsersAdminSection({ token, currentUser }: Props) {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
-              <thead className="text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)]">
+              <thead className="text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)]">
                 <tr>
                   <th className="px-2 py-2">{t("users.colName")}</th>
                   <th className="px-2 py-2">{t("users.colUser")}</th>

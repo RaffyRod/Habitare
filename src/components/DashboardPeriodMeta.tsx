@@ -176,6 +176,7 @@ export function DashboardPeriodMeta({
       <button
         type="button"
         className="dashboard-period-meta__link"
+        aria-label={t("pages.dashboard.changeDate")}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}
@@ -184,6 +185,9 @@ export function DashboardPeriodMeta({
         {periodLabel}
         <span className="dashboard-period-meta__caret" aria-hidden>
           ▾
+        </span>
+        <span className="dashboard-period-meta__tip" role="tooltip">
+          {t("pages.dashboard.changeDate")}
         </span>
       </button>
 

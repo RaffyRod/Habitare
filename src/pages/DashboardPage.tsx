@@ -507,7 +507,7 @@ export function DashboardPage() {
         />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-black/[0.03] text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
+            <thead className="bg-black/[0.03] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
               <tr>
                 <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
                 <th className="px-4 py-3 w-full">
@@ -614,7 +614,7 @@ export function DashboardPage() {
               <col className="dashboard-cobros-table__monto" />
               <col className="dashboard-cobros-table__estado" />
             </colgroup>
-            <thead className="text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)]">
+            <thead className="text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)]">
               <tr>
                 <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
                 <th className="px-4 py-3">{t("pages.dashboard.colTenant")}</th>
