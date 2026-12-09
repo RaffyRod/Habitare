@@ -167,7 +167,7 @@ export function ReceiptConfirmPrintModal({
     >
       <button
         type="button"
-        className="absolute inset-0 border-0 bg-[var(--green-900)]/45 backdrop-blur-[2px]"
+        className="absolute inset-0 border-0 bg-[var(--green-900)]/55 backdrop-blur-[3px]"
         aria-label={t("common.close")}
         onClick={resetAndClose}
       />
@@ -175,19 +175,9 @@ export function ReceiptConfirmPrintModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="receipt-confirm-title"
-        className="relative z-10 w-full max-w-[520px] overflow-hidden rounded-[22px] border border-[var(--line)] shadow-soft"
-        style={{
-          background:
-            "linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--cream-50) 55%, #fff) 100%)",
-        }}
+        className="relative z-10 w-full max-w-[520px] overflow-hidden rounded-[22px] border border-[var(--line)] bg-[var(--surface)] shadow-soft"
       >
-        <div
-          className="border-b border-[var(--line)] px-[22px] pb-3.5 pt-5"
-          style={{
-            background:
-              "radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--gold-100) 70%, transparent), transparent 55%), linear-gradient(135deg, color-mix(in srgb, var(--green-100) 65%, #fff), #fff 60%)",
-          }}
-        >
+        <div className="border-b border-[var(--line)] bg-[var(--surface-muted)] px-[22px] pb-3.5 pt-5">
           <span className="inline-flex rounded-full bg-[var(--gold-100)] px-2.5 py-1 text-[0.72rem] font-bold text-[var(--green-900)]">
             {t("pages.receipt.confirmBadge")}
           </span>
@@ -393,12 +383,7 @@ export function ReceiptConfirmPrintModal({
           <p className="m-0 text-sm text-[var(--muted)]">{t(hintKey)}</p>
         </div>
 
-        <div
-          className="flex justify-end gap-2.5 border-t border-[var(--line)] px-[22px] py-3.5"
-          style={{
-            background: "color-mix(in srgb, var(--cream-50) 80%, #fff)",
-          }}
-        >
+        <div className="flex justify-end gap-2.5 border-t border-[var(--line)] bg-[var(--surface-muted)] px-[22px] py-3.5">
           <BtnGhost type="button" onClick={resetAndClose} disabled={busy}>
             {t("common.cancel")}
           </BtnGhost>

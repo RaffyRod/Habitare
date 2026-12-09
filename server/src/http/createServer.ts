@@ -32,6 +32,7 @@ import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceip
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
 import type { ListReceipts } from "../application/receipts/ListReceipts.js";
 import type { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
+import type { VoidReceipt } from "../application/receipts/VoidReceipt.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
 import type { CreateTenant } from "../application/tenants/CreateTenant.js";
 import type { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
@@ -40,6 +41,7 @@ import type { UpdateOwnProfile } from "../application/users/UpdateOwnProfile.js"
 import type { CreateUnit } from "../application/units/CreateUnit.js";
 import type { ListUnits } from "../application/units/ListUnits.js";
 import type { UpdateUnit } from "../application/units/UpdateUnit.js";
+import type { DeleteUnit } from "../application/units/DeleteUnit.js";
 import type { CreateUser } from "../application/users/CreateUser.js";
 import type { ListUsers } from "../application/users/ListUsers.js";
 import type { SetUserPermissions } from "../application/users/SetUserPermissions.js";
@@ -81,8 +83,10 @@ import {
   updateOwnProfileBodySchema,
   updateNotificationBodySchema,
   updateReceiptBodySchema,
+  voidReceiptBodySchema,
   updateTenantBodySchema,
   updateUnitBodySchema,
+  deleteUnitBodySchema,
 } from "./schemas.js";
 
 export type AppServices = {
@@ -96,6 +100,7 @@ export type AppServices = {
   getNextReceiptNumber: GetNextReceiptNumber;
   createReceipt: CreateReceipt;
   updateReceipt: UpdateReceipt;
+  voidReceipt: VoidReceipt;
   getReceipt: GetReceipt;
   listReceipts: ListReceipts;
   createNotification: CreateNotification;
@@ -123,6 +128,7 @@ export type AppServices = {
   listUnits: ListUnits;
   createUnit: CreateUnit;
   updateUnit: UpdateUnit;
+  deleteUnit: DeleteUnit;
   importTenants: ImportTenants;
   exportDatabaseBackup: ExportDatabaseBackup;
   restoreDatabaseBackup: RestoreDatabaseBackup;
@@ -384,6 +390,8 @@ export async function createServer(
         tenantId,
         inactiveFrom: body.inactiveFrom,
         adminPassword: body.adminPassword,
+        markUnitAvailable: body.markUnitAvailable,
+        availableNote: body.availableNote,
         actorRole: request.user.role,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
@@ -496,6 +504,28 @@ export async function createServer(
       periodMonth: body.periodMonth,
       amount: body.amount,
       status: body.status,
+      adminPassword: body.adminPassword,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    return {
+      ...receipt,
+      createdAt: receipt.createdAt.toISOString(),
+    };
+  });
+
+  app.post("/api/receipts/:id/void", { preHandler: auth }, async (request) => {
+    assertHasPermission(
+      holder(request),
+      "receipts.generate",
+      "No tiene permiso para anular recibos",
+    );
+    const { id } = request.params as { id: string };
+    const body = voidReceiptBodySchema.parse(request.body);
+    const receipt = await services.voidReceipt.execute({
+      receiptId: id,
+      reason: body.reason,
       adminPassword: body.adminPassword,
       actorRole: request.user.role,
       actorUserId: request.user.sub,
@@ -1031,6 +1061,28 @@ export async function createServer(
     };
   });
 
+  app.post(
+    "/api/units/:id/delete",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(
+        holder(request),
+        "units.update",
+        "No tiene permiso para borrar unidades",
+      );
+      const { id } = request.params as { id: string };
+      const body = deleteUnitBodySchema.parse(request.body);
+      await services.deleteUnit.execute({
+        id,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(204).send();
+    },
+  );
+
   app.post("/api/import/tenants", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "tenants.create");
     assertHasPermission(holder(request), "tenants.update");
@@ -1056,12 +1108,29 @@ export async function createServer(
   app.post("/api/backup/restore", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "config.manage");
     const body = restoreBackupBodySchema.parse(request.body);
-    return services.restoreDatabaseBackup.execute({
+    const restored = await services.restoreDatabaseBackup.execute({
       filename: body.filename,
       contentBase64: body.contentBase64,
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
     });
+    // User IDs change on restore — remint JWT so the client session stays valid.
+    const sessionUser = await services.getCurrentUser.execute(
+      restored.sessionUserId,
+    );
+    const token = await app.jwt.sign({
+      sub: sessionUser.id,
+      username: sessionUser.username,
+      role: sessionUser.role,
+    });
+    return {
+      ok: restored.ok,
+      format: restored.format,
+      exportedAt: restored.exportedAt,
+      counts: restored.counts,
+      token,
+      user: serializeUser(sessionUser),
+    };
   });
 
   return app;

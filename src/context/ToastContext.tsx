@@ -89,7 +89,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </p>
             <button
               type="button"
-              className="shrink-0 rounded-lg border border-black/10 bg-white/70 px-2 py-1 text-xs font-bold hover:bg-white"
+              className="shrink-0 rounded-lg border border-black/10 bg-[var(--field)] px-2 py-1 text-xs font-bold hover:bg-[var(--surface-muted)] dark:border-white/15"
               onClick={() => dismiss(t.id)}
               aria-label="Cerrar aviso"
             >

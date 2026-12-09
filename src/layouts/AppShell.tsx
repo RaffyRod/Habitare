@@ -151,7 +151,7 @@ export function AppShell() {
               <div
                 id={menuId}
                 role="menu"
-                className="absolute right-0 top-[calc(100%+0.5rem)] z-40 min-w-[12.5rem] overflow-hidden rounded-xl border border-[var(--line)] bg-white text-[var(--ink)] shadow-[0_16px_40px_rgba(6,38,28,0.28)] dark:bg-[#101a16] dark:text-[#e8f2ec]"
+                className="absolute right-0 top-[calc(100%+0.5rem)] z-40 min-w-[12.5rem] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-[0_16px_40px_rgba(6,38,28,0.28)]"
               >
                 <div className="border-b border-[var(--line)] px-3 py-2.5 sm:hidden">
                   <strong className="inline-flex items-center gap-1.5 text-sm">

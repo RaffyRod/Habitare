@@ -21,6 +21,7 @@ import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumb
 import { GetReceipt } from "../application/receipts/GetReceipt.js";
 import { ListReceipts } from "../application/receipts/ListReceipts.js";
 import { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
+import { VoidReceipt } from "../application/receipts/VoidReceipt.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
 import { ListTenants } from "../application/tenants/ListTenants.js";
@@ -28,6 +29,7 @@ import { UpdateTenant } from "../application/tenants/UpdateTenant.js";
 import { CreateUnit } from "../application/units/CreateUnit.js";
 import { ListUnits } from "../application/units/ListUnits.js";
 import { UpdateUnit } from "../application/units/UpdateUnit.js";
+import { DeleteUnit } from "../application/units/DeleteUnit.js";
 import { CreateUser } from "../application/users/CreateUser.js";
 import { ListUsers } from "../application/users/ListUsers.js";
 import { SetUserPermissions } from "../application/users/SetUserPermissions.js";
@@ -101,13 +103,14 @@ export async function buildApp(env: Env) {
     getCurrentUser: new GetCurrentUser(userRepo),
     updateOwnProfile: new UpdateOwnProfile(userRepo, passwords, auditRepo),
     listTenants: new ListTenants(tenantRepo),
-    createTenant: new CreateTenant(tenantRepo),
+    createTenant: new CreateTenant(tenantRepo, unitRepo),
     updateTenant: new UpdateTenant(tenantRepo),
     deactivateTenant: new DeactivateTenant(
       tenantRepo,
       userRepo,
       passwords,
       auditRepo,
+      unitRepo,
     ),
     getNextReceiptNumber: new GetNextReceiptNumber(
       tenantRepo,
@@ -155,6 +158,13 @@ export async function buildApp(env: Env) {
       auditRepo,
       afterMoneyMove,
     ),
+    voidReceipt: new VoidReceipt(
+      receiptRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+      afterMoneyMove,
+    ),
     listMaintenanceReports: new ListMaintenanceReports(maintenanceRepo),
     createMaintenanceReport: new CreateMaintenanceReport(
       maintenanceRepo,
@@ -196,9 +206,16 @@ export async function buildApp(env: Env) {
       auditRepo,
       afterMoneyMove,
     ),
-    listUnits: new ListUnits(unitRepo),
+    listUnits: new ListUnits(unitRepo, tenantRepo),
     createUnit: new CreateUnit(unitRepo, auditRepo),
     updateUnit: new UpdateUnit(unitRepo, auditRepo),
+    deleteUnit: new DeleteUnit(
+      unitRepo,
+      tenantRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
     importTenants: new ImportTenants(tenantRepo, unitRepo, auditRepo),
     exportDatabaseBackup: new ExportDatabaseBackup(db, auditRepo),
     restoreDatabaseBackup: new RestoreDatabaseBackup(db, auditRepo),

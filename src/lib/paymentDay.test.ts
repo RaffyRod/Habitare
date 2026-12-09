@@ -25,7 +25,7 @@ describe("payment day range 1–30", () => {
   });
 });
 
-describe("reminder at 12:00 AM", () => {
+describe("reminder calendar day (window starts later, e.g. 8:00 AM)", () => {
   it("builds midnight on the agreed day", () => {
     const date = resolveReminderDate(2026, 11, 5);
     expect(date.getFullYear()).toBe(2026);

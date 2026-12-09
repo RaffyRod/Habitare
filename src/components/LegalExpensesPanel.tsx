@@ -277,7 +277,7 @@ export function LegalExpensesPanel({
           items.map((row) => (
             <article
               key={row.id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[var(--line)] bg-white px-4 py-4 shadow-[0_10px_28px_rgba(6,38,28,0.06)] dark:bg-[#101a16] dark:shadow-none"
+              className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-4 shadow-[0_10px_28px_rgba(6,38,28,0.06)] dark:shadow-none"
             >
               <div className="min-w-0 flex-1">
                 <div className="mb-2 flex flex-wrap items-center gap-2">

@@ -81,7 +81,7 @@ export function LoginPage() {
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-[10px] border border-[var(--line)] bg-white px-3 py-2.5 outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]"
+              className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3 py-2.5 text-[var(--ink)] outline-none focus:border-[var(--green-700)]"
               required
             />
           </div>
@@ -99,7 +99,7 @@ export function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-[10px] border border-[var(--line)] bg-white px-3 py-2.5 outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]"
+              className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3 py-2.5 text-[var(--ink)] outline-none focus:border-[var(--green-700)]"
               required
             />
             <label className="mt-1 inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--muted)]">

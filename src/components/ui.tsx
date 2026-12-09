@@ -77,7 +77,7 @@ export function PanelHead({
 
 /** Compact control for toolbar filters (not full h-11 form fields). */
 export function filterSelectClassName() {
-  return "box-border h-8 w-max min-w-[5.5rem] shrink-0 rounded-lg border border-[var(--line)] bg-white px-2 pr-7 text-sm leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]";
+  return "box-border h-8 w-max min-w-[5.5rem] shrink-0 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 pr-7 text-sm leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]";
 }
 
 export function PanelBody({
@@ -142,12 +142,12 @@ export function FormSection({
 const CONTROL_H = "h-11"; // 44px — shared by input/select/money/locked
 
 export function inputClassName() {
-  return `box-border ${CONTROL_H} w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-white px-3 text-[0.95rem] leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]`;
+  return `box-border ${CONTROL_H} w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3 text-[0.95rem] leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
 }
 
 /** Multi-line control — no fixed height; padded so text is not flush to the border */
 export function textareaClassName() {
-  return `box-border min-h-[5.5rem] w-full min-w-0 resize-y rounded-[10px] border border-[var(--line)] bg-white px-3.5 py-3.5 text-[0.95rem] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--green-700)] dark:bg-[#101a16] dark:text-[#e8f2ec]`;
+  return `box-border min-h-[5.5rem] w-full min-w-0 resize-y rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3.5 py-3.5 text-[0.95rem] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
 }
 
 /** Extra right padding so native chevron never clips option text */
@@ -187,7 +187,7 @@ export function MoneyInput({
 }) {
   return (
     <div
-      className={`flex ${CONTROL_H} min-w-0 items-stretch overflow-hidden rounded-[10px] border border-[var(--line)] bg-white focus-within:border-[var(--green-700)] dark:bg-[#101a16]`}
+      className={`flex ${CONTROL_H} min-w-0 items-stretch overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--field)] focus-within:border-[var(--green-700)]`}
     >
       <span className="field-label flex shrink-0 items-center border-r border-[var(--line)] bg-black/[0.04] px-3 font-brand text-base font-semibold text-[var(--green-900)] dark:bg-white/[0.06] dark:text-[var(--cream-100)]">
         RD$
@@ -337,7 +337,7 @@ export function Modal({
     >
       <button
         type="button"
-        className="absolute inset-0 border-0 bg-[var(--green-900)]/45 backdrop-blur-[2px]"
+        className="absolute inset-0 border-0 bg-[var(--green-900)]/55 backdrop-blur-[3px]"
         aria-label="Cerrar"
         onClick={onClose}
       />
@@ -346,10 +346,9 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative z-10 max-h-[min(90vh,52rem)] w-full overflow-y-auto rounded-2xl border border-[var(--line)] p-5 shadow-soft ${
+        className={`relative z-10 max-h-[min(90vh,52rem)] w-full overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-soft ${
           size === "lg" ? "max-w-3xl" : "max-w-lg"
         }`}
-        style={{ background: "var(--surface)" }}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2

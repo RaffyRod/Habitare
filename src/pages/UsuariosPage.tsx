@@ -598,7 +598,7 @@ function ModalShell({
       aria-label={title}
     >
       <div className="max-h-[min(90vh,860px)] w-full max-w-xl overflow-auto rounded-[20px] border border-[var(--line)] bg-[var(--surface)] shadow-[0_28px_80px_rgba(6,38,28,0.28)]">
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--surface)_92%,white)] px-4 py-3 backdrop-blur-sm">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface)] px-4 py-3">
           <div>
             <h3 className="m-0 font-brand text-[1.45rem] font-semibold">
               {title}

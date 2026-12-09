@@ -4,7 +4,7 @@ import type { AppLocale } from "./locale";
 /** UI labels for audit trail (locale-aware via messages). */
 
 export type AuditActionKey =
-  "create" | "update" | "delete" | "deactivate" | "assign" | "login";
+  "create" | "update" | "delete" | "deactivate" | "assign" | "login" | "void";
 
 export type AuditEntityKey =
   | "user"
@@ -38,7 +38,9 @@ export const AUDIT_ACTION_GROUPS: AuditActionGroup[] = [
 ];
 
 export function auditActionGroup(action: string): AuditActionGroup {
-  if (action === "delete" || action === "deactivate") return "delete";
+  if (action === "delete" || action === "deactivate" || action === "void") {
+    return "delete";
+  }
   if (action === "update") return "update";
   if (action === "login") return "login";
   return "create";
@@ -51,7 +53,8 @@ export function auditActionMessageKey(action: string): MessageKey {
     action === "delete" ||
     action === "deactivate" ||
     action === "assign" ||
-    action === "login"
+    action === "login" ||
+    action === "void"
   ) {
     return `audit.action.${action}` as MessageKey;
   }

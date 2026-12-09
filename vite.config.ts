@@ -8,6 +8,9 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
+    watch: {
+      ignored: ["**/design/mocks/**", "**/.validate-print/**"],
+    },
   },
   test: {
     globals: true,
@@ -17,4 +20,3 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}", "server/src/**/*.test.ts"],
   },
 });
-

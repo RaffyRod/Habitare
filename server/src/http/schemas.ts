@@ -81,6 +81,15 @@ export const updateReceiptBodySchema = z.object({
   adminPassword: z.string().min(1).max(128),
 });
 
+export const voidReceiptBodySchema = z.object({
+  reason: z.string().min(3).max(500),
+  adminPassword: z.string().min(1).max(128),
+});
+
+export const deleteUnitBodySchema = z.object({
+  adminPassword: z.string().min(1).max(128),
+});
+
 export const createNotificationBodySchema = z.object({
   number: z.string().min(8).max(48),
   tenantId: z.string().uuid(),
@@ -136,6 +145,9 @@ export const assignUserToGroupBodySchema = z.object({
 export const deactivateTenantBodySchema = z.object({
   inactiveFrom: z.string().date(),
   adminPassword: z.string().min(1).max(128),
+  markUnitAvailable: z.boolean().optional().default(false),
+  /** Localized inventory note when marking the unit available (e.g. Disponible / Available). */
+  availableNote: z.string().trim().min(1).max(80).optional(),
 });
 
 export const createUnitBodySchema = z.object({

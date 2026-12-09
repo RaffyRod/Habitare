@@ -787,7 +787,7 @@ export function GananciasPage() {
               role="dialog"
               aria-label={t("pages.earnings.filterApt")}
               data-testid="ganancias-apt-filter-menu"
-              className="fixed z-[80] w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--line)] bg-white p-2 shadow-[0_16px_40px_rgba(6,38,28,0.22)] dark:bg-[#121c18]"
+              className="fixed z-[80] w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 shadow-[0_16px_40px_rgba(6,38,28,0.22)]"
               style={{ top: aptFilterPos.top, left: aptFilterPos.left }}
             >
               <input

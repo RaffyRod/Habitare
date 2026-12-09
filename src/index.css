@@ -6,6 +6,7 @@
   --green-900: #06261c;
   --green-800: #0b3d2e;
   --green-700: #1a6b4a;
+  --green-100: #e8f2ec;
   --gold-500: #c9a84c;
   --gold-600: #b8923f;
   --gold-100: #f7efd9;
@@ -14,7 +15,9 @@
   --ink: #14211c;
   --muted: #5c6b64;
   --line: #e2d9c8;
-  --surface: rgba(255, 255, 255, 0.78);
+  --surface: #fbf8f1;
+  --surface-muted: #f4efe4;
+  --field: #ffffff;
   --page: linear-gradient(165deg, #fbf8f1 0%, #eef5f0 45%, #f4efe4 100%);
   --sidebar: 248px;
   --font-ui: "Manrope", system-ui, sans-serif;
@@ -42,8 +45,11 @@
   --ink: #e8f2ec;
   --muted: #9aaba2;
   --line: #2a3a32;
-  --surface: rgba(18, 28, 24, 0.92);
+  --surface: #101a16;
+  --surface-muted: #15201b;
+  --field: #101a16;
   --page: linear-gradient(165deg, #0b1210 0%, #101a16 50%, #0d1612 100%);
+  --green-100: #1a2e26;
   --loss: #fb7185;
   --gain: #34d399;
   --loss-soft: color-mix(in srgb, #fb7185 28%, transparent);

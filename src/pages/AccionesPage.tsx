@@ -18,6 +18,7 @@ import {
   AUDIT_ACTION_GROUPS,
   AUDIT_ENTITY_KEYS,
   auditActionGroup,
+  auditActionMessageKey,
   auditEntityMessageKey,
   type AuditActionGroup,
 } from "../lib/auditLabels";
@@ -111,6 +112,7 @@ export function AccionesPage() {
           e.summary.toLowerCase().includes(q) ||
           e.entityType.toLowerCase().includes(q) ||
           e.action.toLowerCase().includes(q) ||
+          t(auditActionMessageKey(e.action)).toLowerCase().includes(q) ||
           actionLabel(auditActionGroup(e.action)).toLowerCase().includes(q)
         )
       ) {
@@ -200,7 +202,7 @@ export function AccionesPage() {
         ].map(([label, value]) => (
           <div
             key={label}
-            className="rounded-2xl border border-[var(--line)] bg-white px-4 py-3 dark:bg-[#101a16]"
+            className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
           >
             <p className="m-0 text-[0.7rem] font-extrabold tracking-wider text-[var(--muted)] uppercase">
               {label}
@@ -315,7 +317,9 @@ export function AccionesPage() {
                         <span
                           className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold tracking-wide whitespace-nowrap ${ACTION_PILL[group]}`}
                         >
-                          {actionLabel(group)}
+                          {e.action === "void"
+                            ? t(auditActionMessageKey(e.action))
+                            : actionLabel(group)}
                         </span>
                       </td>
                       <td className="px-2.5 py-2.5 font-semibold">

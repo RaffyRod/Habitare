@@ -443,7 +443,7 @@ export function MantenimientosPage() {
         }
       />
 
-      <section className="mb-4 rounded-2xl border border-[var(--line)] bg-white px-4 py-3.5 dark:bg-[#101a16]">
+      <section className="mb-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="m-0 text-[0.72rem] font-extrabold tracking-wider text-[var(--gold-600)] uppercase">
