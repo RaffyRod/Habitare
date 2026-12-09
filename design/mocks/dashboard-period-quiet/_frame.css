@@ -1,0 +1,115 @@
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.page-head__left {
+  min-width: 200px;
+  flex: 1 1 260px;
+}
+.page-head__left h1 {
+  margin: 0;
+  font-size: clamp(2rem, 3.5vw, 2.7rem);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.page-head__meta {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.page-head__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+.page-head__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.money-row {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+@media (min-width: 860px) {
+  .money-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.card-cobrado {
+  border-radius: 18px;
+  padding: 20px;
+  background: linear-gradient(155deg, #1f7a54, #0f3d2c);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-height: 132px;
+}
+.card-pending {
+  border-radius: 18px;
+  padding: 20px;
+  background: linear-gradient(155deg, #c9a84c, #8f6d28);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  min-height: 132px;
+}
+.card__label {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+.card__value {
+  margin-top: 6px;
+  font-family: var(--font-brand);
+  font-size: clamp(2rem, 3.5vw, 2.7rem);
+  line-height: 1;
+}
+.card__hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  opacity: 0.86;
+}
+.proposal {
+  margin: 0 0 36px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.proposal__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+.proposal__head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.proposal__head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  max-width: 62ch;
+}
+.proposal__tag {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--green-100);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--green-800);
+}
+[data-theme="dark"] .proposal__tag {
+  color: var(--cream-100);
+}

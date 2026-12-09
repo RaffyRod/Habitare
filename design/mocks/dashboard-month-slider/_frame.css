@@ -1,0 +1,126 @@
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.page-head__left {
+  min-width: 180px;
+}
+.page-head__left h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 4vw, 2.85rem);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.page-head__meta {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.page-head__center {
+  flex: 1 1 240px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+}
+.page-head__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.money-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+@media (min-width: 860px) {
+  .money-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.card-cobrado {
+  border-radius: 18px;
+  padding: 22px 22px 18px;
+  background: linear-gradient(155deg, #1f7a54, #0f3d2c);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-height: 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow);
+}
+.card-pending {
+  border-radius: 18px;
+  padding: 22px 22px 18px;
+  background: linear-gradient(155deg, #c9a84c, #8f6d28);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  min-height: 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow);
+}
+.card__label {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+.card__value {
+  font-family: var(--font-brand);
+  font-size: clamp(2.2rem, 4vw, 3rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.card__hint {
+  font-size: 13px;
+  opacity: 0.86;
+}
+.card__cta {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.mini-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.mini {
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  min-height: 92px;
+}
+.mini__label {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.mini__value {
+  margin-top: 6px;
+  font-family: var(--font-brand);
+  font-size: 1.85rem;
+  line-height: 1;
+}
+.note {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}

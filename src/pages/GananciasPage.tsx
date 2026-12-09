@@ -596,7 +596,7 @@ export function GananciasPage() {
               <col style={{ width: "17%" }} />
             </colgroup>
             <thead>
-              <tr className="border-b border-[var(--line)] bg-black/[0.03] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
+              <tr className="border-b border-[var(--line)] bg-black/[0.03] text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
                 {sortColumns.map(([key, labelKey]) => {
                   const label = t(labelKey);
                   const active = sortKey === key;

@@ -583,7 +583,7 @@ export function ConfiguracionPage() {
               </p>
               <div className="grid gap-3">
                 <div className="rounded-xl border border-[var(--line)] p-4">
-                  <div className="mb-2 text-[0.7rem] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  <div className="mb-2 font-brand text-[0.7rem] font-semibold uppercase tracking-wide text-[var(--ink)]">
                     {t("config.previewLoginLabel")}
                   </div>
                   <div className="flex flex-col items-center gap-1 text-center">
@@ -599,7 +599,7 @@ export function ConfiguracionPage() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-[var(--line)] p-4">
-                  <div className="mb-2 text-[0.7rem] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  <div className="mb-2 font-brand text-[0.7rem] font-semibold uppercase tracking-wide text-[var(--ink)]">
                     Sidebar
                   </div>
                   <div

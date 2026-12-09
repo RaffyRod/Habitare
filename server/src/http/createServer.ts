@@ -31,6 +31,7 @@ import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
 import type { ListReceipts } from "../application/receipts/ListReceipts.js";
+import type { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
 import type { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import type { VoidReceipt } from "../application/receipts/VoidReceipt.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
@@ -103,6 +104,7 @@ export type AppServices = {
   voidReceipt: VoidReceipt;
   getReceipt: GetReceipt;
   listReceipts: ListReceipts;
+  listReceiptPeriods: ListReceiptPeriods;
   createNotification: CreateNotification;
   updateNotification: UpdateNotification;
   getNotification: GetNotification;
@@ -443,6 +445,12 @@ export async function createServer(
         createdAt: r.createdAt.toISOString(),
       })),
     };
+  });
+
+  app.get("/api/receipts/periods", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "receipts.view");
+    const items = await services.listReceiptPeriods.execute();
+    return { items };
   });
 
   app.get("/api/receipts/:id", { preHandler: auth }, async (request) => {

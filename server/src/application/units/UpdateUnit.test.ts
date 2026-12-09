@@ -13,7 +13,7 @@ import type {
 import { UpdateUnit } from "./UpdateUnit.js";
 
 class MemoryUnits implements UnitRepository {
-  constructor(private readonly rows: Unit[]) {}
+  constructor(private rows: Unit[]) {}
   async list() {
     return [...this.rows];
   }

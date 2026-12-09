@@ -105,6 +105,17 @@ class MemoryReceipts implements ReceiptRepository {
   async update(_id: string, _input: UpdateReceiptInput) {
     return null;
   }
+  async listPeriods() {
+    const seen = new Set<string>();
+    const out: { year: number; month: number }[] = [];
+    for (const r of this.rows) {
+      const key = `${r.periodYear}-${r.periodMonth}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ year: r.periodYear, month: r.periodMonth });
+    }
+    return out;
+  }
 }
 
 class MemoryMaintenance implements MaintenanceRepository {

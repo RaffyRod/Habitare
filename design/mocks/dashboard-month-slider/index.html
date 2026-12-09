@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · Dashboard month slider</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_sliders.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <span class="chip">Mock UX · Slider de mes en Dashboard</span>
+      <div class="demo-actions">
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: oscuro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell">
+      <h1 class="font-brand" style="margin: 0; font-size: 2.4rem">
+        Elige el control de mes
+      </h1>
+      <p class="muted" style="margin: 8px 0 0; max-width: 58ch">
+        Va en el hueco del header (entre el título y los botones). Al cambiar de
+        mes, Cobrado / Falta por cobrar muestran datos mock del periodo. Cinco
+        propuestas — ábrelas y prueba las flechas.
+      </p>
+
+      <div class="picker-grid">
+        <a class="pick-card" href="a-stepper.html">
+          <h2 class="font-brand">A · Stepper</h2>
+          <p>
+            Flechas ‹ › + mes grande. Botón «Hoy» cuando no estás en el mes
+            actual. El más claro y familiar.
+          </p>
+          <span class="tag">Recomendada</span>
+        </a>
+        <a class="pick-card" href="b-filmstrip.html">
+          <h2 class="font-brand">B · Filmstrip</h2>
+          <p>
+            Chips horizontales de meses cercanos (Dic · Nov · Oct…). Scroll +
+            flechas laterales.
+          </p>
+          <span class="tag">Visual · rápido</span>
+        </a>
+        <a class="pick-card" href="c-scrubber.html">
+          <h2 class="font-brand">C · Scrubber</h2>
+          <p>
+            Slider tipo timeline: arrastras el mes. Bueno si revisas muchos
+            periodos seguidos.
+          </p>
+          <span class="tag">Explorar historia</span>
+        </a>
+        <a class="pick-card" href="d-select.html">
+          <h2 class="font-brand">D · Select</h2>
+          <p>
+            Flechas + dropdown con los 12 meses. Salto directo a cualquier
+            periodo.
+          </p>
+          <span class="tag">Preciso</span>
+        </a>
+        <a class="pick-card" href="e-dots.html">
+          <h2 class="font-brand">E · Timeline</h2>
+          <p>
+            Riel de puntos (uno por mes). El activo se agranda; label arriba.
+            Compacto y “premium”.
+          </p>
+          <span class="tag">Minimal</span>
+        </a>
+      </div>
+    </main>
+
+    <script type="module">
+      import { wireThemeToggle } from "./_shared.js";
+      wireThemeToggle(document.getElementById("theme"));
+    </script>
+  </body>
+</html>

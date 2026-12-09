@@ -1190,7 +1190,7 @@ export function MantenimientosPage() {
                     </div>
                     <div className="space-y-3 p-4">
                       <div>
-                        <div className="text-[0.7rem] font-extrabold uppercase tracking-wide text-[var(--muted)]">
+                        <div className="font-brand text-[0.7rem] font-semibold uppercase tracking-wide text-[var(--ink)]">
                           {t("pages.investment.boardDetailLabel")}
                         </div>
                         <div className="mt-1 font-semibold">
@@ -1198,7 +1198,7 @@ export function MantenimientosPage() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-[0.7rem] font-extrabold uppercase tracking-wide text-[var(--muted)]">
+                        <div className="font-brand text-[0.7rem] font-semibold uppercase tracking-wide text-[var(--ink)]">
                           {t("pages.investment.boardDescLabel")}
                         </div>
                         <div className="mt-1 text-sm">
@@ -1339,7 +1339,7 @@ export function MantenimientosPage() {
               <PanelBody className="!py-3">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1080px] border-separate border-spacing-0 text-sm">
-                    <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
+                    <thead className="text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)]">
                       <tr>
                         <th className="whitespace-nowrap px-3 py-2">
                           {t("pages.investment.colDate")}
@@ -1379,7 +1379,7 @@ export function MantenimientosPage() {
                                 {r.description}
                               </p>
                             ) : null}
-                            <p className="mt-1 text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                            <p className="mt-1 font-brand text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--ink)]">
                               {categoryLabel(r.category)}
                             </p>
                           </td>

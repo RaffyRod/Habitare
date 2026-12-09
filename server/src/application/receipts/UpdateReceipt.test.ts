@@ -50,6 +50,9 @@ function makeReceipts(
       ...input,
     }),
     list: async () => [receipt],
+    listPeriods: async () => [
+      { year: receipt.periodYear, month: receipt.periodMonth },
+    ],
     ...overrides,
   };
 }

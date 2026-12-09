@@ -3,6 +3,10 @@ import { Link } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
 import { TablePagination } from "../components/TablePagination";
 import {
+  DashboardPeriodMeta,
+  type DashboardPeriod,
+} from "../components/DashboardPeriodMeta";
+import {
   AptBadge,
   type AptBadgeStatus,
   PageHeader,
@@ -70,17 +74,50 @@ export function DashboardPage() {
   const canViewReceipts = userHas(user, "receipts.view");
 
   const now = useMemo(() => new Date(), []);
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
   const dateLocale = locale === "en" ? "en-US" : "es-DO";
+
+  const [period, setPeriod] = useState<DashboardPeriod>(() => ({
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+  }));
+  const year = period.year;
+  const month = period.month;
 
   const [collectedMonth, setCollectedMonth] = useState<number | null>(null);
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
+  const [availablePeriods, setAvailablePeriods] = useState<DashboardPeriod[]>(
+    [],
+  );
   const [loading, setLoading] = useState(true);
   const [cobroFilter, setCobroFilter] = useState<CobroFilter>("pending");
   const [montoSortDir, setMontoSortDir] = useState<"asc" | "desc" | null>(null);
   const [cobrosPage, setCobrosPage] = useState(1);
+
+  function onPeriodChange(next: DashboardPeriod) {
+    setPeriod(next);
+    setCobrosPage(1);
+  }
+
+  useEffect(() => {
+    if (!token || !canViewReceipts) {
+      setAvailablePeriods([]);
+      return;
+    }
+    let cancelled = false;
+    void apiRequest<{ items: DashboardPeriod[] }>("/api/receipts/periods", {
+      token,
+    })
+      .then((data) => {
+        if (!cancelled) setAvailablePeriods(data.items ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setAvailablePeriods([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, canViewReceipts]);
 
   useEffect(() => {
     if (!token) {
@@ -261,33 +298,47 @@ export function DashboardPage() {
       ? "—"
       : formatRd(pendingCollect);
 
-  const monthLabel = now.toLocaleDateString(dateLocale, {
-    month: "long",
-    year: "numeric",
-  });
+  const monthLabel = new Date(year, month - 1, 1).toLocaleDateString(
+    dateLocale,
+    {
+      month: "long",
+      year: "numeric",
+    },
+  );
 
   return (
     <div className="dashboard-page">
       <PageHeader
         title={t("pages.dashboard.title")}
-        description={t("pages.dashboard.description", {
-          name: user?.displayName ?? "",
-        })}
+        description={
+          <DashboardPeriodMeta
+            period={period}
+            onChange={onPeriodChange}
+            availablePeriods={availablePeriods}
+          />
+        }
         actions={
-          <>
-            <Link
-              to="/historial"
-              className="rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-white/50 dark:hover:bg-white/5"
-            >
-              {t("pages.dashboard.viewHistory")}
-            </Link>
-            <Link
-              to="/recibo"
-              className="rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)]"
-            >
-              {t("pages.dashboard.newReceipt")}
-            </Link>
-          </>
+          <div className="flex flex-col items-stretch gap-2 sm:items-end">
+            <p className="dashboard-hello font-brand text-right text-[1.15rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+              {t("pages.dashboard.helloName", {
+                name: user?.displayName ?? "—",
+              })}
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Link
+                to="/historial"
+                className="rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-white/50 dark:hover:bg-white/5"
+              >
+                {t("pages.dashboard.viewHistory")}
+              </Link>
+              <Link
+                to="/recibo"
+                className="rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)]"
+              >
+                {t("pages.dashboard.newReceipt")}
+              </Link>
+            </div>
+          </div>
         }
       />
 
@@ -355,7 +406,7 @@ export function DashboardPage() {
             className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
             style={{ background: "var(--surface)" }}
           >
-            <div className="text-sm text-[var(--muted)]">
+            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
               {t("pages.dashboard.statTenants")}
             </div>
             <div
@@ -364,7 +415,7 @@ export function DashboardPage() {
             >
               {loading ? "…" : canViewTenants ? activeTenants.length : "—"}
             </div>
-            <div className="mt-2 text-xs text-[var(--muted)]">
+            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
               {t("pages.dashboard.statActiveHint")}
             </div>
           </article>
@@ -372,7 +423,7 @@ export function DashboardPage() {
             className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
             style={{ background: "var(--surface)" }}
           >
-            <div className="text-sm text-[var(--muted)]">
+            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
               {t("pages.dashboard.statReceipts")}
             </div>
             <div
@@ -381,7 +432,7 @@ export function DashboardPage() {
             >
               {loading ? "…" : canViewReceipts ? receiptsThisMonth : "—"}
             </div>
-            <div className="mt-2 text-xs text-[var(--muted)]">
+            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
               {t("pages.dashboard.statReceiptsHintLive", {
                 n: cobroCounts.pending,
               })}
@@ -391,7 +442,7 @@ export function DashboardPage() {
             className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
             style={{ background: "var(--surface)" }}
           >
-            <div className="text-sm text-[var(--muted)]">
+            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
               {t("pages.dashboard.statContracts")}
             </div>
             <div
@@ -400,7 +451,7 @@ export function DashboardPage() {
             >
               {loading ? "…" : canViewTenants ? contractsExpiring : "—"}
             </div>
-            <div className="mt-2 text-xs text-[var(--muted)]">
+            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
               {t("pages.dashboard.statContractsHint")}
             </div>
           </article>
@@ -436,7 +487,7 @@ export function DashboardPage() {
             <strong className="field-label block font-brand text-lg font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
               {item.title}
             </strong>
-            <span className="mt-1 block text-sm text-[var(--muted)]">
+            <span className="mt-1 block text-sm font-medium text-[var(--muted)]">
               {item.text}
             </span>
           </Link>
@@ -456,7 +507,7 @@ export function DashboardPage() {
         />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
+            <thead className="bg-black/[0.03] text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
               <tr>
                 <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
                 <th className="px-4 py-3 w-full">
@@ -563,7 +614,7 @@ export function DashboardPage() {
               <col className="dashboard-cobros-table__monto" />
               <col className="dashboard-cobros-table__estado" />
             </colgroup>
-            <thead className="text-left text-xs uppercase tracking-wide text-[var(--muted)]">
+            <thead className="text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)]">
               <tr>
                 <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
                 <th className="px-4 py-3">{t("pages.dashboard.colTenant")}</th>

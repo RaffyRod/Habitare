@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Quiet period UX</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <span class="chip">Research → 10 mocks quietos</span>
+      <div class="demo-actions">
+        <a class="btn btn-soft" href="gallery.html">Ver las 10 →</a>
+        <a class="btn btn-soft" href="icons.html">Iconos cal →</a>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: oscuro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell">
+      <h1 class="font-brand" style="margin: 0; font-size: 2.35rem">
+        Periodo poco invasivo + otros años
+      </h1>
+      <p class="muted" style="margin: 10px 0 0; max-width: 64ch">
+        Los steppers/filmstrips del mock anterior ocupan el centro del header.
+        Para Habitare conviene un control
+        <strong style="color: var(--ink)">secundario</strong> que no pelee con
+        «Generar recibo», y un panel que permita saltar de año (no solo ‹ ›).
+      </p>
+
+      <div class="principles">
+        <strong>Criterios (UX research)</strong><br />
+        1) Un solo control de periodo para todo el dashboard (no uno por
+        tarjeta).<br />
+        2) El trigger se ve como texto/meta o ghost — el picker vive en
+        <em>popover</em> (month grid + year stepper / rail).<br />
+        3) Acceso aleatorio a años con registros; ‹ › solo para adyacentes.<br />
+        4) Mostrar en el trigger el periodo activo; anunciar cambios
+        (<code>aria-live</code>).<br />
+        5) No usar calendario de días si solo importa mes/año de cobro.
+      </div>
+
+      <div class="picker-grid">
+        <a class="pick-card" href="gallery.html#p01">
+          <h2 class="font-brand">01 · Meta clickable</h2>
+          <p>El mes bajo el título abre el panel. Cero widget nuevo.</p>
+          <span class="tag">Más quiet</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p02">
+          <h2 class="font-brand">02 · Ghost chip</h2>
+          <p>Chip muted junto al título Dashboard.</p>
+          <span class="tag">Compacto</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p03">
+          <h2 class="font-brand">03 · Micro ‹ › + label</h2>
+          <p>Step local; el label abre años/meses.</p>
+          <span class="tag">Híbrido</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p04">
+          <h2 class="font-brand">04 · Icono en actions</h2>
+          <p>Calendario discreto junto a los CTAs.</p>
+          <span class="tag">Toolbar</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p05">
+          <h2 class="font-brand">05 · Label «Periodo»</h2>
+          <p>Prefijo quiet + valor subrayado.</p>
+          <span class="tag">Explícito</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p06">
+          <h2 class="font-brand">06 · Year | Month</h2>
+          <p>Dos selects nativos como texto.</p>
+          <span class="tag">Teclado</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p07">
+          <h2 class="font-brand">07 · «Registros ·»</h2>
+          <p>Trigger que revela años con data.</p>
+          <span class="tag">Descubrimiento</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p08">
+          <h2 class="font-brand">08 · Breadcrumb</h2>
+          <p>Último crumb = periodo.</p>
+          <span class="tag">Navegación</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p09">
+          <h2 class="font-brand">09 · Meta + Hoy</h2>
+          <p>Como 01, con atajo Hoy solo fuera del mes actual.</p>
+          <span class="tag">Recomendada</span>
+        </a>
+        <a class="pick-card" href="gallery.html#p10">
+          <h2 class="font-brand">10 · En tarjeta Cobrado</h2>
+          <p>Header intacto; filtro donde están los KPIs.</p>
+          <span class="tag">Contextual</span>
+        </a>
+      </div>
+
+      <p class="muted" style="margin-top: 22px; font-size: 13px">
+        Datos mock: 2026 (ene–dic), 2025 (ene–dic), 2024 (jun–dic). Solo meses
+        con registros aparecen en el panel.
+      </p>
+    </main>
+
+    <script type="module">
+      import { wireTheme } from "./_shared.js";
+      wireTheme(document.getElementById("theme"));
+    </script>
+  </body>
+</html>

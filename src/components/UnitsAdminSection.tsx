@@ -356,7 +356,7 @@ export function UnitsAdminSection({ token, currentUser }: Props) {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
-            <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
+            <thead className="bg-black/[0.03] text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
               <tr>
                 {(
                   [

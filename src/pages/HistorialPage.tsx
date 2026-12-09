@@ -622,7 +622,7 @@ export function HistorialPage() {
       <Panel>
         <PanelBody>
           <div className="mb-4 flex flex-nowrap items-end gap-3 overflow-x-auto">
-            <div className="shrink-0 self-center border-r border-[var(--line)] pr-3 text-[0.72rem] font-extrabold tracking-wide text-[var(--muted)] uppercase">
+            <div className="shrink-0 self-center border-r border-[var(--line)] pr-3 font-brand text-[0.72rem] font-semibold tracking-wide text-[var(--ink)] uppercase">
               {t("pages.history.filters")}
             </div>
             <input
@@ -807,7 +807,7 @@ export function HistorialPage() {
               </summary>
               <div className="overflow-x-auto border-t border-[var(--line)] px-2 pb-2">
                 <table className="w-max min-w-full text-sm">
-                  <thead className="text-left text-xs tracking-wide text-[var(--muted)] uppercase">
+                  <thead className="text-left font-brand text-xs font-semibold tracking-wide text-[var(--ink)] uppercase">
                     <tr>
                       <th className="px-3 py-2 whitespace-nowrap">
                         {t("pages.history.colNum")}

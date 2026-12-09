@@ -30,12 +30,12 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 
 | Área                  | Para qué sirve                                                                 |
 | --------------------- | ------------------------------------------------------------------------------ |
-| 📊 **Dashboard**      | Resumen rápido del residencial                                                 |
+| 📊 **Dashboard**      | Resumen + periodo por mes (datos reales de recibos); contraste light/dark      |
 | 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                                    |
 | 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                  |
 | 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                       |
 | ✉️ **Notificaciones** | Carta de aumento o petición de desalojo + PDF + historial                      |
-| 🔔 **Aviso de cobro** | Tray el día de pago (desde 8:00 AM, cada 2 h; Luego = elegir hora)             |
+| 🔔 **Aviso de cobro** | Tray el día de pago (hora de inicio configurable; cada 2 h; Luego = hora)      |
 | 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)               |
 | 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad                                    |
 | 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                    |
@@ -89,7 +89,7 @@ Esos legales entran en el cálculo de **Ganancias**.
 
 El día de pago de un inquilino:
 
-1. A partir de las **8:00 AM** aparece una tarjeta tipo bandeja (tray) con el cobro.
+1. A partir de la **hora de inicio** (por defecto **8:00 AM**, configurable en Configuración) aparece el tray de cobro.
 2. Suena un **chime suave**.
 3. Si no atiendes, vuelve a avisar **cada 2 horas**.
 4. **Generar recibo** → abre el recibo de ese inquilino.
@@ -145,10 +145,21 @@ En el navegador solo se imprime; el guardado en Documentos es de la **app de esc
 
 ---
 
+## 📅 Periodo en Dashboard
+
+En el encabezado del Dashboard puedes cambiar el **mes / año** del resumen:
+
+- Solo aparecen periodos con **recibos reales** (más el mes actual para “Hoy”).
+- Icono de calendario con el día; tipografía de marca en saludo y periodo.
+- Sin chips invasivos: el selector es discreto y usable en light y dark.
+
+---
+
 ## 💾 Backup y restore
 
 - Puedes **exportar** un backup completo desde Configuración.
 - Puedes **restaurar** ese backup (incluye preferencias del cliente cuando aplica).
+- Tras restaurar, la sesión se **renueva** (token nuevo) y se **sanitizan** FKs rotas para no romper el arranque.
 - Al **desinstalar**, el instalador guarda un snapshot automático en:
 
 ```text
@@ -169,7 +180,14 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 - 🕘 Historial de acciones registra quién anuló, cuándo y el motivo (ES/EN).
 - ↕️ Sorting ASC/DESC por columnas en **Inquilinos** y **Apartamentos / unidades**.
 - 🗑️ Borrar unidad/apto con contraseña de administrador (bloquea si hay inquilino activo).
+- 🏠 Baja de inquilino: la unidad pasa a **Disponible** (opción A).
+- ⏰ **Hora de inicio** del aviso de cobro configurable (default 8:00 AM).
+- 📅 Dashboard: selector de **periodo mensual** con datos reales de recibos (`/api/receipts/periods`).
+- 💾 Restore de backup: remint de JWT + sanitizado de FKs para no dejar la app en blanco.
+- 🛡️ Recuperación ante pantalla negra en Electron (reintentos de carga + `AppErrorBoundary`).
+- 🎨 Contraste legible light/dark en textos secundarios y headers de tablas.
 - 🧱 Superficies opacas (sin glassmorph) en paneles y modales.
+- 🧪 E2E Inquilinos acotado al diálogo (evita choque con botones “Ordenar”).
 
 ### 2.0.2
 

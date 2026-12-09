@@ -22,6 +22,7 @@ import { GetReceipt } from "../application/receipts/GetReceipt.js";
 import { ListReceipts } from "../application/receipts/ListReceipts.js";
 import { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import { VoidReceipt } from "../application/receipts/VoidReceipt.js";
+import { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
 import { ListTenants } from "../application/tenants/ListTenants.js";
@@ -119,6 +120,7 @@ export async function buildApp(env: Env) {
     ),
     getReceipt: new GetReceipt(receiptRepo),
     listReceipts: new ListReceipts(receiptRepo),
+    listReceiptPeriods: new ListReceiptPeriods(receiptRepo),
     createNotification: new CreateNotification(tenantRepo, notificationRepo),
     getNotification: new GetNotification(notificationRepo),
     listNotifications: new ListNotifications(notificationRepo),

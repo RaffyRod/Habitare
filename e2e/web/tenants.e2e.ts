@@ -27,11 +27,12 @@ test.describe("Inquilinos", () => {
       page.getByRole("button", { name: /Nuevo inquilino/i }),
     ).toBeVisible();
     await page.getByRole("button", { name: /Nuevo inquilino/i }).click();
+    const dialog = page.getByRole("dialog");
     await expect(
-      page.getByRole("heading", { name: "Nuevo inquilino" }),
+      dialog.getByRole("heading", { name: "Nuevo inquilino" }),
     ).toBeVisible();
-    await expect(page.getByLabel("Nombre completo")).toBeVisible();
-    await expect(page.getByLabel("Apartamento")).toBeVisible();
+    await expect(dialog.getByLabel("Nombre completo")).toBeVisible();
+    await expect(dialog.getByLabel("Apartamento")).toBeVisible();
   });
 
   test("positivo: crea inquilino único de prueba", async ({ page }) => {
@@ -40,12 +41,13 @@ test.describe("Inquilinos", () => {
     const stamp = Date.now().toString().slice(-6);
     const apt = `E${stamp.slice(-3)}`;
     await page.getByRole("button", { name: /Nuevo inquilino/i }).click();
-    await page.getByLabel("Sección").selectOption("E");
-    await page.getByLabel("Apartamento").fill(apt);
-    await page.getByLabel("Nombre completo").fill(`E2E Tenant ${stamp}`);
-    await page.getByLabel(/Monto alquiler/i).fill("8500");
-    await page.getByLabel(/Día de pago/i).fill("5");
-    await page.getByRole("button", { name: /Guardar inquilino/i }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Sección").selectOption("E");
+    await dialog.getByLabel("Apartamento").fill(apt);
+    await dialog.getByLabel("Nombre completo").fill(`E2E Tenant ${stamp}`);
+    await dialog.getByLabel(/Monto alquiler/i).fill("8500");
+    await dialog.getByLabel(/Día de pago/i).fill("5");
+    await dialog.getByRole("button", { name: /Guardar inquilino/i }).click();
     const search = page
       .getByRole("searchbox")
       .or(page.getByPlaceholder(/Buscar|Inquilino|nombre/i));
@@ -61,13 +63,14 @@ test.describe("Inquilinos", () => {
     await allure.story("Validación formulario");
     await allure.severity("normal");
     await page.getByRole("button", { name: /Nuevo inquilino/i }).click();
-    await page.getByLabel("Sección").selectOption("E");
-    await page.getByLabel("Apartamento").fill("ZZ9");
-    await page.getByLabel(/Monto alquiler/i).fill("1000");
-    await page.getByLabel(/Día de pago/i).fill("5");
-    await page.getByRole("button", { name: /Guardar inquilino/i }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Sección").selectOption("E");
+    await dialog.getByLabel("Apartamento").fill("ZZ9");
+    await dialog.getByLabel(/Monto alquiler/i).fill("1000");
+    await dialog.getByLabel(/Día de pago/i).fill("5");
+    await dialog.getByRole("button", { name: /Guardar inquilino/i }).click();
     await expect(
-      page.getByRole("heading", { name: "Nuevo inquilino" }),
+      dialog.getByRole("heading", { name: "Nuevo inquilino" }),
     ).toBeVisible();
   });
 });

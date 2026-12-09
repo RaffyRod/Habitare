@@ -13,7 +13,8 @@
   --cream-50: #fbf8f1;
   --cream-100: #f4efe4;
   --ink: #14211c;
-  --muted: #5c6b64;
+  /* Secondary text: aim ≥4.5:1 on cream surfaces (WCAG AA). */
+  --muted: #3f5249;
   --line: #e2d9c8;
   --surface: #fbf8f1;
   --surface-muted: #f4efe4;
@@ -42,8 +43,9 @@
 }
 
 [data-theme="dark"] {
-  --ink: #e8f2ec;
-  --muted: #9aaba2;
+  --ink: #f3f8f5;
+  /* Was #9aaba2 — too dim on #101a16; lighten for readable hints/headers. */
+  --muted: #c5d6cc;
   --line: #2a3a32;
   --surface: #101a16;
   --surface-muted: #15201b;
@@ -97,7 +99,7 @@ body {
 }
 
 [data-theme="dark"] body {
-  color: #e8f2ec;
+  color: var(--ink);
 }
 
 h1,
@@ -107,6 +109,14 @@ h3,
   font-family: var(--font-brand);
   font-weight: 600;
   letter-spacing: 0.01em;
+}
+
+/* Table / column headers — brand font + ink (not washed muted) */
+thead,
+thead th {
+  font-family: var(--font-brand);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* Labels and bold field captions — same brand font app-wide */
@@ -253,6 +263,167 @@ input[type="range"]::-moz-range-thumb,
   }
 }
 
+/* Dashboard · greeting (right of header; readable in light + dark) */
+.dashboard-hello {
+  font-family: var(--font-brand);
+  opacity: 1;
+  letter-spacing: 0.01em;
+}
+[data-theme="light"] .dashboard-hello {
+  color: var(--green-900);
+}
+[data-theme="dark"] .dashboard-hello {
+  color: #f4efe4;
+}
+
+/* Dashboard · quiet period meta (month + calendar day icon) */
+.dashboard-period-meta {
+  position: relative;
+}
+.dashboard-period-meta__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green-900);
+  font-family: var(--font-brand);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  border-bottom: 1.5px dashed
+    color-mix(in srgb, var(--green-700) 55%, transparent);
+  cursor: pointer;
+}
+.dashboard-period-meta__link:hover {
+  color: var(--green-700);
+  border-bottom-color: var(--green-700);
+}
+[data-theme="dark"] .dashboard-period-meta__link {
+  color: var(--cream-100);
+  border-bottom-color: color-mix(in srgb, var(--cream-100) 40%, transparent);
+}
+.dashboard-period-meta__caret {
+  font-size: 0.7em;
+  opacity: 0.75;
+  transform: translateY(1px);
+}
+.dashboard-period-meta__cal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border-radius: 9px;
+  border: 1.5px solid #c5d4cb;
+  background: #e8f2ec;
+  color: #0b3d2e;
+  box-shadow: 0 1px 0 rgba(6, 38, 28, 0.06);
+  cursor: pointer;
+}
+.dashboard-period-meta__cal:hover,
+.dashboard-period-meta__cal[aria-expanded="true"] {
+  color: #06261c;
+  border-color: #1a6b4a;
+  background: #d8ebe1;
+  box-shadow: 0 0 0 3px rgba(26, 107, 74, 0.16);
+}
+[data-theme="dark"] .dashboard-period-meta__cal {
+  border-color: #3a4d44;
+  background: #1a2e26;
+  color: #e8f2ec;
+  box-shadow: none;
+}
+[data-theme="dark"] .dashboard-period-meta__cal:hover,
+[data-theme="dark"] .dashboard-period-meta__cal[aria-expanded="true"] {
+  border-color: #c9a84c;
+  background: #243830;
+  color: #f7efd9;
+}
+.dashboard-period-meta__today {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 0;
+  background: var(--green-100);
+  color: var(--green-800);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+[data-theme="dark"] .dashboard-period-meta__today {
+  color: var(--cream-100);
+}
+.dashboard-period-meta__pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  min-width: 280px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft, 0 18px 50px rgba(6, 38, 28, 0.12));
+}
+.dashboard-period-meta__years {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.dashboard-period-meta__year {
+  flex: 1;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.dashboard-period-meta__year[aria-selected="true"] {
+  background: var(--green-700);
+  border-color: var(--green-700);
+  color: #fff;
+}
+.dashboard-period-meta__months {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.dashboard-period-meta__month {
+  padding: 10px 6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.dashboard-period-meta__month:hover {
+  background: var(--green-100);
+}
+.dashboard-period-meta__month[aria-selected="true"] {
+  background: var(--green-700);
+  color: #fff;
+}
+.dashboard-period-meta__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
 /* Semantic values — readable in light + dark */
 .text-success {
   color: #15803d;
@@ -287,12 +458,10 @@ input[type="range"]::-moz-range-thumb,
   background: color-mix(in srgb, #fff 4%, var(--surface));
 }
 .stat-card__label {
-  font-size: 0.75rem;
-  color: var(--muted);
-  font-weight: 700;
-}
-[data-theme="dark"] .stat-card__label {
-  color: #c5d4cc;
+  font-family: var(--font-brand);
+  font-size: 0.8rem;
+  color: var(--ink);
+  font-weight: 600;
 }
 .stat-card__value {
   font-family: var(--font-brand);
@@ -940,7 +1109,7 @@ input[type="range"]::-moz-range-thumb,
 .dashboard-cobro-filter {
   border: 1px solid var(--line);
   background: transparent;
-  color: var(--muted);
+  color: var(--ink);
   border-radius: 999px;
   padding: 0.4rem 0.75rem;
   font-size: 0.78rem;
@@ -1109,7 +1278,8 @@ input[type="range"]::-moz-range-thumb,
 .ganancias-chart__label {
   font-size: 0.62rem;
   font-weight: 800;
-  color: var(--muted);
+  color: var(--ink);
+  opacity: 0.85;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;

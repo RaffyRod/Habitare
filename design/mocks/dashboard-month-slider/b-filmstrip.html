@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Filmstrip · Month slider</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_frame.css" />
+    <link rel="stylesheet" href="_sliders.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Propuestas</a></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">B · Filmstrip</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: oscuro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell" id="root"></main>
+
+    <script type="module">
+      import {
+        MonthStore,
+        bindDashboardKpis,
+        wireThemeToggle,
+        labelShort,
+      } from "./_shared.js";
+      import { dashboardBody } from "./_shell.js";
+
+      document.getElementById("root").innerHTML = dashboardBody(`
+        <div class="ms-strip" role="group" aria-label="Mes del dashboard">
+          <button type="button" class="ms-strip__btn" id="prev" aria-label="Mes anterior">‹</button>
+          <div class="ms-strip__track" id="track"></div>
+          <button type="button" class="ms-strip__btn" id="next" aria-label="Mes siguiente">›</button>
+        </div>
+      `);
+
+      const track = document.getElementById("track");
+      const prev = document.getElementById("prev");
+      const next = document.getElementById("next");
+
+      MonthStore.list().forEach((item, i) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "ms-strip__chip";
+        chip.textContent = labelShort(item);
+        chip.dataset.index = String(i);
+        chip.addEventListener("click", () => MonthStore.go(i));
+        track.appendChild(chip);
+      });
+
+      prev.addEventListener("click", () => MonthStore.prev());
+      next.addEventListener("click", () => MonthStore.next());
+
+      MonthStore.on((_item, store) => {
+        prev.disabled = !store.canPrev();
+        next.disabled = !store.canNext();
+        [...track.children].forEach((el, i) => {
+          el.setAttribute("aria-current", i === store.index ? "true" : "false");
+          if (i === store.index) {
+            el.scrollIntoView({
+              inline: "center",
+              block: "nearest",
+              behavior: "smooth",
+            });
+          }
+        });
+        const receipts = document.querySelector("[data-kpi-receipts]");
+        if (receipts) {
+          receipts.textContent = String(
+            store.isCurrent() ? 0 : 18 + ((12 - store.index) % 7),
+          );
+        }
+      });
+
+      bindDashboardKpis();
+      wireThemeToggle(document.getElementById("theme"));
+    </script>
+  </body>
+</html>

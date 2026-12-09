@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   BtnPrimary,
@@ -445,13 +445,13 @@ export function NotificacionesPage() {
             {selected ? (
               <div className="grid gap-2 rounded-xl border border-[var(--line)] bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
                 <div>
-                  <div className="text-[0.72rem] uppercase tracking-wide text-[var(--muted)]">
+                  <div className="font-brand text-[0.72rem] font-semibold uppercase tracking-wide text-[var(--ink)]">
                     {t("pages.notifications.labelPhone")}
                   </div>
                   <div className="font-semibold">{selected.phone || "—"}</div>
                 </div>
                 <div>
-                  <div className="text-[0.72rem] uppercase tracking-wide text-[var(--muted)]">
+                  <div className="font-brand text-[0.72rem] font-semibold uppercase tracking-wide text-[var(--ink)]">
                     {t("pages.notifications.labelUnitDb")}
                   </div>
                   <div className="font-semibold">{unitLabel(selected)}</div>
@@ -659,7 +659,7 @@ export function NotificacionesPage() {
                   <p className="font-brand m-0 text-[1.15rem] font-semibold leading-tight">
                     {branding.residentialName}
                   </p>
-                  <div className="mt-1 text-[10.5px] uppercase tracking-wide text-[var(--muted)]">
+                  <div className="mt-1 font-brand text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ink)]">
                     {branding.tagline}
                   </div>
                 </div>

@@ -12,19 +12,23 @@ export function PageHeader({
   actions,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div>
+      <div className="min-w-0">
         <h1 className="font-brand text-[clamp(1.85rem,1.5rem+1.2vw,2.35rem)] font-semibold leading-tight text-[var(--green-900)] dark:text-[var(--cream-100)]">
           {title}
         </h1>
         {description ? (
-          <p className="mt-1.5 text-[0.95rem] text-[var(--muted)]">
-            {description}
-          </p>
+          typeof description === "string" ? (
+            <p className="mt-1.5 text-[0.95rem] font-medium text-[var(--muted)]">
+              {description}
+            </p>
+          ) : (
+            description
+          )
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -113,7 +117,7 @@ export function Field({
       </label>
       {children}
       {hint ? (
-        <span className="text-[0.78rem] leading-snug text-[var(--muted)]">
+        <span className="text-[0.78rem] font-medium leading-snug text-[var(--muted)]">
           {hint}
         </span>
       ) : null}

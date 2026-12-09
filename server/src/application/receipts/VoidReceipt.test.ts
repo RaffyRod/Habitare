@@ -55,6 +55,8 @@ function makeReceipts(seed: Receipt = baseReceipt): ReceiptRepository {
       return current;
     },
     list: async () => (current ? [current] : []),
+    listPeriods: async () =>
+      current ? [{ year: current.periodYear, month: current.periodMonth }] : [],
   };
 }
 

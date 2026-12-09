@@ -46,6 +46,7 @@ function makeRepos(
       }) satisfies Receipt,
     update: async () => null,
     list: async () => [],
+    listPeriods: async () => [],
     ...overrides,
   };
 }

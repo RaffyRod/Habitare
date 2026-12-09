@@ -41,6 +41,11 @@ export type UpdateReceiptInput = {
   details?: Record<string, unknown> | null;
 };
 
+export type ReceiptPeriod = {
+  year: number;
+  month: number;
+};
+
 export interface ReceiptRepository {
   countByTenantId(tenantId: string): Promise<number>;
   findById(id: string): Promise<Receipt | null>;
@@ -58,4 +63,6 @@ export interface ReceiptRepository {
   create(input: CreateReceiptInput): Promise<Receipt>;
   update(id: string, input: UpdateReceiptInput): Promise<Receipt | null>;
   list(): Promise<Receipt[]>;
+  /** Distinct period year/month present in stored receipts (admin data). */
+  listPeriods(): Promise<ReceiptPeriod[]>;
 }

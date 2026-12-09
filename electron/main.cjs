@@ -1,5 +1,13 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  shell,
+  Menu,
+} = require("electron");
 const fs = require("fs");
+const http = require("http");
 const os = require("os");
 const path = require("path");
 const { startLocalRuntime } = require("./runtime.cjs");
@@ -13,6 +21,8 @@ const {
 } = require("./backup.cjs");
 
 const isDev = !app.isPackaged;
+const DEV_UI_URL = "http://127.0.0.1:5173/login";
+const MAX_LOAD_RETRIES = 8;
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
@@ -22,6 +32,10 @@ let previewWindow = null;
 let previewPdfPath = null;
 /** @type {{ stop: () => Promise<void>, apiUrl: string } | null} */
 let runtime = null;
+/** @type {number} */
+let loadAttempts = 0;
+/** @type {ReturnType<typeof setTimeout> | null} */
+let loadRetryTimer = null;
 
 /**
  * Habitare-owned print preview (PDF embed + printer pick + silent print).
@@ -79,6 +93,104 @@ function pathToFileUrl(filePath) {
   return `file://${withSlash}`;
 }
 
+/**
+ * @param {string} url
+ * @param {number} timeoutMs
+ */
+function waitForHttpOk(url, timeoutMs = 60_000) {
+  const started = Date.now();
+  return new Promise((resolve, reject) => {
+    const tick = () => {
+      const req = http.get(url, (res) => {
+        res.resume();
+        if ((res.statusCode ?? 500) < 500) {
+          resolve(undefined);
+          return;
+        }
+        retry();
+      });
+      req.on("error", retry);
+      req.setTimeout(2000, () => {
+        req.destroy();
+        retry();
+      });
+    };
+    const retry = () => {
+      if (Date.now() - started >= timeoutMs) {
+        reject(new Error(`Timeout waiting for ${url}`));
+        return;
+      }
+      setTimeout(tick, 400);
+    };
+    tick();
+  });
+}
+
+function clearLoadRetry() {
+  if (loadRetryTimer) {
+    clearTimeout(loadRetryTimer);
+    loadRetryTimer = null;
+  }
+}
+
+/**
+ * Load UI with retries — avoids permanent blank window when Vite/API flaps.
+ * @param {BrowserWindow} win
+ */
+async function loadMainUi(win) {
+  if (!win || win.isDestroyed()) return;
+  loadAttempts += 1;
+  try {
+    if (isDev) {
+      await waitForHttpOk("http://127.0.0.1:5173/", 90_000);
+      if (win.isDestroyed()) return;
+      await win.loadURL(DEV_UI_URL);
+    } else {
+      const indexHtml = path.join(__dirname, "../dist/index.html");
+      if (!fs.existsSync(indexHtml)) {
+        throw new Error(`No se encontró la UI empaquetada: ${indexHtml}`);
+      }
+      await win.loadFile(indexHtml, { hash: "/login" });
+    }
+    loadAttempts = 0;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Habitare UI load failed", {
+      attempt: loadAttempts,
+      message,
+    });
+    if (loadAttempts >= MAX_LOAD_RETRIES) {
+      if (!isDev) {
+        dialog.showErrorBox(
+          "Habitare no pudo abrir la interfaz",
+          `Reintenta abrir la app. Si continúa, reinstala Habitare.\n\n${message}`,
+        );
+      }
+      return;
+    }
+    clearLoadRetry();
+    loadRetryTimer = setTimeout(
+      () => {
+        void loadMainUi(win);
+      },
+      Math.min(1000 * loadAttempts, 5000),
+    );
+  }
+}
+
+/**
+ * Soft recovery when the renderer dies or hangs (common after HMR in dev).
+ * @param {BrowserWindow} win
+ * @param {string} reason
+ */
+function recoverRenderer(win, reason) {
+  if (!win || win.isDestroyed()) return;
+  console.warn("Habitare recovering renderer:", reason);
+  clearLoadRetry();
+  loadAttempts = 0;
+  void loadMainUi(win);
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -86,31 +198,72 @@ function createWindow() {
     minWidth: 1100,
     minHeight: 700,
     show: false,
+    autoHideMenuBar: !isDev,
     icon: path.join(__dirname, "../assets/icon.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: false,
     },
   });
 
-  if (isDev) {
-    // Prefer IPv4 — Vite may not bind ::1-only; blank window if 127.0.0.1 refused.
-    mainWindow.loadURL("http://127.0.0.1:5173/login");
-    mainWindow.webContents.on("did-fail-load", (_e, code, desc, url) => {
-      console.error("Habitare load failed", { code, desc, url });
-    });
-  } else {
-    mainWindow.loadFile(path.join(__dirname, "../dist/index.html"), {
-      hash: "/login",
-    });
+  if (!isDev) {
+    Menu.setApplicationMenu(null);
   }
 
-  mainWindow.once("ready-to-show", () => {
-    mainWindow?.show();
+  const win = mainWindow;
+  win.webContents.on("did-fail-load", (_e, code, desc, url, isMainFrame) => {
+    if (!isMainFrame) return;
+    // -3 = aborted (navigation superseded); ignore.
+    if (code === -3) return;
+    console.error("Habitare did-fail-load", { code, desc, url });
+    recoverRenderer(win, `did-fail-load ${code}`);
   });
 
-  mainWindow.on("closed", () => {
+  win.webContents.on("render-process-gone", (_e, details) => {
+    console.error("Habitare render-process-gone", details);
+    recoverRenderer(win, `render-process-gone:${details.reason}`);
+  });
+
+  win.webContents.on("unresponsive", () => {
+    console.warn("Habitare renderer unresponsive — reloading");
+    recoverRenderer(win, "unresponsive");
+  });
+
+  win.webContents.on("did-finish-load", () => {
+    loadAttempts = 0;
+    // Wait for React mount; only recover if #root stays empty (HMR/crash).
+    setTimeout(() => {
+      if (win.isDestroyed()) return;
+      void win.webContents
+        .executeJavaScript(
+          `(() => {
+            const root = document.getElementById('root');
+            if (!root || root.childElementCount > 0) return false;
+            const key = "habitare-blank-reload";
+            const n = Number(sessionStorage.getItem(key) || "0");
+            if (n >= 2) return false;
+            sessionStorage.setItem(key, String(n + 1));
+            return true;
+          })()`,
+        )
+        .then((shouldReload) => {
+          if (shouldReload) recoverRenderer(win, "blank-root");
+        })
+        .catch(() => undefined);
+    }, 2500);
+  });
+
+  void loadMainUi(win);
+
+  win.once("ready-to-show", () => {
+    if (!win.isDestroyed()) win.show();
+  });
+
+  win.on("closed", () => {
+    clearLoadRetry();
     mainWindow = null;
   });
 }

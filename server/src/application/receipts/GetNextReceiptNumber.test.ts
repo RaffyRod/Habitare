@@ -32,6 +32,7 @@ function emptyReceipts(
     },
     update: async () => null,
     list: async () => [],
+    listPeriods: async () => [],
     ...overrides,
   };
 }

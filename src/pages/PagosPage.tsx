@@ -602,9 +602,13 @@ export function PagosPage() {
             className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
             style={{ background: "var(--surface)" }}
           >
-            <div className="text-sm text-[var(--muted)]">{s.label}</div>
+            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
+              {s.label}
+            </div>
             <div className="mt-1 font-brand text-3xl">{s.value}</div>
-            <div className="mt-2 text-xs text-[var(--muted)]">{s.hint}</div>
+            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
+              {s.hint}
+            </div>
           </article>
         ))}
       </div>
@@ -621,7 +625,7 @@ export function PagosPage() {
           />
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-sm">
-              <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
+              <thead className="bg-black/[0.03] text-left font-brand text-xs font-semibold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
                 <tr>
                   <th className="px-3 py-3">{t("pages.payments.colPeriod")}</th>
                   <th className="px-3 py-3">{t("pages.payments.colDue")}</th>

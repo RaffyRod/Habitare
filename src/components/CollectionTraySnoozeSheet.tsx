@@ -100,7 +100,7 @@ export function CollectionTraySnoozeSheet({ onConfirm, onCancel }: Props) {
         <div className="mt-3 grid gap-2 border-t border-dashed border-[var(--line)] pt-3">
           <label
             htmlFor="collection-snooze-custom"
-            className="text-[0.78rem] font-bold uppercase tracking-wide text-[var(--muted)]"
+            className="font-brand text-[0.78rem] font-semibold uppercase tracking-wide text-[var(--ink)]"
           >
             {t("tray.snoozeCustom")}
           </label>

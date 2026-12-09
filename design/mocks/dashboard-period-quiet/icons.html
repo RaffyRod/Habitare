@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Calendar icons</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_frame.css" />
+    <link rel="stylesheet" href="_quiet.css" />
+    <style>
+      .preview {
+        margin-top: 8px;
+        padding: 22px 20px 18px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+      .preview .page-head {
+        margin-bottom: 0;
+      }
+      .meta-cal {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        margin: 0 2px;
+        border-radius: 9px;
+        border: 1.5px solid #c5d4cb;
+        background: #e8f2ec;
+        color: #0b3d2e;
+        vertical-align: middle;
+        box-shadow: 0 1px 0 rgba(6, 38, 28, 0.06);
+        transition:
+          color 0.15s ease,
+          border-color 0.15s ease,
+          background 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .meta-cal:hover,
+      .meta-cal[aria-expanded="true"] {
+        color: #06261c;
+        border-color: #1a6b4a;
+        background: #d8ebe1;
+        box-shadow: 0 0 0 3px rgba(26, 107, 74, 0.16);
+      }
+      /* Page dark theme — only the live preview / page chrome */
+      html[data-theme="dark"] #preview .meta-cal,
+      html[data-theme="dark"] .page-head .meta-cal {
+        border-color: #3a4d44;
+        background: #1a2e26;
+        color: #e8f2ec;
+        box-shadow: none;
+      }
+      html[data-theme="dark"] #preview .meta-cal:hover,
+      html[data-theme="dark"] #preview .meta-cal[aria-expanded="true"],
+      html[data-theme="dark"] .page-head .meta-cal:hover,
+      html[data-theme="dark"] .page-head .meta-cal[aria-expanded="true"] {
+        border-color: #c9a84c;
+        background: #243830;
+        color: #f7efd9;
+      }
+      .theme-duo__pane[data-theme="light"] .meta-cal {
+        border-color: #c5d4cb;
+        background: #e8f2ec;
+        color: #0b3d2e;
+      }
+      .theme-duo__pane[data-theme="light"] .meta-cal:hover {
+        border-color: #1a6b4a;
+        background: #d8ebe1;
+        color: #06261c;
+      }
+      .theme-duo__pane[data-theme="dark"] .meta-cal {
+        border-color: #3a4d44;
+        background: #1a2e26;
+        color: #e8f2ec;
+        box-shadow: none;
+      }
+      .theme-duo__pane[data-theme="light"] .q-link {
+        color: #14211c;
+        border-bottom-color: #8aa194;
+      }
+      .theme-duo__pane[data-theme="light"] .page-head__meta {
+        color: #5c6b64;
+      }
+      .meta-cal svg {
+        width: 17px;
+        height: 17px;
+        display: block;
+      }
+      .icon-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-top: 20px;
+      }
+      @media (min-width: 720px) {
+        .icon-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+      @media (min-width: 980px) {
+        .icon-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      .icon-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        text-align: left;
+        cursor: pointer;
+        color: inherit;
+      }
+      .icon-card:hover {
+        border-color: var(--green-700);
+      }
+      .icon-card.is-selected {
+        border-color: var(--green-700);
+        box-shadow: 0 0 0 2px
+          color-mix(in srgb, var(--green-700) 35%, transparent);
+      }
+      .icon-card__stage {
+        height: 72px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--page);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        color: var(--ink);
+      }
+      .icon-card__stage .on-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--surface);
+      }
+      .icon-card__stage .on-btn svg,
+      .icon-card__stage .bare svg {
+        width: 20px;
+        height: 20px;
+      }
+      .icon-card__stage .bare {
+        color: var(--muted);
+      }
+      .icon-card__name {
+        font-weight: 800;
+        font-size: 13px;
+      }
+      .icon-card__desc {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .icon-card__tag {
+        align-self: flex-start;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: var(--green-100);
+        color: var(--green-800);
+        font-size: 10.5px;
+        font-weight: 800;
+      }
+      [data-theme="dark"] .icon-card__tag {
+        color: var(--cream-100);
+      }
+      .chosen {
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .chosen strong {
+        color: var(--ink);
+      }
+      .theme-duo {
+        display: grid;
+        gap: 12px;
+        margin-top: 18px;
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 720px) {
+        .theme-duo {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .theme-duo__pane {
+        border-radius: 16px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        background: var(--page);
+        color: var(--ink);
+      }
+      /* Isolate light/dark so both previews work regardless of page theme */
+      .theme-duo__pane[data-theme="light"] {
+        --ink: #14211c;
+        --muted: #5c6b64;
+        --line: #e2d9c8;
+        --surface: #fff;
+        --page: #f4efe4;
+        --green-100: #e8f2ec;
+        --green-700: #1a6b4a;
+        --green-800: #0b3d2e;
+        --cream-100: #f4efe4;
+        color: var(--ink);
+        background: var(--page);
+        border-color: var(--line);
+      }
+      .theme-duo__pane[data-theme="dark"] {
+        --ink: #e8f2ec;
+        --muted: #9aaba2;
+        --line: #2a3a32;
+        --surface: #121c18;
+        --page: #0d1612;
+        --green-100: #1a2e26;
+        --green-700: #1a6b4a;
+        --green-800: #0b3d2e;
+        --cream-100: #e8f2ec;
+        color: var(--ink);
+        background: var(--page);
+        border-color: var(--line);
+      }
+      .theme-duo__label {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .preview--compact {
+        margin-top: 0;
+        padding: 14px 4px 4px;
+        box-shadow: none;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+      }
+      .theme-duo__pane[data-theme="light"] {
+        background: #f7f3ea;
+        border-color: #d5cbb8;
+      }
+      .theme-duo__pane[data-theme="light"] .page-head__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #fffdf8;
+        border: 1px solid #d7e3db;
+        color: #3d4f46;
+        box-shadow: 0 1px 2px rgba(20, 33, 28, 0.04);
+      }
+      .theme-duo__pane[data-theme="light"] .q-link {
+        color: #06261c;
+        font-family: var(--font-brand);
+        font-weight: 600;
+        border-bottom: 1.5px dashed #1a6b4a;
+      }
+      .theme-duo__pane[data-theme="dark"] .page-head__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #121c18;
+        border: 1px solid #2a3a32;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Criterios</a> ·
+        <a href="gallery.html" style="color: inherit">Galería</a></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">Iconos calendario · meta (sin Semana)</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: oscuro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell">
+      <h1 class="font-brand" style="margin: 0; font-size: 2.2rem">
+        Calendario en la meta
+      </h1>
+      <p class="muted" style="margin: 8px 0 0; max-width: 60ch">
+        Sin «Semana 1». El icono va entre el periodo y el saludo. Elige un trazo
+        alineado con Habitare (verde / oro, line icons — no emoji 3D).
+      </p>
+
+      <div class="theme-duo" id="theme-duo" aria-label="Preview light y dark">
+        <div class="theme-duo__pane" data-theme="light">
+          <div class="theme-duo__label">Light</div>
+          <div class="preview preview--compact">
+            <p class="page-head__meta" style="margin: 0">
+              <button type="button" class="q-link">
+                Noviembre 2024<span class="q-link__caret">▾</span>
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                class="meta-cal"
+                data-duo-icon
+                aria-label="Calendario"
+              ></button>
+              <span aria-hidden="true">·</span>
+              <span>Hola, Mariel Moreta</span>
+            </p>
+          </div>
+        </div>
+        <div class="theme-duo__pane" data-theme="dark">
+          <div class="theme-duo__label">Dark</div>
+          <div class="preview preview--compact">
+            <p class="page-head__meta" style="margin: 0">
+              <button type="button" class="q-link">
+                Noviembre 2024<span class="q-link__caret">▾</span>
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                class="meta-cal"
+                data-duo-icon
+                aria-label="Calendario"
+              ></button>
+              <span aria-hidden="true">·</span>
+              <span>Hola, Mariel Moreta</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview" id="preview">
+        <div class="page-head">
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">
+              <span class="q-wrap">
+                <button type="button" class="q-link" id="period-btn">
+                  Noviembre 2024<span class="q-link__caret">▾</span>
+                </button>
+                <div data-popover id="period-pop"></div>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span class="q-wrap">
+                <button
+                  type="button"
+                  class="meta-cal"
+                  id="cal-btn"
+                  aria-label="Elegir periodo"
+                ></button>
+                <div data-popover id="cal-pop"></div>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Hola, Mariel Moreta</span>
+            </p>
+          </div>
+          <div class="page-head__actions">
+            <button type="button" class="btn btn-ghost">Ver historial</button>
+            <button type="button" class="btn btn-primary">
+              Generar recibo
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="chosen">Seleccionado: <strong id="chosen-name">—</strong></p>
+
+      <div class="icon-grid" id="grid"></div>
+    </main>
+
+    <script type="module">
+      import {
+        PeriodStore,
+        wireTheme,
+        attachPopover,
+        renderYearMonthPanel,
+        labelLong,
+      } from "./_shared.js";
+
+      wireTheme(document.getElementById("theme"));
+
+      const ICONS = [
+        {
+          id: "outline",
+          name: "01 · Outline",
+          tag: "Clásico",
+          desc: "Calendario de línea simple. El más neutro.",
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg>`,
+        },
+        {
+          id: "day",
+          name: "02 · Día",
+          tag: "Con número",
+          desc: "Muestra el día del mes (útil como ancla visual). currentColor → light/dark.",
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.25" y="4.75" width="17.5" height="15.5" rx="2.5"/><path d="M8 3.25v3.25M16 3.25v3.25M3.25 10h17.5"/><text x="12" y="17.8" text-anchor="middle" font-size="8.5" font-weight="800" font-family="Manrope,system-ui,sans-serif" fill="currentColor" stroke="none">12</text></svg>`,
+        },
+        {
+          id: "gold-bind",
+          name: "03 · Binding oro",
+          tag: "Marca Habitare",
+          desc: "Anillas en oro; cuerpo en tinta. Eco del logo.",
+          svg: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M3.5 10h17" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M8 3.5v3M16 3.5v3" fill="none" stroke="#c9a84c" stroke-width="1.9" stroke-linecap="round"/><circle cx="8" cy="7.2" r="1.1" fill="#c9a84c"/><circle cx="16" cy="7.2" r="1.1" fill="#c9a84c"/></svg>`,
+        },
+        {
+          id: "soft-fill",
+          name: "04 · Soft fill",
+          tag: "Suave",
+          desc: "Relleno verde al 18%. Se lee bien en dark.",
+          svg: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="currentColor" opacity="0.16"/><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+        },
+        {
+          id: "grid",
+          name: "05 · Grid",
+          tag: "Mes visible",
+          desc: "Mini rejilla de días. Sugiere “periodo”.",
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01" stroke-width="2.4"/></svg>`,
+        },
+        {
+          id: "minimal",
+          name: "06 · Minimal",
+          tag: "Ultra quiet",
+          desc: "Solo cabecera + hoja. Casi tipográfico.",
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v2.5M17 4v2.5"/><path d="M4.5 8.5h15v10.5a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V8.5z"/><path d="M4.5 12h15"/></svg>`,
+        },
+        {
+          id: "duo",
+          name: "07 · Duotone",
+          tag: "Verde + oro",
+          desc: "Franja superior oro; cuerpo outline. Más “producto”.",
+          svg: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M3.5 5h17v5H3.5z" fill="#c9a84c" opacity="0.85"/><path d="M8 3.5v3M16 3.5v3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M8 14h8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+        },
+        {
+          id: "badge",
+          name: "08 · Badge mes",
+          tag: "Abreviatura",
+          desc: "Sello con «Nov». Muy legible a 16px.",
+          svg: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M3.5 9h17" stroke="currentColor" stroke-width="1.75"/><text x="12" y="17.2" text-anchor="middle" font-size="6.2" font-weight="800" font-family="Manrope,system-ui,sans-serif" fill="currentColor">NOV</text></svg>`,
+        },
+        {
+          id: "dot",
+          name: "09 · Dot",
+          tag: "Con estado",
+          desc: "Punto oro = hay periodo distinto al actual.",
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/><circle cx="17.5" cy="6" r="2.2" fill="#c9a84c" stroke="none"/></svg>`,
+        },
+        {
+          id: "fold",
+          name: "10 · Folio",
+          tag: "Documento",
+          desc: "Esquina doblada. Más “archivo / historial”.",
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2z"/><path d="M14 3.5V8h4.5"/><path d="M8 12h8M8 15.5h5"/></svg>`,
+        },
+        {
+          id: "rings",
+          name: "11 · Rings",
+          tag: "Agenda",
+          desc: "Anillas grandes. Lectura “planner” sin relleno.",
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 10h16"/><path d="M9 3.5a1.5 1.5 0 0 1 0 3M15 3.5a1.5 1.5 0 0 1 0 3"/></svg>`,
+        },
+        {
+          id: "leaf-cal",
+          name: "12 · Hex + cal",
+          tag: "Eco logo",
+          desc: "Marco hexagonal suave (Habitare) + glifo calendario.",
+          svg: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2L12 2.8z" fill="none" stroke="#c9a84c" stroke-width="1.4" stroke-linejoin="round"/><rect x="7.2" y="8.2" width="9.6" height="8.2" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9.4 7.2v2M14.6 7.2v2M7.2 11h9.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+        },
+      ];
+
+      const grid = document.getElementById("grid");
+      const calBtn = document.getElementById("cal-btn");
+      const chosen = document.getElementById("chosen-name");
+      const periodBtn = document.getElementById("period-btn");
+      const periodPop = document.getElementById("period-pop");
+      const calPop = document.getElementById("cal-pop");
+
+      function setIcon(icon) {
+        calBtn.innerHTML = icon.svg;
+        document.querySelectorAll("[data-duo-icon]").forEach((el) => {
+          el.innerHTML = icon.svg;
+        });
+        chosen.textContent = icon.name;
+        document.querySelectorAll(".icon-card").forEach((card) => {
+          card.classList.toggle("is-selected", card.dataset.id === icon.id);
+        });
+        localStorage.setItem("habitare-mock-cal-icon", icon.id);
+      }
+
+      grid.innerHTML = ICONS.map(
+        (icon) => `
+        <button type="button" class="icon-card" data-id="${icon.id}">
+          <div class="icon-card__stage">
+            <span class="bare">${icon.svg}</span>
+            <span class="on-btn">${icon.svg}</span>
+          </div>
+          <div class="icon-card__name">${icon.name}</div>
+          <p class="icon-card__desc">${icon.desc}</p>
+          <span class="icon-card__tag">${icon.tag}</span>
+        </button>`,
+      ).join("");
+
+      grid.querySelectorAll(".icon-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const icon = ICONS.find((i) => i.id === card.dataset.id);
+          if (icon) setIcon(icon);
+        });
+      });
+
+      const initial = ICONS.find((i) => i.id === "day") || ICONS[0];
+      setIcon(initial);
+      localStorage.setItem("habitare-mock-cal-icon", initial.id);
+
+      attachPopover(periodBtn, periodPop);
+      attachPopover(calBtn, calPop);
+      renderYearMonthPanel(periodPop, (item) => {
+        periodBtn.innerHTML = `${labelLong(item)}<span class="q-link__caret">▾</span>`;
+      });
+      renderYearMonthPanel(calPop, (item) => {
+        periodBtn.innerHTML = `${labelLong(item)}<span class="q-link__caret">▾</span>`;
+      });
+      PeriodStore.on((item) => {
+        periodBtn.innerHTML = `${labelLong(item)}<span class="q-link__caret">▾</span>`;
+      });
+      // Start demo on Nov 2024 as in the screenshot annotation
+      PeriodStore.set(2024, 11);
+    </script>
+  </body>
+</html>

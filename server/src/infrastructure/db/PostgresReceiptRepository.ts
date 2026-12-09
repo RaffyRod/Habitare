@@ -1,7 +1,8 @@
-import { and, asc, count, eq, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne } from "drizzle-orm";
 import type {
   CreateReceiptInput,
   Receipt,
+  ReceiptPeriod,
   ReceiptRepository,
   UpdateReceiptInput,
 } from "../../domain/receipt.js";
@@ -135,5 +136,16 @@ export class PostgresReceiptRepository implements ReceiptRepository {
       .from(receipts)
       .orderBy(asc(receipts.createdAt));
     return rows.map(toReceipt);
+  }
+
+  async listPeriods(): Promise<ReceiptPeriod[]> {
+    const rows = await this.db
+      .selectDistinct({
+        year: receipts.periodYear,
+        month: receipts.periodMonth,
+      })
+      .from(receipts)
+      .orderBy(desc(receipts.periodYear), desc(receipts.periodMonth));
+    return rows.map((row) => ({ year: row.year, month: row.month }));
   }
 }

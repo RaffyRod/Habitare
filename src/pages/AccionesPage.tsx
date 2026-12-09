@@ -343,7 +343,7 @@ export function AccionesPage() {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
-            <p className="m-0 text-sm text-[var(--muted)]">
+            <p className="m-0 text-sm font-medium text-[var(--muted)]">
               {filtered.length === 0
                 ? t("audit.resultsZero")
                 : t("audit.resultsRange", {

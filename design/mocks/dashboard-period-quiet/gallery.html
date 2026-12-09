@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gallery · Quiet period · Habitare</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_frame.css" />
+    <link rel="stylesheet" href="_quiet.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Criterios UX</a></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">10 propuestas · poco invasivas · multi-año</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: oscuro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell" id="gallery"></main>
+    <div class="live" aria-live="polite" id="live"></div>
+
+    <script type="module">
+      import {
+        PeriodStore,
+        bindKpis,
+        wireTheme,
+        kpiCards,
+        attachPopover,
+        renderYearMonthPanel,
+        labelLong,
+        labelShort,
+        closeAllPopovers,
+      } from "./_shared.js";
+
+      wireTheme(document.getElementById("theme"));
+      const live = document.getElementById("live");
+
+      function announce(p) {
+        live.textContent = `Periodo ${labelLong(p)}`;
+      }
+
+      function actionsHtml(extra = "") {
+        return `
+          <div class="page-head__actions">
+            ${extra}
+            <button type="button" class="btn btn-ghost">Ver historial</button>
+            <button type="button" class="btn btn-primary">Generar recibo</button>
+          </div>`;
+      }
+
+      function section(id, title, blurb, tag, headHtml) {
+        return `
+          <section class="proposal" id="${id}" data-proposal>
+            <div class="proposal__head">
+              <div>
+                <h2 class="font-brand">${title}</h2>
+                <p>${blurb}</p>
+              </div>
+              <span class="proposal__tag">${tag}</span>
+            </div>
+            <div class="page-head">${headHtml}</div>
+            ${kpiCards()}
+          </section>`;
+      }
+
+      const gallery = document.getElementById("gallery");
+      gallery.innerHTML = [
+        section(
+          "p01",
+          "01 · Meta clickable",
+          "El mes en la línea bajo el título es el trigger. Cero widget nuevo en el centro.",
+          "Más quiet",
+          `
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">
+              <span class="q-wrap">
+                <button type="button" class="q-link" data-t="01">${labelLong(PeriodStore.get())}<span class="q-link__caret">▾</span></button>
+                <div data-popover data-p="01"></div>
+              </span>
+              <span>· Semana 1 · Hola, Mariel Moreta</span>
+            </p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+        section(
+          "p02",
+          "02 · Ghost chip al lado del título",
+          "Chip muted junto a «Dashboard». No compite con Ver historial / Generar recibo.",
+          "Header denso OK",
+          `
+          <div class="page-head__left">
+            <div class="page-head__title-row">
+              <h1 class="font-brand">Dashboard</h1>
+              <span class="q-wrap">
+                <button type="button" class="q-ghost" data-t="02">${labelShort(PeriodStore.get())} ▾</button>
+                <div data-popover data-p="02"></div>
+              </span>
+            </div>
+            <p class="page-head__meta">Semana 1 · Hola, Mariel Moreta</p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+        section(
+          "p03",
+          "03 · Micro chevrons + label",
+          "‹ › discretos + label que abre el panel multi-año. Step local + salto a otros años.",
+          "Híbrido",
+          `
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">
+              <span class="q-micro">
+                <button type="button" class="q-micro__nav" data-prev aria-label="Mes anterior">‹</button>
+                <span class="q-wrap">
+                  <button type="button" class="q-micro__label" data-t="03">${labelLong(PeriodStore.get())}</button>
+                  <div data-popover data-p="03"></div>
+                </span>
+                <button type="button" class="q-micro__nav" data-next aria-label="Mes siguiente">›</button>
+              </span>
+              <span>· Hola, Mariel Moreta</span>
+            </p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+        section(
+          "p04",
+          "04 · Icono calendario en actions",
+          "Solo un icono a la izquierda de los CTAs. El periodo sigue visible en la meta.",
+          "Toolbar",
+          `
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">
+              <span data-meta-label>${labelLong(PeriodStore.get())}</span>
+              <span>· Semana 1 · Hola, Mariel Moreta</span>
+            </p>
+          </div>
+          ${actionsHtml(`
+            <span class="q-wrap">
+              <button type="button" class="q-icon" data-t="04" aria-label="Elegir periodo">📅</button>
+              <div data-popover class="align-end" data-p="04"></div>
+            </span>`)}`,
+        ),
+        section(
+          "p05",
+          "05 · Subrayado «Periodo»",
+          "Prefijo quiet «Periodo» + valor. Deja claro que es filtro, sin parecer botón primario.",
+          "Explícito",
+          `
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">
+              <span class="muted" style="font-weight:600">Periodo</span>
+              <span class="q-wrap">
+                <button type="button" class="q-link" data-t="05">${labelLong(PeriodStore.get())}<span class="q-link__caret">▾</span></button>
+                <div data-popover data-p="05"></div>
+              </span>
+              <span>· Hola, Mariel Moreta</span>
+            </p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+        section(
+          "p06",
+          "06 · Year | Month text selects",
+          "Dos selects nativos disfrazados de texto. Salto directo de año sin popover.",
+          "Rápido teclado",
+          `
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">
+              <span class="q-split">
+                <select data-year-sel aria-label="Año"></select>
+                <span>·</span>
+                <select data-month-sel aria-label="Mes"></select>
+              </span>
+              <span>· Hola, Mariel Moreta</span>
+            </p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+        section(
+          "p07",
+          "07 · Años con datos primero",
+          "Mismo popover, pero el copy del trigger dice «con registros». Enseña que 2024/2025 existen.",
+          "Descubrimiento",
+          `
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">
+              <span class="q-wrap">
+                <button type="button" class="q-ghost" data-t="07">Registros · ${labelShort(PeriodStore.get())} ▾</button>
+                <div data-popover data-p="07"></div>
+              </span>
+              <span>· Hola, Mariel Moreta</span>
+            </p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+        section(
+          "p08",
+          "08 · Breadcrumb Dashboard / mes",
+          "El último crumb es el periodo. Patrón familiar, casi invisible.",
+          "Navegación",
+          `
+          <div class="page-head__left">
+            <p class="q-crumb" style="margin:0 0 6px">
+              <span>Inicio</span><span class="q-crumb__sep">/</span>
+              <span>Dashboard</span><span class="q-crumb__sep">/</span>
+              <span class="q-wrap">
+                <button type="button" class="q-link" data-t="08">${labelLong(PeriodStore.get())}<span class="q-link__caret">▾</span></button>
+                <div data-popover data-p="08"></div>
+              </span>
+            </p>
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">Hola, Mariel Moreta</p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+        section(
+          "p09",
+          "09 · Hoy · link silencioso",
+          "Meta clickable + «Hoy» solo cuando el periodo no es el actual. Cero ruido en el mes vigente.",
+          "Recomendada",
+          `
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">
+              <span class="q-wrap">
+                <button type="button" class="q-link" data-t="09">${labelLong(PeriodStore.get())}<span class="q-link__caret">▾</span></button>
+                <div data-popover data-p="09"></div>
+              </span>
+              <button type="button" class="q-ghost" data-hoy hidden style="padding:2px 8px">Hoy</button>
+              <span>· Hola, Mariel Moreta</span>
+            </p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+        section(
+          "p10",
+          "10 · Periodo en la tarjeta Cobrado",
+          "El header no cambia. El filtro vive donde importan los números (menos invasivo para el layout).",
+          "Contextual",
+          `
+          <div class="page-head__left">
+            <h1 class="font-brand">Dashboard</h1>
+            <p class="page-head__meta">Semana 1 · Hola, Mariel Moreta</p>
+          </div>
+          ${actionsHtml()}`,
+        ),
+      ].join("");
+
+      // Wire popovers 01–05, 07–09
+      for (const id of ["01", "02", "03", "04", "05", "07", "08", "09"]) {
+        const t = document.querySelector(`[data-t="${id}"]`);
+        const p = document.querySelector(`[data-p="${id}"]`);
+        if (!t || !p) continue;
+        attachPopover(t, p);
+        renderYearMonthPanel(p, (item) => {
+          announce(item);
+          syncLabels();
+        });
+      }
+
+      // Micro step
+      document.querySelectorAll("[data-prev]").forEach((btn) => {
+        btn.addEventListener("click", () => PeriodStore.step(1));
+      });
+      document.querySelectorAll("[data-next]").forEach((btn) => {
+        btn.addEventListener("click", () => PeriodStore.step(-1));
+      });
+
+      // Hoy
+      document.querySelectorAll("[data-hoy]").forEach((btn) => {
+        btn.addEventListener("click", () => PeriodStore.set(2026, 12));
+      });
+
+      // Native selects (06)
+      const yearSel = document.querySelector("[data-year-sel]");
+      const monthSel = document.querySelector("[data-month-sel]");
+      function fillSelects() {
+        const cur = PeriodStore.get();
+        yearSel.innerHTML = PeriodStore.years()
+          .map(
+            (y) =>
+              `<option value="${y}" ${y === cur.y ? "selected" : ""}>${y}</option>`,
+          )
+          .join("");
+        monthSel.innerHTML = PeriodStore.monthsForYear(cur.y)
+          .map(
+            (p) =>
+              `<option value="${p.m}" ${p.m === cur.m ? "selected" : ""}>${labelLong(p).split(" ")[0]}</option>`,
+          )
+          .join("");
+      }
+      yearSel.addEventListener("change", () => {
+        const y = Number(yearSel.value);
+        const months = PeriodStore.monthsForYear(y);
+        const cur = PeriodStore.get();
+        const pick = months.find((p) => p.m === cur.m) || months[0];
+        PeriodStore.set(pick.y, pick.m);
+      });
+      monthSel.addEventListener("change", () => {
+        PeriodStore.set(Number(yearSel.value), Number(monthSel.value));
+      });
+      fillSelects();
+
+      // Proposal 10: inject period into cobrado card of that section only
+      const p10 = document.getElementById("p10");
+      const cobrado = p10.querySelector(".card-cobrado");
+      const wrap = document.createElement("div");
+      wrap.className = "q-wrap";
+      wrap.style.marginTop = "8px";
+      wrap.innerHTML = `
+        <button type="button" class="q-card-period" data-t="10">Periodo · <span data-card-label>${labelShort(PeriodStore.get())}</span> ▾</button>
+        <div data-popover data-p="10"></div>`;
+      cobrado.insertBefore(wrap, cobrado.querySelector(".card__hint"));
+      const t10 = wrap.querySelector("[data-t='10']");
+      const p10pop = wrap.querySelector("[data-p='10']");
+      attachPopover(t10, p10pop);
+      renderYearMonthPanel(p10pop, (item) => {
+        announce(item);
+        syncLabels();
+      });
+
+      function syncLabels() {
+        const item = PeriodStore.get();
+        const long = labelLong(item);
+        const short = labelShort(item);
+        document
+          .querySelectorAll(
+            "[data-t='01'],[data-t='03'],[data-t='05'],[data-t='08'],[data-t='09']",
+          )
+          .forEach((el) => {
+            el.innerHTML = `${long}<span class="q-link__caret">▾</span>`;
+          });
+        document.querySelectorAll("[data-t='02']").forEach((el) => {
+          el.textContent = `${short} ▾`;
+        });
+        document.querySelectorAll("[data-t='07']").forEach((el) => {
+          el.textContent = `Registros · ${short} ▾`;
+        });
+        document.querySelectorAll("[data-meta-label]").forEach((el) => {
+          el.textContent = long;
+        });
+        document.querySelectorAll("[data-card-label]").forEach((el) => {
+          el.textContent = short;
+        });
+        document.querySelectorAll("[data-hoy]").forEach((el) => {
+          el.hidden = PeriodStore.isCurrent();
+        });
+        const atEnd = PeriodStore.index >= PeriodStore.list().length - 1;
+        const atStart = PeriodStore.index <= 0;
+        document.querySelectorAll("[data-prev]").forEach((b) => {
+          b.disabled = atEnd;
+        });
+        document.querySelectorAll("[data-next]").forEach((b) => {
+          b.disabled = atStart;
+        });
+        fillSelects();
+      }
+
+      PeriodStore.on((item) => {
+        announce(item);
+        syncLabels();
+      });
+
+      bindKpis(gallery);
+      closeAllPopovers();
+    </script>
+  </body>
+</html>

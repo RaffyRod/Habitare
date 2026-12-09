@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C · Scrubber · Month slider</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_frame.css" />
+    <link rel="stylesheet" href="_sliders.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Propuestas</a></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">C · Scrubber</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: oscuro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell" id="root"></main>
+
+    <script type="module">
+      import {
+        MonthStore,
+        bindDashboardKpis,
+        wireThemeToggle,
+        labelLong,
+      } from "./_shared.js";
+      import { dashboardBody } from "./_shell.js";
+
+      const max = MonthStore.list().length - 1;
+
+      document.getElementById("root").innerHTML = dashboardBody(`
+        <div class="ms-scrub" role="group" aria-label="Mes del dashboard">
+          <div class="ms-scrub__top">
+            <div class="ms-scrub__label" id="label">Diciembre 2026</div>
+            <div class="ms-scrub__hint" id="hint">Mes actual</div>
+          </div>
+          <input id="range" type="range" min="0" max="${max}" value="0" step="1" aria-label="Deslizar mes" />
+        </div>
+      `);
+
+      const range = document.getElementById("range");
+      const label = document.getElementById("label");
+      const hint = document.getElementById("hint");
+
+      // Range is inverted visually: 0 left = oldest, max right = current
+      range.addEventListener("input", () => {
+        const inverted = max - Number(range.value);
+        MonthStore.go(inverted);
+      });
+
+      MonthStore.on((item, store) => {
+        label.textContent = labelLong(item);
+        hint.textContent = store.isCurrent()
+          ? "Mes actual"
+          : `${store.index} mes${store.index === 1 ? "" : "es"} atrás`;
+        range.value = String(max - store.index);
+        const receipts = document.querySelector("[data-kpi-receipts]");
+        if (receipts) {
+          receipts.textContent = String(
+            store.isCurrent() ? 0 : 18 + ((12 - store.index) % 7),
+          );
+        }
+      });
+
+      bindDashboardKpis();
+      wireThemeToggle(document.getElementById("theme"));
+    </script>
+  </body>
+</html>

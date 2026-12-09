@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>E · Timeline · Month slider</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_frame.css" />
+    <link rel="stylesheet" href="_sliders.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <strong
+        ><a href="index.html" style="color: inherit">← Propuestas</a></strong
+      >
+      <div class="demo-actions">
+        <span class="chip">E · Timeline</span>
+        <button type="button" class="btn btn-soft" id="theme">
+          Tema: oscuro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell" id="root"></main>
+
+    <script type="module">
+      import {
+        MonthStore,
+        bindDashboardKpis,
+        wireThemeToggle,
+        labelLong,
+        labelShort,
+      } from "./_shared.js";
+      import { dashboardBody } from "./_shell.js";
+
+      document.getElementById("root").innerHTML = dashboardBody(`
+        <div class="ms-dots" role="group" aria-label="Mes del dashboard">
+          <div class="ms-dots__label" id="label">Diciembre 2026</div>
+          <div class="ms-dots__row">
+            <button type="button" class="ms-dots__nav" id="prev" aria-label="Mes anterior">‹</button>
+            <div class="ms-dots__rail" id="rail"></div>
+            <button type="button" class="ms-dots__nav" id="next" aria-label="Mes siguiente">›</button>
+          </div>
+        </div>
+      `);
+
+      const rail = document.getElementById("rail");
+      const label = document.getElementById("label");
+      const prev = document.getElementById("prev");
+      const next = document.getElementById("next");
+
+      // Show newest → oldest left-to-right for reading “towards the past”
+      MonthStore.list().forEach((item, i) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "ms-dots__dot";
+        dot.setAttribute("aria-label", labelLong(item));
+        dot.dataset.tip = labelShort(item);
+        dot.addEventListener("click", () => MonthStore.go(i));
+        rail.appendChild(dot);
+      });
+
+      prev.addEventListener("click", () => MonthStore.prev());
+      next.addEventListener("click", () => MonthStore.next());
+
+      MonthStore.on((item, store) => {
+        label.textContent = labelLong(item);
+        prev.disabled = !store.canPrev();
+        next.disabled = !store.canNext();
+        [...rail.children].forEach((el, i) => {
+          el.setAttribute("aria-current", i === store.index ? "true" : "false");
+        });
+        const receipts = document.querySelector("[data-kpi-receipts]");
+        if (receipts) {
+          receipts.textContent = String(
+            store.isCurrent() ? 0 : 18 + ((12 - store.index) % 7),
+          );
+        }
+      });
+
+      bindDashboardKpis();
+      wireThemeToggle(document.getElementById("theme"));
+    </script>
+  </body>
+</html>
