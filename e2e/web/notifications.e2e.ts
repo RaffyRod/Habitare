@@ -56,7 +56,7 @@ test.describe("Notificaciones", () => {
     await allure.story("Porcentaje y montos");
     await allure.severity("critical");
 
-    const tenant = page.getByLabel("Inquilino");
+    const tenant = page.locator("#n-tenant");
     await expect(tenant).not.toHaveValue("");
     const current = page.getByLabel("Monto alquiler actual");
     const next = page.getByLabel("Nuevo monto alquiler");

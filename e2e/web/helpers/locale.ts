@@ -198,31 +198,14 @@ export async function goToLocalized(
               : "nav.config";
     await page.getByRole("menuitem", { name: copy.t(menuKey) }).click();
   } else {
-    const shortKey = navShortKey(path);
     await page
       .getByRole("navigation", { name: copy.t("nav.sections") })
-      .getByRole("link", { name: copy.t(shortKey), exact: true })
+      .locator(`a[href="${path}"]`)
       .click();
   }
   await expect(page).toHaveURL(
     new RegExp(`${path.replace("/", "\\/")}(\\?|$)`),
   );
-}
-
-function navShortKey(path: string): MessageKey {
-  const map: Record<string, MessageKey> = {
-    "/dashboard": "nav.dashboardShort",
-    "/inquilinos": "nav.tenantsShort",
-    "/contratos": "nav.contractsShort",
-    "/recibo": "nav.receipts_newShort",
-    "/notificaciones": "nav.notificationsShort",
-    "/historial": "nav.receipts_historyShort",
-    "/pagos": "nav.paymentsShort",
-    "/mantenimientos": "nav.maintenanceShort",
-  };
-  const key = map[path];
-  if (!key) throw new Error(`No nav short key for ${path}`);
-  return key;
 }
 
 /**
