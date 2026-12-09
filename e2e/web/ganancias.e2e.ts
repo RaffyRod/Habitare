@@ -214,14 +214,14 @@ test.describe("Ganancias", () => {
 
     const extraIncome = 3_500.75;
     const isoDay = `${seeded.year}-${String(seeded.month).padStart(2, "0")}-20`;
-    const stamp = Date.now().toString().slice(-5);
+    const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
     const extraTenant = await request.post(
       "http://127.0.0.1:8787/api/tenants",
       {
         headers: { Authorization: `Bearer ${seeded.token}` },
         data: {
           section: "G",
-          apartment: `X${stamp}`,
+          apartment: `X${stamp.slice(-6).toUpperCase()}`,
           fullName: `E2E Extra ${stamp}`,
           phone: null,
           rentAmount: extraIncome,

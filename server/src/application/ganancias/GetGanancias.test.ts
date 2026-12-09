@@ -438,6 +438,38 @@ describe("GetGanancias", () => {
     expect(toCents(report.structure.income)).toBe(toCents(10_000));
   });
 
+  it("excludes inactive tenant cobrado from structure but keeps the row", async () => {
+    const inactiveB: Tenant = {
+      ...tenantB,
+      isActive: false,
+      inactiveFrom: "2026-02-01",
+    };
+    const uc = new GetGanancias(
+      new MemoryTenants([tenantA, inactiveB]),
+      new MemoryReceipts([
+        receipt({
+          tenantId: tenantA.id,
+          amount: 10_000,
+          periodMonth: 3,
+          status: "pagado",
+        }),
+        receipt({
+          tenantId: inactiveB.id,
+          amount: 12_000,
+          periodMonth: 3,
+          status: "pagado",
+        }),
+      ]),
+      new MemoryMaintenance([]),
+      new MemoryLegal([]),
+    );
+    const report = await uc.execute("admin", [], { year: 2026, month: 3 });
+    expect(toCents(report.structure.income)).toBe(toCents(10_000));
+    const rowB = report.apartments.find((r) => r.key === "B|2B");
+    expect(rowB?.isActive).toBe(false);
+    expect(toCents(rowB?.income ?? 0)).toBe(toCents(12_000));
+  });
+
   it("keeps year structure net equal to sum of monthly nets", async () => {
     const withYearMaint: MaintenanceReport[] = [
       ...maintenance,

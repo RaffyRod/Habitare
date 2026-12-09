@@ -292,10 +292,13 @@ export class GetGanancias {
           : a.section.localeCompare(b.section, "es"),
       );
 
+    // Hero / structure matches Dashboard Cobrado: active tenants only.
+    // Inactive rows stay in the table when they have activity.
     let incomeCents = 0;
     let maintAptsCents = 0;
     let legalCents = 0;
     for (const row of apartments) {
+      if (!row.isActive) continue;
       incomeCents += toCents(row.income);
       maintAptsCents += toCents(row.maint);
       legalCents += toCents(row.legal);
@@ -367,7 +370,7 @@ export class GetGanancias {
       mode,
       formulaLead: mode === "year" ? "Valores de los 12 meses" : "",
       formula:
-        "Alquiler cobrado (pagado + abonos) − mant. aptos − mant. áreas − legales",
+        "Alquiler cobrado de activos (pagado + abonos) − mant. aptos − mant. áreas − legales",
       structure,
       apartments,
       bestApt,
@@ -397,7 +400,7 @@ export class GetGanancias {
         if (collected <= 0) continue;
         if (r.periodYear !== year || r.periodMonth !== m) continue;
         const tenant = tenantsById.get(r.tenantId);
-        if (!tenant) continue;
+        if (!tenant?.isActive) continue;
         const key = aptKey(tenant.section, tenant.apartment);
         incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + collected);
       }
@@ -424,11 +427,16 @@ export class GetGanancias {
         const d = new Date(e.expenseDate + "T12:00:00");
         if (d.getFullYear() !== year || d.getMonth() + 1 !== m) continue;
         const tenant = tenantsById.get(e.tenantId);
-        if (!tenant) continue;
+        if (!tenant?.isActive) continue;
         const key = aptKey(tenant.section, tenant.apartment);
         legalByApt.set(key, (legalByApt.get(key) ?? 0) + toCents(e.amount));
       }
 
+      const activeKeys = new Set(
+        tenantList
+          .filter((t) => t.isActive)
+          .map((t) => aptKey(t.section, t.apartment)),
+      );
       let incomeCents = 0;
       let maintAptsCents = 0;
       let legalCents = 0;
@@ -438,6 +446,7 @@ export class GetGanancias {
         ...legalByApt.keys(),
       ]);
       for (const key of keys) {
+        if (!activeKeys.has(key)) continue;
         incomeCents += incomeByApt.get(key) ?? 0;
         maintAptsCents += maintByApt.get(key) ?? 0;
         legalCents += legalByApt.get(key) ?? 0;
@@ -462,7 +471,6 @@ export class GetGanancias {
       });
     }
 
-    void tenantList;
     return points;
   }
 }
