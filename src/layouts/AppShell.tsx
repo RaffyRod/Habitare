@@ -238,6 +238,7 @@ export function AppShell() {
                 key={item.to}
                 to={item.to}
                 title={t(navLabelKey(item.id))}
+                aria-label={t(navLabelKey(item.id))}
                 className={({ isActive }) =>
                   [
                     "flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-2 text-center text-[0.68rem] font-bold leading-tight transition",
@@ -252,8 +253,9 @@ export function AppShell() {
                 <span className="text-base" aria-hidden>
                   {item.icon}
                 </span>
-                <span className="hidden sm:inline">{short}</span>
-                <span className="sm:hidden">{short.slice(0, 6)}</span>
+                <span className="hidden sm:inline" aria-hidden>
+                  {short}
+                </span>
               </NavLink>
             );
           })}

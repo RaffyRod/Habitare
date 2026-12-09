@@ -257,6 +257,18 @@ export async function createServer(
       });
       return;
     }
+    if (error instanceof z.ZodError) {
+      const first = error.issues[0];
+      reply.code(400).send({
+        error: "VALIDATION",
+        message: first?.message || "Solicitud inválida",
+        details: error.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+      return;
+    }
     const mapped = mapHttpError(
       error as { statusCode?: number; message?: string },
     );

@@ -1327,15 +1327,21 @@ input[type="range"]::-moz-range-thumb,
   max-width: 100%;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--hero-fg) 18%, transparent);
-  border: 1px solid var(--hero-ring);
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.9);
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   line-height: 1.25;
-  color: var(--hero-fg);
+  color: #0f3d2c;
   text-shadow: none;
+}
+.ganancias-hero--out .ganancias-hero__lead {
+  color: #9f1239;
+}
+.ganancias-hero--gap .ganancias-hero__lead {
+  color: #5c4210;
 }
 
 .ganancias-hero__chip {

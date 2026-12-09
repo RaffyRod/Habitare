@@ -48,6 +48,10 @@ export async function openAccountMenu(page: Page): Promise<void> {
  */
 export async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto("/login");
+  await page.evaluate(() => {
+    sessionStorage.removeItem("habitare-auth-session");
+  });
+  await page.goto("/login");
   await page.getByRole("textbox", { name: "Usuario" }).fill(ADMIN_USER);
   await page.locator("#pass").fill(ADMIN_PASS);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
@@ -62,7 +66,7 @@ export async function loginAsAdmin(page: Page): Promise<void> {
 }
 
 /**
- * Client-side nav after login (auth is in-memory; full reload would drop session).
+ * Client-side nav after login (prefers SPA clicks; session also survives reload via sessionStorage).
  */
 export async function goTo(page: Page, path: AppPath): Promise<void> {
   const accountLabel = ACCOUNT_MENU[path];

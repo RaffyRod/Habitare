@@ -23,6 +23,7 @@ import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
 import { userHas } from "../lib/auth";
 import { getDefaultBillingPeriod } from "../lib/billingPeriod";
+import { pickBestApt, pickWorstApt } from "../lib/gananciasRank";
 import { formatRd } from "../lib/money";
 import { TABLE_PAGE_SIZE } from "../lib/tablePagination";
 
@@ -47,6 +48,7 @@ type AptRow = {
   section: string;
   apartment: string;
   tenantName: string;
+  isActive?: boolean;
   income: number;
   maint: number;
   legal: number;
@@ -55,6 +57,30 @@ type AptRow = {
   gain: number;
   faltante: number;
 };
+
+/** Hero totals scoped to the apartment filter (areas omitted when filtered). */
+function structureFromScope(
+  rows: AptRow[],
+  areasWhenUnfiltered: number,
+  filterActive: boolean,
+): StructureMoney {
+  const income = rows.reduce((sum, row) => sum + row.income, 0);
+  const maintApts = rows.reduce((sum, row) => sum + row.maint, 0);
+  const legal = rows.reduce((sum, row) => sum + row.legal, 0);
+  const maintAreas = filterActive ? 0 : areasWhenUnfiltered;
+  const egresos = maintApts + maintAreas + legal;
+  const net = income - egresos;
+  return {
+    income,
+    maintApts,
+    maintAreas,
+    legal,
+    egresos,
+    net,
+    gain: Math.max(0, net),
+    faltante: Math.max(0, -net),
+  };
+}
 
 type MonthPoint = {
   month: number;
@@ -272,12 +298,22 @@ export function GananciasPage() {
     });
   }, [report?.apartments, aptFilterQuery]);
 
+  const scopeApts = useMemo(() => {
+    const rows = report?.apartments ?? [];
+    if (selectedAptKeys == null) return rows;
+    return rows.filter((row) => selectedAptKeys.includes(row.key));
+  }, [report?.apartments, selectedAptKeys]);
+
+  const rankPool = useMemo(() => {
+    const active = scopeApts.filter((row) => row.isActive !== false);
+    return active.length > 0 ? active : scopeApts;
+  }, [scopeApts]);
+
+  const scopedBestApt = useMemo(() => pickBestApt(rankPool), [rankPool]);
+  const scopedWorstApt = useMemo(() => pickWorstApt(rankPool), [rankPool]);
+
   const filteredApts = useMemo(() => {
-    const rows = [...(report?.apartments ?? [])];
-    const matched =
-      selectedAptKeys == null
-        ? rows
-        : rows.filter((row) => selectedAptKeys.includes(row.key));
+    const matched = [...scopeApts];
 
     const dir = sortDir === "desc" ? -1 : 1;
     matched.sort((a, b) => {
@@ -299,7 +335,7 @@ export function GananciasPage() {
       return 0;
     });
     return matched;
-  }, [report?.apartments, selectedAptKeys, sortKey, sortDir]);
+  }, [scopeApts, sortKey, sortDir]);
 
   function isAptChecked(key: string): boolean {
     if (selectedAptKeys == null) return true;
@@ -347,7 +383,11 @@ export function GananciasPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const structure = report?.structure;
+  const structure = useMemo(() => {
+    if (!report) return null;
+    if (!aptFilterActive) return report.structure;
+    return structureFromScope(scopeApts, report.structure.maintAreas, true);
+  }, [aptFilterActive, report, scopeApts]);
   const periodLabel =
     mode === "year"
       ? `${t("common.year")} ${year}`
@@ -555,23 +595,28 @@ export function GananciasPage() {
             <span className="tone-pill tone-pill--gain">
               {t("pages.earnings.bestApt")}
             </span>
-            {report?.bestApt ? (
+            <p className="mt-1 text-[0.68rem] font-extrabold uppercase tracking-wide text-[var(--muted)]">
+              {aptFilterActive
+                ? t("pages.earnings.rankScopeFilter")
+                : t("pages.earnings.rankScopeAll")}
+            </p>
+            {scopedBestApt ? (
               <>
                 <h3 className="font-brand mt-2 text-xl font-semibold text-[var(--ink)] dark:text-white">
-                  {report.bestApt.section}
-                  {report.bestApt.apartment}
+                  {scopedBestApt.section}
+                  {scopedBestApt.apartment}
                 </h3>
                 <p className="text-sm font-medium text-[var(--ink)] dark:text-white">
-                  {report.bestApt.tenantName}
+                  {scopedBestApt.tenantName}
                 </p>
                 <p
                   className={`mt-2 text-xl font-extrabold ${
-                    report.bestApt.gain === 0
+                    scopedBestApt.gain === 0
                       ? "text-[var(--ink)] dark:text-white"
-                      : moneyClass(report.bestApt.gain)
+                      : moneyClass(scopedBestApt.gain)
                   }`}
                 >
-                  {formatRd(report.bestApt.gain)}
+                  {formatRd(scopedBestApt.gain)}
                 </p>
               </>
             ) : (
@@ -586,23 +631,28 @@ export function GananciasPage() {
             <span className="inline-flex rounded-full bg-black/[0.06] px-2.5 py-1 text-xs font-extrabold text-[var(--ink)] dark:bg-white/15 dark:text-white">
               {t("pages.earnings.worstApt")}
             </span>
-            {report?.worstApt ? (
+            <p className="mt-1 text-[0.68rem] font-extrabold uppercase tracking-wide text-[var(--muted)]">
+              {aptFilterActive
+                ? t("pages.earnings.rankScopeFilter")
+                : t("pages.earnings.rankScopeAll")}
+            </p>
+            {scopedWorstApt ? (
               <>
                 <h3 className="font-brand mt-2 text-xl font-semibold text-[var(--ink)] dark:text-white">
-                  {report.worstApt.section}
-                  {report.worstApt.apartment}
+                  {scopedWorstApt.section}
+                  {scopedWorstApt.apartment}
                 </h3>
                 <p className="text-sm font-medium text-[var(--ink)] dark:text-white">
-                  {report.worstApt.tenantName}
+                  {scopedWorstApt.tenantName}
                 </p>
                 <p
                   className={`mt-2 text-xl font-extrabold ${
-                    report.worstApt.gain === 0
+                    scopedWorstApt.gain === 0
                       ? "text-[var(--ink)] dark:text-white"
-                      : moneyClass(report.worstApt.gain)
+                      : moneyClass(scopedWorstApt.gain)
                   }`}
                 >
-                  {formatRd(report.worstApt.gain)}
+                  {formatRd(scopedWorstApt.gain)}
                 </p>
               </>
             ) : (

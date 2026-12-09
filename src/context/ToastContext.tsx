@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useLocale } from "./LocaleContext";
 
 export type ToastTone = "ok" | "error" | "info";
 
@@ -27,6 +28,7 @@ const ToastContext = createContext<ToastApi | null>(null);
 const DISMISS_MS = 3800;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
   const [items, setItems] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: string) => {
@@ -60,38 +62,38 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         aria-relevant="additions"
       >
-        {items.map((t) => (
+        {items.map((item) => (
           <div
-            key={t.id}
+            key={item.id}
             role="status"
             className={`pointer-events-auto flex items-start gap-3 rounded-2xl border-2 px-4 py-3.5 shadow-[0_12px_40px_rgba(6,38,28,0.22)] ring-1 ring-black/5 ${
-              t.tone === "error"
+              item.tone === "error"
                 ? "border-red-500 bg-red-100 text-red-950"
-                : t.tone === "info"
+                : item.tone === "info"
                   ? "border-sky-500 bg-sky-100 text-sky-950"
                   : "border-[var(--green-700)] bg-[#eef7f1] text-[var(--green-900)]"
             }`}
           >
             <span
               className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-black text-white ${
-                t.tone === "error"
+                item.tone === "error"
                   ? "bg-red-600"
-                  : t.tone === "info"
+                  : item.tone === "info"
                     ? "bg-sky-600"
                     : "bg-[var(--green-700)]"
               }`}
               aria-hidden
             >
-              {t.tone === "error" ? "!" : t.tone === "info" ? "i" : "✓"}
+              {item.tone === "error" ? "!" : item.tone === "info" ? "i" : "✓"}
             </span>
             <p className="min-w-0 flex-1 text-[0.95rem] font-bold leading-snug">
-              {t.message}
+              {item.message}
             </p>
             <button
               type="button"
               className="shrink-0 rounded-lg border border-black/10 bg-[var(--field)] px-2 py-1 text-xs font-bold hover:bg-[var(--surface-muted)] dark:border-white/15"
-              onClick={() => dismiss(t.id)}
-              aria-label="Cerrar aviso"
+              onClick={() => dismiss(item.id)}
+              aria-label={t("toast.dismiss")}
             >
               ✕
             </button>

@@ -34,42 +34,68 @@ export const createTenantBodySchema = z.object({
 
 export const updateTenantBodySchema = createTenantBodySchema.partial();
 
-export const createReceiptBodySchema = z.object({
-  tenantId: z.string().uuid(),
-  type: z.enum(["alquiler", "mantenimiento", "servicios", "otro", "deposito"]),
-  issueDate: z.string().date(),
-  periodYear: z.number().int().min(2000).max(2100),
-  periodMonth: z.number().int().min(1).max(12),
-  amount: z.number().nonnegative(),
-  status: z.enum(["pagado", "parcial", "pendiente"]).default("pagado"),
-  details: z
-    .object({
-      kind: z.enum(["deposito", "mensualidad"]).optional(),
-      amounts: z.array(z.number().nonnegative()).min(1).max(12).optional(),
-      receivedFrom: z.string().max(200).optional(),
-      deliveredTo: z.string().max(200).optional(),
-      payMethod: z.string().max(120).optional(),
-      bankRef: z.string().max(200).optional(),
-      notes: z.string().max(100).optional(),
-      amountWords: z.string().max(500).optional(),
-      unitLabel: z.string().max(120).optional(),
-      address: z.string().max(300).optional(),
-      city: z.string().max(120).optional(),
-      cobro: z
-        .object({
-          confirmedStatus: z
-            .enum(["pagado", "parcial", "pendiente"])
-            .optional(),
-          partialAmount: z.number().nonnegative().optional(),
-          partialDate: z.string().date().optional(),
-          remainingAmount: z.number().nonnegative().optional(),
-          dueDate: z.string().date().optional(),
-        })
-        .optional(),
-    })
-    .optional()
-    .nullable(),
-});
+export const createReceiptBodySchema = z
+  .object({
+    tenantId: z.string().uuid(),
+    type: z.enum([
+      "alquiler",
+      "mantenimiento",
+      "servicios",
+      "otro",
+      "deposito",
+    ]),
+    issueDate: z.string().date(),
+    periodYear: z.number().int().min(2000).max(2100),
+    periodMonth: z.number().int().min(1).max(12),
+    amount: z.number().nonnegative(),
+    status: z.enum(["pagado", "parcial", "pendiente"]).default("pagado"),
+    details: z
+      .object({
+        kind: z.enum(["deposito", "mensualidad"]).optional(),
+        amounts: z.array(z.number().nonnegative()).min(1).max(12).optional(),
+        receivedFrom: z.string().max(200).optional(),
+        deliveredTo: z.string().max(200).optional(),
+        payMethod: z.string().max(120).optional(),
+        bankRef: z.string().max(200).optional(),
+        notes: z.string().max(100).optional(),
+        amountWords: z.string().max(500).optional(),
+        unitLabel: z.string().max(120).optional(),
+        address: z.string().max(300).optional(),
+        city: z.string().max(120).optional(),
+        partialAmount: z.number().nonnegative().optional(),
+        cobro: z
+          .object({
+            confirmedStatus: z
+              .enum(["pagado", "parcial", "pendiente"])
+              .optional(),
+            partialAmount: z.number().nonnegative().optional(),
+            partialDate: z.string().date().optional(),
+            remainingAmount: z.number().nonnegative().optional(),
+            dueDate: z.string().date().optional(),
+          })
+          .optional(),
+      })
+      .optional()
+      .nullable(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status !== "parcial") return;
+    const fromCobro = data.details?.cobro?.partialAmount;
+    const direct = data.details?.partialAmount;
+    const partial =
+      typeof fromCobro === "number" && Number.isFinite(fromCobro)
+        ? fromCobro
+        : typeof direct === "number" && Number.isFinite(direct)
+          ? direct
+          : null;
+    if (partial == null || partial <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "parcial requiere details.cobro.partialAmount > 0",
+        path: ["details", "cobro", "partialAmount"],
+      });
+    }
+  });
 
 export const updateReceiptBodySchema = z.object({
   type: z.enum(["alquiler", "mantenimiento", "servicios", "otro", "deposito"]),

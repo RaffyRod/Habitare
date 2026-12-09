@@ -57,6 +57,15 @@ type MonthCollected = {
   income: number;
 };
 
+type AptIncomeRow = {
+  key: string;
+  income: number;
+};
+
+function aptKey(section: string, apartment: string): string {
+  return `${section.trim().toUpperCase()}|${apartment.trim().toUpperCase()}`;
+}
+
 function daysUntil(isoDate: string, now = new Date()): number {
   const end = new Date(`${isoDate}T12:00:00`);
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -84,6 +93,8 @@ export function DashboardPage() {
   const month = period.month;
 
   const [collectedMonth, setCollectedMonth] = useState<number | null>(null);
+  /** Per-unit cobrado from Contabilidad — used so Falta ignores inactive tenants. */
+  const [aptIncomes, setAptIncomes] = useState<AptIncomeRow[]>([]);
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
   const [availablePeriods, setAvailablePeriods] = useState<DashboardPeriod[]>(
@@ -152,15 +163,23 @@ export function DashboardPage() {
         month: String(month),
       });
       tasks.push(
-        apiRequest<{ structure: MonthCollected }>(
-          `/api/ganancias?${params.toString()}`,
-          { token },
-        ).then((data) => {
-          if (!cancelled) setCollectedMonth(data.structure.income);
+        apiRequest<{
+          structure: MonthCollected;
+          apartments: AptIncomeRow[];
+        }>(`/api/ganancias?${params.toString()}`, { token }).then((data) => {
+          if (cancelled) return;
+          setCollectedMonth(data.structure.income);
+          setAptIncomes(
+            (data.apartments ?? []).map((a) => ({
+              key: a.key,
+              income: Number(a.income) || 0,
+            })),
+          );
         }),
       );
     } else {
       setCollectedMonth(null);
+      setAptIncomes([]);
     }
 
     if (canViewTenants) {
@@ -298,22 +317,44 @@ export function DashboardPage() {
     [activeTenants],
   );
 
+  const activeCollectedMonth = useMemo(() => {
+    if (collectedMonth == null) return null;
+    const activeKeys = new Set(
+      activeTenants.map((t) => aptKey(t.section, t.apartment)),
+    );
+    if (activeKeys.size === 0) return 0;
+    return aptIncomes
+      .filter((row) => activeKeys.has(row.key))
+      .reduce((sum, row) => sum + row.income, 0);
+  }, [activeTenants, aptIncomes, collectedMonth]);
+
   const pendingCollect =
-    canViewTenants && canReadGanancias && collectedMonth != null
-      ? Math.max(0, expectedMonthRent - collectedMonth)
+    canViewTenants && canReadGanancias && activeCollectedMonth != null
+      ? Math.max(0, expectedMonthRent - activeCollectedMonth)
       : null;
+
+  const collectedDisplay =
+    canReadGanancias && activeCollectedMonth != null
+      ? activeCollectedMonth
+      : collectedMonth;
 
   const collectedValue = loading
     ? "…"
-    : collectedMonth == null
+    : collectedDisplay == null
       ? "—"
-      : formatRd(collectedMonth);
+      : formatRd(collectedDisplay);
 
   const pendingCollectValue = loading
     ? "…"
     : pendingCollect == null
       ? "—"
       : formatRd(pendingCollect);
+
+  const noActiveCollections =
+    !loading &&
+    activeCollectedMonth != null &&
+    activeCollectedMonth === 0 &&
+    expectedMonthRent > 0;
 
   const monthName = (() => {
     const raw = new Date(year, month - 1, 1).toLocaleDateString(dateLocale, {
@@ -383,8 +424,8 @@ export function DashboardPage() {
                   className="dashboard-cobrado__value font-brand mt-1"
                   data-testid="dashboard-collected-month"
                   data-value={
-                    collectedMonth != null
-                      ? collectedMonth.toFixed(2)
+                    collectedDisplay != null
+                      ? collectedDisplay.toFixed(2)
                       : undefined
                   }
                 >
@@ -407,12 +448,10 @@ export function DashboardPage() {
 
           <article
             className={`dashboard-pending-collect rounded-2xl p-5 shadow-soft sm:p-6${
-              !loading && collectedMonth === 0
-                ? " dashboard-pending-collect--alert"
-                : ""
+              noActiveCollections ? " dashboard-pending-collect--alert" : ""
             }`}
             data-testid="dashboard-pending-collect-card"
-            data-alert={!loading && collectedMonth === 0 ? "true" : undefined}
+            data-alert={noActiveCollections ? "true" : undefined}
           >
             <div
               className="dashboard-money-card__label"

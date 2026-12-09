@@ -41,7 +41,7 @@ test.describe("Ganancias", () => {
       page.getByRole("heading", { name: "Total egresos" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Dinero faltante" }),
+      page.getByRole("heading", { name: "Déficit vs cobrado" }),
     ).toBeVisible();
     await expect(page.getByText("Mant. aptos").first()).toBeVisible();
     await expect(page.getByText("Mant. áreas").first()).toBeVisible();
@@ -57,7 +57,7 @@ test.describe("Ganancias", () => {
       page.getByRole("columnheader", { name: "Ganancia" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("columnheader", { name: "Faltante" }),
+      page.getByRole("columnheader", { name: "Alquiler pendiente" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /Tendencia/i }),
@@ -86,7 +86,7 @@ test.describe("Ganancias", () => {
       page.getByRole("heading", { name: "Ganancia neta" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Dinero faltante" }),
+      page.getByRole("heading", { name: "Déficit vs cobrado" }),
     ).toBeVisible();
   });
 

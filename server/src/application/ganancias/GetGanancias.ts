@@ -32,6 +32,8 @@ export type GananciasApartmentRow = {
   section: string;
   apartment: string;
   tenantName: string;
+  /** False when the unit’s tenant is baja — still listed if they have activity. */
+  isActive: boolean;
   income: number;
   maint: number;
   legal: number;
@@ -40,6 +42,25 @@ export type GananciasApartmentRow = {
   gain: number;
   faltante: number;
 };
+
+/**
+ * Months of expected rent in scope. Inactive tenants → 0 (no inflated pending).
+ * Year mode uses elapsed months in that calendar year (1–12).
+ */
+export function expectedRentMonthCount(
+  year: number,
+  month: number | null,
+  isActive: boolean,
+  now: Date = new Date(),
+): number {
+  if (!isActive) return 0;
+  if (month != null) return 1;
+  const cy = now.getFullYear();
+  const cm = now.getMonth() + 1;
+  if (year < cy) return 12;
+  if (year > cy) return 0;
+  return Math.min(12, Math.max(1, cm));
+}
 
 export type GananciasMonthPoint = {
   month: number;
@@ -245,7 +266,11 @@ export class GetGanancias {
           maintCents: maintByApt.get(key) ?? 0,
           legalCents: legalByApt.get(key) ?? 0,
         });
-        const monthsInScope = month == null ? 12 : 1;
+        const monthsInScope = expectedRentMonthCount(
+          year,
+          month ?? null,
+          Boolean(tenant?.isActive),
+        );
         const expectedRentCents =
           toCents(Number(tenant?.rentAmount) || 0) * monthsInScope;
         return {
@@ -253,6 +278,7 @@ export class GetGanancias {
           section: tenant?.section ?? section,
           apartment: tenant?.apartment ?? apartment,
           tenantName: tenant?.fullName ?? "—",
+          isActive: Boolean(tenant?.isActive),
           ...money,
           // Table "Faltante" = unpaid rent (expected − cobrado), not expense gap.
           faltante: fromCents(
@@ -282,8 +308,9 @@ export class GetGanancias {
       legalCents,
     });
 
-    const bestApt = pickBestApt(apartments);
-    const worstApt = pickWorstApt(apartments);
+    const rankPool = apartments.filter((row) => row.isActive);
+    const bestApt = pickBestApt(rankPool.length > 0 ? rankPool : apartments);
+    const worstApt = pickWorstApt(rankPool.length > 0 ? rankPool : apartments);
 
     const monthly = await this.buildMonthlySeries(
       year,
