@@ -69,9 +69,7 @@ class MemoryTenants implements TenantRepository {
 class MemoryUsers implements UserRepository {
   constructor(private readonly rows: UserWithSecrets[]) {}
   async findByUsername(username: string) {
-    return (
-      this.rows.find((u) => u.username === username.toLowerCase()) ?? null
-    );
+    return this.rows.find((u) => u.username === username.toLowerCase()) ?? null;
   }
   async findById(id: string) {
     const row = this.rows.find((u) => u.id === id);
@@ -200,5 +198,115 @@ describe("DeactivateTenant", () => {
         actorUsername: "admin",
       }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("marks unit Disponible when requested", async () => {
+    const tenants = new MemoryTenants({ ...activeTenant });
+    const audit = new MemoryAudit();
+    let unitNotes = "Unidad de Frank Encarnacion Pérez";
+    const units = {
+      list: async () => [],
+      findById: async () => null,
+      findBySectionApartment: async (section: string, apartment: string) =>
+        section === "A" && apartment === "1A"
+          ? {
+              id: "u1",
+              section: "A",
+              apartment: "1A",
+              notes: unitNotes,
+              isActive: true,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            }
+          : null,
+      create: async () => {
+        throw new Error("not used");
+      },
+      update: async (_id: string, input: { notes?: string | null }) => {
+        if (input.notes !== undefined) unitNotes = input.notes ?? "";
+        return {
+          id: "u1",
+          section: "A",
+          apartment: "1A",
+          notes: unitNotes,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+      },
+      delete: async () => false,
+    };
+    const useCase = new DeactivateTenant(
+      tenants,
+      new MemoryUsers([admin]),
+      hasher,
+      audit,
+      units,
+    );
+    await useCase.execute({
+      tenantId: "t1",
+      inactiveFrom: "2026-11-01",
+      adminPassword: "admin123",
+      markUnitAvailable: true,
+      actorRole: "admin",
+      actorUserId: "admin-1",
+      actorUsername: "admin",
+    });
+    expect(unitNotes).toBe("Disponible");
+    expect(audit.entries[0]?.metadata).toMatchObject({
+      markUnitAvailable: true,
+    });
+  });
+
+  it("writes localized Available note when provided", async () => {
+    const tenants = new MemoryTenants({ ...activeTenant });
+    let unitNotes = "Unit of Frank";
+    const units = {
+      list: async () => [],
+      findById: async () => null,
+      findBySectionApartment: async () => ({
+        id: "u1",
+        section: "A",
+        apartment: "1A",
+        notes: unitNotes,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+      create: async () => {
+        throw new Error("not used");
+      },
+      update: async (_id: string, input: { notes?: string | null }) => {
+        if (input.notes !== undefined) unitNotes = input.notes ?? "";
+        return {
+          id: "u1",
+          section: "A",
+          apartment: "1A",
+          notes: unitNotes,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+      },
+      delete: async () => false,
+    };
+    const useCase = new DeactivateTenant(
+      tenants,
+      new MemoryUsers([admin]),
+      hasher,
+      new MemoryAudit(),
+      units,
+    );
+    await useCase.execute({
+      tenantId: "t1",
+      inactiveFrom: "2026-11-01",
+      adminPassword: "admin123",
+      markUnitAvailable: true,
+      availableNote: "Available",
+      actorRole: "admin",
+      actorUserId: "admin-1",
+      actorUsername: "admin",
+    });
+    expect(unitNotes).toBe("Available");
   });
 });

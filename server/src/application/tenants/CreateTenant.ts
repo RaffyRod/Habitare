@@ -4,12 +4,17 @@ import type {
   Tenant,
   TenantRepository,
 } from "../../domain/tenant.js";
+import type { UnitRepository } from "../../domain/unit.js";
+import { syncUnitOccupancyNotes } from "../units/syncUnitOccupancyNotes.js";
 
 const PAYMENT_DAY_MIN = 1;
 const PAYMENT_DAY_MAX = 30;
 
 export class CreateTenant {
-  constructor(private readonly tenants: TenantRepository) {}
+  constructor(
+    private readonly tenants: TenantRepository,
+    private readonly units?: UnitRepository,
+  ) {}
 
   async execute(input: CreateTenantInput): Promise<Tenant> {
     if (!input.fullName.trim()) {
@@ -29,12 +34,21 @@ export class CreateTenant {
       throw new ValidationError("Alquiler no puede ser negativo");
     }
 
-    return this.tenants.create({
+    const created = await this.tenants.create({
       ...input,
       fullName: input.fullName.trim(),
       apartment: input.apartment.trim().toUpperCase(),
       section: input.section.trim().toUpperCase(),
       phone: input.phone?.trim() || null,
     });
+    if (this.units) {
+      await syncUnitOccupancyNotes(
+        this.units,
+        created.section,
+        created.apartment,
+        created.fullName,
+      );
+    }
+    return created;
   }
 }

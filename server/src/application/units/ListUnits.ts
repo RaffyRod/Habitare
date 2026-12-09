@@ -1,12 +1,36 @@
 import type { Unit, UnitRepository } from "../../domain/unit.js";
+import type { TenantRepository } from "../../domain/tenant.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { UserRole } from "../../domain/user.js";
 
-export class ListUnits {
-  constructor(private readonly units: UnitRepository) {}
+export type UnitListItem = Unit & {
+  occupiedBy: string | null;
+};
 
-  async execute(actorRole: UserRole): Promise<Unit[]> {
+function aptKey(section: string, apartment: string): string {
+  return `${section.trim().toUpperCase()}:${apartment.trim().toUpperCase()}`;
+}
+
+export class ListUnits {
+  constructor(
+    private readonly units: UnitRepository,
+    private readonly tenants: TenantRepository,
+  ) {}
+
+  async execute(actorRole: UserRole): Promise<UnitListItem[]> {
     assertCanPerform(actorRole, "read");
-    return this.units.list();
+    const [unitRows, tenantRows] = await Promise.all([
+      this.units.list(),
+      this.tenants.list(),
+    ]);
+    const occupied = new Map<string, string>();
+    for (const tenant of tenantRows) {
+      if (!tenant.isActive) continue;
+      occupied.set(aptKey(tenant.section, tenant.apartment), tenant.fullName);
+    }
+    return unitRows.map((unit) => ({
+      ...unit,
+      occupiedBy: occupied.get(aptKey(unit.section, unit.apartment)) ?? null,
+    }));
   }
 }

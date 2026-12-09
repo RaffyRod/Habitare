@@ -3,6 +3,7 @@ import type { TenantRepository } from "../../domain/tenant.js";
 import type { UnitRepository } from "../../domain/unit.js";
 import type { UserRole } from "../../domain/user.js";
 import { ValidationError } from "../../domain/errors.js";
+import { syncUnitOccupancyNotes } from "../units/syncUnitOccupancyNotes.js";
 import {
   parseTenantImportFile,
   type ParsedImportRow,
@@ -88,6 +89,12 @@ export class ImportTenants {
           });
           created += 1;
         }
+        await syncUnitOccupancyNotes(
+          this.units,
+          row.section,
+          row.apartment,
+          row.fullName,
+        );
       } catch (err) {
         errors.push({
           row: row.sourceRow,

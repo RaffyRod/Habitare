@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A · Checkbox · Baja + Disponible</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <div
+        style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"
+      >
+        <a class="btn btn-soft" href="index.html">← Opciones</a>
+        <span class="chip">A · Checkbox en el modal</span>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="lang-toggle">ES</button>
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell stage">
+      <h1 class="font-brand" id="pageTitle">Opción A</h1>
+      <p class="preview-note" id="pageNote">
+        Una sola pantalla: al confirmar la baja, si la casilla está marcada, el
+        apto queda Disponible.
+      </p>
+    </main>
+
+    <div class="backdrop" id="modal">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h2 class="font-brand" id="mTitle">Dar de baja · Luis Luzon</h2>
+        <p class="sub" id="mHint">
+          Apto 1B · a partir de la fecha elegida no se generarán recibos ni se
+          contará a este inquilino. Confirma con tu contraseña de admin.
+        </p>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="date" id="lDate">Fecha de baja</label>
+            <input id="date" type="date" value="2026-12-09" />
+          </div>
+          <div class="field">
+            <label for="pass" id="lPass">Contraseña admin</label>
+            <input id="pass" type="password" value="••••••••" />
+          </div>
+        </div>
+
+        <div class="unit-box">
+          <strong id="unitTitle">Unidad 1B (sección B)</strong>
+          <p id="unitHint">
+            Hoy figura como ocupada. Puedes liberarla ahora o dejarla para
+            después.
+          </p>
+          <label class="check-row">
+            <input type="checkbox" id="markAvail" checked />
+            <span>
+              <span id="checkLabel">Marcar apto como Disponible</span>
+              <small id="checkHelp"
+                >Actualiza las notas del inventario. Si no marcas, queda “Por
+                liberar”.</small
+              >
+            </span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-danger" id="confirm">
+            Confirmar baja
+          </button>
+          <button type="button" class="btn btn-ghost" id="cancel">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const copy = {
+        es: {
+          pageTitle: "Opción A",
+          pageNote:
+            "Una sola pantalla: al confirmar la baja, si la casilla está marcada, el apto queda Disponible.",
+          mTitle: "Dar de baja · Luis Luzon",
+          mHint:
+            "Apto 1B · a partir de la fecha elegida no se generarán recibos ni se contará a este inquilino. Confirma con tu contraseña de admin.",
+          lDate: "Fecha de baja",
+          lPass: "Contraseña admin",
+          unitTitle: "Unidad 1B (sección B)",
+          unitHint:
+            "Hoy figura como ocupada. Puedes liberarla ahora o dejarla para después.",
+          checkLabel: "Marcar apto como Disponible",
+          checkHelp:
+            "Actualiza las notas del inventario. Si no marcas, queda “Por liberar”.",
+          confirm: "Confirmar baja",
+          cancel: "Cancelar",
+          toastOn: "Luis Luzon dado de baja · 1B marcada Disponible",
+          toastOff: "Luis Luzon dado de baja · 1B queda Por liberar",
+          theme: "Tema: claro",
+          themeDark: "Tema: oscuro",
+        },
+        en: {
+          pageTitle: "Option A",
+          pageNote:
+            "One screen: on confirm, if the box is checked, the unit becomes Available.",
+          mTitle: "Deactivate · Luis Luzon",
+          mHint:
+            "Apt 1B · from the chosen date no receipts will be generated and this tenant won’t be counted. Confirm with your admin password.",
+          lDate: "Deactivation date",
+          lPass: "Admin password",
+          unitTitle: "Unit 1B (section B)",
+          unitHint:
+            "Currently shown as occupied. Free it now or leave it for later.",
+          checkLabel: "Mark apt as Available",
+          checkHelp:
+            "Updates inventory notes. If unchecked, it stays “To release”.",
+          confirm: "Confirm deactivation",
+          cancel: "Cancel",
+          toastOn: "Luis Luzon deactivated · 1B marked Available",
+          toastOff: "Luis Luzon deactivated · 1B stays To release",
+          theme: "Theme: light",
+          themeDark: "Theme: dark",
+        },
+      };
+
+      let lang = "es";
+      const root = document.documentElement;
+      const toast = document.getElementById("toast");
+
+      function apply() {
+        const t = copy[lang];
+        for (const [id, key] of [
+          ["pageTitle", "pageTitle"],
+          ["pageNote", "pageNote"],
+          ["mTitle", "mTitle"],
+          ["mHint", "mHint"],
+          ["lDate", "lDate"],
+          ["lPass", "lPass"],
+          ["unitTitle", "unitTitle"],
+          ["unitHint", "unitHint"],
+          ["checkLabel", "checkLabel"],
+          ["checkHelp", "checkHelp"],
+          ["confirm", "confirm"],
+          ["cancel", "cancel"],
+        ]) {
+          document.getElementById(id).textContent = t[key];
+        }
+        document.getElementById("lang-toggle").textContent = lang.toUpperCase();
+        document.getElementById("theme-toggle").textContent =
+          root.getAttribute("data-theme") === "dark" ? t.themeDark : t.theme;
+        root.lang = lang;
+      }
+
+      document.getElementById("lang-toggle").onclick = () => {
+        lang = lang === "es" ? "en" : "es";
+        apply();
+      };
+      document.getElementById("theme-toggle").onclick = () => {
+        root.setAttribute(
+          "data-theme",
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark",
+        );
+        apply();
+      };
+      document.getElementById("confirm").onclick = () => {
+        const t = copy[lang];
+        toast.textContent = document.getElementById("markAvail").checked
+          ? t.toastOn
+          : t.toastOff;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2600);
+      };
+      apply();
+    </script>
+  </body>
+</html>

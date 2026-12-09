@@ -6,6 +6,7 @@ import {
 import type { AuditLogRepository } from "../../domain/audit.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type { Tenant, TenantRepository } from "../../domain/tenant.js";
+import type { UnitRepository } from "../../domain/unit.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
 
 export type DeactivateTenantCommand = {
@@ -15,11 +16,16 @@ export type DeactivateTenantCommand = {
   actorRole: UserRole;
   actorUserId: string;
   actorUsername: string;
+  /** When true, unit notes become Disponible/Available in the same action. */
+  markUnitAvailable?: boolean;
+  /** Localized note written when markUnitAvailable is true. */
+  availableNote?: string;
 };
 
 /**
  * Admin-only tenant baja: requires password confirmation and stop date.
  * Receipts and counting stop from inactiveFrom onward.
+ * Optionally marks the unit Disponible when the admin checks that box.
  */
 export class DeactivateTenant {
   constructor(
@@ -27,6 +33,7 @@ export class DeactivateTenant {
     private readonly users: UserRepository,
     private readonly passwords: PasswordHasher,
     private readonly audit: AuditLogRepository,
+    private readonly units?: UnitRepository,
   ) {}
 
   async execute(input: DeactivateTenantCommand): Promise<Tenant> {
@@ -77,14 +84,33 @@ export class DeactivateTenant {
       throw new NotFoundError("Inquilino no encontrado");
     }
 
+    const markAvailable = Boolean(input.markUnitAvailable);
+    if (markAvailable && this.units) {
+      const unit = await this.units.findBySectionApartment(
+        updated.section,
+        updated.apartment,
+      );
+      if (unit) {
+        const notes = input.availableNote?.trim() || "Disponible";
+        if ((unit.notes ?? "") !== notes) {
+          await this.units.update(unit.id, { notes });
+        }
+      }
+    }
+
     await this.audit.create({
       actorUserId: input.actorUserId,
       actorUsername: input.actorUsername,
       action: "deactivate",
       entityType: "tenant",
       entityId: updated.id,
-      summary: `Dio de baja a ${updated.fullName} (${updated.apartment}) desde ${input.inactiveFrom}`,
-      metadata: { inactiveFrom: input.inactiveFrom },
+      summary: markAvailable
+        ? `Dio de baja a ${updated.fullName} (${updated.apartment}) desde ${input.inactiveFrom} · unidad Disponible`
+        : `Dio de baja a ${updated.fullName} (${updated.apartment}) desde ${input.inactiveFrom}`,
+      metadata: {
+        inactiveFrom: input.inactiveFrom,
+        markUnitAvailable: markAvailable,
+      },
     });
 
     return updated;

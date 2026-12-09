@@ -23,6 +23,10 @@ import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { canManageUsers, userHas } from "../lib/auth";
+import {
+  formatReminderStartLabel,
+  loadReminderStartHour,
+} from "../lib/collectionReminders";
 import { paginateItems } from "../lib/tablePagination";
 import { parseTenantCsv } from "../lib/tenantCsv";
 import type { TenantDto } from "../types/tenant";
@@ -61,7 +65,7 @@ function fromTenant(t: TenantDto): TenantForm {
 
 export function InquilinosPage() {
   const { token, user } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const toast = useToast();
   const isAdmin = canManageUsers(user);
   const canCreate = userHas(user, "tenants.create");
@@ -73,7 +77,18 @@ export function InquilinosPage() {
   const [section, setSection] = useState("all");
   const [contract, setContract] = useState("all");
   const [expiry, setExpiry] = useState("all");
-  const [sort, setSort] = useState("apt");
+  type SortKey =
+    | "section"
+    | "apt"
+    | "name"
+    | "phone"
+    | "amount"
+    | "payDay"
+    | "expiry"
+    | "status";
+  type SortDir = "asc" | "desc";
+  const [sortKey, setSortKey] = useState<SortKey>("apt");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,6 +102,7 @@ export function InquilinosPage() {
     new Date().toISOString().slice(0, 10),
   );
   const [bajaPassword, setBajaPassword] = useState("");
+  const [bajaMarkAvailable, setBajaMarkAvailable] = useState(true);
   const [bajaBusy, setBajaBusy] = useState(false);
 
   async function reload() {
@@ -143,21 +159,44 @@ export function InquilinosPage() {
       );
     });
 
+    const dir = sortDir === "asc" ? 1 : -1;
     return [...list].sort((a, b) => {
-      if (sort === "name") return a.fullName.localeCompare(b.fullName, "es");
-      if (sort === "amount") return b.rentAmount - a.rentAmount;
-      if (sort === "expiry") {
-        const ae = a.contractExpiresOn ?? "";
-        const be = b.contractExpiresOn ?? "";
-        return ae.localeCompare(be);
+      let cmp = 0;
+      if (sortKey === "section") {
+        cmp = a.section.localeCompare(b.section, "es");
+      } else if (sortKey === "name") {
+        cmp = a.fullName.localeCompare(b.fullName, "es");
+      } else if (sortKey === "phone") {
+        cmp = (a.phone ?? "").localeCompare(b.phone ?? "", "es");
+      } else if (sortKey === "amount") {
+        cmp = a.rentAmount - b.rentAmount;
+      } else if (sortKey === "payDay") {
+        cmp = a.paymentDay - b.paymentDay;
+      } else if (sortKey === "expiry") {
+        cmp = (a.contractExpiresOn ?? "").localeCompare(
+          b.contractExpiresOn ?? "",
+        );
+      } else if (sortKey === "status") {
+        cmp = Number(b.isActive) - Number(a.isActive);
+      } else {
+        cmp = a.apartment.localeCompare(b.apartment, "es", { numeric: true });
       }
-      return a.apartment.localeCompare(b.apartment, "es", { numeric: true });
+      return cmp * dir;
     });
-  }, [tenants, query, section, contract, expiry, sort]);
+  }, [tenants, query, section, contract, expiry, sortKey, sortDir]);
+
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortKey(key);
+    setSortDir(key === "amount" || key === "expiry" ? "desc" : "asc");
+  }
 
   useEffect(() => {
     setPage(1);
-  }, [query, section, contract, expiry, sort]);
+  }, [query, section, contract, expiry, sortKey, sortDir]);
 
   const { slice: pagedTenants, safePage } = useMemo(
     () => paginateItems(filtered, page),
@@ -176,7 +215,8 @@ export function InquilinosPage() {
     setSection("all");
     setContract("all");
     setExpiry("all");
-    setSort("apt");
+    setSortKey("apt");
+    setSortDir("asc");
   }
 
   function closeTenantForm() {
@@ -363,18 +403,6 @@ export function InquilinosPage() {
                 </option>
               </select>
             </Field>
-            <Field label={t("pages.tenants.fieldSort")}>
-              <select
-                className={selectClassName()}
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                <option value="apt">{t("pages.tenants.sortApt")}</option>
-                <option value="name">{t("pages.tenants.sortName")}</option>
-                <option value="amount">{t("pages.tenants.sortAmount")}</option>
-                <option value="expiry">{t("pages.tenants.sortExpiry")}</option>
-              </select>
-            </Field>
           </div>
 
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -435,25 +463,47 @@ export function InquilinosPage() {
             <table className="w-full min-w-[900px] text-sm">
               <thead className="bg-black/[0.03] text-left text-xs uppercase tracking-wide text-[var(--muted)] dark:bg-white/[0.04]">
                 <tr>
-                  <th className="px-3 py-3">{t("pages.tenants.colSection")}</th>
-                  <th className="px-3 py-3">{t("pages.tenants.colApt")}</th>
-                  <th className="px-3 py-3">{t("pages.tenants.colName")}</th>
-                  <th className="px-3 py-3 text-left">
-                    {t("pages.tenants.colPhone")}
+                  {(
+                    [
+                      ["section", t("pages.tenants.colSection"), "left"],
+                      ["apt", t("pages.tenants.colApt"), "left"],
+                      ["name", t("pages.tenants.colName"), "left"],
+                      ["phone", t("pages.tenants.colPhone"), "left"],
+                      ["amount", t("pages.tenants.colRent"), "left"],
+                      ["payDay", t("pages.tenants.colPayDay"), "left"],
+                      ["expiry", t("pages.tenants.colExpiry"), "left"],
+                      ["status", t("pages.tenants.colStatus"), "center"],
+                    ] as const
+                  ).map(([key, label, align]) => {
+                    const active = sortKey === key;
+                    return (
+                      <th
+                        key={key}
+                        className={`px-3 py-3 ${align === "center" ? "text-center" : "text-left"}`}
+                      >
+                        <button
+                          type="button"
+                          className={`inline-flex items-center gap-1.5 font-extrabold tracking-wide uppercase hover:text-[var(--ink)] ${
+                            align === "center" ? "justify-center" : ""
+                          }`}
+                          aria-label={t("pages.tenants.sortLabel", { label })}
+                          aria-pressed={active}
+                          onClick={() => toggleSort(key)}
+                        >
+                          {label}
+                          <span
+                            aria-hidden
+                            className={`text-[0.85rem] normal-case ${active ? "text-[var(--green-700)]" : "opacity-40"}`}
+                          >
+                            {active ? (sortDir === "desc" ? "↓" : "↑") : "↕"}
+                          </span>
+                        </button>
+                      </th>
+                    );
+                  })}
+                  <th className="px-3 py-3 text-right">
+                    {t("common.actions")}
                   </th>
-                  <th className="px-3 py-3 text-left">
-                    {t("pages.tenants.colRent")}
-                  </th>
-                  <th className="px-3 py-3 text-left">
-                    {t("pages.tenants.colPayDay")}
-                  </th>
-                  <th className="px-3 py-3 text-left">
-                    {t("pages.tenants.colExpiry")}
-                  </th>
-                  <th className="px-3 py-3 text-center">
-                    {t("pages.tenants.colStatus")}
-                  </th>
-                  <th className="px-3 py-3" />
                 </tr>
               </thead>
               <tbody>
@@ -528,6 +578,7 @@ export function InquilinosPage() {
                           onClick={() => {
                             setBajaTarget(tenant);
                             setBajaPassword("");
+                            setBajaMarkAvailable(true);
                             setBajaDate(new Date().toISOString().slice(0, 10));
                             setError(null);
                           }}
@@ -563,6 +614,7 @@ export function InquilinosPage() {
           if (bajaBusy) return;
           setBajaTarget(null);
           setBajaPassword("");
+          setBajaMarkAvailable(true);
         }}
       >
         {bajaTarget ? (
@@ -587,17 +639,28 @@ export function InquilinosPage() {
                   body: {
                     inactiveFrom: bajaDate,
                     adminPassword: bajaPassword,
+                    markUnitAvailable: bajaMarkAvailable,
+                    availableNote: bajaMarkAvailable
+                      ? t("units.available")
+                      : undefined,
                   },
                 })
                   .then(async () => {
                     toast.success(
-                      t("pages.tenants.toastDeactivated", {
-                        name: bajaTarget.fullName,
-                        date: bajaDate,
-                      }),
+                      bajaMarkAvailable
+                        ? t("pages.tenants.toastDeactivatedAvailable", {
+                            name: bajaTarget.fullName,
+                            date: bajaDate,
+                            apt: bajaTarget.apartment,
+                          })
+                        : t("pages.tenants.toastDeactivated", {
+                            name: bajaTarget.fullName,
+                            date: bajaDate,
+                          }),
                     );
                     setBajaTarget(null);
                     setBajaPassword("");
+                    setBajaMarkAvailable(true);
                     await reload();
                   })
                   .catch((err: Error) => {
@@ -634,18 +697,50 @@ export function InquilinosPage() {
                   autoComplete="current-password"
                 />
               </Field>
+              <div className="sm:col-span-2 rounded-xl border border-[color-mix(in_srgb,var(--green-700)_28%,var(--line))] bg-[color-mix(in_srgb,var(--green-700)_10%,var(--surface))] px-3.5 py-3">
+                <strong className="block text-sm text-[var(--ink)]">
+                  {t("pages.tenants.unitBoxTitle", {
+                    apt: bajaTarget.apartment,
+                    section: bajaTarget.section,
+                  })}
+                </strong>
+                <p className="mt-1 mb-0 text-sm text-[var(--muted)]">
+                  {t("pages.tenants.unitBoxHint")}
+                </p>
+                <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    className="mt-1 h-4 w-4 shrink-0 accent-[var(--green-700)]"
+                    checked={bajaMarkAvailable}
+                    onChange={(e) => setBajaMarkAvailable(e.target.checked)}
+                  />
+                  <span>
+                    <span className="block text-sm font-bold text-[var(--ink)]">
+                      {t("pages.tenants.markUnitAvailable")}
+                    </span>
+                    <span className="mt-0.5 block text-xs font-semibold text-[var(--muted)]">
+                      {t("pages.tenants.markUnitAvailableHelp")}
+                    </span>
+                  </span>
+                </label>
+              </div>
               <div className="flex flex-wrap gap-2 sm:col-span-2">
-                <BtnPrimary type="submit" disabled={bajaBusy}>
+                <button
+                  type="submit"
+                  disabled={bajaBusy}
+                  className="rounded-xl bg-[#b91c1c] px-4 py-2.5 text-sm font-bold text-white enabled:hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:bg-[color-mix(in_srgb,#b91c1c_38%,var(--surface))] disabled:text-[color-mix(in_srgb,#fff_70%,transparent)] disabled:opacity-100 dark:enabled:bg-red-600 dark:enabled:hover:bg-red-500"
+                >
                   {bajaBusy
                     ? t("pages.tenants.processing")
                     : t("pages.tenants.confirmDeactivate")}
-                </BtnPrimary>
+                </button>
                 <BtnGhost
                   type="button"
                   disabled={bajaBusy}
                   onClick={() => {
                     setBajaTarget(null);
                     setBajaPassword("");
+                    setBajaMarkAvailable(true);
                   }}
                 >
                   {t("common.cancel")}
@@ -784,7 +879,14 @@ export function InquilinosPage() {
 
           <FormSection title={t("pages.tenants.sectionReminder")}>
             <Field label={t("pages.tenants.reminderLabel")}>
-              <LockedValue>{t("pages.tenants.reminderValue")}</LockedValue>
+              <LockedValue>
+                {t("pages.tenants.reminderValue", {
+                  time: formatReminderStartLabel(
+                    loadReminderStartHour(),
+                    locale,
+                  ),
+                })}
+              </LockedValue>
             </Field>
           </FormSection>
 

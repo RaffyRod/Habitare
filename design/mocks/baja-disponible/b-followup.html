@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Follow-up · Baja + Disponible</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <div
+        style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"
+      >
+        <a class="btn btn-soft" href="index.html">← Opciones</a>
+        <span class="chip">B · Pregunta después de la baja</span>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="lang-toggle">ES</button>
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+        <button type="button" class="btn btn-primary" id="restart">
+          Reiniciar demo
+        </button>
+      </div>
+    </div>
+
+    <main class="shell stage">
+      <h1 class="font-brand" id="pageTitle">Opción B</h1>
+      <p class="preview-note" id="pageNote">
+        Paso 1: confirmar baja. Paso 2: preguntar si liberar el apto ahora.
+      </p>
+    </main>
+
+    <div class="backdrop" id="step1">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h2 class="font-brand" id="m1Title">Dar de baja · Luis Luzon</h2>
+        <p class="sub" id="m1Hint">
+          Apto 1B · a partir de la fecha elegida no se generarán recibos ni se
+          contará a este inquilino.
+        </p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="date" id="lDate">Fecha de baja</label>
+            <input id="date" type="date" value="2026-12-09" />
+          </div>
+          <div class="field">
+            <label for="pass" id="lPass">Contraseña admin</label>
+            <input id="pass" type="password" value="••••••••" />
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-danger" id="toStep2">
+            Confirmar baja
+          </button>
+          <button type="button" class="btn btn-ghost" id="cancel1">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="backdrop" id="step2" style="display: none">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h2 class="font-brand" id="m2Title">¿Liberar el apartamento?</h2>
+        <p class="sub" id="m2Hint">
+          Luis Luzon ya está dado de baja. El apto 1B puede marcarse Disponible
+          ahora, o quedarse “Por liberar” hasta que lo edites.
+        </p>
+        <div class="unit-box">
+          <strong id="unitTitle">Unidad 1B · sección B</strong>
+          <p id="unitHint">Notas actuales: Unidad de Luis Luzon</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="freeNow">
+            Marcar Disponible
+          </button>
+          <button type="button" class="btn btn-ghost" id="later">
+            Después
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const copy = {
+        es: {
+          pageTitle: "Opción B",
+          pageNote:
+            "Paso 1: confirmar baja. Paso 2: preguntar si liberar el apto ahora.",
+          m1Title: "Dar de baja · Luis Luzon",
+          m1Hint:
+            "Apto 1B · a partir de la fecha elegida no se generarán recibos ni se contará a este inquilino.",
+          lDate: "Fecha de baja",
+          lPass: "Contraseña admin",
+          toStep2: "Confirmar baja",
+          cancel1: "Cancelar",
+          m2Title: "¿Liberar el apartamento?",
+          m2Hint:
+            "Luis Luzon ya está dado de baja. El apto 1B puede marcarse Disponible ahora, o quedarse “Por liberar” hasta que lo edites.",
+          unitTitle: "Unidad 1B · sección B",
+          unitHint: "Notas actuales: Unidad de Luis Luzon",
+          freeNow: "Marcar Disponible",
+          later: "Después",
+          toastFree: "1B marcada Disponible",
+          toastLater: "Baja hecha · 1B queda Por liberar",
+          theme: "Tema: claro",
+          themeDark: "Tema: oscuro",
+          restart: "Reiniciar demo",
+        },
+        en: {
+          pageTitle: "Option B",
+          pageNote:
+            "Step 1: confirm deactivation. Step 2: ask whether to free the apt now.",
+          m1Title: "Deactivate · Luis Luzon",
+          m1Hint:
+            "Apt 1B · from the chosen date no receipts will be generated and this tenant won’t be counted.",
+          lDate: "Deactivation date",
+          lPass: "Admin password",
+          toStep2: "Confirm deactivation",
+          cancel1: "Cancel",
+          m2Title: "Free the apartment?",
+          m2Hint:
+            "Luis Luzon is already deactivated. Apt 1B can be marked Available now, or stay “To release” until you edit it.",
+          unitTitle: "Unit 1B · section B",
+          unitHint: "Current notes: Unit of Luis Luzon",
+          freeNow: "Mark Available",
+          later: "Later",
+          toastFree: "1B marked Available",
+          toastLater: "Deactivated · 1B stays To release",
+          theme: "Theme: light",
+          themeDark: "Theme: dark",
+          restart: "Restart demo",
+        },
+      };
+
+      let lang = "es";
+      const root = document.documentElement;
+      const toast = document.getElementById("toast");
+      const step1 = document.getElementById("step1");
+      const step2 = document.getElementById("step2");
+
+      function apply() {
+        const t = copy[lang];
+        const map = [
+          "pageTitle",
+          "pageNote",
+          "m1Title",
+          "m1Hint",
+          "lDate",
+          "lPass",
+          "toStep2",
+          "cancel1",
+          "m2Title",
+          "m2Hint",
+          "unitTitle",
+          "unitHint",
+          "freeNow",
+          "later",
+          "restart",
+        ];
+        for (const id of map) {
+          document.getElementById(id).textContent = t[id];
+        }
+        document.getElementById("lang-toggle").textContent = lang.toUpperCase();
+        document.getElementById("theme-toggle").textContent =
+          root.getAttribute("data-theme") === "dark" ? t.themeDark : t.theme;
+        root.lang = lang;
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2600);
+      }
+
+      document.getElementById("lang-toggle").onclick = () => {
+        lang = lang === "es" ? "en" : "es";
+        apply();
+      };
+      document.getElementById("theme-toggle").onclick = () => {
+        root.setAttribute(
+          "data-theme",
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark",
+        );
+        apply();
+      };
+      document.getElementById("toStep2").onclick = () => {
+        step1.style.display = "none";
+        step2.style.display = "grid";
+      };
+      document.getElementById("freeNow").onclick = () => {
+        step2.style.display = "none";
+        showToast(copy[lang].toastFree);
+      };
+      document.getElementById("later").onclick = () => {
+        step2.style.display = "none";
+        showToast(copy[lang].toastLater);
+      };
+      document.getElementById("restart").onclick = () => {
+        step2.style.display = "none";
+        step1.style.display = "grid";
+      };
+      apply();
+    </script>
+  </body>
+</html>

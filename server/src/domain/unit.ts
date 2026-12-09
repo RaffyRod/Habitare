@@ -31,4 +31,5 @@ export interface UnitRepository {
   ): Promise<Unit | null>;
   create(input: CreateUnitInput): Promise<Unit>;
   update(id: string, input: UpdateUnitInput): Promise<Unit | null>;
+  delete(id: string): Promise<boolean>;
 }

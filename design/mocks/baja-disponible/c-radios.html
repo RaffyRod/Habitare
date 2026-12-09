@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C · Radios · Baja + Disponible</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <div
+        style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"
+      >
+        <a class="btn btn-soft" href="index.html">← Opciones</a>
+        <span class="chip">C · Dos caminos (radios)</span>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="lang-toggle">ES</button>
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell stage">
+      <h1 class="font-brand" id="pageTitle">Opción C</h1>
+      <p class="preview-note" id="pageNote">
+        En el modal de baja, eliges explícitamente qué hacer con la unidad.
+      </p>
+    </main>
+
+    <div class="backdrop">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h2 class="font-brand" id="mTitle">Dar de baja · Luis Luzon</h2>
+        <p class="sub" id="mHint">
+          Apto 1B · a partir de la fecha elegida no se generarán recibos ni se
+          contará a este inquilino.
+        </p>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="date" id="lDate">Fecha de baja</label>
+            <input id="date" type="date" value="2026-12-09" />
+          </div>
+          <div class="field">
+            <label for="pass" id="lPass">Contraseña admin</label>
+            <input id="pass" type="password" value="••••••••" />
+          </div>
+        </div>
+
+        <div class="unit-box">
+          <strong id="unitTitle">¿Qué hacer con la unidad 1B?</strong>
+          <div class="choice" role="radiogroup" aria-labelledby="unitTitle">
+            <label>
+              <input type="radio" name="unitFate" value="available" checked />
+              <span>
+                <b id="optAvailTitle">Marcar Disponible ahora</b>
+                <small id="optAvailHelp"
+                  >Libera el apto en el inventario de inmediato.</small
+                >
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="unitFate" value="keep" />
+              <span>
+                <b id="optKeepTitle">Dejar como está (Por liberar)</b>
+                <small id="optKeepHelp"
+                  >Conserva “Unidad de Luis Luzon” hasta que el admin la
+                  libere.</small
+                >
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-danger" id="confirm">
+            Confirmar baja
+          </button>
+          <button type="button" class="btn btn-ghost" id="cancel">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const copy = {
+        es: {
+          pageTitle: "Opción C",
+          pageNote:
+            "En el modal de baja, eliges explícitamente qué hacer con la unidad.",
+          mTitle: "Dar de baja · Luis Luzon",
+          mHint:
+            "Apto 1B · a partir de la fecha elegida no se generarán recibos ni se contará a este inquilino.",
+          lDate: "Fecha de baja",
+          lPass: "Contraseña admin",
+          unitTitle: "¿Qué hacer con la unidad 1B?",
+          optAvailTitle: "Marcar Disponible ahora",
+          optAvailHelp: "Libera el apto en el inventario de inmediato.",
+          optKeepTitle: "Dejar como está (Por liberar)",
+          optKeepHelp:
+            "Conserva “Unidad de Luis Luzon” hasta que el admin la libere.",
+          confirm: "Confirmar baja",
+          cancel: "Cancelar",
+          toastAvail: "Baja hecha · 1B Disponible",
+          toastKeep: "Baja hecha · 1B Por liberar",
+          theme: "Tema: claro",
+          themeDark: "Tema: oscuro",
+        },
+        en: {
+          pageTitle: "Option C",
+          pageNote:
+            "In the deactivate modal, you explicitly choose what to do with the unit.",
+          mTitle: "Deactivate · Luis Luzon",
+          mHint:
+            "Apt 1B · from the chosen date no receipts will be generated and this tenant won’t be counted.",
+          lDate: "Deactivation date",
+          lPass: "Admin password",
+          unitTitle: "What to do with unit 1B?",
+          optAvailTitle: "Mark Available now",
+          optAvailHelp: "Frees the apt in inventory immediately.",
+          optKeepTitle: "Leave as-is (To release)",
+          optKeepHelp: "Keeps “Unit of Luis Luzon” until an admin frees it.",
+          confirm: "Confirm deactivation",
+          cancel: "Cancel",
+          toastAvail: "Deactivated · 1B Available",
+          toastKeep: "Deactivated · 1B To release",
+          theme: "Theme: light",
+          themeDark: "Theme: dark",
+        },
+      };
+
+      let lang = "es";
+      const root = document.documentElement;
+      const toast = document.getElementById("toast");
+
+      function apply() {
+        const t = copy[lang];
+        for (const id of [
+          "pageTitle",
+          "pageNote",
+          "mTitle",
+          "mHint",
+          "lDate",
+          "lPass",
+          "unitTitle",
+          "optAvailTitle",
+          "optAvailHelp",
+          "optKeepTitle",
+          "optKeepHelp",
+          "confirm",
+          "cancel",
+        ]) {
+          document.getElementById(id).textContent = t[id];
+        }
+        document.getElementById("lang-toggle").textContent = lang.toUpperCase();
+        document.getElementById("theme-toggle").textContent =
+          root.getAttribute("data-theme") === "dark" ? t.themeDark : t.theme;
+        root.lang = lang;
+      }
+
+      document.getElementById("lang-toggle").onclick = () => {
+        lang = lang === "es" ? "en" : "es";
+        apply();
+      };
+      document.getElementById("theme-toggle").onclick = () => {
+        root.setAttribute(
+          "data-theme",
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark",
+        );
+        apply();
+      };
+      document.getElementById("confirm").onclick = () => {
+        const avail = document.querySelector(
+          'input[name="unitFate"]:checked',
+        ).value;
+        toast.textContent =
+          avail === "available" ? copy[lang].toastAvail : copy[lang].toastKeep;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2600);
+      };
+      apply();
+    </script>
+  </body>
+</html>

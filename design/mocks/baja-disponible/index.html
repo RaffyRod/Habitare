@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · Baja + Disponible</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <span class="chip">Mock UX · Dar de baja + unidad</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="lang-toggle">ES</button>
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell">
+      <h1 class="font-brand" id="title">Elige cómo ofrecer “Disponible”</h1>
+      <p class="muted" id="sub" style="margin: 8px 0 0; max-width: 54ch">
+        Al dar de baja a un inquilino, el admin puede liberar el apto en el
+        mismo flujo. Tres opciones — elige una.
+      </p>
+
+      <div class="picker-grid">
+        <a class="pick-card" href="a-checkbox.html">
+          <h2 class="font-brand">A · Checkbox</h2>
+          <p id="aDesc">
+            En el mismo modal de baja: casilla “Marcar apto como Disponible”.
+            Una sola pantalla.
+          </p>
+          <span class="tag">Recomendada · simple</span>
+        </a>
+        <a class="pick-card" href="b-followup.html">
+          <h2 class="font-brand">B · Pregunta después</h2>
+          <p id="bDesc">
+            Primero confirma la baja; luego un segundo paso pregunta si liberar
+            el apartamento ahora.
+          </p>
+          <span class="tag">Dos pasos</span>
+        </a>
+        <a class="pick-card" href="c-radios.html">
+          <h2 class="font-brand">C · Dos caminos</h2>
+          <p id="cDesc">
+            Radios visibles: “Dejar notas como están” vs “Marcar Disponible
+            ahora”. Más explícito.
+          </p>
+          <span class="tag">Elección clara</span>
+        </a>
+      </div>
+    </main>
+
+    <script>
+      const copy = {
+        es: {
+          title: "Elige cómo ofrecer “Disponible”",
+          sub: "Al dar de baja a un inquilino, el admin puede liberar el apto en el mismo flujo. Tres opciones — elige una.",
+          aDesc:
+            "En el mismo modal de baja: casilla “Marcar apto como Disponible”. Una sola pantalla.",
+          bDesc:
+            "Primero confirma la baja; luego un segundo paso pregunta si liberar el apartamento ahora.",
+          cDesc:
+            "Radios visibles: “Dejar notas como están” vs “Marcar Disponible ahora”. Más explícito.",
+          theme: "Tema: claro",
+          themeDark: "Tema: oscuro",
+        },
+        en: {
+          title: "Choose how to offer “Available”",
+          sub: "When deactivating a tenant, admin can free the unit in the same flow. Three options — pick one.",
+          aDesc:
+            "Same deactivate modal: checkbox “Mark apt as Available”. One screen.",
+          bDesc:
+            "Confirm deactivation first; then a second step asks whether to free the apartment now.",
+          cDesc:
+            "Visible radios: “Leave notes as-is” vs “Mark Available now”. More explicit.",
+          theme: "Theme: light",
+          themeDark: "Theme: dark",
+        },
+      };
+
+      let lang = "es";
+      const root = document.documentElement;
+      const langBtn = document.getElementById("lang-toggle");
+      const themeBtn = document.getElementById("theme-toggle");
+
+      function apply() {
+        const t = copy[lang];
+        document.getElementById("title").textContent = t.title;
+        document.getElementById("sub").textContent = t.sub;
+        document.getElementById("aDesc").textContent = t.aDesc;
+        document.getElementById("bDesc").textContent = t.bDesc;
+        document.getElementById("cDesc").textContent = t.cDesc;
+        langBtn.textContent = lang.toUpperCase();
+        themeBtn.textContent =
+          root.getAttribute("data-theme") === "dark" ? t.themeDark : t.theme;
+        root.lang = lang;
+      }
+
+      langBtn.onclick = () => {
+        lang = lang === "es" ? "en" : "es";
+        apply();
+      };
+      themeBtn.onclick = () => {
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        apply();
+      };
+      apply();
+    </script>
+  </body>
+</html>

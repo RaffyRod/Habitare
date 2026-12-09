@@ -46,6 +46,11 @@ class MemoryUnits implements UnitRepository {
     this.rows[idx] = next;
     return next;
   }
+  async delete(id: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((u) => u.id !== id);
+    return this.rows.length < before;
+  }
 }
 
 class MemoryAudit implements AuditLogRepository {

@@ -44,6 +44,9 @@ class MemoryUnits implements UnitRepository {
   async update(_id: string, _input: UpdateUnitInput) {
     return null;
   }
+  async delete(_id: string) {
+    return false;
+  }
 }
 
 class MemoryAudit implements AuditLogRepository {

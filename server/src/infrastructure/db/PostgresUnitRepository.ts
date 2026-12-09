@@ -89,4 +89,12 @@ export class PostgresUnitRepository implements UnitRepository {
       .returning();
     return rows[0] ? toUnit(rows[0]) : null;
   }
+
+  async delete(id: string): Promise<boolean> {
+    const rows = await this.db
+      .delete(units)
+      .where(eq(units.id, id))
+      .returning({ id: units.id });
+    return rows.length > 0;
+  }
 }
