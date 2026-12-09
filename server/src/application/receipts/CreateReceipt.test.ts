@@ -61,6 +61,7 @@ const tenants: TenantRepository = {
   create: async () => tenant,
   update: async () => tenant,
   deactivate: async () => tenant,
+  reactivate: async () => tenant,
 };
 
 describe("CreateReceipt", () => {
@@ -108,6 +109,7 @@ describe("CreateReceipt", () => {
       create: async () => inactive,
       update: async () => inactive,
       deactivate: async () => inactive,
+      reactivate: async () => inactive,
     };
     const useCase = new CreateReceipt(repo, makeRepos());
     await expect(
@@ -178,6 +180,7 @@ describe("CreateReceipt", () => {
       create: async () => inactive,
       update: async () => inactive,
       deactivate: async () => inactive,
+      reactivate: async () => inactive,
     };
     const useCase = new CreateReceipt(repo, makeRepos());
     const receipt = await useCase.execute({

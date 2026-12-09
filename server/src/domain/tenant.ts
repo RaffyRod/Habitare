@@ -38,4 +38,5 @@ export interface TenantRepository {
   create(input: CreateTenantInput): Promise<Tenant>;
   update(id: string, input: Partial<CreateTenantInput>): Promise<Tenant | null>;
   deactivate(id: string, input: DeactivateTenantInput): Promise<Tenant | null>;
+  reactivate(id: string): Promise<Tenant | null>;
 }

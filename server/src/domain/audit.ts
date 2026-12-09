@@ -1,5 +1,12 @@
 export type AuditAction =
-  "create" | "update" | "delete" | "deactivate" | "assign" | "login" | "void";
+  | "create"
+  | "update"
+  | "delete"
+  | "deactivate"
+  | "reactivate"
+  | "assign"
+  | "login"
+  | "void";
 
 export type AuditEntityType =
   | "user"

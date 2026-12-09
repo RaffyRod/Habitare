@@ -45,7 +45,7 @@ export async function loginAsAdmin(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
   const setupSkip = page.getByRole("button", { name: "Omitir por ahora" });
-  const dashboard = page.getByRole("heading", { name: "Dashboard" });
+  const dashboard = page.getByRole("heading", { name: "Tablero" });
   await expect(setupSkip.or(dashboard)).toBeVisible();
   if (await setupSkip.isVisible()) {
     await setupSkip.click();

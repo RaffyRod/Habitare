@@ -53,10 +53,7 @@ export class PostgresTenantRepository implements TenantRepository {
       .select()
       .from(tenants)
       .where(
-        and(
-          eq(tenants.section, section),
-          eq(tenants.apartment, apartment),
-        ),
+        and(eq(tenants.section, section), eq(tenants.apartment, apartment)),
       )
       .limit(1);
     return rows[0] ? toTenant(rows[0]) : null;
@@ -86,7 +83,9 @@ export class PostgresTenantRepository implements TenantRepository {
       .update(tenants)
       .set({
         ...(input.section !== undefined ? { section: input.section } : {}),
-        ...(input.apartment !== undefined ? { apartment: input.apartment } : {}),
+        ...(input.apartment !== undefined
+          ? { apartment: input.apartment }
+          : {}),
         ...(input.fullName !== undefined ? { fullName: input.fullName } : {}),
         ...(input.phone !== undefined ? { phone: input.phone } : {}),
         ...(input.rentAmount !== undefined
@@ -114,6 +113,19 @@ export class PostgresTenantRepository implements TenantRepository {
       .set({
         isActive: false,
         inactiveFrom: input.inactiveFrom,
+        updatedAt: new Date(),
+      })
+      .where(eq(tenants.id, id))
+      .returning();
+    return rows[0] ? toTenant(rows[0]) : null;
+  }
+
+  async reactivate(id: string): Promise<Tenant | null> {
+    const rows = await this.db
+      .update(tenants)
+      .set({
+        isActive: true,
+        inactiveFrom: null,
         updatedAt: new Date(),
       })
       .where(eq(tenants.id, id))

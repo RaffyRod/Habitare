@@ -58,6 +58,7 @@ function makeTenants(items: Tenant[] = []): TenantRepository {
     create: async () => items[0]!,
     update: async () => items[0]!,
     deactivate: async () => items[0]!,
+    reactivate: async () => items[0]!,
   };
 }
 

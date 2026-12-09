@@ -52,6 +52,9 @@ class MemoryTenants implements TenantRepository {
   async deactivate(_id: string, _input: DeactivateTenantInput) {
     return this.row;
   }
+  async reactivate(_id: string) {
+    return this.row;
+  }
 }
 
 describe("UpdateTenant", () => {

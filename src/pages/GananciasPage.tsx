@@ -274,9 +274,14 @@ export function GananciasPage() {
     setAptFilterOpen((open) => !open);
   }
 
-  const allAptKeys = useMemo(
-    () => (report?.apartments ?? []).map((r) => r.key),
+  const activeApartments = useMemo(
+    () => (report?.apartments ?? []).filter((row) => row.isActive !== false),
     [report?.apartments],
+  );
+
+  const allAptKeys = useMemo(
+    () => activeApartments.map((r) => r.key),
+    [activeApartments],
   );
 
   const aptFilterActive =
@@ -284,7 +289,7 @@ export function GananciasPage() {
 
   const filterOptions = useMemo(() => {
     const q = aptFilterQuery.trim().toLowerCase();
-    const rows = [...(report?.apartments ?? [])];
+    const rows = [...activeApartments];
     rows.sort((a, b) =>
       `${a.section}${a.apartment}`.localeCompare(
         `${b.section}${b.apartment}`,
@@ -296,13 +301,13 @@ export function GananciasPage() {
       const unit = `${row.section}${row.apartment}`.toLowerCase();
       return unit.includes(q) || row.tenantName.toLowerCase().includes(q);
     });
-  }, [report?.apartments, aptFilterQuery]);
+  }, [activeApartments, aptFilterQuery]);
 
   const scopeApts = useMemo(() => {
-    const rows = report?.apartments ?? [];
+    const rows = activeApartments;
     if (selectedAptKeys == null) return rows;
     return rows.filter((row) => selectedAptKeys.includes(row.key));
-  }, [report?.apartments, selectedAptKeys]);
+  }, [activeApartments, selectedAptKeys]);
 
   const rankPool = useMemo(() => {
     const active = scopeApts.filter((row) => row.isActive !== false);
@@ -506,15 +511,12 @@ export function GananciasPage() {
               {formatRd(structure.gain)}
             </p>
             <p
-              className="mt-2 text-sm font-bold tabular-nums text-[var(--muted)]"
+              className="ganancias-hero__sub mt-2 text-sm font-bold tabular-nums"
               data-testid="ganancias-income"
               data-value={structure.income.toFixed(2)}
             >
               {t("pages.earnings.colIncome")}: {formatRd(structure.income)}
             </p>
-            <span className="ganancias-hero__lead mt-3">
-              {t("pages.earnings.gainOnlyHint")}
-            </span>
           </section>
 
           <section className="ganancias-hero ganancias-hero--out rounded-2xl p-5 shadow-soft">
@@ -528,9 +530,6 @@ export function GananciasPage() {
             >
               {formatRd(structure.egresos)}
             </p>
-            <span className="ganancias-hero__lead mt-3">
-              {t("pages.earnings.egresosFormula")}
-            </span>
             <ul className="ganancias-hero__rows space-y-2 text-sm font-bold">
               <li className="flex justify-between gap-3">
                 <span>{t("pages.earnings.maintApts")}</span>
@@ -573,9 +572,6 @@ export function GananciasPage() {
             >
               {formatRd(structure.faltante)}
             </p>
-            <span className="ganancias-hero__lead mt-3">
-              {t("pages.earnings.faltanteFormula")}
-            </span>
           </section>
         </div>
       ) : null}

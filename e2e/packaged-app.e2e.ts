@@ -43,9 +43,7 @@ test.describe("Habitare packaged app", () => {
     await page.locator("#pass").fill("admin123");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
-    await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tablero" })).toBeVisible();
 
     await openProfile(page);
     await expect(
@@ -63,7 +61,9 @@ test.describe("Habitare packaged app", () => {
       page.getByRole("heading", { name: "Importar inquilinos" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Cargar archivo|Cargar backup/i }).first(),
+      page
+        .getByRole("button", { name: /Cargar archivo|Cargar backup/i })
+        .first(),
     ).toBeVisible();
 
     capture.flushSummary("post-login-errors.json");
@@ -81,9 +81,7 @@ test.describe("Habitare packaged app", () => {
     await page.getByRole("textbox", { name: "Usuario" }).fill("admin");
     await page.locator("#pass").fill("admin123");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tablero" })).toBeVisible();
 
     await openProfile(page);
     const displayName = page.locator("#pf-name");

@@ -100,6 +100,9 @@ class MemoryTenants implements TenantRepository {
   async deactivate(_id: string, _input: DeactivateTenantInput) {
     return null;
   }
+  async reactivate(_id: string) {
+    return null;
+  }
 }
 
 class MemoryUsers implements UserRepository {

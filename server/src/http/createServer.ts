@@ -37,6 +37,7 @@ import type { VoidReceipt } from "../application/receipts/VoidReceipt.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
 import type { CreateTenant } from "../application/tenants/CreateTenant.js";
 import type { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
+import type { ReactivateTenant } from "../application/tenants/ReactivateTenant.js";
 import type { UpdateTenant } from "../application/tenants/UpdateTenant.js";
 import type { UpdateOwnProfile } from "../application/users/UpdateOwnProfile.js";
 import type { CreateUnit } from "../application/units/CreateUnit.js";
@@ -74,6 +75,7 @@ import {
   createUserBodySchema,
   createWorkGroupBodySchema,
   deactivateTenantBodySchema,
+  reactivateTenantBodySchema,
   deleteLegalExpenseBodySchema,
   importTenantsBodySchema,
   restoreBackupBodySchema,
@@ -98,6 +100,7 @@ export type AppServices = {
   createTenant: CreateTenant;
   updateTenant: UpdateTenant;
   deactivateTenant: DeactivateTenant;
+  reactivateTenant: ReactivateTenant;
   getNextReceiptNumber: GetNextReceiptNumber;
   createReceipt: CreateReceipt;
   updateReceipt: UpdateReceipt;
@@ -406,6 +409,28 @@ export async function createServer(
         adminPassword: body.adminPassword,
         markUnitAvailable: body.markUnitAvailable,
         availableNote: body.availableNote,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.send({
+        ...tenant,
+        createdAt: tenant.createdAt.toISOString(),
+        updatedAt: tenant.updatedAt.toISOString(),
+      });
+    },
+  );
+
+  app.post(
+    "/api/tenants/:tenantId/reactivate",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.deactivate");
+      const { tenantId } = request.params as { tenantId: string };
+      const body = reactivateTenantBodySchema.parse(request.body);
+      const tenant = await services.reactivateTenant.execute({
+        tenantId,
+        adminPassword: body.adminPassword,
         actorRole: request.user.role,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,

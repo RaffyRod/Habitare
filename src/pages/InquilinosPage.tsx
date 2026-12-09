@@ -77,6 +77,9 @@ export function InquilinosPage() {
   const [section, setSection] = useState("all");
   const [contract, setContract] = useState("all");
   const [expiry, setExpiry] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "inactive"
+  >("active");
   type SortKey =
     | "section"
     | "apt"
@@ -104,6 +107,11 @@ export function InquilinosPage() {
   const [bajaPassword, setBajaPassword] = useState("");
   const [bajaMarkAvailable, setBajaMarkAvailable] = useState(true);
   const [bajaBusy, setBajaBusy] = useState(false);
+  const [reactivateTarget, setReactivateTarget] = useState<TenantDto | null>(
+    null,
+  );
+  const [reactivatePassword, setReactivatePassword] = useState("");
+  const [reactivateBusy, setReactivateBusy] = useState(false);
 
   async function reload() {
     const data = await apiRequest<{ items: TenantDto[] }>("/api/tenants", {
@@ -137,6 +145,8 @@ export function InquilinosPage() {
     const q = query.trim().toLowerCase();
     const now = Date.now();
     const list = tenants.filter((t) => {
+      if (statusFilter === "active" && !t.isActive) return false;
+      if (statusFilter === "inactive" && t.isActive) return false;
       if (section !== "all" && t.section !== section) return false;
       if (contract === "with" && !t.contractExpiresOn) return false;
       if (contract === "without" && t.contractExpiresOn) return false;
@@ -183,7 +193,16 @@ export function InquilinosPage() {
       }
       return cmp * dir;
     });
-  }, [tenants, query, section, contract, expiry, sortKey, sortDir]);
+  }, [
+    tenants,
+    query,
+    section,
+    contract,
+    expiry,
+    statusFilter,
+    sortKey,
+    sortDir,
+  ]);
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
@@ -208,13 +227,15 @@ export function InquilinosPage() {
     (query ? 1 : 0) +
     (section !== "all" ? 1 : 0) +
     (contract !== "all" ? 1 : 0) +
-    (expiry !== "all" ? 1 : 0);
+    (expiry !== "all" ? 1 : 0) +
+    (statusFilter !== "active" ? 1 : 0);
 
   function clearFilters() {
     setQuery("");
     setSection("all");
     setContract("all");
     setExpiry("all");
+    setStatusFilter("active");
     setSortKey("apt");
     setSortDir("asc");
   }
@@ -353,7 +374,7 @@ export function InquilinosPage() {
 
       <Panel>
         <PanelBody>
-          <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(11rem,1fr))]">
+          <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(10rem,1fr))]">
             <Field label={t("common.search")}>
               <input
                 className={inputClassName()}
@@ -400,6 +421,27 @@ export function InquilinosPage() {
                 <option value="90">{t("pages.tenants.expiry90")}</option>
                 <option value="overdue">
                   {t("pages.tenants.overdueExpiry")}
+                </option>
+              </select>
+            </Field>
+            <Field label={t("pages.tenants.filterStatus")}>
+              <select
+                className={selectClassName()}
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value as "all" | "active" | "inactive",
+                  )
+                }
+              >
+                <option value="active">
+                  {t("pages.tenants.filterStatusActive")}
+                </option>
+                <option value="inactive">
+                  {t("pages.tenants.filterStatusInactive")}
+                </option>
+                <option value="all">
+                  {t("pages.tenants.filterStatusAll")}
                 </option>
               </select>
             </Field>
@@ -584,6 +626,19 @@ export function InquilinosPage() {
                           {t("pages.tenants.actionDeactivate")}
                         </button>
                       ) : null}
+                      {isAdmin && !tenant.isActive ? (
+                        <button
+                          type="button"
+                          className="btn-table"
+                          onClick={() => {
+                            setReactivateTarget(tenant);
+                            setReactivatePassword("");
+                            setError(null);
+                          }}
+                        >
+                          {t("pages.tenants.actionReactivate")}
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -739,6 +794,98 @@ export function InquilinosPage() {
                     setBajaTarget(null);
                     setBajaPassword("");
                     setBajaMarkAvailable(true);
+                  }}
+                >
+                  {t("common.cancel")}
+                </BtnGhost>
+              </div>
+            </form>
+          </>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(reactivateTarget)}
+        title={
+          reactivateTarget
+            ? `${t("pages.tenants.actionReactivate")} · ${reactivateTarget.fullName}`
+            : t("pages.tenants.actionReactivate")
+        }
+        onClose={() => {
+          if (reactivateBusy) return;
+          setReactivateTarget(null);
+          setReactivatePassword("");
+        }}
+      >
+        {reactivateTarget ? (
+          <>
+            <p className="mb-3 text-sm text-[var(--muted)]">
+              {t("pages.tenants.reactivateHint", {
+                apt: reactivateTarget.apartment,
+              })}
+            </p>
+            {error ? (
+              <p className="mb-3 text-sm text-danger" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <form
+              className="grid gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setReactivateBusy(true);
+                setError(null);
+                void apiRequest(
+                  `/api/tenants/${reactivateTarget.id}/reactivate`,
+                  {
+                    method: "POST",
+                    token,
+                    body: { adminPassword: reactivatePassword },
+                  },
+                )
+                  .then(async () => {
+                    toast.success(
+                      t("pages.tenants.toastReactivated", {
+                        name: reactivateTarget.fullName,
+                      }),
+                    );
+                    setReactivateTarget(null);
+                    setReactivatePassword("");
+                    await reload();
+                  })
+                  .catch((err: Error) => {
+                    setError(err.message);
+                    toast.error(err.message);
+                  })
+                  .finally(() => setReactivateBusy(false));
+              }}
+            >
+              <Field
+                label={t("pages.tenants.fieldAdminPwd")}
+                htmlFor="reactivate-pass"
+              >
+                <input
+                  id="reactivate-pass"
+                  type="password"
+                  className={inputClassName()}
+                  value={reactivatePassword}
+                  onChange={(e) => setReactivatePassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                />
+              </Field>
+              <div className="flex flex-wrap gap-2">
+                <BtnPrimary type="submit" disabled={reactivateBusy}>
+                  {reactivateBusy
+                    ? t("pages.tenants.processing")
+                    : t("pages.tenants.confirmReactivate")}
+                </BtnPrimary>
+                <BtnGhost
+                  type="button"
+                  disabled={reactivateBusy}
+                  onClick={() => {
+                    setReactivateTarget(null);
+                    setReactivatePassword("");
                   }}
                 >
                   {t("common.cancel")}

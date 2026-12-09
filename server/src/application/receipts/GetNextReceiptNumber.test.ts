@@ -46,6 +46,7 @@ describe("GetNextReceiptNumber", () => {
       create: async () => tenant,
       update: async () => tenant,
       deactivate: async () => tenant,
+      reactivate: async () => tenant,
     };
 
     const useCase = new GetNextReceiptNumber(
@@ -70,6 +71,7 @@ describe("GetNextReceiptNumber", () => {
       create: async () => tenant,
       update: async () => tenant,
       deactivate: async () => tenant,
+      reactivate: async () => tenant,
     };
 
     const useCase = new GetNextReceiptNumber(tenants, emptyReceipts());

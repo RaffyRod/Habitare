@@ -64,7 +64,7 @@ const es = {
   "common.date": "Fecha",
   "common.month": "Mes",
   "common.year": "Año",
-  "pages.dashboard.title": "Dashboard",
+  "pages.dashboard.title": "Tablero",
   "pages.dashboard.description": "Hola, {name}",
   "pages.dashboard.helloName": "Hola, {name}",
   "pages.dashboard.pickPeriod": "Elegir periodo",
@@ -118,8 +118,8 @@ const es = {
   "roles.subadmin": "Subadministrador",
   "roles.operator": "Operador",
   "nav.sections": "Secciones",
-  "nav.dashboard": "Dashboard",
-  "nav.dashboardShort": "Dashboard",
+  "nav.dashboard": "Tablero",
+  "nav.dashboardShort": "Tablero",
   "nav.tenants": "Inquilinos",
   "nav.tenantsShort": "Inquilinos",
   "nav.contracts": "Contratos",
@@ -414,15 +414,12 @@ const es = {
   "pages.earnings.netGainTitle": "Ganancia neta",
   "pages.earnings.netLossTitle": "Pérdida neta",
   "pages.earnings.gainChip": "Ganancia",
-  "pages.earnings.gainOnlyHint": "Solo si cobrado > egresos",
   "pages.earnings.gainZeroHint":
     "Sin superávit: la ganancia no muestra negativo.",
   "pages.earnings.egresosChip": "Egresos",
   "pages.earnings.egresosTitle": "Total egresos",
-  "pages.earnings.egresosFormula": "Mant. aptos + áreas + legales",
   "pages.earnings.faltanteChip": "Déficit",
   "pages.earnings.faltanteTitle": "Déficit vs cobrado",
-  "pages.earnings.faltanteFormula": "Egresos − cobrado",
   "pages.earnings.faltanteHint":
     "Egresos del periodo que aún no cubre lo cobrado. Si hubo ganancia, queda en cero.",
   "pages.earnings.incomeFormula":
@@ -720,6 +717,15 @@ const es = {
   "pages.tenants.actionReceipt": "Recibo",
   "pages.tenants.actionEdit": "Editar",
   "pages.tenants.actionDeactivate": "Dar de baja",
+  "pages.tenants.actionReactivate": "Reactivar",
+  "pages.tenants.reactivateHint":
+    "Apto {apt} · vuelve a contar como activo para recibos y cobros. Confirma con tu contraseña de admin.",
+  "pages.tenants.confirmReactivate": "Confirmar reactivación",
+  "pages.tenants.toastReactivated": "{name} reactivado",
+  "pages.tenants.filterStatus": "Estado",
+  "pages.tenants.filterStatusAll": "Todos",
+  "pages.tenants.filterStatusActive": "Activos",
+  "pages.tenants.filterStatusInactive": "De baja",
   "pages.tenants.withContract": "Con contrato",
   "pages.tenants.withoutContract": "Sin contrato",
   "pages.tenants.inactive": "Inactivo",
@@ -1199,6 +1205,8 @@ const es = {
   "pages.receipt.confirmPartialLeft": "Quedan {amount} pendientes.",
   "pages.receipt.confirmPartialCoversAll":
     "Ese monto cubre el total — mejor usa Completo.",
+  "pages.receipt.partialAmountRequired":
+    "Indica un abono mayor que 0 y menor que el total del recibo.",
   "pages.receipt.confirmPendingTitle": "Aún no cobrado",
   "pages.receipt.confirmDueDate": "¿Cuándo se recibirá el pago?",
   "pages.receipt.confirmHistoricLabel": "¿O es un recibo de mes pasado?",
@@ -1625,15 +1633,12 @@ const en: Record<MessageKey, string> = {
   "pages.earnings.netGainTitle": "Net profit",
   "pages.earnings.netLossTitle": "Net loss",
   "pages.earnings.gainChip": "Profit",
-  "pages.earnings.gainOnlyHint": "Only when collected > expenses",
   "pages.earnings.gainZeroHint":
     "No surplus: profit never shows a negative value.",
   "pages.earnings.egresosChip": "Expenses",
   "pages.earnings.egresosTitle": "Total expenses",
-  "pages.earnings.egresosFormula": "Apt maint. + areas + legal",
   "pages.earnings.faltanteChip": "Deficit",
   "pages.earnings.faltanteTitle": "Deficit vs collected",
-  "pages.earnings.faltanteFormula": "Expenses − collected",
   "pages.earnings.faltanteHint":
     "Period expenses not yet covered by collections. If there was profit, this stays at zero.",
   "pages.earnings.incomeFormula":
@@ -1930,6 +1935,15 @@ const en: Record<MessageKey, string> = {
   "pages.tenants.actionReceipt": "Receipt",
   "pages.tenants.actionEdit": "Edit",
   "pages.tenants.actionDeactivate": "Deactivate",
+  "pages.tenants.actionReactivate": "Reactivate",
+  "pages.tenants.reactivateHint":
+    "Apt {apt} · counts again as active for receipts and collections. Confirm with your admin password.",
+  "pages.tenants.confirmReactivate": "Confirm reactivation",
+  "pages.tenants.toastReactivated": "{name} reactivated",
+  "pages.tenants.filterStatus": "Status",
+  "pages.tenants.filterStatusAll": "All",
+  "pages.tenants.filterStatusActive": "Active",
+  "pages.tenants.filterStatusInactive": "Inactive",
   "pages.tenants.withContract": "With contract",
   "pages.tenants.withoutContract": "Without contract",
   "pages.tenants.inactive": "Inactive",
@@ -2400,6 +2414,8 @@ const en: Record<MessageKey, string> = {
   "pages.receipt.confirmPartialLeft": "{amount} remaining.",
   "pages.receipt.confirmPartialCoversAll":
     "That amount covers the total — better use Full.",
+  "pages.receipt.partialAmountRequired":
+    "Enter a partial amount greater than 0 and less than the receipt total.",
   "pages.receipt.confirmPendingTitle": "Not collected yet",
   "pages.receipt.confirmDueDate": "When will payment be received?",
   "pages.receipt.confirmHistoricLabel": "Or is this a past-month receipt?",

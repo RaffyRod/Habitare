@@ -91,7 +91,7 @@ export const createReceiptBodySchema = z
     if (partial == null || partial <= 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "parcial requiere details.cobro.partialAmount > 0",
+        message: "PARTIAL_AMOUNT_REQUIRED",
         path: ["details", "cobro", "partialAmount"],
       });
     }
@@ -174,6 +174,10 @@ export const deactivateTenantBodySchema = z.object({
   markUnitAvailable: z.boolean().optional().default(false),
   /** Localized inventory note when marking the unit available (e.g. Disponible / Available). */
   availableNote: z.string().trim().min(1).max(80).optional(),
+});
+
+export const reactivateTenantBodySchema = z.object({
+  adminPassword: z.string().min(1).max(128),
 });
 
 export const createUnitBodySchema = z.object({
