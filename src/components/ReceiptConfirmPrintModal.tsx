@@ -191,13 +191,13 @@ export function ReceiptConfirmPrintModal({
             {t("pages.receipt.confirmSubtitle")}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
-            <span className="inline-flex rounded-full bg-[rgba(6,38,28,0.06)] px-2.5 py-1.5 text-xs font-bold text-[var(--green-800)]">
+            <span className="tone-pill tone-pill--neutral text-xs">
               {tenantLabel}
             </span>
-            <span className="inline-flex rounded-full bg-[rgba(6,38,28,0.06)] px-2.5 py-1.5 text-xs font-bold text-[var(--green-800)]">
+            <span className="tone-pill tone-pill--neutral text-xs">
               {periodLabel}
             </span>
-            <span className="inline-flex rounded-full bg-[rgba(6,38,28,0.06)] px-2.5 py-1.5 text-xs font-bold text-[var(--green-800)]">
+            <span className="tone-pill tone-pill--neutral text-xs">
               {formatRd(totalAmount)}
             </span>
           </div>

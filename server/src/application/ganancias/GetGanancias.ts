@@ -10,6 +10,10 @@ import {
   buildAptMoney,
   buildStructureMoney,
   collectedRentCents,
+  fromCents,
+  pickBestApt,
+  pickWorstApt,
+  rentShortfallCents,
   toCents,
   type StructureMoney,
 } from "../../domain/gananciasMath.js";
@@ -235,17 +239,25 @@ export class GetGanancias {
       .map((key) => {
         const tenant = tenantByApt.get(key);
         const [section, apartment] = key.split("|");
+        const incomeCents = incomeByApt.get(key) ?? 0;
         const money = buildAptMoney({
-          incomeCents: incomeByApt.get(key) ?? 0,
+          incomeCents,
           maintCents: maintByApt.get(key) ?? 0,
           legalCents: legalByApt.get(key) ?? 0,
         });
+        const monthsInScope = month == null ? 12 : 1;
+        const expectedRentCents =
+          toCents(Number(tenant?.rentAmount) || 0) * monthsInScope;
         return {
           key,
           section: tenant?.section ?? section,
           apartment: tenant?.apartment ?? apartment,
           tenantName: tenant?.fullName ?? "—",
           ...money,
+          // Table "Faltante" = unpaid rent (expected − cobrado), not expense gap.
+          faltante: fromCents(
+            rentShortfallCents(expectedRentCents, incomeCents),
+          ),
         };
       })
       .sort((a, b) =>
@@ -270,11 +282,8 @@ export class GetGanancias {
       legalCents,
     });
 
-    const sortedByNet = [...apartments].sort((a, b) => b.net - a.net);
-    const bestApt = sortedByNet[0] ?? null;
-    const worstApt = sortedByNet.length
-      ? sortedByNet[sortedByNet.length - 1]
-      : null;
+    const bestApt = pickBestApt(apartments);
+    const worstApt = pickWorstApt(apartments);
 
     const monthly = await this.buildMonthlySeries(
       year,

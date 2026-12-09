@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale } from "../context/LocaleContext";
+import { getDefaultBillingPeriod } from "../lib/billingPeriod";
 
 export type DashboardPeriod = {
   year: number;
@@ -48,7 +49,7 @@ function periodKey(p: DashboardPeriod): string {
 }
 
 /**
- * Ensure the live calendar month is selectable (Hoy) without inventing history.
+ * Ensure calendar month + configured default billing period are selectable.
  */
 function periodsForPicker(
   available: DashboardPeriod[],
@@ -58,6 +59,7 @@ function periodsForPicker(
     year: now.getFullYear(),
     month: now.getMonth() + 1,
   };
+  const defaultBilling = getDefaultBillingPeriod(now);
   const map = new Map<string, DashboardPeriod>();
   for (const p of available) {
     if (p.year >= 2000 && p.month >= 1 && p.month <= 12) {
@@ -65,6 +67,7 @@ function periodsForPicker(
     }
   }
   map.set(periodKey(current), current);
+  map.set(periodKey(defaultBilling), defaultBilling);
   return [...map.values()].sort((a, b) => b.year - a.year || b.month - a.month);
 }
 
@@ -176,13 +179,12 @@ export function DashboardPeriodMeta({
       <button
         type="button"
         className="dashboard-period-meta__link"
-        aria-label={t("pages.dashboard.changeDate")}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
       >
-        {periodLabel}
+        <span data-testid="dashboard-period-label">{periodLabel}</span>
         <span className="dashboard-period-meta__caret" aria-hidden>
           ▾
         </span>

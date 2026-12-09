@@ -19,6 +19,7 @@ import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { userHas } from "../lib/auth";
 import { formatRd } from "../lib/money";
+import { getDefaultBillingPeriod } from "../lib/billingPeriod";
 import {
   formatReminderStartLabel,
   loadReminderStartHour,
@@ -76,10 +77,9 @@ export function DashboardPage() {
   const now = useMemo(() => new Date(), []);
   const dateLocale = locale === "en" ? "en-US" : "es-DO";
 
-  const [period, setPeriod] = useState<DashboardPeriod>(() => ({
-    year: now.getFullYear(),
-    month: now.getMonth() + 1,
-  }));
+  const [period, setPeriod] = useState<DashboardPeriod>(() =>
+    getDefaultBillingPeriod(now),
+  );
   const year = period.year;
   const month = period.month;
 
@@ -98,6 +98,23 @@ export function DashboardPage() {
     setPeriod(next);
     setCobrosPage(1);
   }
+
+  useEffect(() => {
+    function onBillingModeChanged() {
+      setPeriod(getDefaultBillingPeriod(new Date()));
+      setCobrosPage(1);
+    }
+    window.addEventListener(
+      "habitare:billing-mode-changed",
+      onBillingModeChanged,
+    );
+    return () => {
+      window.removeEventListener(
+        "habitare:billing-mode-changed",
+        onBillingModeChanged,
+      );
+    };
+  }, []);
 
   useEffect(() => {
     if (!token || !canViewReceipts) {
@@ -298,6 +315,12 @@ export function DashboardPage() {
       ? "—"
       : formatRd(pendingCollect);
 
+  const monthName = (() => {
+    const raw = new Date(year, month - 1, 1).toLocaleDateString(dateLocale, {
+      month: "long",
+    });
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  })();
   const monthLabel = new Date(year, month - 1, 1).toLocaleDateString(
     dateLocale,
     {
@@ -350,8 +373,11 @@ export function DashboardPage() {
           >
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-bold tracking-wide text-white/80">
-                  {t("pages.dashboard.statCollected")}
+                <div
+                  className="dashboard-money-card__label"
+                  data-testid="dashboard-collected-title"
+                >
+                  {t("pages.dashboard.statCollected", { month: monthName })}
                 </div>
                 <div
                   className="dashboard-cobrado__value font-brand mt-1"
@@ -364,7 +390,7 @@ export function DashboardPage() {
                 >
                   {collectedValue}
                 </div>
-                <div className="mt-2 text-xs font-semibold text-[var(--gold-100)]">
+                <div className="dashboard-money-card__hint mt-2">
                   {t("pages.dashboard.statCollectedHint")} · {monthLabel}
                 </div>
               </div>
@@ -380,11 +406,19 @@ export function DashboardPage() {
           </article>
 
           <article
-            className="dashboard-pending-collect rounded-2xl p-5 shadow-soft sm:p-6"
+            className={`dashboard-pending-collect rounded-2xl p-5 shadow-soft sm:p-6${
+              !loading && collectedMonth === 0
+                ? " dashboard-pending-collect--alert"
+                : ""
+            }`}
             data-testid="dashboard-pending-collect-card"
+            data-alert={!loading && collectedMonth === 0 ? "true" : undefined}
           >
-            <div className="text-sm font-bold tracking-wide text-white/85">
-              {t("pages.dashboard.statPendingCollect")}
+            <div
+              className="dashboard-money-card__label"
+              data-testid="dashboard-pending-collect-title"
+            >
+              {t("pages.dashboard.statPendingCollect", { month: monthName })}
             </div>
             <div
               className="dashboard-pending-collect__value font-brand mt-1 tabular-nums"
@@ -395,7 +429,7 @@ export function DashboardPage() {
             >
               {pendingCollectValue}
             </div>
-            <div className="mt-2 text-xs font-semibold text-white/80">
+            <div className="dashboard-money-card__hint mt-2">
               {t("pages.dashboard.statPendingCollectHint")} · {monthLabel}
             </div>
           </article>

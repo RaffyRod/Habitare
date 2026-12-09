@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   type ButtonHTMLAttributes,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
 
@@ -39,14 +40,17 @@ export function PageHeader({
 export function Panel({
   children,
   className = "",
+  ...rest
 }: {
   children: ReactNode;
   className?: string;
-}) {
+} & HTMLAttributes<HTMLElement>) {
+  const overflowClass = /\boverflow-/.test(className) ? "" : "overflow-hidden";
   return (
     <section
-      className={`overflow-hidden rounded-2xl border border-[var(--line)] shadow-soft ${className}`}
+      className={`${overflowClass} rounded-2xl border border-[var(--line)] shadow-soft ${className}`.trim()}
       style={{ background: "var(--surface)" }}
+      {...rest}
     >
       {children}
     </section>
@@ -81,7 +85,7 @@ export function PanelHead({
 
 /** Compact control for toolbar filters (not full h-11 form fields). */
 export function filterSelectClassName() {
-  return "box-border h-8 w-max min-w-[5.5rem] shrink-0 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 pr-7 text-sm leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]";
+  return "form-control box-border h-8 w-max min-w-[5.5rem] shrink-0 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 pr-7 text-sm font-semibold leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]";
 }
 
 export function PanelBody({
@@ -117,7 +121,7 @@ export function Field({
       </label>
       {children}
       {hint ? (
-        <span className="text-[0.78rem] font-medium leading-snug text-[var(--muted)]">
+        <span className="text-[0.82rem] font-medium leading-snug text-[var(--ink)]">
           {hint}
         </span>
       ) : null}
@@ -146,12 +150,12 @@ export function FormSection({
 const CONTROL_H = "h-11"; // 44px — shared by input/select/money/locked
 
 export function inputClassName() {
-  return `box-border ${CONTROL_H} w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3 text-[0.95rem] leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
+  return `form-control box-border ${CONTROL_H} w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3 text-[0.95rem] font-semibold leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
 }
 
 /** Multi-line control — no fixed height; padded so text is not flush to the border */
 export function textareaClassName() {
-  return `box-border min-h-[5.5rem] w-full min-w-0 resize-y rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3.5 py-3.5 text-[0.95rem] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
+  return `form-control box-border min-h-[5.5rem] w-full min-w-0 resize-y rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3.5 py-3.5 text-[0.95rem] font-medium leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
 }
 
 /** Extra right padding so native chevron never clips option text */
@@ -272,7 +276,7 @@ export function BtnPrimary({
   return (
     <button
       {...props}
-      className={`rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)] disabled:opacity-60 ${props.className ?? ""}`}
+      className={`btn-primary rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)] disabled:cursor-not-allowed disabled:opacity-55 ${props.className ?? ""}`}
     >
       {children}
     </button>
@@ -286,7 +290,7 @@ export function BtnGhost({
   return (
     <button
       {...props}
-      className={`rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-black/5 dark:hover:bg-white/5 ${props.className ?? ""}`}
+      className={`rounded-xl border border-[color-mix(in_srgb,var(--ink)_28%,var(--line))] bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] px-4 py-2.5 text-sm font-bold text-[var(--ink)] hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-45 dark:border-[color-mix(in_srgb,var(--ink)_22%,var(--line))] dark:bg-white/[0.06] dark:hover:bg-white/10 ${props.className ?? ""}`}
     >
       {children}
     </button>

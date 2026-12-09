@@ -97,8 +97,8 @@ export const APP_ACCOUNT_PAGES: AppNavItem[] = [
   {
     id: "ganancias",
     to: "/ganancias",
-    label: "Ganancias",
-    short: "Ganancias",
+    label: "Contabilidad",
+    short: "Contabilidad",
     icon: "$",
     pagePermission: "pages.ganancias",
   },

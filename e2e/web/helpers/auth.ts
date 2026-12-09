@@ -31,7 +31,7 @@ const NAV_SHORT: Partial<Record<AppPath, string>> = {
 
 /** Account-menu destinations (avatar dropdown). */
 const ACCOUNT_MENU: Partial<Record<AppPath, string | RegExp>> = {
-  "/ganancias": /Ganancias/i,
+  "/ganancias": /Contabilidad|Accounting|Ganancias|Earnings/i,
   "/configuracion": "Configuración",
   "/acciones": /Historial de acciones/i,
 };

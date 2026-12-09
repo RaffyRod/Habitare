@@ -63,7 +63,7 @@ export function VoidReceiptModal({
         className="relative z-10 max-h-[min(90vh,44rem)] w-full max-w-[520px] overflow-y-auto rounded-[22px] border border-[var(--line)] bg-[var(--surface)] shadow-soft"
       >
         <div className="border-b border-[var(--line)] bg-[var(--surface-muted)] px-[22px] pb-3.5 pt-5">
-          <span className="inline-flex rounded-full bg-[#fecaca] px-2.5 py-1 text-[0.72rem] font-extrabold text-[#7f1d1d] dark:bg-[#fecaca] dark:text-[#450a0a]">
+          <span className="tone-pill tone-pill--loss text-[0.72rem]">
             {t("pages.history.voidAdminOnly")}
           </span>
           <h2
@@ -132,7 +132,7 @@ export function VoidReceiptModal({
               <span className="text-sm font-extrabold text-[var(--ink)]">
                 {t("pages.history.voidPasswordTitle")}
               </span>
-              <span className="inline-flex rounded-full bg-[#fecaca] px-2.5 py-0.5 text-[0.72rem] font-extrabold text-[#7f1d1d] dark:bg-[#fecaca] dark:text-[#450a0a]">
+              <span className="tone-pill tone-pill--loss text-[0.72rem]">
                 {t("pages.history.voidRequired")}
               </span>
             </div>

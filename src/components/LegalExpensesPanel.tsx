@@ -84,12 +84,12 @@ function formatShortDate(iso: string): string {
 
 function statusTone(status: LegalExpenseStatus): string {
   if (status === "pagado" || status === "cerrado") {
-    return "bg-[color-mix(in_srgb,var(--green-100)_70%,white)] text-[var(--green-800)] dark:bg-[color-mix(in_srgb,var(--green-700)_35%,transparent)] dark:text-[var(--cream-100)]";
+    return "tone-pill tone-pill--gain";
   }
   if (status === "abierto") {
-    return "bg-[color-mix(in_srgb,#c9a227_18%,white)] text-[var(--green-900)] dark:bg-[color-mix(in_srgb,#c9a227_22%,transparent)] dark:text-[var(--gold-100)]";
+    return "tone-pill bg-[#d97706] text-white";
   }
-  return "bg-[color-mix(in_srgb,var(--muted)_14%,white)] text-[var(--ink)] dark:bg-white/10 dark:text-[var(--cream-100)]";
+  return "tone-pill tone-pill--neutral";
 }
 
 /**
@@ -281,15 +281,13 @@ export function LegalExpensesPanel({
             >
               <div className="min-w-0 flex-1">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[color-mix(in_srgb,var(--green-100)_80%,white)] px-3 py-1 text-xs font-extrabold text-[var(--green-800)] dark:bg-[color-mix(in_srgb,var(--green-700)_40%,transparent)] dark:text-[var(--cream-100)]">
+                  <span className="tone-pill tone-pill--gain">
                     {tenantLabel(row.tenantId)}
                   </span>
                   <span className="rounded-full border border-[var(--line)] px-2.5 py-1 text-xs font-bold text-[var(--ink)]/80 dark:text-[#d0ddd6]">
                     {t(KIND_KEYS[row.kind])}
                   </span>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusTone(row.status)}`}
-                  >
+                  <span className={statusTone(row.status)}>
                     {t(STATUS_KEYS[row.status])}
                   </span>
                 </div>

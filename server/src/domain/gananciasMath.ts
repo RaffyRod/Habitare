@@ -112,6 +112,17 @@ export function splitGainFaltanteCents(netCents: number): {
   };
 }
 
+/**
+ * Rent still owed for the period: expected alquiler − already collected.
+ * Used for apartment-table Faltante (not the structure “egresos − cobrado” gap).
+ */
+export function rentShortfallCents(
+  expectedRentCents: number,
+  collectedCents: number,
+): number {
+  return Math.max(0, expectedRentCents - Math.max(0, collectedCents));
+}
+
 export type StructureMoney = {
   income: number;
   maintApts: number;
@@ -166,4 +177,36 @@ export function buildAptMoney(parts: AptPartsCents): AptMoney {
     gain: fromCents(gainCents),
     faltante: fromCents(faltanteCents),
   };
+}
+
+/** Ranking fields for Mejor apto / Menor neto cards. */
+export type AptRankRow = {
+  net: number;
+  income: number;
+  /** Rent shortfall (table Faltante), not expense-gap faltante. */
+  faltante: number;
+};
+
+/**
+ * Mejor apto: highest net; ties → less unpaid rent, then more cobrado.
+ */
+export function pickBestApt<T extends AptRankRow>(rows: T[]): T | null {
+  if (rows.length === 0) return null;
+  return [...rows].sort((a, b) => {
+    if (b.net !== a.net) return b.net - a.net;
+    if (a.faltante !== b.faltante) return a.faltante - b.faltante;
+    return b.income - a.income;
+  })[0]!;
+}
+
+/**
+ * Menor neto: lowest net; ties → more unpaid rent (worse collection).
+ */
+export function pickWorstApt<T extends AptRankRow>(rows: T[]): T | null {
+  if (rows.length === 0) return null;
+  return [...rows].sort((a, b) => {
+    if (a.net !== b.net) return a.net - b.net;
+    if (b.faltante !== a.faltante) return b.faltante - a.faltante;
+    return a.income - b.income;
+  })[0]!;
 }

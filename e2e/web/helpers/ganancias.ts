@@ -224,8 +224,23 @@ export async function seedExactLedger(
   };
 }
 
+const MONTHS_ES_SHORT = [
+  "Ene",
+  "Feb",
+  "Mar",
+  "Abr",
+  "May",
+  "Jun",
+  "Jul",
+  "Ago",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dic",
+];
+
 /**
- * Selects year/month filters on Ganancias page (Mes scope).
+ * Selects year/month via the shared Dashboard period calendar on Ganancias.
  */
 export async function selectGananciasPeriod(
   page: Page,
@@ -233,9 +248,12 @@ export async function selectGananciasPeriod(
   month: number,
 ): Promise<void> {
   await page.getByRole("tab", { name: "Mes", exact: true }).click();
-  await expect(page.getByLabel("Mes")).toBeEnabled();
-  await page.getByLabel("Año").selectOption(String(year));
-  await page.getByLabel("Mes").selectOption(String(month));
+  const meta = page.getByTestId("ganancias-period-meta");
+  await expect(meta).toBeVisible();
+  await meta.getByTestId("dashboard-period-label").click();
+  await page.getByRole("option", { name: String(year) }).click();
+  const short = MONTHS_ES_SHORT[month - 1]!;
+  await page.getByRole("button", { name: short, exact: true }).click();
   await expect(page.getByTestId("ganancias-trio")).toBeVisible();
 }
 
@@ -248,8 +266,8 @@ export async function reloadGananciasPeriod(
   month: number,
   expectedIncome: number,
 ): Promise<void> {
-  const otherMonth = month === 12 ? 11 : month + 1;
-  await selectGananciasPeriod(page, year, otherMonth);
+  await page.getByRole("tab", { name: "Año entero" }).click();
+  await expect(page.getByTestId("ganancias-period-meta")).toHaveCount(0);
   await selectGananciasPeriod(page, year, month);
   await expect(page.getByTestId("ganancias-income")).toHaveAttribute(
     "data-value",

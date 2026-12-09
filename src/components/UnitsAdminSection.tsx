@@ -523,7 +523,7 @@ export function UnitsAdminSection({ token, currentUser }: Props) {
                 <strong className="text-sm text-[var(--ink)]">
                   {t("units.deletePasswordTitle")}
                 </strong>
-                <span className="inline-flex rounded-full bg-[#fecaca] px-2.5 py-0.5 text-[0.72rem] font-extrabold text-[#7f1d1d] dark:bg-[#fecaca] dark:text-[#450a0a]">
+                <span className="tone-pill tone-pill--loss text-[0.72rem]">
                   {t("units.deleteRequired")}
                 </span>
               </div>

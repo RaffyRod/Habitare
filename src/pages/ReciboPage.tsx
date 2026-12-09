@@ -28,6 +28,7 @@ import { apiRequest, ApiError } from "../lib/api";
 import { loadStoredLogoDataUrl } from "../lib/brandingStorage";
 import { landlordIdLabel, loadLandlordProfile } from "../lib/landlordProfile";
 import { amountToDominicanPesosWords } from "../lib/amountWords";
+import { getDefaultBillingPeriod } from "../lib/billingPeriod";
 import { formatRd } from "../lib/money";
 import { resolveReceiptLogoDataUrl } from "../lib/receiptLogo";
 import {
@@ -103,8 +104,10 @@ export function ReciboPage() {
   const [viewingExistingId, setViewingExistingId] = useState<string | null>(
     null,
   );
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [monthIndex, setMonthIndex] = useState(new Date().getMonth());
+  const [year, setYear] = useState(() => getDefaultBillingPeriod().year);
+  const [monthIndex, setMonthIndex] = useState(
+    () => getDefaultBillingPeriod().month - 1,
+  );
   /** Left blank on new receipts so the user picks period dates. */
   const [periodFrom, setPeriodFrom] = useState("");
   const [periodTo, setPeriodTo] = useState("");
@@ -1090,7 +1093,7 @@ export function ReciboPage() {
                     >
                       <div className="grid grid-cols-[2.25rem_1fr] items-center gap-2.5">
                         <span
-                          className="grid h-11 w-9 place-items-center rounded-full bg-[var(--green-100)] text-sm font-extrabold text-[var(--green-800)]"
+                          className="tone-chip tone-chip--gain h-11 w-9 rounded-full text-sm"
                           aria-hidden="true"
                         >
                           {i + 1}

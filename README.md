@@ -39,10 +39,10 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 | 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)               |
 | 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad                                    |
 | 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                    |
-| 💰 **Ganancias**      | Neto vs egresos (solo admin · menú de cuenta); suma en centavos en el servidor |
+| 💰 **Contabilidad**   | Neto vs egresos (solo admin · menú de cuenta); suma en centavos en el servidor |
 | 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                      |
 | 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)          |
-| ⚙️ **Configuración**  | Logo, branding, backup/restore, tema e **idioma** (ES/EN)                      |
+| ⚙️ **Configuración**  | Logo, branding, backup/restore, tema, **idioma** (ES/EN) y mes de cobro        |
 | 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                             |
 
 ---
@@ -63,12 +63,14 @@ Pruebas: `src/i18n/i18n.coverage.test.ts` (paridad ES/EN) y `e2e/web/locale.e2e.
 
 ---
 
-## 💰 Ganancias (2.0)
+## 💰 Contabilidad (2.0)
 
-Solo **admin** (menú del avatar → **Ganancias**):
+Solo **admin** (menú del avatar → **Contabilidad**; antes “Ganancias”):
 
 - Dúo **Ganancia neta** + **Total egresos** (mant. aptos + áreas + legales).
-- Tabla por apartamento: ingreso − legales − mant. = neto.
+- Tabla por apartamento: ingreso − legales − mant. = neto; **Faltante** = alquiler esperado − cobrado.
+- Cards **Mejor apto** / **Menor neto** (empate de neto → mayor faltante / peor cobro).
+- Mismo selector de **periodo** que el Dashboard (mes de cobro configurable).
 - Alcance **mes** o **año entero** (“Valores de los 12 meses”).
 - La UI **no recalcula**: el API valida `ingresos − egresos = neto` en centavos.
 
@@ -81,7 +83,7 @@ En **Inversión** eliges:
 1. **Mantenimientos** — registro + tablero kanban.
 2. **Gastos legales** — abogado, notario, demanda, etc., por inquilino (alta / edición / borrado con contraseña).
 
-Esos legales entran en el cálculo de **Ganancias**.
+Esos legales entran en el cálculo de **Contabilidad**.
 
 ---
 
@@ -152,6 +154,8 @@ En el encabezado del Dashboard puedes cambiar el **mes / año** del resumen:
 - Solo aparecen periodos con **recibos reales** (más el mes actual para “Hoy”).
 - Icono de calendario con el día; tipografía de marca en saludo y periodo.
 - Hover sobre el mes muestra tooltip **Cambiar fecha** / **Change date** (debajo, sin underline).
+- Por defecto abre el **mes anterior** (cobro al mes siguiente); configurable en Configuración.
+- Cards **Cobrado** / **Falta por cobrar** llevan el nombre del mes del periodo.
 - Sin chips invasivos: el selector es discreto y usable en light y dark.
 
 ---
@@ -177,7 +181,7 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 ### 2.0.3
 
 - 🧾 **Anular recibo** (admin): motivo + contraseña obligatoria; queda en Historial como Anulado.
-- 📉 El monto anulado **no suma** a Cobrado / Ganancias / Pagos (sí queda en auditoría).
+- 📉 El monto anulado **no suma** a Cobrado / Contabilidad / Pagos (sí queda en auditoría).
 - 🕘 Historial de acciones registra quién anuló, cuándo y el motivo (ES/EN).
 - ↕️ Sorting ASC/DESC por columnas en **Inquilinos** y **Apartamentos / unidades**.
 - 🗑️ Borrar unidad/apto con contraseña de administrador (bloquea si hay inquilino activo).
@@ -185,13 +189,17 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 - ⏰ **Hora de inicio** del aviso de cobro configurable (default 8:00 AM).
 - 📅 Dashboard: selector de **periodo mensual** con datos reales de recibos (`/api/receipts/periods`).
 - 💬 Tooltip **Cambiar fecha** / **Change date** bajo el mes del Dashboard (sin underline).
+- 📆 **Mes de cobro** en Config (admin/super_admin): mismo mes o mes siguiente (default: nov. se cobra en dic.).
+- 🏷️ Dashboard: `Cobrado (noviembre)` / `Falta por cobrar (noviembre)` según el periodo; Cobrado 0 → Falta en alerta.
+- 💰 Renombre UI **Ganancias → Contabilidad** (EN: Accounting) en título, menú y permisos.
+- 📊 Contabilidad: faltante = alquiler − cobrado; **Menor neto** desempatado por peor cobro.
+- 🎨 Contraste dark: Pagos, formularios, pills de neto, botones Acciones (Tablero/Archivar/Borrar).
 - ↔️ Columna **Acciones** alineada a la izquierda con los botones de fila.
 - 🔤 Headers de tabla con fuente UI (Manrope); contraste ink light/dark.
 - 💾 Restore de backup: remint de JWT + sanitizado de FKs para no dejar la app en blanco.
 - 🛡️ Recuperación ante pantalla negra en Electron (reintentos de carga + `AppErrorBoundary`).
-- 🎨 Contraste legible light/dark en textos secundarios.
 - 🧱 Superficies opacas (sin glassmorph) en paneles y modales.
-- 🧪 E2E Inquilinos acotado al diálogo (evita choque con botones “Ordenar”).
+- 🧪 E2E: periodo de cobro, Contabilidad, Inquilinos acotado al diálogo.
 
 ### 2.0.2
 

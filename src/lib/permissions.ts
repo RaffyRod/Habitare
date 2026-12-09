@@ -59,7 +59,7 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
   },
   {
     key: "pages.ganancias",
-    label: "Ganancias",
+    label: "Contabilidad",
     group: "Páginas",
   },
   { key: "pages.config", label: "Configuración", group: "Páginas" },
@@ -214,7 +214,7 @@ const PAGE_LABEL_SHORT: Partial<Record<PermissionKey, string>> = {
   "pages.receipts_history": "Historial",
   "pages.payments": "Pagos",
   "pages.maintenance": "Inversión",
-  "pages.ganancias": "Ganancias",
+  "pages.ganancias": "Contabilidad",
   "pages.config": "Configuración",
 };
 

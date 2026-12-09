@@ -6,6 +6,9 @@ import {
   buildStructureMoney,
   collectedRentCents,
   fromCents,
+  pickBestApt,
+  pickWorstApt,
+  rentShortfallCents,
   structureEgresosCents,
   structureNetCents,
   toCents,
@@ -69,6 +72,15 @@ describe("gananciasMath", () => {
     );
   });
 
+  it("computes rent shortfall as expected − collected", () => {
+    expect(rentShortfallCents(toCents(10_000), 0)).toBe(toCents(10_000));
+    expect(rentShortfallCents(toCents(10_000), toCents(4_500))).toBe(
+      toCents(5_500),
+    );
+    expect(rentShortfallCents(toCents(10_000), toCents(10_000))).toBe(0);
+    expect(rentShortfallCents(toCents(10_000), toCents(12_000))).toBe(0);
+  });
+
   it("counts only real collected rent", () => {
     expect(
       collectedRentCents({
@@ -129,5 +141,24 @@ describe("gananciasMath", () => {
     };
     const money = buildStructureMoney(parts);
     expect(toCents(money.income - money.egresos)).toBe(toCents(money.net));
+  });
+
+  it("breaks Menor neto ties by highest rent shortfall", () => {
+    const rows = [
+      { id: "acedy", net: 0, income: 0, faltante: 4_500 },
+      { id: "paulemon", net: 0, income: 0, faltante: 7_500 },
+      { id: "angelita", net: 0, income: 0, faltante: 9_000 },
+      { id: "paid", net: 8_000, income: 8_000, faltante: 0 },
+    ];
+    expect(pickWorstApt(rows)?.id).toBe("angelita");
+    expect(pickBestApt(rows)?.id).toBe("paid");
+  });
+
+  it("keeps lowest net ahead of high faltante when nets differ", () => {
+    const rows = [
+      { id: "loss", net: -2_000, income: 0, faltante: 1_000 },
+      { id: "zero-high-short", net: 0, income: 0, faltante: 9_000 },
+    ];
+    expect(pickWorstApt(rows)?.id).toBe("loss");
   });
 });

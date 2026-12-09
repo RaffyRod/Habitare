@@ -31,7 +31,7 @@ test.describe("Ganancias", () => {
     await loginAsAdmin(page);
     await goTo(page, "/ganancias");
     await expect(
-      page.getByRole("heading", { name: "Ganancias" }),
+      page.getByRole("heading", { name: "Contabilidad" }),
     ).toBeVisible();
 
     await expect(
@@ -80,7 +80,8 @@ test.describe("Ganancias", () => {
       "aria-selected",
       "true",
     );
-    await expect(page.getByLabel("Mes")).toBeDisabled();
+    await expect(page.getByTestId("ganancias-period-meta")).toHaveCount(0);
+    await expect(page.getByLabel("Año")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Ganancia neta" }),
     ).toBeVisible();
@@ -89,7 +90,7 @@ test.describe("Ganancias", () => {
     ).toBeVisible();
   });
 
-  test("positivo: selector de mes vuelve a habilitarse en alcance Mes", async ({
+  test("positivo: calendario de periodo vuelve en alcance Mes", async ({
     page,
   }) => {
     await allure.epic("Habitare");
@@ -102,7 +103,8 @@ test.describe("Ganancias", () => {
 
     await page.getByRole("tab", { name: "Año entero" }).click();
     await page.getByRole("tab", { name: "Mes", exact: true }).click();
-    await expect(page.getByLabel("Mes")).toBeEnabled();
+    await expect(page.getByTestId("ganancias-period-meta")).toBeVisible();
+    await expect(page.getByTestId("dashboard-period-label")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Ganancia neta" }),
     ).toBeVisible();

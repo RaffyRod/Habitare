@@ -32,7 +32,7 @@ export function TablePagination({
       data-testid={`${testIdPrefix}-pagination`}
     >
       <p
-        className="m-0 text-sm text-[var(--muted)]"
+        className="m-0 text-sm font-medium text-[var(--ink)]"
         data-testid={`${testIdPrefix}-results`}
       >
         {totalItems === 0

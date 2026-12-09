@@ -31,6 +31,12 @@ import {
 } from "../lib/brandingStorage";
 import { applyClientBackupState } from "../lib/clientBackup";
 import {
+  getDefaultBillingPeriod,
+  loadBillingCollectionMode,
+  saveBillingCollectionMode,
+  type BillingCollectionMode,
+} from "../lib/billingPeriod";
+import {
   DEFAULT_COLLECTION_START_HOUR,
   REMINDER_START_HOUR_MAX,
   REMINDER_START_HOUR_MIN,
@@ -118,9 +124,22 @@ export function ConfiguracionPage() {
   const [reminderStartHour, setReminderStartHour] = useState(() =>
     loadReminderStartHour(),
   );
+  const [billingMode, setBillingMode] = useState<BillingCollectionMode>(() =>
+    loadBillingCollectionMode(),
+  );
   const [backupSettings, setBackupSettings] = useState<BackupSettings>(() =>
     loadBackupSettings(),
   );
+  const canEditBilling = user?.role === "admin" || user?.role === "super_admin";
+  const billingPreviewPeriod = getDefaultBillingPeriod(new Date(), billingMode);
+  const billingPreviewLabel = new Date(
+    billingPreviewPeriod.year,
+    billingPreviewPeriod.month - 1,
+    1,
+  ).toLocaleDateString(locale === "en" ? "en-US" : "es-DO", {
+    month: "long",
+    year: "numeric",
+  });
   const [startWithWindows, setStartWithWindows] = useState(true);
   const [minimizeTray, setMinimizeTray] = useState(true);
   const [importBusy, setImportBusy] = useState(false);
@@ -1003,6 +1022,78 @@ export function ConfiguracionPage() {
           </PanelBody>
         </Panel>
       </div>
+
+      {canEditBilling ? (
+        <Panel className="mt-4" data-testid="config-billing-panel">
+          <PanelHead title={t("config.billingTitle")} />
+          <PanelBody className="grid gap-4">
+            <p className="m-0 text-sm font-medium text-[var(--muted)]">
+              {t("config.billingIntro")}
+            </p>
+            <div
+              className="grid gap-3 sm:grid-cols-2"
+              role="radiogroup"
+              aria-label={t("config.billingTitle")}
+            >
+              {(
+                [
+                  {
+                    mode: "same_month" as const,
+                    title: t("config.billingSameMonth"),
+                    hint: t("config.billingSameMonthHint"),
+                    testId: "billing-mode-same-month",
+                  },
+                  {
+                    mode: "next_month" as const,
+                    title: t("config.billingNextMonth"),
+                    hint: t("config.billingNextMonthHint"),
+                    testId: "billing-mode-next-month",
+                  },
+                ] as const
+              ).map((opt) => {
+                const selected = billingMode === opt.mode;
+                return (
+                  <button
+                    key={opt.mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    data-testid={opt.testId}
+                    className={`rounded-2xl border px-4 py-3 text-left transition ${
+                      selected
+                        ? "border-[var(--green-700)] bg-[var(--green-100)] shadow-soft"
+                        : "border-[var(--line)] bg-[var(--surface)] hover:border-[var(--gold-500)]"
+                    }`}
+                    onClick={() => {
+                      setBillingMode(opt.mode);
+                      saveBillingCollectionMode(opt.mode);
+                      window.dispatchEvent(
+                        new CustomEvent("habitare:billing-mode-changed", {
+                          detail: { mode: opt.mode },
+                        }),
+                      );
+                      toast.success(t("config.billingSaved"));
+                    }}
+                  >
+                    <strong className="field-label block font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                      {opt.title}
+                    </strong>
+                    <span className="mt-1 block text-sm font-medium text-[var(--muted)]">
+                      {opt.hint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p
+              className="m-0 rounded-xl border border-[var(--line)] bg-black/[0.03] px-3 py-2.5 text-sm font-semibold dark:bg-white/[0.04]"
+              data-testid="billing-mode-preview"
+            >
+              {t("config.billingPreview", { period: billingPreviewLabel })}
+            </p>
+          </PanelBody>
+        </Panel>
+      ) : null}
 
       <Panel className="mt-4">
         <PanelHead

@@ -11,6 +11,12 @@ import {
   type BackupSettings,
 } from "./backupSettings";
 import {
+  loadBillingCollectionMode,
+  parseBillingCollectionMode,
+  saveBillingCollectionMode,
+  type BillingCollectionMode,
+} from "./billingPeriod";
+import {
   loadLandlordProfile,
   saveLandlordProfile,
   type LandlordProfile,
@@ -27,6 +33,7 @@ export type ClientBackupState = {
   logoDataUrl: string | null;
   theme: Theme | null;
   backupSettings: BackupSettings;
+  billingCollectionMode: BillingCollectionMode;
   setupComplete: boolean;
   avatars: Record<string, string>;
 };
@@ -50,6 +57,7 @@ export function collectClientBackupState(): ClientBackupState {
     logoDataUrl: loadStoredLogoDataUrl(),
     theme: themeRaw === "dark" || themeRaw === "light" ? themeRaw : null,
     backupSettings: loadBackupSettings(),
+    billingCollectionMode: loadBillingCollectionMode(),
     setupComplete: isSetupComplete(),
     avatars,
   };
@@ -95,6 +103,12 @@ export function applyClientBackupState(client: unknown): void {
       ...loadBackupSettings(),
       ...data.backupSettings,
     });
+  }
+
+  if (typeof data.billingCollectionMode === "string") {
+    saveBillingCollectionMode(
+      parseBillingCollectionMode(data.billingCollectionMode),
+    );
   }
 
   if (data.setupComplete) {

@@ -25,6 +25,8 @@
   --font-brand: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --loss: #e11d48;
   --gain: #059669;
+  /* Outstanding / late amounts — readable on cream and dark surfaces. */
+  --warn: #b45309;
   --loss-soft: color-mix(in srgb, #fb7185 22%, transparent);
   --gain-soft: color-mix(in srgb, #34d399 22%, transparent);
   --hero-net-from: #1f7a54;
@@ -44,16 +46,17 @@
 
 [data-theme="dark"] {
   --ink: #f3f8f5;
-  /* Was #9aaba2 — too dim on #101a16; lighten for readable hints/headers. */
-  --muted: #c5d6cc;
-  --line: #2a3a32;
+  /* Was #9aaba2 / #c5d6cc — keep secondary text clearly readable on #101a16. */
+  --muted: #d7e6de;
+  --line: #3d5248;
   --surface: #101a16;
   --surface-muted: #15201b;
-  --field: #101a16;
+  --field: #15201b;
   --page: linear-gradient(165deg, #0b1210 0%, #101a16 50%, #0d1612 100%);
   --green-100: #1a2e26;
   --loss: #fb7185;
   --gain: #34d399;
+  --warn: #fbbf24;
   --loss-soft: color-mix(in srgb, #fb7185 28%, transparent);
   --gain-soft: color-mix(in srgb, #34d399 26%, transparent);
   --hero-net-from: #12a36d;
@@ -73,6 +76,44 @@ html,
 body,
 #root {
   min-height: 100%;
+}
+
+html {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Form values / native selects — keep ink readable on field surfaces. */
+.form-control {
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
+  border-color: var(--line);
+  background-color: var(--field);
+}
+[data-theme="dark"] .form-control {
+  border-color: #4a6358;
+  background-color: #1a2620;
+}
+[data-theme="dark"] .form-control:focus {
+  border-color: #34d399;
+}
+
+/* Primary CTA — higher contrast on dark panels. */
+[data-theme="dark"] .btn-primary {
+  background: #159a68;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+  background: #12a36d;
+}
+[data-theme="dark"] .btn-primary:disabled {
+  background: #1a5c42;
+  color: #e8f2ec;
+  -webkit-text-fill-color: #e8f2ec;
+  opacity: 1;
 }
 
 @keyframes habitare-tray-rise {
@@ -201,6 +242,21 @@ input[type="range"]::-moz-range-thumb,
 }
 
 /* Dashboard · Cobrado stack hero (mock 06) */
+.dashboard-money-card__label {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.dashboard-money-card__hint {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
 .dashboard-cobrado {
   background: linear-gradient(120deg, #176b45 0%, #0b3d2e 55%, #163528 100%);
   color: #fff;
@@ -234,7 +290,7 @@ input[type="range"]::-moz-range-thumb,
   background: linear-gradient(120deg, #12a36d 0%, #0b4f36 55%, #0a3326 100%);
 }
 
-/* Dashboard · Falta por cobrar (warn twin of Cobrado) */
+/* Dashboard · Falta por cobrar (amarillo cuando ya hay cobros) */
 .dashboard-pending-collect {
   background: linear-gradient(
     120deg,
@@ -252,6 +308,25 @@ input[type="range"]::-moz-range-thumb,
   color: #fff;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
   word-break: break-word;
+}
+
+/* Cobrado = 0 → Falta por cobrar en rojo (total esperado) + blanco brillante */
+.dashboard-pending-collect--alert {
+  background: linear-gradient(120deg, #e11d48 0%, #9f1239 55%, #7f1d1d 100%);
+  border-color: color-mix(in srgb, #fff 20%, transparent);
+  color: #ffffff;
+}
+.dashboard-pending-collect--alert .dashboard-money-card__label,
+.dashboard-pending-collect--alert .dashboard-money-card__hint,
+.dashboard-pending-collect--alert .dashboard-pending-collect__value {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.dashboard-pending-collect--alert .dashboard-money-card__hint {
+  opacity: 1;
+}
+[data-theme="dark"] .dashboard-pending-collect--alert {
+  background: linear-gradient(120deg, #fb7185 0%, #e11d48 45%, #9f1239 100%);
 }
 .dashboard-stack__money {
   display: grid;
@@ -389,7 +464,7 @@ input[type="range"]::-moz-range-thumb,
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  z-index: 40;
+  z-index: 60;
   min-width: 280px;
   padding: 10px;
   border-radius: 14px;
@@ -930,25 +1005,53 @@ input[type="range"]::-moz-range-thumb,
   color: #d1fae5;
   box-shadow: 0 0 0 2px color-mix(in srgb, #34d399 22%, transparent);
 }
+.btn-table--board:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #2563eb 28%, transparent);
+}
+[data-theme="dark"] .btn-table--board:hover {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #3b82f6 32%, transparent);
+}
+
+.btn-table--archive:hover {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #059669 28%, transparent);
+}
+[data-theme="dark"] .btn-table--archive:hover {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #10b981 32%, transparent);
+}
+
 .btn-table--danger {
-  color: #b91c1c;
-  border-color: color-mix(in srgb, #b91c1c 35%, var(--line));
+  color: #ffffff;
+  border-color: color-mix(in srgb, #b91c1c 55%, var(--line));
+  background: #b91c1c;
 }
 .btn-table--danger:hover {
-  background: color-mix(in srgb, #b91c1c 14%, transparent);
-  border-color: color-mix(in srgb, #b91c1c 55%, var(--line));
-  color: #991b1b;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #b91c1c 20%, transparent);
+  background: #991b1b;
+  border-color: #991b1b;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #b91c1c 28%, transparent);
 }
 [data-theme="dark"] .btn-table--danger {
-  color: #fecaca;
-  border-color: color-mix(in srgb, #f87171 45%, var(--line));
+  color: #ffffff;
+  background: #dc2626;
+  border-color: #dc2626;
 }
 [data-theme="dark"] .btn-table--danger:hover {
-  background: color-mix(in srgb, #f87171 20%, transparent);
-  border-color: color-mix(in srgb, #fca5a5 65%, var(--line));
-  color: #fee2e2;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #f87171 28%, transparent);
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f87171 32%, transparent);
 }
 
 /* Neutral APT chip — readable in light + dark */
@@ -980,37 +1083,76 @@ input[type="range"]::-moz-range-thumb,
   font-weight: 700;
   line-height: 1.2;
 }
+.text-warn {
+  color: var(--warn);
+}
+
 .status-pill--ok {
-  background: #d1fae5;
-  color: #065f46;
-}
-.status-pill--warn {
-  background: #fef3c7;
-  color: #92400e;
-}
-.status-pill--bad {
-  background: #fee2e2;
-  color: #991b1b;
-}
-.status-pill--info {
-  background: #e0f2fe;
-  color: #075985;
-}
-[data-theme="dark"] .status-pill--ok {
   background: #059669;
   color: #ffffff;
 }
-[data-theme="dark"] .status-pill--warn {
+.status-pill--warn {
   background: #d97706;
   color: #ffffff;
 }
-[data-theme="dark"] .status-pill--bad {
+.status-pill--bad {
   background: #dc2626;
   color: #ffffff;
 }
-[data-theme="dark"] .status-pill--info {
+.status-pill--info {
   background: #0284c7;
   color: #ffffff;
+}
+
+/*
+ * Money / tone chips — never same-hue text on soft tint
+ * (no green-on-green / red-on-red).
+ */
+.tone-pill {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+}
+.tone-pill--gain {
+  background: #059669;
+  color: #ffffff;
+}
+.tone-pill--loss {
+  background: #dc2626;
+  color: #ffffff;
+}
+.tone-pill--neutral {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+}
+[data-theme="dark"] .tone-pill--neutral {
+  background: rgba(255, 255, 255, 0.12);
+  color: #f3f8f5;
+}
+.tone-chip {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+}
+.tone-chip--gain {
+  background: #059669;
+  color: #ffffff;
+  box-shadow: 0 0 0 1px color-mix(in srgb, #047857 55%, transparent);
+}
+.tone-chip--loss {
+  background: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 0 0 1px color-mix(in srgb, #b91c1c 55%, transparent);
 }
 
 /* Dashboard · APT status corner-burst (star / bomb / %) */

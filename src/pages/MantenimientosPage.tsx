@@ -747,7 +747,7 @@ export function MantenimientosPage() {
                         </Field>
                       ) : null}
                     </div>
-                    <p className="text-xs text-[var(--muted)]">
+                    <p className="text-sm font-medium text-[var(--ink)]">
                       {t("pages.investment.locationNote")}
                     </p>
                   </FormSection>
@@ -1177,7 +1177,7 @@ export function MantenimientosPage() {
                           "linear-gradient(135deg, rgba(201,168,76,.22), transparent 42%), linear-gradient(180deg, #0a3428, #145239)",
                       }}
                     >
-                      <span className="mb-2 inline-block rounded-full bg-[#e8f3fa] px-2 py-0.5 text-[0.68rem] font-extrabold uppercase text-[#1d5f8a]">
+                      <span className="tone-pill mb-2 bg-[#0284c7] text-[0.68rem] uppercase">
                         {statusLabel(selected.status)}
                       </span>
                       <h2 className="font-brand text-2xl font-semibold leading-tight">
@@ -1402,7 +1402,7 @@ export function MantenimientosPage() {
                               {r.status === "archived" && canCreate ? (
                                 <button
                                   type="button"
-                                  className="whitespace-nowrap rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
+                                  className="btn-table btn-table--board whitespace-nowrap"
                                   disabled={busy}
                                   onClick={() => {
                                     void moveCard(r.id, "todo").catch(
@@ -1420,7 +1420,7 @@ export function MantenimientosPage() {
                                 <>
                                   <button
                                     type="button"
-                                    className="whitespace-nowrap rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
+                                    className="btn-table btn-table--board whitespace-nowrap"
                                     disabled={busy}
                                     onClick={() => {
                                       setSelectedId(r.id);
@@ -1431,7 +1431,7 @@ export function MantenimientosPage() {
                                   </button>
                                   <button
                                     type="button"
-                                    className="whitespace-nowrap rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
+                                    className="btn-table btn-table--archive whitespace-nowrap"
                                     disabled={busy}
                                     onClick={() => {
                                       void moveCard(r.id, "archived").catch(

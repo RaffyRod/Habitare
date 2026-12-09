@@ -78,7 +78,7 @@ const es = {
   "pages.dashboard.statTenants": "Inquilinos activos",
   "pages.dashboard.statReceipts": "Recibos este mes",
   "pages.dashboard.statContracts": "Contratos por vencer",
-  "pages.dashboard.statCollected": "Cobrado (mes)",
+  "pages.dashboard.statCollected": "Cobrado ({month})",
   "pages.tenants.title": "Inquilinos",
   "pages.tenants.description":
     "Alta, edición y seguimiento de contratos por unidad",
@@ -100,7 +100,7 @@ const es = {
   "pages.investment.title": "Inversión",
   "pages.investment.description":
     "Mantenimiento del residencial y gastos legales por inquilino",
-  "pages.earnings.title": "Ganancias",
+  "pages.earnings.title": "Contabilidad",
   "pages.earnings.description": "Solo admin · {period}",
   "pages.earnings.month": "Mes",
   "pages.earnings.year": "Año entero",
@@ -133,7 +133,7 @@ const es = {
   "nav.maintenanceShort": "Inversión",
   "nav.payments": "Historial pagos",
   "nav.paymentsShort": "Pagos",
-  "nav.ganancias": "Ganancias",
+  "nav.ganancias": "Contabilidad",
   "nav.audit": "Historial de acciones",
   "nav.config": "Configuración",
   "nav.users": "Usuarios y permisos",
@@ -222,6 +222,18 @@ const es = {
   "config.reminderStartHour": "Hora de inicio",
   "config.reminderStartHourHint":
     "Desde esta hora del día de pago (por defecto 8:00 AM)",
+  "config.billingTitle": "Mes de cobro",
+  "config.billingIntro":
+    "Define qué mes muestra el Dashboard al abrir la app (ingresos, cobros y faltante).",
+  "config.billingSameMonth": "En el mismo mes",
+  "config.billingSameMonthHint":
+    "Ejemplo: en diciembre cobras el alquiler de diciembre.",
+  "config.billingNextMonth": "Al mes siguiente",
+  "config.billingNextMonthHint":
+    "Ejemplo: en diciembre cobras el alquiler de noviembre.",
+  "config.billingPreview":
+    "Con tu elección, al abrir el Dashboard hoy verías: {period}.",
+  "config.billingSaved": "Mes de cobro actualizado",
   "config.reminderTest": "Probar aviso de cobro + sonido",
   "config.receiptsFolder": "Carpeta de recibos impresos",
   "config.receiptsFolderHint":
@@ -430,6 +442,8 @@ const es = {
   "pages.earnings.colNet": "Neto",
   "pages.earnings.colGain": "Ganancia",
   "pages.earnings.colFaltante": "Faltante",
+  "pages.earnings.colFaltanteHint":
+    "Alquiler esperado − cobrado (parcial o pendiente)",
   "pages.earnings.empty": "No hay datos para este periodo",
   "pages.earnings.tableSearch": "Filtrar tabla",
   "pages.earnings.tableSearchPlaceholder": "Apto o nombre…",
@@ -506,7 +520,7 @@ const es = {
   "pages.history.voidPeriod": "Período",
   "pages.history.voidImpactTitle": "Efecto en finanzas del edificio",
   "pages.history.voidImpactCollected":
-    "No suma a Cobrado del Dashboard / Ganancias",
+    "No suma a Cobrado del Dashboard / Contabilidad",
   "pages.history.voidImpactBooks": "No entra como ingreso ni como gasto",
   "pages.history.voidImpactAudit": "Queda en Historial solo para auditoría",
   "pages.history.voidReason": "Motivo de anulación",
@@ -614,10 +628,10 @@ const es = {
   "pages.dashboard.statReceiptsHintLive": "{n} sin cobro este mes",
   "pages.dashboard.statContractsHint": "Próximos 90 días",
   "pages.dashboard.statCollectedHint": "Pagado + abonos parciales",
-  "pages.dashboard.statPendingCollect": "Falta por cobrar",
+  "pages.dashboard.statPendingCollect": "Falta por cobrar ({month})",
   "pages.dashboard.statPendingCollectHint":
     "Alquiler esperado de activos − cobrado del mes",
-  "pages.dashboard.viewGanancias": "Ver Ganancias →",
+  "pages.dashboard.viewGanancias": "Ver Contabilidad →",
   "pages.dashboard.remindersDue": "{n} con día de pago hoy",
   "pages.dashboard.dayN": "Día {n}",
   "pages.dashboard.pendingCount": "{n} apts",
@@ -1275,7 +1289,7 @@ const en: Record<MessageKey, string> = {
   "pages.dashboard.statTenants": "Active tenants",
   "pages.dashboard.statReceipts": "Receipts this month",
   "pages.dashboard.statContracts": "Contracts expiring soon",
-  "pages.dashboard.statCollected": "Collected (month)",
+  "pages.dashboard.statCollected": "Collected ({month})",
   "pages.tenants.title": "Tenants",
   "pages.tenants.description": "Create, edit and track contracts by unit",
   "pages.tenants.new": "+ New tenant",
@@ -1297,7 +1311,7 @@ const en: Record<MessageKey, string> = {
   "pages.investment.title": "Investment",
   "pages.investment.description":
     "Residential maintenance and legal expenses per tenant",
-  "pages.earnings.title": "Earnings",
+  "pages.earnings.title": "Accounting",
   "pages.earnings.description": "Admin only · {period}",
   "pages.earnings.month": "Month",
   "pages.earnings.year": "Full year",
@@ -1330,7 +1344,7 @@ const en: Record<MessageKey, string> = {
   "nav.maintenanceShort": "Investment",
   "nav.payments": "Payment history",
   "nav.paymentsShort": "Payments",
-  "nav.ganancias": "Earnings",
+  "nav.ganancias": "Accounting",
   "nav.audit": "Action history",
   "nav.config": "Settings",
   "nav.users": "Users & permissions",
@@ -1419,6 +1433,18 @@ const en: Record<MessageKey, string> = {
   "config.reminderStartHour": "Start hour",
   "config.reminderStartHourHint":
     "From this hour on the payment day (default 8:00 AM)",
+  "config.billingTitle": "Collection month",
+  "config.billingIntro":
+    "Choose which month the Dashboard opens on (income, collections and shortfall).",
+  "config.billingSameMonth": "Same month",
+  "config.billingSameMonthHint":
+    "Example: in December you collect December rent.",
+  "config.billingNextMonth": "Following month",
+  "config.billingNextMonthHint":
+    "Example: in December you collect November rent.",
+  "config.billingPreview":
+    "With your choice, opening the Dashboard today would show: {period}.",
+  "config.billingSaved": "Collection month updated",
   "config.reminderTest": "Test collection notice + sound",
   "config.receiptsFolder": "Printed receipts folder",
   "config.receiptsFolderHint":
@@ -1624,6 +1650,8 @@ const en: Record<MessageKey, string> = {
   "pages.earnings.colNet": "Net",
   "pages.earnings.colGain": "Profit",
   "pages.earnings.colFaltante": "Shortfall",
+  "pages.earnings.colFaltanteHint":
+    "Expected rent − collected (partial or unpaid)",
   "pages.earnings.empty": "No data for this period",
   "pages.earnings.tableSearch": "Filter table",
   "pages.earnings.tableSearchPlaceholder": "Unit or name…",
@@ -1700,7 +1728,7 @@ const en: Record<MessageKey, string> = {
   "pages.history.voidPeriod": "Period",
   "pages.history.voidImpactTitle": "Impact on building finances",
   "pages.history.voidImpactCollected":
-    "Does not add to Dashboard / Earnings Collected",
+    "Does not add to Dashboard / Accounting Collected",
   "pages.history.voidImpactBooks": "Does not count as income or expense",
   "pages.history.voidImpactAudit": "Remains in History for audit only",
   "pages.history.voidReason": "Reason for voiding",
@@ -1808,10 +1836,10 @@ const en: Record<MessageKey, string> = {
   "pages.dashboard.statReceiptsHintLive": "{n} without collection this month",
   "pages.dashboard.statContractsHint": "Next 90 days",
   "pages.dashboard.statCollectedHint": "Paid + partial abonos",
-  "pages.dashboard.statPendingCollect": "Still to collect",
+  "pages.dashboard.statPendingCollect": "Still to collect ({month})",
   "pages.dashboard.statPendingCollectHint":
     "Expected rent from active tenants − collected this month",
-  "pages.dashboard.viewGanancias": "View Earnings →",
+  "pages.dashboard.viewGanancias": "View Accounting →",
   "pages.dashboard.remindersDue": "{n} with payment day today",
   "pages.dashboard.dayN": "Day {n}",
   "pages.dashboard.pendingCount": "{n} units",

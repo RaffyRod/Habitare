@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Navigate } from "react-router-dom";
+import {
+  DashboardPeriodMeta,
+  type DashboardPeriod,
+} from "../components/DashboardPeriodMeta";
 import { GananciasTrendChart } from "../components/GananciasTrendChart";
 import {
   BtnGhost,
@@ -18,6 +22,7 @@ import { useToast } from "../context/ToastContext";
 import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
 import { userHas } from "../lib/auth";
+import { getDefaultBillingPeriod } from "../lib/billingPeriod";
 import { formatRd } from "../lib/money";
 import { TABLE_PAGE_SIZE } from "../lib/tablePagination";
 
@@ -72,21 +77,6 @@ type GananciasReport = {
   monthly: MonthPoint[];
 };
 
-const MONTHS = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-];
-
 function moneyClass(n: number): string {
   if (n > 0) return "text-[var(--gain)]";
   if (n < 0) return "text-[var(--loss)]";
@@ -105,8 +95,14 @@ export function GananciasPage() {
 
   const now = useMemo(() => new Date(), []);
   const [mode, setMode] = useState<"month" | "year">("month");
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [period, setPeriod] = useState<DashboardPeriod>(() =>
+    getDefaultBillingPeriod(now),
+  );
+  const year = period.year;
+  const month = period.month;
+  const [availablePeriods, setAvailablePeriods] = useState<DashboardPeriod[]>(
+    [],
+  );
   const [report, setReport] = useState<GananciasReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** null = all apartments visible (Excel default). */
@@ -121,9 +117,47 @@ export function GananciasPage() {
   const [page, setPage] = useState(1);
 
   const years = useMemo(() => {
+    const fromData = availablePeriods.map((p) => p.year);
     const y = now.getFullYear();
-    return [y, y - 1, y - 2];
-  }, [now]);
+    return [...new Set([y, y - 1, y - 2, ...fromData])].sort((a, b) => b - a);
+  }, [now, availablePeriods]);
+
+  useEffect(() => {
+    function onBillingModeChanged() {
+      setPeriod(getDefaultBillingPeriod(new Date()));
+      setPage(1);
+    }
+    window.addEventListener(
+      "habitare:billing-mode-changed",
+      onBillingModeChanged,
+    );
+    return () => {
+      window.removeEventListener(
+        "habitare:billing-mode-changed",
+        onBillingModeChanged,
+      );
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!token || !canView) {
+      setAvailablePeriods([]);
+      return;
+    }
+    let cancelled = false;
+    void apiRequest<{ items: DashboardPeriod[] }>("/api/receipts/periods", {
+      token,
+    })
+      .then((data) => {
+        if (!cancelled) setAvailablePeriods(data.items ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setAvailablePeriods([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, canView]);
 
   useEffect(() => {
     if (!token || !canView) return;
@@ -335,8 +369,8 @@ export function GananciasPage() {
         description={t("pages.earnings.description", { period: periodLabel })}
       />
 
-      <Panel className="mb-4">
-        <PanelBody className="flex flex-wrap items-end gap-3">
+      <Panel className="relative z-20 mb-4 overflow-visible">
+        <PanelBody className="flex flex-wrap items-end gap-3 overflow-visible">
           <Field label={t("pages.earnings.scope")}>
             <div
               className="inline-flex h-10 items-stretch gap-1 rounded-xl border border-[var(--line)] bg-black/[0.04] p-1 dark:bg-white/[0.06]"
@@ -371,35 +405,39 @@ export function GananciasPage() {
               </button>
             </div>
           </Field>
-          <Field label={t("common.month")} htmlFor="ganancias-month">
-            <select
-              id="ganancias-month"
-              className={filterSelectClassName()}
-              value={month}
-              disabled={mode === "year"}
-              onChange={(e) => setMonth(Number(e.target.value))}
+          {mode === "month" ? (
+            <div
+              className="min-w-0 flex-1 self-center"
+              data-testid="ganancias-period-meta"
             >
-              {MONTHS.map((_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {t(`common.month.${i + 1}` as MessageKey)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t("common.year")} htmlFor="ganancias-year">
-            <select
-              id="ganancias-year"
-              className={filterSelectClassName()}
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </Field>
+              <DashboardPeriodMeta
+                period={period}
+                onChange={(next) => {
+                  setPeriod(next);
+                  setPage(1);
+                }}
+                availablePeriods={availablePeriods}
+              />
+            </div>
+          ) : (
+            <Field label={t("common.year")} htmlFor="ganancias-year">
+              <select
+                id="ganancias-year"
+                className={filterSelectClassName()}
+                value={year}
+                onChange={(e) => {
+                  setPeriod({ year: Number(e.target.value), month });
+                  setPage(1);
+                }}
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
         </PanelBody>
       </Panel>
 
@@ -514,26 +552,30 @@ export function GananciasPage() {
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <Panel>
           <PanelBody>
-            <span className="inline-flex rounded-full bg-[var(--gain-soft)] px-2.5 py-1 text-xs font-extrabold text-[var(--gain)]">
+            <span className="tone-pill tone-pill--gain">
               {t("pages.earnings.bestApt")}
             </span>
             {report?.bestApt ? (
               <>
-                <h3 className="font-brand mt-2 text-xl font-semibold">
+                <h3 className="font-brand mt-2 text-xl font-semibold text-[var(--ink)] dark:text-white">
                   {report.bestApt.section}
                   {report.bestApt.apartment}
                 </h3>
-                <p className="text-sm text-[var(--muted)]">
+                <p className="text-sm font-medium text-[var(--ink)] dark:text-white">
                   {report.bestApt.tenantName}
                 </p>
                 <p
-                  className={`mt-2 text-xl font-extrabold ${moneyClass(report.bestApt.gain)}`}
+                  className={`mt-2 text-xl font-extrabold ${
+                    report.bestApt.gain === 0
+                      ? "text-[var(--ink)] dark:text-white"
+                      : moneyClass(report.bestApt.gain)
+                  }`}
                 >
                   {formatRd(report.bestApt.gain)}
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-[var(--muted)]">
+              <p className="mt-2 text-sm text-[var(--ink)] dark:text-white">
                 {t("pages.earnings.noData")}
               </p>
             )}
@@ -541,34 +583,30 @@ export function GananciasPage() {
         </Panel>
         <Panel>
           <PanelBody>
-            <span className="inline-flex rounded-full bg-black/[0.06] px-2.5 py-1 text-xs font-extrabold text-[var(--muted)] dark:bg-white/10">
+            <span className="inline-flex rounded-full bg-black/[0.06] px-2.5 py-1 text-xs font-extrabold text-[var(--ink)] dark:bg-white/15 dark:text-white">
               {t("pages.earnings.worstApt")}
             </span>
             {report?.worstApt ? (
               <>
-                <h3 className="font-brand mt-2 text-xl font-semibold">
+                <h3 className="font-brand mt-2 text-xl font-semibold text-[var(--ink)] dark:text-white">
                   {report.worstApt.section}
                   {report.worstApt.apartment}
                 </h3>
-                <p className="text-sm text-[var(--muted)]">
+                <p className="text-sm font-medium text-[var(--ink)] dark:text-white">
                   {report.worstApt.tenantName}
                 </p>
                 <p
                   className={`mt-2 text-xl font-extrabold ${
-                    report.worstApt.faltante > 0
-                      ? "text-[var(--loss)]"
+                    report.worstApt.gain === 0
+                      ? "text-[var(--ink)] dark:text-white"
                       : moneyClass(report.worstApt.gain)
                   }`}
                 >
-                  {formatRd(
-                    report.worstApt.faltante > 0
-                      ? report.worstApt.faltante
-                      : report.worstApt.gain,
-                  )}
+                  {formatRd(report.worstApt.gain)}
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-[var(--muted)]">
+              <p className="mt-2 text-sm text-[var(--ink)] dark:text-white">
                 {t("pages.earnings.noData")}
               </p>
             )}
@@ -660,7 +698,7 @@ export function GananciasPage() {
                 >
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
-                      <span className="inline-grid h-8 w-8 place-items-center rounded-lg bg-[var(--gain-soft)] text-xs font-extrabold text-[var(--gain)] ring-1 ring-[color-mix(in_srgb,var(--gain)_35%,transparent)]">
+                      <span className="tone-chip tone-chip--gain h-8 w-8">
                         {row.section}
                         {row.apartment}
                       </span>
@@ -698,19 +736,22 @@ export function GananciasPage() {
                   </td>
                   <td className="px-3 py-2.5">
                     <span
-                      className="inline-flex rounded-full bg-[var(--gain-soft)] px-2.5 py-1 text-xs font-extrabold tabular-nums text-[var(--gain)]"
+                      className={`tone-pill tabular-nums ${
+                        row.gain > 0 ? "tone-pill--gain" : "tone-pill--loss"
+                      }`}
                       data-testid={`ganancias-apt-gain-${row.section}${row.apartment}`}
                       data-value={row.gain.toFixed(2)}
+                      data-zero={row.gain === 0 ? "true" : undefined}
                     >
                       {formatRd(row.gain)}
                     </span>
                   </td>
                   <td className="px-3 py-2.5">
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
+                      className={`tone-pill tabular-nums ${
                         row.faltante > 0
-                          ? "bg-[var(--loss-soft)] text-[var(--loss)]"
-                          : "bg-black/[0.05] text-[var(--muted)] dark:bg-white/10"
+                          ? "tone-pill--loss"
+                          : "tone-pill--neutral"
                       }`}
                       data-testid={`ganancias-apt-faltante-${row.section}${row.apartment}`}
                       data-value={row.faltante.toFixed(2)}

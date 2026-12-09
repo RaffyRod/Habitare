@@ -32,6 +32,7 @@ import {
   availableYears,
   clampPeriod,
 } from "../lib/periodRange";
+import { getDefaultBillingPeriod } from "../lib/billingPeriod";
 import { monthNameEs } from "../lib/receiptPath";
 import type { TenantDto } from "../types/tenant";
 
@@ -130,8 +131,10 @@ export function PagosPage() {
   const [scope, setScope] = useState<"tenant" | "section" | "all">("tenant");
   const [tenantId, setTenantId] = useState("");
   const [section, setSection] = useState("A");
-  const [year, setYear] = useState(new Date().getFullYear());
-  const [monthIndex, setMonthIndex] = useState(new Date().getMonth());
+  const [year, setYear] = useState(() => getDefaultBillingPeriod().year);
+  const [monthIndex, setMonthIndex] = useState(
+    () => getDefaultBillingPeriod().month - 1,
+  );
   const [periodMode, setPeriodMode] = useState<"year" | "month">("year");
   const [typeFilter, setTypeFilter] = useState<ReceiptTypeFilter>("alquiler");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Todos");
@@ -666,10 +669,10 @@ export function PagosPage() {
                       <td className="px-3 py-3 font-semibold">
                         {row.periodLabel}
                       </td>
-                      <td className="px-3 py-3 tabular-nums text-[var(--muted)]">
+                      <td className="px-3 py-3 tabular-nums text-[var(--ink)]">
                         {row.due}
                       </td>
-                      <td className="px-3 py-3 tabular-nums text-[var(--muted)]">
+                      <td className="px-3 py-3 tabular-nums text-[var(--ink)]">
                         {row.paid}
                       </td>
                       <td className="px-3 py-3 text-left font-semibold tabular-nums">
@@ -677,7 +680,7 @@ export function PagosPage() {
                       </td>
                       <td
                         className={`px-3 py-3 text-left font-semibold tabular-nums ${
-                          row.balanceValue > 0 ? "text-amber-700" : ""
+                          row.balanceValue > 0 ? "text-warn" : ""
                         }`}
                       >
                         {row.balance}
@@ -696,8 +699,8 @@ export function PagosPage() {
                         </StatusPill>
                       </td>
                       <td
-                        className={`px-3 py-3 text-right tabular-nums ${
-                          row.late ? "text-amber-700" : ""
+                        className={`px-3 py-3 text-right tabular-nums font-semibold ${
+                          row.late ? "text-warn" : "text-[var(--ink)]"
                         }`}
                       >
                         {row.delay}
@@ -709,7 +712,7 @@ export function PagosPage() {
                               ? `/recibo?tenantId=${tenantId}`
                               : "/recibo"
                           }
-                          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
+                          className="btn-table inline-flex"
                         >
                           {row.status === "Pendiente" ||
                           row.status === "Parcial"
@@ -731,10 +734,10 @@ export function PagosPage() {
           />
           <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3">
             <div>
-              <div className="text-xs text-[var(--muted)]">
+              <div className="text-sm font-medium text-[var(--ink)]">
                 {t("pages.payments.summaryLabel", { title: cardTitle })}
               </div>
-              <div className="text-xs text-[var(--muted)]">
+              <div className="mt-0.5 text-sm font-medium text-[var(--ink)]">
                 {stats.paidCount > 0
                   ? stats.paidCount === 1
                     ? t("pages.payments.paymentIn", { period: periodLabel })
@@ -745,7 +748,9 @@ export function PagosPage() {
                   : t("pages.payments.noPaymentsIn", { period: periodLabel })}
               </div>
             </div>
-            <strong>{formatRd(stats.totalPaid)}</strong>
+            <strong className="text-[var(--ink)]">
+              {formatRd(stats.totalPaid)}
+            </strong>
           </div>
         </Panel>
 
