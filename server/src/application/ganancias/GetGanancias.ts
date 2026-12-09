@@ -1,3 +1,5 @@
+import type { Employee, EmployeeRepository } from "../../domain/employee.js";
+import { salaryPeriodCentsForEmployee } from "../../domain/employee.js";
 import type { LegalExpenseRepository } from "../../domain/legalExpense.js";
 import type {
   MaintenanceReport,
@@ -20,6 +22,20 @@ import {
 import { assertHasPermission } from "../../domain/permissions.js";
 import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import type { UserRole } from "../../domain/user.js";
+
+/** Payroll by hire/leave overlap; vacations do not reduce pay. */
+function salariesCentsForPeriod(
+  employees: readonly Employee[],
+  year: number,
+  month: number | null,
+  yearMonthCount: number,
+): number {
+  let total = 0;
+  for (const e of employees) {
+    total += salaryPeriodCentsForEmployee(e, year, month, yearMonthCount);
+  }
+  return total;
+}
 
 export type GananciasQuery = {
   year: number;
@@ -68,6 +84,7 @@ export type GananciasMonthPoint = {
   maintApts: number;
   maintAreas: number;
   legal: number;
+  salaries: number;
   egresos: number;
   net: number;
   gain: number;
@@ -140,6 +157,7 @@ export class GetGanancias {
     private readonly receipts: ReceiptRepository,
     private readonly maintenance: MaintenanceRepository,
     private readonly legalExpenses: LegalExpenseRepository,
+    private readonly employees: EmployeeRepository,
     private readonly snapshots?: GananciasSnapshotRepository | null,
   ) {}
 
@@ -175,16 +193,18 @@ export class GetGanancias {
         : Math.min(12, Math.max(1, Math.trunc(query.month)));
     const mode = month == null ? "year" : "month";
 
-    const [tenantList, receiptList, maintList, legalList] = await Promise.all([
-      this.tenants.list(),
-      this.receipts.list(),
-      this.maintenance.list({ periodYear: year, limit: 5000 }),
-      this.legalExpenses.list({
-        year,
-        month: month ?? undefined,
-        limit: 5000,
-      }),
-    ]);
+    const [tenantList, receiptList, maintList, legalList, employeeList] =
+      await Promise.all([
+        this.tenants.list(),
+        this.receipts.list(),
+        this.maintenance.list({ periodYear: year, limit: 5000 }),
+        this.legalExpenses.list({
+          year,
+          month: month ?? undefined,
+          limit: 5000,
+        }),
+        this.employees.list({ limit: 2000 }),
+      ]);
 
     const tenantsById = new Map(tenantList.map((t) => [t.id, t]));
     const incomeByApt = new Map<string, number>();
@@ -304,11 +324,20 @@ export class GetGanancias {
       legalCents += toCents(row.legal);
     }
 
+    const salaryMonths = expectedRentMonthCount(year, month, true);
+    const salariesCents = salariesCentsForPeriod(
+      employeeList,
+      year,
+      month,
+      salaryMonths,
+    );
+
     const structure = buildStructureMoney({
       incomeCents,
       maintAptsCents,
       maintAreasCents,
       legalCents,
+      salariesCents,
     });
 
     const rankPool = apartments.filter((row) => row.isActive);
@@ -321,6 +350,7 @@ export class GetGanancias {
       receiptList,
       maintList,
       tenantsById,
+      employeeList,
     );
 
     if (this.snapshots) {
@@ -331,6 +361,7 @@ export class GetGanancias {
         maintApts: structure.maintApts,
         maintAreas: structure.maintAreas,
         legal: structure.legal,
+        salaries: structure.salaries,
         egresos: structure.egresos,
         gain: structure.gain,
         faltante: structure.faltante,
@@ -355,6 +386,7 @@ export class GetGanancias {
             maintApts: point.maintApts,
             maintAreas: point.maintAreas,
             legal: point.legal,
+            salaries: point.salaries,
             egresos: point.egresos,
             gain: point.gain,
             faltante: point.faltante,
@@ -370,7 +402,7 @@ export class GetGanancias {
       mode,
       formulaLead: mode === "year" ? "Valores de los 12 meses" : "",
       formula:
-        "Alquiler cobrado de activos (pagado + abonos) − mant. aptos − mant. áreas − legales",
+        "Alquiler cobrado de activos (pagado + abonos) − mant. aptos − mant. áreas − legales − salarios",
       structure,
       apartments,
       bestApt,
@@ -385,6 +417,7 @@ export class GetGanancias {
     receiptList: Receipt[],
     maintList: MaintenanceReport[],
     tenantsById: Map<string, Tenant>,
+    employeeList: Employee[],
   ): Promise<GananciasMonthPoint[]> {
     const legalYear = await this.legalExpenses.list({ year, limit: 5000 });
     const points: GananciasMonthPoint[] = [];
@@ -452,11 +485,13 @@ export class GetGanancias {
         legalCents += legalByApt.get(key) ?? 0;
       }
 
+      const salariesCents = salariesCentsForPeriod(employeeList, year, m, 1);
       const structure = buildStructureMoney({
         incomeCents,
         maintAptsCents,
         maintAreasCents,
         legalCents,
+        salariesCents,
       });
       points.push({
         month: m,
@@ -464,6 +499,7 @@ export class GetGanancias {
         maintApts: structure.maintApts,
         maintAreas: structure.maintAreas,
         legal: structure.legal,
+        salaries: structure.salaries,
         egresos: structure.egresos,
         net: structure.net,
         gain: structure.gain,

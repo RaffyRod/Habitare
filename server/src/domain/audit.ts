@@ -16,6 +16,8 @@ export type AuditEntityType =
   | "unit"
   | "maintenance"
   | "legal_expense"
+  | "employee"
+  | "employee_vacation"
   | "settings";
 
 export type AuditLogEntry = {

@@ -6,6 +6,7 @@ import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
   auditLogs,
+  employees,
   gananciasPeriodApts,
   gananciasPeriods,
   legalExpenses,
@@ -196,6 +197,9 @@ export class RestoreDatabaseBackup {
       legalExpenses: asNormalizedRows(
         (tables as { legalExpenses?: unknown }).legalExpenses,
       ),
+      employees: asNormalizedRows(
+        (tables as { employees?: unknown }).employees,
+      ),
       maintenanceReports: asNormalizedRows(tables.maintenanceReports),
       maintenanceIssueEvents: asNormalizedRows(
         (tables as { maintenanceIssueEvents?: unknown }).maintenanceIssueEvents,
@@ -220,6 +224,8 @@ export class RestoreDatabaseBackup {
           maintenance_issue_events,
           audit_logs,
           legal_expenses,
+          employee_vacations,
+          employees,
           notifications,
           receipts,
           maintenance_reports,
@@ -243,6 +249,7 @@ export class RestoreDatabaseBackup {
       await insertRows(tx, receipts, sanitized.receipts);
       await insertRows(tx, notifications, sanitized.notifications);
       await insertRows(tx, legalExpenses, sanitized.legalExpenses);
+      await insertRows(tx, employees, sanitized.employees);
       await insertRows(tx, maintenanceReports, sanitized.maintenanceReports);
       await insertRows(
         tx,
@@ -260,6 +267,7 @@ export class RestoreDatabaseBackup {
       receipts: sanitized.receipts.length,
       notifications: sanitized.notifications.length,
       legalExpenses: sanitized.legalExpenses.length,
+      employees: sanitized.employees.length,
       maintenanceReports: sanitized.maintenanceReports.length,
       maintenanceIssueEvents: sanitized.maintenanceIssueEvents.length,
       users: sanitized.users.length,

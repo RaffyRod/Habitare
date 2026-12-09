@@ -34,6 +34,7 @@ describe("gananciasMath", () => {
     expect(net).toBe(toCents(175_200));
     assertMoneyIdentity(parts.incomeCents, egresos, net, "estructura");
     const money = buildStructureMoney(parts);
+    expect(money.salaries).toBe(0);
     expect(money.egresos).toBe(72_800);
     expect(money.net).toBe(175_200);
     expect(money.gain).toBe(175_200);
@@ -140,6 +141,7 @@ describe("gananciasMath", () => {
       legalCents: legal,
     };
     const money = buildStructureMoney(parts);
+    expect(money.salaries).toBe(0);
     expect(toCents(money.income - money.egresos)).toBe(toCents(money.net));
   });
 

@@ -37,6 +37,7 @@ type StructureMoney = {
   maintApts: number;
   maintAreas: number;
   legal: number;
+  salaries: number;
   egresos: number;
   net: number;
   gain: number;
@@ -58,23 +59,26 @@ type AptRow = {
   faltante: number;
 };
 
-/** Hero totals scoped to the apartment filter (areas omitted when filtered). */
+/** Hero totals scoped to the apartment filter (areas/salaries omitted when filtered). */
 function structureFromScope(
   rows: AptRow[],
   areasWhenUnfiltered: number,
+  salariesWhenUnfiltered: number,
   filterActive: boolean,
 ): StructureMoney {
   const income = rows.reduce((sum, row) => sum + row.income, 0);
   const maintApts = rows.reduce((sum, row) => sum + row.maint, 0);
   const legal = rows.reduce((sum, row) => sum + row.legal, 0);
   const maintAreas = filterActive ? 0 : areasWhenUnfiltered;
-  const egresos = maintApts + maintAreas + legal;
+  const salaries = filterActive ? 0 : salariesWhenUnfiltered;
+  const egresos = maintApts + maintAreas + legal + salaries;
   const net = income - egresos;
   return {
     income,
     maintApts,
     maintAreas,
     legal,
+    salaries,
     egresos,
     net,
     gain: Math.max(0, net),
@@ -391,7 +395,12 @@ export function GananciasPage() {
   const structure = useMemo(() => {
     if (!report) return null;
     if (!aptFilterActive) return report.structure;
-    return structureFromScope(scopeApts, report.structure.maintAreas, true);
+    return structureFromScope(
+      scopeApts,
+      report.structure.maintAreas,
+      report.structure.salaries ?? 0,
+      true,
+    );
   }, [aptFilterActive, report, scopeApts]);
   const periodLabel =
     mode === "year"
@@ -452,10 +461,12 @@ export function GananciasPage() {
           </Field>
           {mode === "month" ? (
             <div
-              className="min-w-0 flex-1 self-center"
+              className="grid min-w-0 flex-1 content-start gap-1.5"
               data-testid="ganancias-period-meta"
             >
+              <span className="field-label min-h-[1.4rem]" aria-hidden="true" />
               <DashboardPeriodMeta
+                className="!mt-0 h-10"
                 period={period}
                 onChange={(next) => {
                   setPeriod(next);
@@ -468,7 +479,7 @@ export function GananciasPage() {
             <Field label={t("common.year")} htmlFor="ganancias-year">
               <select
                 id="ganancias-year"
-                className={filterSelectClassName()}
+                className={`${filterSelectClassName()} h-10`}
                 value={year}
                 onChange={(e) => {
                   setPeriod({ year: Number(e.target.value), month });
@@ -556,6 +567,15 @@ export function GananciasPage() {
                   data-value={structure.legal.toFixed(2)}
                 >
                   {formatRd(structure.legal)}
+                </span>
+              </li>
+              <li className="flex justify-between gap-3">
+                <span>{t("pages.earnings.salariesRow")}</span>
+                <span
+                  data-testid="ganancias-salaries"
+                  data-value={(structure.salaries ?? 0).toFixed(2)}
+                >
+                  {formatRd(structure.salaries ?? 0)}
                 </span>
               </li>
             </ul>

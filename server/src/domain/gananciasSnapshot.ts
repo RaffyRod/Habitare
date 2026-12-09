@@ -7,6 +7,7 @@ export type GananciasPeriodSnapshot = {
   maintApts: number;
   maintAreas: number;
   legal: number;
+  salaries: number;
   egresos: number;
   gain: number;
   faltante: number;
@@ -34,6 +35,7 @@ export type UpsertGananciasPeriodInput = {
   maintApts: number;
   maintAreas: number;
   legal: number;
+  salaries: number;
   egresos: number;
   gain: number;
   faltante: number;

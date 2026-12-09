@@ -12,6 +12,7 @@ type Props = {
   onChange: (next: DashboardPeriod) => void;
   /** Periods that exist in admin data (receipts). No invented years/months. */
   availablePeriods: DashboardPeriod[];
+  className?: string;
 };
 
 const MONTHS_ES = [
@@ -109,6 +110,7 @@ export function DashboardPeriodMeta({
   period,
   onChange,
   availablePeriods,
+  className = "",
 }: Props) {
   const { locale, t } = useLocale();
   const now = useMemo(() => new Date(), []);
@@ -174,7 +176,7 @@ export function DashboardPeriodMeta({
   return (
     <div
       ref={rootRef}
-      className="dashboard-period-meta mt-1.5 flex flex-wrap items-center gap-2 text-[0.95rem] text-[var(--muted)]"
+      className={`dashboard-period-meta mt-1.5 flex flex-wrap items-center gap-2 text-[0.95rem] text-[var(--muted)] ${className}`.trim()}
     >
       <button
         type="button"

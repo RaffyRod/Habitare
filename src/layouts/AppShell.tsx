@@ -6,7 +6,7 @@ import { RoleIcon } from "../components/RoleIcon";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
 import { useTheme } from "../context/ThemeContext";
-import { canManageUsers, userHas } from "../lib/auth";
+import { canManageUsers, isPrivilegedAdmin, userHas } from "../lib/auth";
 import type { MessageKey } from "../i18n/messages";
 import {
   canAccessPage,
@@ -195,6 +195,16 @@ export function AppShell() {
                     onClick={() => setMenuOpen(false)}
                   >
                     {t("nav.config")}
+                  </Link>
+                ) : null}
+                {isPrivilegedAdmin(user?.role) ? (
+                  <Link
+                    role="menuitem"
+                    to="/personal"
+                    className="block border-t border-[var(--line)] px-3 py-2.5 text-sm font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {t("nav.personal")}
                   </Link>
                 ) : null}
                 {canManageUsers(user) ? (

@@ -26,6 +26,11 @@ import type {
   TenantRepository,
 } from "../../domain/tenant.js";
 import type {
+  Employee,
+  EmployeeRepository,
+  ListEmployeesFilter,
+} from "../../domain/employee.js";
+import type {
   GananciasPeriodSnapshot,
   GananciasSnapshotRepository,
   UpsertGananciasPeriodInput,
@@ -261,6 +266,28 @@ function legal(
   };
 }
 
+class MemoryEmployees implements EmployeeRepository {
+  constructor(private readonly rows: Employee[] = []) {}
+  async list(filter: ListEmployeesFilter = {}) {
+    const rows = filter.activeOnly
+      ? this.rows.filter((e) => e.isActive)
+      : [...this.rows];
+    return rows.slice(0, filter.limit ?? 2000);
+  }
+  async findById(id: string) {
+    return this.rows.find((e) => e.id === id) ?? null;
+  }
+  async create(): Promise<Employee> {
+    throw new Error("not used");
+  }
+  async update() {
+    return null;
+  }
+  async delete() {
+    return false;
+  }
+}
+
 describe("GetGanancias", () => {
   const receipts: Receipt[] = [
     receipt({
@@ -333,14 +360,58 @@ describe("GetGanancias", () => {
     }),
   ];
 
-  function useCase() {
+  function useCase(employees: Employee[] = []) {
     return new GetGanancias(
       new MemoryTenants([tenantA, tenantB]),
       new MemoryReceipts(receipts),
       new MemoryMaintenance(maintenance),
       new MemoryLegal(legales),
+      new MemoryEmployees(employees),
     );
   }
+
+  it("deducts employee salaries by hire/leave overlap in the month", async () => {
+    const staff: Employee[] = [
+      {
+        id: "e1",
+        fullName: "Juan",
+        roleTitle: "Portero",
+        salaryAmount: 18_000,
+        payFrequency: "monthly",
+        workSchedule: "mon_fri",
+        isActive: true,
+        hiredOn: "2026-01-01",
+        leftOn: null,
+        notes: null,
+        createdByUserId: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "e2",
+        fullName: "Inactivo",
+        roleTitle: "Extra",
+        salaryAmount: 50_000,
+        payFrequency: "monthly",
+        workSchedule: "mon_fri",
+        isActive: false,
+        hiredOn: "2025-01-01",
+        leftOn: "2026-02-15",
+        notes: null,
+        createdByUserId: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+    const report = await useCase(staff).execute("admin", [], {
+      year: 2026,
+      month: 3,
+    });
+    expect(toCents(report.structure.salaries)).toBe(toCents(18_000));
+    const base =
+      toCents(1_100.3) + toCents(2_200.4) + toCents(850.05) + toCents(18_000);
+    expect(toCents(report.structure.egresos)).toBe(base);
+  });
 
   it("aggregates month income/egresos with cent-safe identity", async () => {
     const report = await useCase().execute("admin", [], {
@@ -436,6 +507,7 @@ describe("GetGanancias", () => {
       ]),
       new MemoryMaintenance([]),
       new MemoryLegal([]),
+      new MemoryEmployees(),
     );
     const report = await uc.execute("admin", [], { year: 2026, month: 3 });
     expect(toCents(report.structure.income)).toBe(toCents(10_000));
@@ -465,6 +537,7 @@ describe("GetGanancias", () => {
       ]),
       new MemoryMaintenance([]),
       new MemoryLegal([]),
+      new MemoryEmployees(),
     );
     const report = await uc.execute("admin", [], { year: 2026, month: 3 });
     expect(toCents(report.structure.income)).toBe(toCents(10_000));
@@ -493,6 +566,7 @@ describe("GetGanancias", () => {
       new MemoryReceipts(receipts),
       new MemoryMaintenance(withYearMaint),
       new MemoryLegal(legales),
+      new MemoryEmployees(),
     ).execute("admin", [], { year: 2026, month: null });
 
     const monthlyNetCents = report.monthly.reduce(
@@ -518,6 +592,7 @@ describe("GetGanancias", () => {
           maintApts: input.maintApts,
           maintAreas: input.maintAreas,
           legal: input.legal,
+          salaries: input.salaries,
           egresos: input.egresos,
           gain: input.gain,
           faltante: input.faltante,
@@ -537,6 +612,7 @@ describe("GetGanancias", () => {
       new MemoryReceipts(receipts),
       new MemoryMaintenance(maintenance),
       new MemoryLegal(legales),
+      new MemoryEmployees(),
       snapshots,
     );
 

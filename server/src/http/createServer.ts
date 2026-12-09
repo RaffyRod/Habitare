@@ -13,6 +13,14 @@ import type { LoginUser } from "../application/auth/LoginUser.js";
 import type { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
 import type { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
 import type { RecordAudit } from "../application/audit/RecordAudit.js";
+import type { CreateEmployee } from "../application/employees/CreateEmployee.js";
+import type { CreateEmployeeVacation } from "../application/employees/CreateEmployeeVacation.js";
+import type { DeleteEmployee } from "../application/employees/DeleteEmployee.js";
+import type { DeleteEmployeeVacation } from "../application/employees/DeleteEmployeeVacation.js";
+import type { ListEmployeeVacations } from "../application/employees/ListEmployeeVacations.js";
+import type { ListEmployees } from "../application/employees/ListEmployees.js";
+import type { UpdateEmployee } from "../application/employees/UpdateEmployee.js";
+import type { UpdateEmployeeVacation } from "../application/employees/UpdateEmployeeVacation.js";
 import type { GetGanancias } from "../application/ganancias/GetGanancias.js";
 import type { CreateLegalExpense } from "../application/legalExpenses/CreateLegalExpense.js";
 import type { DeleteLegalExpense } from "../application/legalExpenses/DeleteLegalExpense.js";
@@ -66,6 +74,8 @@ import type { UserPermissionRepository } from "../domain/userPermission.js";
 import { z } from "zod";
 import {
   assignUserToGroupBodySchema,
+  createEmployeeBodySchema,
+  createEmployeeVacationBodySchema,
   createLegalExpenseBodySchema,
   createMaintenanceBodySchema,
   createNotificationBodySchema,
@@ -76,11 +86,14 @@ import {
   createWorkGroupBodySchema,
   deactivateTenantBodySchema,
   reactivateTenantBodySchema,
+  deleteEmployeeBodySchema,
   deleteLegalExpenseBodySchema,
   importTenantsBodySchema,
   restoreBackupBodySchema,
   loginBodySchema,
   setUserPermissionsBodySchema,
+  updateEmployeeBodySchema,
+  updateEmployeeVacationBodySchema,
   updateLegalExpenseBodySchema,
   updateMaintenanceBodySchema,
   updateOwnProfileBodySchema,
@@ -130,6 +143,14 @@ export type AppServices = {
   createLegalExpense: CreateLegalExpense;
   updateLegalExpense: UpdateLegalExpense;
   deleteLegalExpense: DeleteLegalExpense;
+  listEmployees: ListEmployees;
+  createEmployee: CreateEmployee;
+  updateEmployee: UpdateEmployee;
+  deleteEmployee: DeleteEmployee;
+  listEmployeeVacations: ListEmployeeVacations;
+  createEmployeeVacation: CreateEmployeeVacation;
+  updateEmployeeVacation: UpdateEmployeeVacation;
+  deleteEmployeeVacation: DeleteEmployeeVacation;
   listUnits: ListUnits;
   createUnit: CreateUnit;
   updateUnit: UpdateUnit;
@@ -871,6 +892,153 @@ export async function createServer(
       })),
     };
   });
+
+  app.get("/api/employees", { preHandler: auth }, async (request) => {
+    const query = request.query as { activeOnly?: string };
+    const items = await services.listEmployees.execute(
+      request.user.role,
+      request.permissions,
+      {
+        activeOnly: query.activeOnly === "1" || query.activeOnly === "true",
+      },
+    );
+    return {
+      items: items.map((e) => ({
+        ...e,
+        createdAt: e.createdAt.toISOString(),
+        updatedAt: e.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.post("/api/employees", { preHandler: auth }, async (request, reply) => {
+    const body = createEmployeeBodySchema.parse(request.body);
+    const employee = await services.createEmployee.execute({
+      ...body,
+      actorRole: request.user.role,
+      actorPermissions: request.permissions,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    reply.code(201).send({
+      ...employee,
+      createdAt: employee.createdAt.toISOString(),
+      updatedAt: employee.updatedAt.toISOString(),
+    });
+  });
+
+  app.patch("/api/employees/:id", { preHandler: auth }, async (request) => {
+    const { id } = request.params as { id: string };
+    const body = updateEmployeeBodySchema.parse(request.body);
+    const employee = await services.updateEmployee.execute({
+      id,
+      ...body,
+      actorRole: request.user.role,
+      actorPermissions: request.permissions,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+    return {
+      ...employee,
+      createdAt: employee.createdAt.toISOString(),
+      updatedAt: employee.updatedAt.toISOString(),
+    };
+  });
+
+  app.delete(
+    "/api/employees/:id",
+    { preHandler: auth },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const body = deleteEmployeeBodySchema.parse(request.body ?? {});
+      await services.deleteEmployee.execute({
+        id,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorPermissions: request.permissions,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(204).send();
+    },
+  );
+
+  app.get("/api/employee-vacations", { preHandler: auth }, async (request) => {
+    const query = request.query as { employeeId?: string; year?: string };
+    const items = await services.listEmployeeVacations.execute(
+      request.user.role,
+      request.permissions,
+      {
+        employeeId: query.employeeId,
+        year: query.year ? Number(query.year) : undefined,
+      },
+    );
+    return {
+      items: items.map((v) => ({
+        ...v,
+        createdAt: v.createdAt.toISOString(),
+        updatedAt: v.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.post(
+    "/api/employee-vacations",
+    { preHandler: auth },
+    async (request, reply) => {
+      const body = createEmployeeVacationBodySchema.parse(request.body);
+      const vacation = await services.createEmployeeVacation.execute({
+        ...body,
+        actorRole: request.user.role,
+        actorPermissions: request.permissions,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(201).send({
+        ...vacation,
+        createdAt: vacation.createdAt.toISOString(),
+        updatedAt: vacation.updatedAt.toISOString(),
+      });
+    },
+  );
+
+  app.patch(
+    "/api/employee-vacations/:id",
+    { preHandler: auth },
+    async (request) => {
+      const { id } = request.params as { id: string };
+      const body = updateEmployeeVacationBodySchema.parse(request.body);
+      const vacation = await services.updateEmployeeVacation.execute({
+        id,
+        ...body,
+        actorRole: request.user.role,
+        actorPermissions: request.permissions,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      return {
+        ...vacation,
+        createdAt: vacation.createdAt.toISOString(),
+        updatedAt: vacation.updatedAt.toISOString(),
+      };
+    },
+  );
+
+  app.delete(
+    "/api/employee-vacations/:id",
+    { preHandler: auth },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      await services.deleteEmployeeVacation.execute({
+        id,
+        actorRole: request.user.role,
+        actorPermissions: request.permissions,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(204).send();
+    },
+  );
 
   app.get("/api/legal-expenses", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "maintenance.view");

@@ -45,6 +45,7 @@ export type SanitizedBackupTables = {
   receipts: Record<string, unknown>[];
   notifications: Record<string, unknown>[];
   legalExpenses: Record<string, unknown>[];
+  employees: Record<string, unknown>[];
   maintenanceReports: Record<string, unknown>[];
   maintenanceIssueEvents: Record<string, unknown>[];
   auditLogs: Record<string, unknown>[];
@@ -66,6 +67,7 @@ export function sanitizeBackupRows(input: {
   receipts: Record<string, unknown>[];
   notifications: Record<string, unknown>[];
   legalExpenses: Record<string, unknown>[];
+  employees?: Record<string, unknown>[];
   maintenanceReports: Record<string, unknown>[];
   maintenanceIssueEvents: Record<string, unknown>[];
   auditLogs: Record<string, unknown>[];
@@ -106,6 +108,10 @@ export function sanitizeBackupRows(input: {
     .filter((row) => keepIfPresent(row, "tenantId", tenantIds))
     .map((row) => nullIfMissing(row, "createdByUserId", userIds));
 
+  const employees = (input.employees ?? []).map((row) =>
+    nullIfMissing(row, "createdByUserId", userIds),
+  );
+
   const maintenanceReports = input.maintenanceReports.map((row) => {
     let next = nullIfMissing(row, "createdByUserId", userIds);
     const tenantId = asId(next.tenantId);
@@ -137,6 +143,7 @@ export function sanitizeBackupRows(input: {
     receipts,
     notifications,
     legalExpenses,
+    employees,
     maintenanceReports,
     maintenanceIssueEvents,
     auditLogs,

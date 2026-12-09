@@ -134,6 +134,27 @@
       "when": 1796837000000,
       "tag": "0018_audit_action_reactivate",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796848000000,
+      "tag": "0019_employees",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796850000000,
+      "tag": "0020_employee_dates_vacations",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796851000000,
+      "tag": "0021_employee_work_schedule",
+      "breakpoints": true
     }
   ]
 }

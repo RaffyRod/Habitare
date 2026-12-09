@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Horario laboral → días de vacaciones</title>
+    <style>
+      :root {
+        --ink: #14201a;
+        --muted: #4a5c52;
+        --line: #d5e0d9;
+        --paper: #f7faf8;
+        --green: #1f6b4a;
+        --green-soft: #e8f3ed;
+        --amber: #8a6a1a;
+        --amber-soft: #f7f0d8;
+        --skip: #c45c4a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(1200px 500px at 10% -10%, #dff0e7, transparent),
+          radial-gradient(900px 400px at 100% 0%, #efe8d4, transparent),
+          var(--paper);
+        line-height: 1.45;
+      }
+      main {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 3rem;
+      }
+      h1 {
+        font-size: 1.65rem;
+        margin: 0 0 0.35rem;
+      }
+      .lede {
+        color: var(--muted);
+        margin: 0 0 1.5rem;
+        max-width: 42rem;
+      }
+      .rule {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: white;
+        padding: 1rem 1.15rem;
+        margin-bottom: 1.25rem;
+      }
+      .rule strong {
+        color: var(--green);
+      }
+      .controls {
+        display: grid;
+        gap: 0.85rem;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        margin-bottom: 1.25rem;
+      }
+      label {
+        display: grid;
+        gap: 0.35rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+      select,
+      input[type="date"] {
+        height: 2.5rem;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0 0.65rem;
+        font: inherit;
+        background: white;
+      }
+      .stats {
+        display: grid;
+        gap: 0.75rem;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        margin-bottom: 1.25rem;
+      }
+      .stat {
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--line);
+        background: white;
+      }
+      .stat .k {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .stat .v {
+        font-size: 1.55rem;
+        font-weight: 800;
+        margin-top: 0.15rem;
+      }
+      .stat.work {
+        background: var(--green-soft);
+        border-color: #b8d6c6;
+      }
+      .stat.cal {
+        background: var(--amber-soft);
+        border-color: #e4d7a8;
+      }
+      .cal {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 0.35rem;
+      }
+      .dow {
+        text-align: center;
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: var(--muted);
+        padding: 0.35rem 0;
+      }
+      .day {
+        min-height: 3.1rem;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: white;
+        padding: 0.35rem;
+        font-size: 0.78rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .day .n {
+        font-weight: 800;
+      }
+      .day .tag {
+        font-size: 0.65rem;
+        font-weight: 700;
+      }
+      .day.work {
+        background: var(--green-soft);
+        border-color: #9fcbb4;
+      }
+      .day.work .tag {
+        color: var(--green);
+      }
+      .day.skip {
+        background: #f8ecea;
+        border-color: #e8c0b8;
+        opacity: 0.92;
+      }
+      .day.skip .tag {
+        color: var(--skip);
+      }
+      .day.out {
+        opacity: 0.35;
+        background: #f0f3f1;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        margin: 1rem 0 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .swatch {
+        display: inline-block;
+        width: 0.85rem;
+        height: 0.85rem;
+        border-radius: 3px;
+        margin-right: 0.35rem;
+        vertical-align: -1px;
+        border: 1px solid var(--line);
+      }
+      .swatch.work {
+        background: var(--green-soft);
+        border-color: #9fcbb4;
+      }
+      .swatch.skip {
+        background: #f8ecea;
+        border-color: #e8c0b8;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Días de vacaciones = solo días laborales</h1>
+      <p class="lede">
+        Si el empleado trabaja lunes a viernes, sábado y domingo
+        <strong>no</strong> consumen vacaciones: ya no trabaja esos días. El
+        conteo usa el horario laboral del empleado.
+      </p>
+
+      <div class="rule">
+        <strong>Regla:</strong> por cada día del rango de vacaciones, si ese día
+        de la semana está en el horario laboral → cuenta 1 día de vacaciones. Si
+        no trabaja ese día → no cuenta.
+      </div>
+
+      <div class="controls">
+        <label>
+          Horario laboral
+          <select id="schedule">
+            <option value="mon_fri" selected>Lunes a viernes</option>
+            <option value="mon_sat">Lunes a sábado</option>
+            <option value="all_week">Todos los días</option>
+          </select>
+        </label>
+        <label>
+          Desde
+          <input id="start" type="date" value="2026-12-09" />
+        </label>
+        <label>
+          Hasta
+          <input id="end" type="date" value="2026-12-31" />
+        </label>
+      </div>
+
+      <div class="stats">
+        <div class="stat work">
+          <div class="k">Días laborales (vacaciones)</div>
+          <div class="v" id="workCount">—</div>
+        </div>
+        <div class="stat cal">
+          <div class="k">Días de calendario</div>
+          <div class="v" id="calCount">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">No laborales en el rango</div>
+          <div class="v" id="skipCount">—</div>
+        </div>
+      </div>
+
+      <div class="cal" id="cal" aria-label="Calendario del rango"></div>
+      <div class="legend">
+        <span
+          ><i class="swatch work"></i>Cuenta como vacación (día laboral)</span
+        >
+        <span
+          ><i class="swatch skip"></i>No cuenta (día libre del horario)</span
+        >
+      </div>
+    </main>
+    <script>
+      const DOW = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+      const WORK = {
+        mon_fri: new Set([1, 2, 3, 4, 5]),
+        mon_sat: new Set([1, 2, 3, 4, 5, 6]),
+        all_week: new Set([0, 1, 2, 3, 4, 5, 6]),
+      };
+
+      function parseDay(iso) {
+        return Date.parse(iso + "T12:00:00");
+      }
+
+      function render() {
+        const schedule = document.getElementById("schedule").value;
+        const startIso = document.getElementById("start").value;
+        const endIso = document.getElementById("end").value;
+        const start = parseDay(startIso);
+        const end = parseDay(endIso);
+        const workDays = WORK[schedule];
+        const cal = document.getElementById("cal");
+        cal.innerHTML = "";
+
+        DOW.forEach((d) => {
+          const el = document.createElement("div");
+          el.className = "dow";
+          el.textContent = d;
+          cal.appendChild(el);
+        });
+
+        if (Number.isNaN(start) || Number.isNaN(end) || end < start) {
+          document.getElementById("workCount").textContent = "0";
+          document.getElementById("calCount").textContent = "0";
+          document.getElementById("skipCount").textContent = "0";
+          return;
+        }
+
+        const first = new Date(start);
+        const pad = first.getDay();
+        for (let i = 0; i < pad; i++) {
+          const blank = document.createElement("div");
+          blank.className = "day out";
+          cal.appendChild(blank);
+        }
+
+        let work = 0;
+        let calendar = 0;
+        let skip = 0;
+        for (let t = start; t <= end; t += 86400000) {
+          const d = new Date(t);
+          const dow = d.getDay();
+          const isWork = workDays.has(dow);
+          calendar += 1;
+          if (isWork) work += 1;
+          else skip += 1;
+
+          const cell = document.createElement("div");
+          cell.className = "day " + (isWork ? "work" : "skip");
+          cell.innerHTML =
+            '<span class="n">' +
+            d.getDate() +
+            "</span>" +
+            '<span class="tag">' +
+            (isWork ? "cuenta" : "no cuenta") +
+            "</span>";
+          cal.appendChild(cell);
+        }
+
+        document.getElementById("workCount").textContent = String(work);
+        document.getElementById("calCount").textContent = String(calendar);
+        document.getElementById("skipCount").textContent = String(skip);
+      }
+
+      ["schedule", "start", "end"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", render);
+      });
+      render();
+    </script>
+  </body>
+</html>

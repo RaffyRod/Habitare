@@ -18,6 +18,7 @@ import { ContratosPage } from "./pages/ContratosPage";
 import { NotificacionesPage } from "./pages/NotificacionesPage";
 import { PagosPage } from "./pages/PagosPage";
 import { PerfilPage } from "./pages/PerfilPage";
+import { PersonalPage } from "./pages/PersonalPage";
 import { ReciboPage } from "./pages/ReciboPage";
 import { SetupPage } from "./pages/SetupPage";
 import { UsuariosPage } from "./pages/UsuariosPage";
@@ -34,6 +35,7 @@ export default function App() {
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppShell />}>
                   <Route path="/perfil" element={<PerfilPage />} />
+                  <Route path="/personal" element={<PersonalPage />} />
                   <Route path="/setup" element={<SetupPage />} />
                   <Route element={<PageAccessRoute />}>
                     <Route path="/dashboard" element={<DashboardPage />} />

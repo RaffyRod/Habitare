@@ -28,22 +28,23 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 
 ## ✨ Qué puedes hacer
 
-| Área                  | Para qué sirve                                                                 |
-| --------------------- | ------------------------------------------------------------------------------ |
-| 📊 **Dashboard**      | Resumen + periodo por mes (datos reales de recibos); contraste light/dark      |
-| 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                                    |
-| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                  |
-| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                       |
-| ✉️ **Notificaciones** | Carta de aumento o petición de desalojo + PDF + historial                      |
-| 🔔 **Aviso de cobro** | Tray el día de pago (hora de inicio configurable; cada 2 h; Luego = hora)      |
-| 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)               |
-| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad                                    |
-| 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                    |
-| 💰 **Contabilidad**   | Neto vs egresos (solo admin · menú de cuenta); suma en centavos en el servidor |
-| 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                      |
-| 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)          |
-| ⚙️ **Configuración**  | Logo, branding, backup/restore, tema, **idioma** (ES/EN) y mes de cobro        |
-| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                             |
+| Área                  | Para qué sirve                                                                   |
+| --------------------- | -------------------------------------------------------------------------------- |
+| 📊 **Dashboard**      | Resumen + periodo por mes (datos reales de recibos); contraste light/dark        |
+| 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                                      |
+| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                    |
+| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                         |
+| ✉️ **Notificaciones** | Carta de aumento o petición de desalojo + PDF + historial                        |
+| 🔔 **Aviso de cobro** | Tray el día de pago (hora de inicio configurable; cada 2 h; Luego = hora)        |
+| 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)                 |
+| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad                                      |
+| 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                      |
+| 💰 **Contabilidad**   | Neto vs egresos (solo admin · menú de cuenta); incluye **salarios** del Personal |
+| 👷 **Personal**       | Empleados, horario, vacaciones (días laborales) y nómina (admin · menú cuenta)   |
+| 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                        |
+| 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)            |
+| ⚙️ **Configuración**  | Logo, branding, backup/restore, tema, **idioma** (ES/EN) y mes de cobro          |
+| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                               |
 
 ---
 
@@ -67,12 +68,24 @@ Pruebas: `src/i18n/i18n.coverage.test.ts` (paridad ES/EN) y `e2e/web/locale.e2e.
 
 Solo **admin** (menú del avatar → **Contabilidad**; antes “Ganancias”):
 
-- Dúo **Ganancia neta** + **Total egresos** (mant. aptos + áreas + legales).
+- Dúo **Ganancia neta** + **Total egresos** (mant. aptos + áreas + legales + **salarios**).
 - Tabla por apartamento: ingreso − legales − mant. = neto; **Faltante** = alquiler esperado − cobrado.
 - Cards **Mejor apto** / **Menor neto** (empate de neto → mayor faltante / peor cobro).
 - Mismo selector de **periodo** que el Dashboard (mes de cobro configurable).
 - Alcance **mes** o **año entero** (“Valores de los 12 meses”).
 - La UI **no recalcula**: el API valida `ingresos − egresos = neto` en centavos.
+
+---
+
+## 👷 Personal (nómina del edificio)
+
+Solo **admin / super_admin** (menú del avatar → **Personal**):
+
+- Alta y edición de empleados (cargo, salario, frecuencia, **horario** lun–vie / lun–sáb / todos).
+- **Vacaciones** remuneradas: solo cuentan **días laborales** según el horario (sáb/dom libres no descuentan).
+- **Desvincular** / editar / eliminar: confirman con contraseña admin y quedan en **Acciones**.
+- La nómina se **prorratea** por días entre ingreso y desvinculación; las vacaciones no recortan el sueldo.
+- Los salarios activos del periodo entran en **Contabilidad → egresos**.
 
 ---
 
@@ -180,6 +193,10 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 
 ### 2.0.3
 
+- 👷 **Personal**: empleados, horario laboral, vacaciones por días laborales, desvinculación y nómina (admin).
+- 💰 Contabilidad: egresos incluyen **salarios** del Personal (prorrateo por ingreso/desvinculación).
+- 🔐 Editar / desvincular / eliminar empleado exige contraseña admin; auditoría create/update/deactivate/delete.
+- 🎨 Salario visible en light/dark; menú **Acciones** en portal (sin estirar la fila).
 - 🧾 **Anular recibo** (admin): motivo + contraseña obligatoria; queda en Historial como Anulado.
 - 📉 El monto anulado **no suma** a Cobrado / Contabilidad / Pagos (sí queda en auditoría).
 - 🕘 Historial de acciones registra quién anuló, cuándo y el motivo (ES/EN).
@@ -199,7 +216,7 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 - 💾 Restore de backup: remint de JWT + sanitizado de FKs para no dejar la app en blanco.
 - 🛡️ Recuperación ante pantalla negra en Electron (reintentos de carga + `AppErrorBoundary`).
 - 🧱 Superficies opacas (sin glassmorph) en paneles y modales.
-- 🧪 E2E: periodo de cobro, Contabilidad, Inquilinos acotado al diálogo.
+- 🧪 E2E: Personal, Usuarios, contraste light/dark (`qa_light` / `qa_dark`), periodo de cobro, Contabilidad.
 
 ### 2.0.2
 
@@ -303,7 +320,9 @@ $env:HABITARE_E2E_SKIP_WEBSERVER='1'
 pnpm test:e2e:allure
 ```
 
-Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, inversión, ganancias, acciones, notificaciones, backup, tray de cobro y **locale ES/EN**.
+Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, inversión, Contabilidad, **Personal**, **Usuarios**, contraste light/dark, acciones, notificaciones, backup, tray de cobro y **locale ES/EN**.
+
+Seed de desarrollo (`pnpm db:seed`): `admin` / `admin123`, `superadmin` / `super123`, más revisores de tema `qa_light` / `qa_light123` y `qa_dark` / `qa_dark123` (cambiar en producción).
 
 ### Empaquetar Windows
 

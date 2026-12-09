@@ -60,11 +60,18 @@ export type StructurePartsCents = {
   maintAptsCents: number;
   maintAreasCents: number;
   legalCents: number;
+  /** Building payroll (active employees), already period-scoped cents. */
+  salariesCents?: number;
 };
 
-/** Egresos de estructura = mant. aptos + mant. áreas + legales. */
+/** Egresos de estructura = mant. aptos + mant. áreas + legales + salarios. */
 export function structureEgresosCents(parts: StructurePartsCents): number {
-  return parts.maintAptsCents + parts.maintAreasCents + parts.legalCents;
+  return (
+    parts.maintAptsCents +
+    parts.maintAreasCents +
+    parts.legalCents +
+    (parts.salariesCents ?? 0)
+  );
 }
 
 /** Neto estructura = ingresos − egresos. */
@@ -128,6 +135,7 @@ export type StructureMoney = {
   maintApts: number;
   maintAreas: number;
   legal: number;
+  salaries: number;
   egresos: number;
   net: number;
   gain: number;
@@ -137,6 +145,7 @@ export type StructureMoney = {
 export function buildStructureMoney(
   parts: StructurePartsCents,
 ): StructureMoney {
+  const salariesCents = parts.salariesCents ?? 0;
   const egresosCents = structureEgresosCents(parts);
   const netCents = structureNetCents(parts);
   assertMoneyIdentity(parts.incomeCents, egresosCents, netCents, "estructura");
@@ -146,6 +155,7 @@ export function buildStructureMoney(
     maintApts: fromCents(parts.maintAptsCents),
     maintAreas: fromCents(parts.maintAreasCents),
     legal: fromCents(parts.legalCents),
+    salaries: fromCents(salariesCents),
     egresos: fromCents(egresosCents),
     net: fromCents(netCents),
     gain: fromCents(gainCents),

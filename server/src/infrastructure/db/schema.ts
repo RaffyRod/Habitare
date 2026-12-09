@@ -58,7 +58,21 @@ export const auditEntityTypeEnum = pgEnum("audit_entity_type", [
   "unit",
   "maintenance",
   "legal_expense",
+  "employee",
+  "employee_vacation",
   "settings",
+]);
+
+export const payFrequencyEnum = pgEnum("pay_frequency", [
+  "monthly",
+  "biweekly",
+  "weekly",
+]);
+
+export const workScheduleEnum = pgEnum("work_schedule", [
+  "mon_fri",
+  "mon_sat",
+  "all_week",
 ]);
 
 export const legalExpenseKindEnum = pgEnum("legal_expense_kind", [
@@ -376,6 +390,43 @@ export const legalExpenses = pgTable("legal_expenses", {
     .defaultNow(),
 });
 
+export const employees = pgTable("employees", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  fullName: varchar("full_name", { length: 200 }).notNull(),
+  roleTitle: varchar("role_title", { length: 120 }).notNull(),
+  salaryAmount: numeric("salary_amount", { precision: 12, scale: 2 }).notNull(),
+  payFrequency: payFrequencyEnum("pay_frequency").notNull().default("monthly"),
+  workSchedule: workScheduleEnum("work_schedule").notNull().default("mon_fri"),
+  isActive: boolean("is_active").notNull().default(true),
+  hiredOn: date("hired_on").notNull(),
+  leftOn: date("left_on"),
+  notes: text("notes"),
+  createdByUserId: uuid("created_by_user_id").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const employeeVacations = pgTable("employee_vacations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  employeeId: uuid("employee_id")
+    .notNull()
+    .references(() => employees.id, { onDelete: "cascade" }),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  notes: text("notes"),
+  createdByUserId: uuid("created_by_user_id").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 /** Aggregated earnings snapshot. period_month 0 = full year. */
 export const gananciasPeriods = pgTable(
   "ganancias_periods",
@@ -387,6 +438,9 @@ export const gananciasPeriods = pgTable(
     maintApts: numeric("maint_apts", { precision: 12, scale: 2 }).notNull(),
     maintAreas: numeric("maint_areas", { precision: 12, scale: 2 }).notNull(),
     legal: numeric("legal", { precision: 12, scale: 2 }).notNull(),
+    salaries: numeric("salaries", { precision: 12, scale: 2 })
+      .notNull()
+      .default("0"),
     egresos: numeric("egresos", { precision: 12, scale: 2 }).notNull(),
     gain: numeric("gain", { precision: 12, scale: 2 }).notNull(),
     faltante: numeric("faltante", { precision: 12, scale: 2 }).notNull(),

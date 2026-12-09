@@ -277,6 +277,51 @@ export const deleteLegalExpenseBodySchema = z.object({
   adminPassword: z.string().min(1),
 });
 
+export const deleteEmployeeBodySchema = z.object({
+  adminPassword: z.string().min(1).max(128),
+});
+
+export const payFrequencySchema = z.enum(["monthly", "biweekly", "weekly"]);
+export const workScheduleSchema = z.enum(["mon_fri", "mon_sat", "all_week"]);
+
+export const createEmployeeBodySchema = z.object({
+  fullName: z.string().min(1).max(200),
+  roleTitle: z.string().min(1).max(120),
+  salaryAmount: z.number().nonnegative(),
+  payFrequency: payFrequencySchema,
+  workSchedule: workScheduleSchema.optional(),
+  isActive: z.boolean().optional(),
+  hiredOn: z.string().date(),
+  leftOn: z.string().date().nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+});
+
+export const updateEmployeeBodySchema = z.object({
+  fullName: z.string().min(1).max(200).optional(),
+  roleTitle: z.string().min(1).max(120).optional(),
+  salaryAmount: z.number().nonnegative().optional(),
+  payFrequency: payFrequencySchema.optional(),
+  workSchedule: workScheduleSchema.optional(),
+  isActive: z.boolean().optional(),
+  hiredOn: z.string().date().optional(),
+  leftOn: z.string().date().nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  adminPassword: z.string().min(1).max(128),
+});
+
+export const createEmployeeVacationBodySchema = z.object({
+  employeeId: z.string().uuid(),
+  startDate: z.string().date(),
+  endDate: z.string().date(),
+  notes: z.string().max(2000).nullable().optional(),
+});
+
+export const updateEmployeeVacationBodySchema = z.object({
+  startDate: z.string().date().optional(),
+  endDate: z.string().date().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+});
+
 export const importTenantsBodySchema = z.object({
   filename: z.string().min(1).max(260),
   contentBase64: z.string().min(1),

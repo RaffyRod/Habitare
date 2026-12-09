@@ -70,6 +70,18 @@ async function main() {
     password: "super123",
     role: "super_admin",
   });
+  await ensureAdminUser({
+    username: "qa_light",
+    displayName: "QA Light Mode",
+    password: "qa_light123",
+    role: "admin",
+  });
+  await ensureAdminUser({
+    username: "qa_dark",
+    displayName: "QA Dark Mode",
+    password: "qa_dark123",
+    role: "admin",
+  });
 
   // Backfill missing permissions (incl. new pages.*) for existing users
   const allUsers = await db.select().from(users);

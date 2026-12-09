@@ -3,6 +3,7 @@ import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
   auditLogs,
+  employees,
   gananciasPeriodApts,
   gananciasPeriods,
   legalExpenses,
@@ -33,6 +34,7 @@ export type DatabaseBackupPayload = {
     receipts: unknown[];
     notifications: unknown[];
     legalExpenses: unknown[];
+    employees: unknown[];
     maintenanceReports: unknown[];
     maintenanceIssueEvents: unknown[];
     users: unknown[];
@@ -64,6 +66,7 @@ export class ExportDatabaseBackup {
       receiptRows,
       notificationRows,
       legalExpenseRows,
+      employeeRows,
       maintenanceRows,
       maintenanceEventRows,
       userRows,
@@ -80,6 +83,7 @@ export class ExportDatabaseBackup {
       this.db.select().from(receipts),
       this.db.select().from(notifications),
       this.db.select().from(legalExpenses),
+      this.db.select().from(employees),
       this.db.select().from(maintenanceReports),
       this.db.select().from(maintenanceIssueEvents),
       this.db.select().from(users),
@@ -101,6 +105,7 @@ export class ExportDatabaseBackup {
         receipts: receiptRows.length,
         notifications: notificationRows.length,
         legalExpenses: legalExpenseRows.length,
+        employees: employeeRows.length,
         maintenanceReports: maintenanceRows.length,
         maintenanceIssueEvents: maintenanceEventRows.length,
         users: userRows.length,
@@ -118,6 +123,7 @@ export class ExportDatabaseBackup {
         receipts: receiptRows,
         notifications: notificationRows,
         legalExpenses: legalExpenseRows,
+        employees: employeeRows,
         maintenanceReports: maintenanceRows,
         maintenanceIssueEvents: maintenanceEventRows,
         users: userRows,

@@ -2,6 +2,14 @@ import { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
 import { LoginUser } from "../application/auth/LoginUser.js";
 import { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
 import { RecordAudit } from "../application/audit/RecordAudit.js";
+import { CreateEmployee } from "../application/employees/CreateEmployee.js";
+import { CreateEmployeeVacation } from "../application/employees/CreateEmployeeVacation.js";
+import { DeleteEmployee } from "../application/employees/DeleteEmployee.js";
+import { DeleteEmployeeVacation } from "../application/employees/DeleteEmployeeVacation.js";
+import { ListEmployeeVacations } from "../application/employees/ListEmployeeVacations.js";
+import { ListEmployees } from "../application/employees/ListEmployees.js";
+import { UpdateEmployee } from "../application/employees/UpdateEmployee.js";
+import { UpdateEmployeeVacation } from "../application/employees/UpdateEmployeeVacation.js";
 import { GetGanancias } from "../application/ganancias/GetGanancias.js";
 import { CreateLegalExpense } from "../application/legalExpenses/CreateLegalExpense.js";
 import { DeleteLegalExpense } from "../application/legalExpenses/DeleteLegalExpense.js";
@@ -46,6 +54,8 @@ import type { Env } from "../infrastructure/config/env.js";
 import { createDb } from "../infrastructure/db/client.js";
 import { PostgresAuditRepository } from "../infrastructure/db/PostgresAuditRepository.js";
 import { PostgresGananciasSnapshotRepository } from "../infrastructure/db/PostgresGananciasSnapshotRepository.js";
+import { PostgresEmployeeRepository } from "../infrastructure/db/PostgresEmployeeRepository.js";
+import { PostgresEmployeeVacationRepository } from "../infrastructure/db/PostgresEmployeeVacationRepository.js";
 import { PostgresLegalExpenseRepository } from "../infrastructure/db/PostgresLegalExpenseRepository.js";
 import { PostgresMaintenanceRepository } from "../infrastructure/db/PostgresMaintenanceRepository.js";
 import { PostgresNotificationRepository } from "../infrastructure/db/PostgresNotificationRepository.js";
@@ -71,6 +81,8 @@ export async function buildApp(env: Env) {
   const auditRepo = new PostgresAuditRepository(db);
   const maintenanceRepo = new PostgresMaintenanceRepository(db);
   const legalExpenseRepo = new PostgresLegalExpenseRepository(db);
+  const employeeRepo = new PostgresEmployeeRepository(db);
+  const employeeVacationRepo = new PostgresEmployeeVacationRepository(db);
   const gananciasSnapshotRepo = new PostgresGananciasSnapshotRepository(db);
   const unitRepo = new PostgresUnitRepository(db);
   const userPermissionRepo = new PostgresUserPermissionRepository(db);
@@ -95,6 +107,7 @@ export async function buildApp(env: Env) {
     receiptRepo,
     maintenanceRepo,
     legalExpenseRepo,
+    employeeRepo,
     gananciasSnapshotRepo,
   );
   const afterMoneyMove = (year: number, month: number) =>
@@ -214,6 +227,38 @@ export async function buildApp(env: Env) {
       passwords,
       auditRepo,
       afterMoneyMove,
+    ),
+    listEmployees: new ListEmployees(employeeRepo),
+    createEmployee: new CreateEmployee(employeeRepo, auditRepo, afterMoneyMove),
+    updateEmployee: new UpdateEmployee(
+      employeeRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+      afterMoneyMove,
+    ),
+    deleteEmployee: new DeleteEmployee(
+      employeeRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+      afterMoneyMove,
+    ),
+    listEmployeeVacations: new ListEmployeeVacations(employeeVacationRepo),
+    createEmployeeVacation: new CreateEmployeeVacation(
+      employeeVacationRepo,
+      employeeRepo,
+      auditRepo,
+    ),
+    updateEmployeeVacation: new UpdateEmployeeVacation(
+      employeeVacationRepo,
+      employeeRepo,
+      auditRepo,
+    ),
+    deleteEmployeeVacation: new DeleteEmployeeVacation(
+      employeeVacationRepo,
+      employeeRepo,
+      auditRepo,
     ),
     listUnits: new ListUnits(unitRepo, tenantRepo),
     createUnit: new CreateUnit(unitRepo, auditRepo),
