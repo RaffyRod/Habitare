@@ -1,9 +1,12 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import {
   REMINDERS_STATE_KEY,
+  REMINDER_START_HOUR_KEY,
   isCollectionWindowOpen,
+  loadReminderStartHour,
   markReminderDone,
   nextAutomaticSlot,
+  saveReminderStartHour,
   shouldShowCollectionTray,
   snoozeReminderUntil,
   tenantsDueForCollection,
@@ -31,15 +34,23 @@ function tenant(
 describe("collection tray schedule", () => {
   beforeEach(() => {
     localStorage.removeItem(REMINDERS_STATE_KEY);
+    localStorage.removeItem(REMINDER_START_HOUR_KEY);
   });
 
-  it("opens the collection window at 8:00 AM", () => {
-    expect(isCollectionWindowOpen(new Date(2026, 11, 5, 7, 59))).toBe(false);
-    expect(isCollectionWindowOpen(new Date(2026, 11, 5, 8, 0))).toBe(true);
+  it("opens the collection window at 8:00 AM by default", () => {
+    expect(isCollectionWindowOpen(new Date(2026, 11, 5, 7, 59), 8)).toBe(false);
+    expect(isCollectionWindowOpen(new Date(2026, 11, 5, 8, 0), 8)).toBe(true);
+  });
+
+  it("respects a custom start hour from settings", () => {
+    saveReminderStartHour(9);
+    expect(loadReminderStartHour()).toBe(9);
+    expect(isCollectionWindowOpen(new Date(2026, 11, 5, 8, 30))).toBe(false);
+    expect(isCollectionWindowOpen(new Date(2026, 11, 5, 9, 0))).toBe(true);
   });
 
   it("computes the next 2-hour automatic slot", () => {
-    const next = nextAutomaticSlot(new Date(2026, 11, 5, 8, 15));
+    const next = nextAutomaticSlot(new Date(2026, 11, 5, 8, 15), 8);
     expect(next?.getHours()).toBe(10);
     expect(next?.getMinutes()).toBe(0);
   });
@@ -53,6 +64,7 @@ describe("collection tray schedule", () => {
         tenant({ id: "3", paymentDay: 5, isActive: false }),
       ],
       now,
+      8,
     );
     expect(due.map((t) => t.id)).toEqual(["1"]);
   });
@@ -60,7 +72,7 @@ describe("collection tray schedule", () => {
   it("hides tenants before 8:00 even on payment day", () => {
     const now = new Date(2026, 11, 5, 7, 30, 0);
     expect(
-      shouldShowCollectionTray(tenant({ id: "1", paymentDay: 5 }), now),
+      shouldShowCollectionTray(tenant({ id: "1", paymentDay: 5 }), now, 8),
     ).toBe(false);
   });
 

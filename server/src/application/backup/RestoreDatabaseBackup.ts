@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { AuditLogRepository } from "../../domain/audit.js";
 import { ValidationError } from "../../domain/errors.js";
+import type { UserRole } from "../../domain/user.js";
 import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
@@ -20,6 +21,7 @@ import {
   workGroups,
 } from "../../infrastructure/db/schema.js";
 import type { DatabaseBackupPayload } from "./ExportDatabaseBackup.js";
+import { sanitizeBackupRows } from "./sanitizeBackupRows.js";
 
 export type RestoreDatabaseBackupInput = {
   filename: string;
@@ -33,6 +35,10 @@ export type RestoreDatabaseBackupResult = {
   format: "habitare-backup-v1";
   exportedAt: string | null;
   counts: Record<string, number>;
+  /** Restored user matching the actor (for reminting JWT). */
+  sessionUserId: string;
+  sessionUsername: string;
+  sessionRole: UserRole;
 };
 
 type Tx = Parameters<Parameters<Db["db"]["transaction"]>[0]>[0];
@@ -108,6 +114,42 @@ async function insertRows(
   }
 }
 
+function pickSessionUser(
+  userRows: Record<string, unknown>[],
+  actorUsername: string,
+): { id: string; username: string; role: UserRole } {
+  const byName = userRows.find(
+    (row) =>
+      typeof row.username === "string" &&
+      row.username.toLowerCase() === actorUsername.toLowerCase(),
+  );
+  const chosen = byName ?? userRows[0];
+  if (
+    !chosen ||
+    typeof chosen.id !== "string" ||
+    typeof chosen.username !== "string"
+  ) {
+    throw new ValidationError(
+      "Backup sin usuario usable para continuar la sesión",
+    );
+  }
+  const role = chosen.role;
+  if (
+    role !== "admin" &&
+    role !== "subadmin" &&
+    role !== "super_admin" &&
+    role !== "operator"
+  ) {
+    // Fall back — unknown roles still need a JWT role string.
+    return {
+      id: chosen.id,
+      username: chosen.username,
+      role: "admin",
+    };
+  }
+  return { id: chosen.id, username: chosen.username, role };
+}
+
 /**
  * Replace local DB contents with a Habitare full backup dump.
  */
@@ -140,30 +182,35 @@ export class RestoreDatabaseBackup {
       );
     }
 
-    const unitRows = asNormalizedRows(tables.units);
-    const tenantRows = asNormalizedRows(tables.tenants);
-    const receiptRows = asNormalizedRows(tables.receipts);
-    const notificationRows = asNormalizedRows(
-      (tables as { notifications?: unknown }).notifications,
-    );
-    const legalExpenseRows = asNormalizedRows(
-      (tables as { legalExpenses?: unknown }).legalExpenses,
-    );
-    const maintenanceRows = asNormalizedRows(tables.maintenanceReports);
-    const maintenanceEventRows = asNormalizedRows(
-      (tables as { maintenanceIssueEvents?: unknown }).maintenanceIssueEvents,
-    );
-    const permissionRows = asNormalizedRows(tables.userPermissions);
-    const groupRows = asNormalizedRows(tables.workGroups);
-    const membershipRows = asNormalizedRows(tables.userWorkGroups);
-    const settingsRows = asNormalizedRows(tables.appSettings);
-    const auditRows = asNormalizedRows(tables.auditLogs);
-    const gananciasPeriodRows = asNormalizedRows(
-      (tables as { gananciasPeriods?: unknown }).gananciasPeriods,
-    );
-    const gananciasAptRows = asNormalizedRows(
-      (tables as { gananciasPeriodApts?: unknown }).gananciasPeriodApts,
-    );
+    const sanitized = sanitizeBackupRows({
+      users: userRows,
+      units: asNormalizedRows(tables.units),
+      tenants: asNormalizedRows(tables.tenants),
+      workGroups: asNormalizedRows(tables.workGroups),
+      userPermissions: asNormalizedRows(tables.userPermissions),
+      userWorkGroups: asNormalizedRows(tables.userWorkGroups),
+      receipts: asNormalizedRows(tables.receipts),
+      notifications: asNormalizedRows(
+        (tables as { notifications?: unknown }).notifications,
+      ),
+      legalExpenses: asNormalizedRows(
+        (tables as { legalExpenses?: unknown }).legalExpenses,
+      ),
+      maintenanceReports: asNormalizedRows(tables.maintenanceReports),
+      maintenanceIssueEvents: asNormalizedRows(
+        (tables as { maintenanceIssueEvents?: unknown }).maintenanceIssueEvents,
+      ),
+      auditLogs: asNormalizedRows(tables.auditLogs),
+      appSettings: asNormalizedRows(tables.appSettings),
+      gananciasPeriods: asNormalizedRows(
+        (tables as { gananciasPeriods?: unknown }).gananciasPeriods,
+      ),
+      gananciasPeriodApts: asNormalizedRows(
+        (tables as { gananciasPeriodApts?: unknown }).gananciasPeriodApts,
+      ),
+    });
+
+    const sessionUser = pickSessionUser(sanitized.users, input.actorUsername);
 
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`
@@ -186,48 +233,52 @@ export class RestoreDatabaseBackup {
         RESTART IDENTITY CASCADE
       `);
 
-      await insertRows(tx, workGroups, groupRows);
-      await insertRows(tx, users, userRows);
-      await insertRows(tx, units, unitRows);
-      await insertRows(tx, tenants, tenantRows);
-      await insertRows(tx, appSettings, settingsRows);
-      await insertRows(tx, userPermissions, permissionRows);
-      await insertRows(tx, userWorkGroups, membershipRows);
-      await insertRows(tx, receipts, receiptRows);
-      await insertRows(tx, notifications, notificationRows);
-      await insertRows(tx, legalExpenses, legalExpenseRows);
-      await insertRows(tx, maintenanceReports, maintenanceRows);
-      await insertRows(tx, maintenanceIssueEvents, maintenanceEventRows);
-      await insertRows(tx, auditLogs, auditRows);
-      await insertRows(tx, gananciasPeriods, gananciasPeriodRows);
-      await insertRows(tx, gananciasPeriodApts, gananciasAptRows);
+      await insertRows(tx, workGroups, sanitized.workGroups);
+      await insertRows(tx, users, sanitized.users);
+      await insertRows(tx, units, sanitized.units);
+      await insertRows(tx, tenants, sanitized.tenants);
+      await insertRows(tx, appSettings, sanitized.appSettings);
+      await insertRows(tx, userPermissions, sanitized.userPermissions);
+      await insertRows(tx, userWorkGroups, sanitized.userWorkGroups);
+      await insertRows(tx, receipts, sanitized.receipts);
+      await insertRows(tx, notifications, sanitized.notifications);
+      await insertRows(tx, legalExpenses, sanitized.legalExpenses);
+      await insertRows(tx, maintenanceReports, sanitized.maintenanceReports);
+      await insertRows(
+        tx,
+        maintenanceIssueEvents,
+        sanitized.maintenanceIssueEvents,
+      );
+      await insertRows(tx, auditLogs, sanitized.auditLogs);
+      await insertRows(tx, gananciasPeriods, sanitized.gananciasPeriods);
+      await insertRows(tx, gananciasPeriodApts, sanitized.gananciasPeriodApts);
     });
 
     const counts = {
-      tenants: tenantRows.length,
-      units: unitRows.length,
-      receipts: receiptRows.length,
-      notifications: notificationRows.length,
-      legalExpenses: legalExpenseRows.length,
-      maintenanceReports: maintenanceRows.length,
-      maintenanceIssueEvents: maintenanceEventRows.length,
-      users: userRows.length,
-      userPermissions: permissionRows.length,
-      workGroups: groupRows.length,
-      userWorkGroups: membershipRows.length,
-      appSettings: settingsRows.length,
-      auditLogs: auditRows.length,
-      gananciasPeriods: gananciasPeriodRows.length,
-      gananciasPeriodApts: gananciasAptRows.length,
+      tenants: sanitized.tenants.length,
+      units: sanitized.units.length,
+      receipts: sanitized.receipts.length,
+      notifications: sanitized.notifications.length,
+      legalExpenses: sanitized.legalExpenses.length,
+      maintenanceReports: sanitized.maintenanceReports.length,
+      maintenanceIssueEvents: sanitized.maintenanceIssueEvents.length,
+      users: sanitized.users.length,
+      userPermissions: sanitized.userPermissions.length,
+      workGroups: sanitized.workGroups.length,
+      userWorkGroups: sanitized.userWorkGroups.length,
+      appSettings: sanitized.appSettings.length,
+      auditLogs: sanitized.auditLogs.length,
+      gananciasPeriods: sanitized.gananciasPeriods.length,
+      gananciasPeriodApts: sanitized.gananciasPeriodApts.length,
     };
 
     await this.audit.create({
-      actorUserId: input.actorUserId,
-      actorUsername: input.actorUsername,
+      actorUserId: sessionUser.id,
+      actorUsername: sessionUser.username,
       action: "update",
       entityType: "settings",
-      entityId: input.actorUserId,
-      summary: `Restauró backup ${input.filename} (${tenantRows.length} inquilinos, ${receiptRows.length} recibos)`,
+      entityId: sessionUser.id,
+      summary: `Restauró backup ${input.filename} (${sanitized.tenants.length} inquilinos, ${sanitized.receipts.length} recibos)`,
       metadata: {
         filename: input.filename,
         exportedAt: payload.exportedAt ?? null,
@@ -240,6 +291,9 @@ export class RestoreDatabaseBackup {
       format: "habitare-backup-v1",
       exportedAt: payload.exportedAt ?? null,
       counts,
+      sessionUserId: sessionUser.id,
+      sessionUsername: sessionUser.username,
+      sessionRole: sessionUser.role,
     };
   }
 }

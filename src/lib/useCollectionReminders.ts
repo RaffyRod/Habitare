@@ -43,9 +43,16 @@ export function useCollectionReminders(token: string | null) {
 
   useEffect(() => {
     const onChanged = (e: Event) => {
-      const detail = (e as CustomEvent<{ enabled: boolean }>).detail;
+      const detail = (
+        e as CustomEvent<{ enabled?: boolean; startHour?: number }>
+      ).detail;
       if (typeof detail?.enabled === "boolean") setEnabled(detail.enabled);
       else setEnabled(loadRemindersEnabled());
+      // Recompute queue when start hour / toggle changes.
+      if (!previewLock.current) {
+        setQueue(tenantsDueForCollection(allTenants.current));
+      }
+      setNowTick(Date.now());
     };
     const onPreview = () => {
       const sample = allTenants.current.find((t) => t.isActive);

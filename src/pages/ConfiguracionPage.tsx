@@ -14,6 +14,8 @@ import { useToast } from "../context/ToastContext";
 import type { MessageKey } from "../i18n/messages";
 import type { AppLocale } from "../lib/locale";
 import { apiRequest } from "../lib/api";
+import type { AuthUser, UserRole } from "../lib/auth";
+import type { PermissionKey } from "../lib/permissions";
 import {
   LAST_BACKUP_KEY,
   WEEKDAY_OPTIONS,
@@ -29,7 +31,13 @@ import {
 } from "../lib/brandingStorage";
 import { applyClientBackupState } from "../lib/clientBackup";
 import {
+  DEFAULT_COLLECTION_START_HOUR,
+  REMINDER_START_HOUR_MAX,
+  REMINDER_START_HOUR_MIN,
+  formatReminderStartLabel,
+  loadReminderStartHour,
   loadRemindersEnabled,
+  saveReminderStartHour,
   saveRemindersEnabled,
 } from "../lib/collectionReminders";
 import { runLocalBackup, type LocalBackupInfo } from "../lib/runLocalBackup";
@@ -62,6 +70,15 @@ type RestoreBackupResult = {
   format: "habitare-backup-v1";
   exportedAt: string | null;
   counts: Record<string, number>;
+  token: string;
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    email: string | null;
+    role: UserRole;
+    permissions?: PermissionKey[];
+  };
 };
 
 function fileToBase64(file: File, errorMsg: string): Promise<string> {
@@ -80,7 +97,7 @@ function fileToBase64(file: File, errorMsg: string): Promise<string> {
 export function ConfiguracionPage() {
   const { theme, setTheme } = useTheme();
   const { locale, setLocale, t } = useLocale();
-  const { logout, user, token } = useAuth();
+  const { logout, user, token, setSession } = useAuth();
   const toast = useToast();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -98,6 +115,9 @@ export function ConfiguracionPage() {
     () => localStorage.getItem(LOGO_KEY) ?? defaultLogoUrl,
   );
   const [remindersOn, setRemindersOn] = useState(() => loadRemindersEnabled());
+  const [reminderStartHour, setReminderStartHour] = useState(() =>
+    loadReminderStartHour(),
+  );
   const [backupSettings, setBackupSettings] = useState<BackupSettings>(() =>
     loadBackupSettings(),
   );
@@ -176,6 +196,12 @@ export function ConfiguracionPage() {
     } satisfies Branding);
     saveBackupSettings(backupSettings);
     saveRemindersEnabled(remindersOn);
+    saveReminderStartHour(reminderStartHour);
+    window.dispatchEvent(
+      new CustomEvent("habitare:reminders-changed", {
+        detail: { enabled: remindersOn, startHour: reminderStartHour },
+      }),
+    );
     toast.success(t("config.toastSaved"));
   }
 
@@ -269,6 +295,15 @@ export function ConfiguracionPage() {
       },
     })
       .then((result) => {
+        const nextUser: AuthUser = {
+          id: result.user.id,
+          username: result.user.username,
+          displayName: result.user.displayName,
+          email: result.user.email,
+          role: result.user.role,
+          permissions: result.user.permissions ?? [],
+        };
+        setSession(nextUser, result.token);
         applyClientBackupState(clientBlock);
         setRestoreResult(result);
         toast.success(
@@ -853,6 +888,7 @@ export function ConfiguracionPage() {
               hint={t("config.gmailHint", {
                 min: PAYMENT_DAY_MIN,
                 max: PAYMENT_DAY_MAX,
+                time: formatReminderStartLabel(reminderStartHour, locale),
               })}
             >
               <input
@@ -871,13 +907,55 @@ export function ConfiguracionPage() {
                   saveRemindersEnabled(next);
                   window.dispatchEvent(
                     new CustomEvent("habitare:reminders-changed", {
-                      detail: { enabled: next },
+                      detail: {
+                        enabled: next,
+                        startHour: reminderStartHour,
+                      },
                     }),
                   );
                   return next;
                 });
               }}
             />
+            <Field
+              label={t("config.reminderStartHour")}
+              hint={t("config.reminderStartHourHint")}
+              htmlFor="reminder-start-hour"
+            >
+              <select
+                id="reminder-start-hour"
+                className={selectClassName()}
+                value={reminderStartHour}
+                onChange={(e) => {
+                  const hour = Number(e.target.value);
+                  const next =
+                    Number.isInteger(hour) &&
+                    hour >= REMINDER_START_HOUR_MIN &&
+                    hour <= REMINDER_START_HOUR_MAX
+                      ? hour
+                      : DEFAULT_COLLECTION_START_HOUR;
+                  setReminderStartHour(next);
+                  saveReminderStartHour(next);
+                  window.dispatchEvent(
+                    new CustomEvent("habitare:reminders-changed", {
+                      detail: { enabled: remindersOn, startHour: next },
+                    }),
+                  );
+                }}
+              >
+                {Array.from(
+                  {
+                    length:
+                      REMINDER_START_HOUR_MAX - REMINDER_START_HOUR_MIN + 1,
+                  },
+                  (_, i) => REMINDER_START_HOUR_MIN + i,
+                ).map((hour) => (
+                  <option key={hour} value={hour}>
+                    {formatReminderStartLabel(hour, locale)}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <BtnGhost
               type="button"
               className="text-sm"

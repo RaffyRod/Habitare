@@ -2,11 +2,17 @@ import { expect, test } from "@playwright/test";
 import * as allure from "allure-js-commons";
 import { goTo, loginAsAdmin } from "./helpers/auth";
 
+const REMINDER_START_HOUR_KEY = "habitare-collection-reminder-hour";
+
 test.describe("Tray de cobro", () => {
   test.beforeEach(async ({ page }) => {
     await allure.epic("Habitare");
     await allure.feature("Recordatorio de cobro");
     await loginAsAdmin(page);
+    await page.evaluate(
+      (key) => localStorage.removeItem(key),
+      REMINDER_START_HOUR_KEY,
+    );
     await goTo(page, "/configuracion");
   });
 
@@ -81,5 +87,50 @@ test.describe("Tray de cobro", () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(tray).toBeVisible();
+  });
+
+  test("positivo: hora de inicio por defecto es 8:00 AM", async ({ page }) => {
+    await allure.story("Hora de inicio default 8 AM");
+    await allure.severity("critical");
+
+    const hourSelect = page.getByLabel("Hora de inicio");
+    await expect(hourSelect).toBeVisible();
+    await expect(hourSelect).toHaveValue("8");
+
+    await goTo(page, "/dashboard");
+    await expect(
+      page.getByRole("heading", {
+        name: /Cobros de hoy · recordatorio .*8:00/i,
+      }),
+    ).toBeVisible();
+  });
+
+  test("positivo: admin cambia hora de inicio y el Dashboard la refleja", async ({
+    page,
+  }) => {
+    await allure.story("Hora de inicio configurable");
+    await allure.severity("critical");
+
+    const hourSelect = page.getByLabel("Hora de inicio");
+    await hourSelect.selectOption("9");
+    await expect(hourSelect).toHaveValue("9");
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          (key) => localStorage.getItem(key),
+          REMINDER_START_HOUR_KEY,
+        ),
+      )
+      .toBe("9");
+
+    await goTo(page, "/dashboard");
+    await expect(
+      page.getByRole("heading", {
+        name: /Cobros de hoy · recordatorio .*9:00/i,
+      }),
+    ).toBeVisible();
+
+    await goTo(page, "/configuracion");
+    await expect(page.getByLabel("Hora de inicio")).toHaveValue("9");
   });
 });

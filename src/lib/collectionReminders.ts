@@ -3,11 +3,17 @@ import type { TenantDto } from "../types/tenant";
 
 export const REMINDERS_ENABLED_KEY = "habitare-collection-reminders";
 export const REMINDERS_STATE_KEY = "habitare-collection-reminder-state";
+export const REMINDER_START_HOUR_KEY = "habitare-collection-reminder-hour";
 /** @deprecated kept for migration cleanup */
 export const REMINDERS_DISMISSED_KEY = "habitare-collection-dismissed";
 
-export const COLLECTION_START_HOUR = 8;
+/** Default start of the collection tray window (admin can change in Config). */
+export const DEFAULT_COLLECTION_START_HOUR = 8;
+/** @deprecated use DEFAULT_COLLECTION_START_HOUR or loadReminderStartHour() */
+export const COLLECTION_START_HOUR = DEFAULT_COLLECTION_START_HOUR;
 export const COLLECTION_REPEAT_HOURS = 2;
+export const REMINDER_START_HOUR_MIN = 5;
+export const REMINDER_START_HOUR_MAX = 12;
 
 export type ReminderEntry = {
   day: string;
@@ -29,6 +35,49 @@ export function loadRemindersEnabled(): boolean {
 
 export function saveRemindersEnabled(on: boolean): void {
   localStorage.setItem(REMINDERS_ENABLED_KEY, on ? "1" : "0");
+}
+
+/**
+ * Hour (0–23) when collection reminders begin on the payment day.
+ * Default 8 AM; clamped to 5–12 for the admin selector.
+ */
+export function loadReminderStartHour(): number {
+  if (typeof localStorage === "undefined") {
+    return DEFAULT_COLLECTION_START_HOUR;
+  }
+  const raw = localStorage.getItem(REMINDER_START_HOUR_KEY);
+  if (raw === null) return DEFAULT_COLLECTION_START_HOUR;
+  const n = Number(raw);
+  if (
+    !Number.isInteger(n) ||
+    n < REMINDER_START_HOUR_MIN ||
+    n > REMINDER_START_HOUR_MAX
+  ) {
+    return DEFAULT_COLLECTION_START_HOUR;
+  }
+  return n;
+}
+
+export function saveReminderStartHour(hour: number): void {
+  const clamped = Math.min(
+    REMINDER_START_HOUR_MAX,
+    Math.max(REMINDER_START_HOUR_MIN, Math.trunc(hour)),
+  );
+  localStorage.setItem(REMINDER_START_HOUR_KEY, String(clamped));
+}
+
+/**
+ * Localized label for the configured start hour (e.g. 8:00 AM).
+ */
+export function formatReminderStartLabel(
+  hour = loadReminderStartHour(),
+  locale: "es" | "en" = "es",
+): string {
+  const d = new Date(2026, 0, 1, hour, 0, 0, 0);
+  return d.toLocaleTimeString(locale === "en" ? "en-US" : "es-DO", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 export function todayKey(now = new Date()): string {
@@ -59,28 +108,34 @@ function entryForToday(
 }
 
 /**
- * True once the clock has reached 8:00 AM on the payment day.
+ * True once the clock has reached the configured start hour on the payment day.
  */
-export function isCollectionWindowOpen(now = new Date()): boolean {
+export function isCollectionWindowOpen(
+  now = new Date(),
+  startHour = loadReminderStartHour(),
+): boolean {
   return (
-    now.getHours() > COLLECTION_START_HOUR ||
-    (now.getHours() === COLLECTION_START_HOUR && now.getMinutes() >= 0)
+    now.getHours() > startHour ||
+    (now.getHours() === startHour && now.getMinutes() >= 0)
   );
 }
 
 /**
- * Next automatic nudge after `now` (8, 10, 12…), or null if none left today.
+ * Next automatic nudge after `now` (start, +2h, +4h…), or null if none left today.
  */
-export function nextAutomaticSlot(now = new Date()): Date | null {
+export function nextAutomaticSlot(
+  now = new Date(),
+  startHour = loadReminderStartHour(),
+): Date | null {
   const start = new Date(now);
-  start.setHours(COLLECTION_START_HOUR, 0, 0, 0);
+  start.setHours(startHour, 0, 0, 0);
   if (now < start) return start;
 
   const slot = new Date(now);
   const hour = now.getHours();
-  const elapsed = hour - COLLECTION_START_HOUR;
+  const elapsed = hour - startHour;
   const nextHour =
-    COLLECTION_START_HOUR +
+    startHour +
     (Math.floor(elapsed / COLLECTION_REPEAT_HOURS) + 1) *
       COLLECTION_REPEAT_HOURS;
 
@@ -90,16 +145,19 @@ export function nextAutomaticSlot(now = new Date()): Date | null {
 }
 
 /**
- * Current automatic slot start (floor to 8/10/12…).
+ * Current automatic slot start (floor to start/+2h/+4h…).
  */
-export function currentAutomaticSlot(now = new Date()): Date {
+export function currentAutomaticSlot(
+  now = new Date(),
+  startHour = loadReminderStartHour(),
+): Date {
   const start = new Date(now);
-  start.setHours(COLLECTION_START_HOUR, 0, 0, 0);
+  start.setHours(startHour, 0, 0, 0);
   if (now <= start) return start;
 
-  const elapsed = now.getHours() - COLLECTION_START_HOUR;
+  const elapsed = now.getHours() - startHour;
   const slotHour =
-    COLLECTION_START_HOUR +
+    startHour +
     Math.floor(elapsed / COLLECTION_REPEAT_HOURS) * COLLECTION_REPEAT_HOURS;
   const slot = new Date(now);
   slot.setHours(Math.min(slotHour, 22), 0, 0, 0);
@@ -144,10 +202,11 @@ export function markReminderChimed(tenantId: string, now = new Date()): void {
 export function shouldShowCollectionTray(
   tenant: TenantDto,
   now = new Date(),
+  startHour = loadReminderStartHour(),
 ): boolean {
   if (!tenant.isActive) return false;
   if (!shouldSendReminderToday(tenant.paymentDay, now)) return false;
-  if (!isCollectionWindowOpen(now)) return false;
+  if (!isCollectionWindowOpen(now, startHour)) return false;
 
   const entry = entryForToday(loadReminderState(), tenant.id, now);
   if (entry?.status === "done") return false;
@@ -163,8 +222,9 @@ export function shouldShowCollectionTray(
 export function tenantsDueForCollection(
   tenants: TenantDto[],
   now = new Date(),
+  startHour = loadReminderStartHour(),
 ): TenantDto[] {
-  return tenants.filter((t) => shouldShowCollectionTray(t, now));
+  return tenants.filter((t) => shouldShowCollectionTray(t, now, startHour));
 }
 
 /** @deprecated use markReminderDone */

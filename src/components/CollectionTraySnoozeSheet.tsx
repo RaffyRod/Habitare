@@ -44,7 +44,7 @@ export function CollectionTraySnoozeSheet({ onConfirm, onCancel }: Props) {
         role="dialog"
         aria-labelledby="collection-snooze-title"
         data-testid="collection-snooze-sheet"
-        className="fixed bottom-4 right-4 z-[71] w-[min(340px,calc(100%-1.5rem))] animate-[habitare-tray-rise_0.35s_cubic-bezier(0.2,0.8,0.2,1)_both] rounded-[18px] border border-[var(--line)] bg-white p-4 text-[var(--ink)] shadow-[0_22px_50px_rgba(6,38,28,0.28)]"
+        className="fixed bottom-4 right-4 z-[71] w-[min(340px,calc(100%-1.5rem))] animate-[habitare-tray-rise_0.35s_cubic-bezier(0.2,0.8,0.2,1)_both] rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-4 text-[var(--ink)] shadow-[0_22px_50px_rgba(6,38,28,0.28)]"
       >
         <header className="flex items-start justify-between gap-3">
           <div>

@@ -113,5 +113,14 @@ test.describe("Importar y backup", () => {
     await expect(
       page.getByRole("button", { name: "Iniciar sesión" }),
     ).toHaveCount(0);
+
+    // Reminted JWT must keep working for authenticated navigation.
+    await goTo(page, "/inquilinos");
+    await expect(
+      page.getByRole("heading", { name: /Inquilinos/i }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByRole("button", { name: "Iniciar sesión" }),
+    ).toHaveCount(0);
   });
 });

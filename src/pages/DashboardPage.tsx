@@ -15,6 +15,10 @@ import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { userHas } from "../lib/auth";
 import { formatRd } from "../lib/money";
+import {
+  formatReminderStartLabel,
+  loadReminderStartHour,
+} from "../lib/collectionReminders";
 import { shouldSendReminderToday } from "../lib/paymentDay";
 import { paginateItems, TABLE_PAGE_SIZE } from "../lib/tablePagination";
 import type { TenantDto } from "../types/tenant";
@@ -418,7 +422,9 @@ export function DashboardPage() {
           {
             to: "/configuracion",
             title: t("pages.dashboard.remindersFolder"),
-            text: t("pages.dashboard.remindersFolderText"),
+            text: t("pages.dashboard.remindersFolderText", {
+              time: formatReminderStartLabel(loadReminderStartHour(), locale),
+            }),
           },
         ].map((item) => (
           <Link
@@ -439,7 +445,9 @@ export function DashboardPage() {
 
       <Panel className="mb-4">
         <PanelHead
-          title={t("pages.dashboard.todayReminders")}
+          title={t("pages.dashboard.todayReminders", {
+            time: formatReminderStartLabel(loadReminderStartHour(), locale),
+          })}
           meta={
             <StatusPill tone={todayReminders.length ? "warn" : "info"}>
               {t("pages.dashboard.remindersDue", { n: todayReminders.length })}
