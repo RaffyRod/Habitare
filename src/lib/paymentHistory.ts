@@ -9,7 +9,7 @@ export type ReceiptLike = {
   periodYear: number;
   periodMonth: number;
   amount: number;
-  status: "pagado" | "parcial" | "pendiente";
+  status: "pagado" | "parcial" | "pendiente" | "anulado";
 };
 
 export type TenantLike = {
@@ -194,6 +194,7 @@ export function buildTenantPaymentHistory(input: {
   const matched = input.receipts.filter((r) => {
     if (r.tenantId !== input.tenant.id) return false;
     if (r.type !== type) return false;
+    if (r.status === "anulado") return false;
     if (r.periodYear !== input.year) return false;
     if (
       input.monthIndex !== null &&

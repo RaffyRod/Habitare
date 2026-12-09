@@ -101,6 +101,13 @@ describe("gananciasMath", () => {
     ).toBe(0);
     expect(
       collectedRentCents({
+        type: "alquiler",
+        status: "anulado",
+        amount: 11_000,
+      }),
+    ).toBe(0);
+    expect(
+      collectedRentCents({
         type: "deposito",
         status: "pagado",
         amount: 10_000,

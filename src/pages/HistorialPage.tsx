@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
 import {
+  VoidReceiptModal,
+  type VoidReceiptSummary,
+} from "../components/VoidReceiptModal";
+import {
   AptBadge,
   BtnGhost,
   BtnPrimary,
@@ -40,7 +44,7 @@ type ReceiptDto = {
   periodYear: number;
   periodMonth: number;
   amount: number;
-  status: "pagado" | "parcial" | "pendiente";
+  status: "pagado" | "parcial" | "pendiente" | "anulado";
   isHistoric: boolean;
   createdAt: string;
   details?: Record<string, unknown> | null;
@@ -173,6 +177,7 @@ export function HistorialPage() {
       pagado: t("pages.history.statusPaid"),
       parcial: t("pages.history.statusPartial"),
       pendiente: t("pages.history.statusPending"),
+      anulado: t("pages.history.statusVoided"),
     }),
     [t],
   );
@@ -192,6 +197,10 @@ export function HistorialPage() {
   const [editingReceipt, setEditingReceipt] = useState<ReceiptRow | null>(null);
   const [editReceiptForm, setEditReceiptForm] =
     useState<EditReceiptForm | null>(null);
+  const [voidingReceipt, setVoidingReceipt] =
+    useState<VoidReceiptSummary | null>(null);
+  const [voidError, setVoidError] = useState<string | null>(null);
+  const [voidBusy, setVoidBusy] = useState(false);
   const [editingNotif, setEditingNotif] = useState<NotificationRow | null>(
     null,
   );
@@ -386,6 +395,56 @@ export function HistorialPage() {
     setEditingNotif(null);
     setEditNotifForm(null);
     setEditError(null);
+  }
+
+  function openVoidReceipt(row: ReceiptRow) {
+    setVoidError(null);
+    setVoidingReceipt({
+      id: row.id,
+      number: row.number,
+      tenantLabel: `${row.tenantName} · ${row.apartment}`,
+      periodLabel: `${row.periodMonth}/${row.periodYear}`,
+      amount: row.amount,
+    });
+  }
+
+  function closeVoid(force = false) {
+    if (voidBusy && !force) return;
+    setVoidingReceipt(null);
+    setVoidError(null);
+  }
+
+  function confirmVoidReceipt(input: {
+    reason: string;
+    adminPassword: string;
+  }) {
+    if (!voidingReceipt || !token) return;
+    setVoidBusy(true);
+    setVoidError(null);
+    void apiRequest<{ id: string; number: string }>(
+      `/api/receipts/${voidingReceipt.id}/void`,
+      {
+        method: "POST",
+        token,
+        body: {
+          reason: input.reason,
+          adminPassword: input.adminPassword,
+        },
+      },
+    )
+      .then(async (saved) => {
+        toast.success(
+          t("pages.history.toastReceiptVoided", { number: saved.number }),
+        );
+        setVoidBusy(false);
+        closeVoid(true);
+        await load();
+      })
+      .catch((err: Error) => {
+        setVoidError(err.message);
+        toast.error(err.message);
+        setVoidBusy(false);
+      });
   }
 
   function saveEditReceipt(e: React.FormEvent) {
@@ -658,6 +717,9 @@ export function HistorialPage() {
                   <option value="pendiente">
                     {t("pages.history.statusPending")}
                   </option>
+                  <option value="anulado">
+                    {t("pages.history.statusVoided")}
+                  </option>
                 </>
               ) : null}
               {docMode !== "recibos" ? (
@@ -814,7 +876,13 @@ export function HistorialPage() {
                             ? TYPE_LABEL[row.type]
                             : NOTIFICATION_KIND_LABEL[row.kind]}
                         </td>
-                        <td className="px-3 py-2 font-semibold whitespace-nowrap tabular-nums">
+                        <td
+                          className={`px-3 py-2 font-semibold whitespace-nowrap tabular-nums ${
+                            row.doc === "recibo" && row.status === "anulado"
+                              ? "text-[var(--muted)] line-through"
+                              : ""
+                          }`}
+                        >
                           {row.doc === "recibo"
                             ? formatRd(row.amount)
                             : notifDetail(row, t)}
@@ -827,7 +895,9 @@ export function HistorialPage() {
                                   ? "ok"
                                   : row.status === "parcial"
                                     ? "warn"
-                                    : "info"
+                                    : row.status === "anulado"
+                                      ? "bad"
+                                      : "info"
                               }
                             >
                               {STATUS_LABEL[row.status]}
@@ -843,8 +913,11 @@ export function HistorialPage() {
                           )}
                         </td>
                         <td className="px-3 py-2 whitespace-nowrap">
-                          <div className="inline-flex flex-nowrap gap-1.5">
-                            {isAdmin ? (
+                          <div className="inline-flex flex-nowrap items-center gap-1.5">
+                            {isAdmin &&
+                            !(
+                              row.doc === "recibo" && row.status === "anulado"
+                            ) ? (
                               <button
                                 type="button"
                                 className="rounded-lg border border-[var(--line)] bg-[var(--green-100)] px-2.5 py-1 text-xs font-bold text-[var(--green-800)] dark:text-[var(--cream-100)]"
@@ -861,16 +934,31 @@ export function HistorialPage() {
                               <>
                                 <Link
                                   to={`/recibo?receiptId=${row.id}`}
-                                  className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
+                                  className="inline-flex h-[1.625rem] items-center rounded-lg border border-[var(--line)] px-2.5 text-xs font-bold leading-none"
                                 >
                                   {t("pages.history.actionView")}
                                 </Link>
-                                <Link
-                                  to={`/recibo?receiptId=${row.id}&print=1`}
-                                  className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
-                                >
-                                  {t("pages.history.actionPdf")}
-                                </Link>
+                                {row.status !== "anulado" ? (
+                                  <Link
+                                    to={`/recibo?receiptId=${row.id}&print=1`}
+                                    className="inline-flex h-[1.625rem] items-center rounded-lg border border-[var(--line)] px-2.5 text-xs font-bold leading-none"
+                                  >
+                                    {t("pages.history.actionPdf")}
+                                  </Link>
+                                ) : (
+                                  <span className="inline-flex h-[1.625rem] items-center rounded-lg border border-transparent px-2.5 text-xs font-bold leading-none text-[var(--muted)]">
+                                    {t("pages.history.excludedFromTotals")}
+                                  </span>
+                                )}
+                                {isAdmin && row.status !== "anulado" ? (
+                                  <button
+                                    type="button"
+                                    className="rounded-lg border border-red-300 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+                                    onClick={() => openVoidReceipt(row)}
+                                  >
+                                    {t("pages.history.actionVoid")}
+                                  </button>
+                                ) : null}
                               </>
                             ) : (
                               <>
@@ -1273,6 +1361,15 @@ export function HistorialPage() {
           </>
         ) : null}
       </Modal>
+
+      <VoidReceiptModal
+        open={Boolean(voidingReceipt)}
+        receipt={voidingReceipt}
+        busy={voidBusy}
+        error={voidError}
+        onClose={() => closeVoid()}
+        onConfirm={confirmVoidReceipt}
+      />
     </div>
   );
 }

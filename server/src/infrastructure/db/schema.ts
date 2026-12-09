@@ -30,6 +30,7 @@ export const paymentStatusEnum = pgEnum("payment_status", [
   "pagado",
   "parcial",
   "pendiente",
+  "anulado",
 ]);
 export const notificationKindEnum = pgEnum("notification_kind", [
   "aumento",
@@ -46,6 +47,7 @@ export const auditActionEnum = pgEnum("audit_action", [
   "deactivate",
   "assign",
   "login",
+  "void",
 ]);
 export const auditEntityTypeEnum = pgEnum("audit_entity_type", [
   "user",

@@ -7,7 +7,7 @@ export type Receipt = {
   periodYear: number;
   periodMonth: number;
   amount: number;
-  status: "pagado" | "parcial" | "pendiente";
+  status: "pagado" | "parcial" | "pendiente" | "anulado";
   filePath: string | null;
   isHistoric: boolean;
   details: Record<string, unknown> | null;

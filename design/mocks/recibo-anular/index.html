@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="es" data-theme="light" data-lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · Void receipt (admin)</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <div
+        style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"
+      >
+        <span class="chip" data-i18n="chip"
+          >Mock UX · Anulación de recibos</span
+        >
+        <span
+          class="muted"
+          style="font-size: 0.82rem; font-weight: 700"
+          data-i18n="chipHint"
+          >Solo administrador · no cuenta en Ganancias</span
+        >
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="lang-toggle">ES</button>
+        <button
+          type="button"
+          class="btn btn-soft"
+          id="theme-toggle"
+          data-i18n="themeLight"
+        >
+          Tema: claro
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger-soft"
+          id="open-modal"
+          data-i18n="openModal"
+        >
+          Ver modal Anular
+        </button>
+      </div>
+    </div>
+
+    <main class="shell sections">
+      <section>
+        <div class="page-head">
+          <div>
+            <h1 class="font-brand" data-i18n="pageTitle">Historial</h1>
+            <p class="muted" style="margin: 4px 0 0" data-i18n="pageSub">
+              Documentos emitidos del residencial
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary" data-i18n="newReceipt">
+            Nuevo recibo
+          </button>
+        </div>
+
+        <p class="story" data-i18n-html="story"></p>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="font-brand" data-i18n="monthTitle">Diciembre 2026</h2>
+            <span
+              class="muted"
+              style="font-size: 0.86rem; font-weight: 700"
+              data-i18n="monthMeta"
+              >3 recibos · 1 anulado excluido de totales</span
+            >
+          </div>
+
+          <div class="filters" aria-label="filters">
+            <div class="field grow">
+              <label for="q" data-i18n="search">Buscar</label>
+              <input
+                id="q"
+                data-i18n-placeholder="searchPh"
+                placeholder="Inquilino, nº, apt…"
+              />
+            </div>
+            <div class="field">
+              <label for="estado" data-i18n="status">Estado</label>
+              <select id="estado">
+                <option data-i18n="stAll">Todos</option>
+                <option data-i18n="stPaid">Pagado</option>
+                <option data-i18n="stPartial">Parcial</option>
+                <option data-i18n="stPending">Pendiente</option>
+                <option selected data-i18n="stIncludeVoided">
+                  Incluir anulados
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="colNumber">Nº</th>
+                  <th data-i18n="colApt">Apt</th>
+                  <th data-i18n="colTenant">Inquilino</th>
+                  <th data-i18n="colType">Tipo</th>
+                  <th data-i18n="colAmount">Monto</th>
+                  <th data-i18n="colStatus">Estado</th>
+                  <th data-i18n="colActions">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="amount" style="font-weight: 700">
+                    MR/A-1A/0072026
+                  </td>
+                  <td><span class="apt">1A</span></td>
+                  <td>Frank Encarnacion Pérez</td>
+                  <td data-i18n="typeRent">Alquiler</td>
+                  <td class="amount" style="font-weight: 700">RD$ 10,500.00</td>
+                  <td>
+                    <span class="pill pill-ok" data-i18n="stPaid">Pagado</span>
+                  </td>
+                  <td>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn btn-soft btn-xs"
+                        data-i18n="edit"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-xs"
+                        data-i18n="view"
+                      >
+                        Ver
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-xs">
+                        PDF
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-danger-soft btn-xs"
+                        data-open-void
+                        data-number="MR/A-1A/0072026"
+                        data-tenant="Frank Encarnacion Pérez · 1A"
+                        data-amount="RD$ 10,500.00"
+                        data-period-es="1–31 dic 2026"
+                        data-period-en="Dec 1–31, 2026"
+                        data-i18n="void"
+                      >
+                        Anular
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="font-weight: 700">MR/B-2B/0062026</td>
+                  <td><span class="apt">2B</span></td>
+                  <td>Luis Luzon</td>
+                  <td data-i18n="typeRent">Alquiler</td>
+                  <td style="font-weight: 700">RD$ 9,500.00</td>
+                  <td>
+                    <span class="pill pill-warn" data-i18n="stPartial"
+                      >Parcial</span
+                    >
+                  </td>
+                  <td>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn btn-soft btn-xs"
+                        data-i18n="edit"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-xs"
+                        data-i18n="view"
+                      >
+                        Ver
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-xs">
+                        PDF
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-danger-soft btn-xs"
+                        data-open-void
+                        data-number="MR/B-2B/0062026"
+                        data-tenant="Luis Luzon · 2B"
+                        data-amount="RD$ 9,500.00"
+                        data-period-es="1–31 dic 2026"
+                        data-period-en="Dec 1–31, 2026"
+                        data-i18n="void"
+                      >
+                        Anular
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="is-voided" id="voided-row">
+                  <td style="font-weight: 700">MR/A-3A/0052026</td>
+                  <td><span class="apt">3A</span></td>
+                  <td>Roberto Lorenzo Quezada</td>
+                  <td data-i18n="typeRent">Alquiler</td>
+                  <td class="amount" style="font-weight: 700">RD$ 11,000.00</td>
+                  <td>
+                    <span class="pill pill-void" data-i18n="stVoided"
+                      >Anulado</span
+                    >
+                  </td>
+                  <td>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-xs"
+                        data-i18n="view"
+                      >
+                        Ver
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-xs"
+                        disabled
+                      >
+                        PDF
+                      </button>
+                      <span
+                        class="muted"
+                        style="font-size: 0.75rem; font-weight: 700"
+                        data-i18n="excluded"
+                        >Excluido de totales</span
+                      >
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="label" data-i18n="kpiCollected">Cobrado del mes</div>
+            <div class="value">RD$ 20,000.00</div>
+            <p
+              class="muted"
+              style="margin: 6px 0 0; font-size: 0.86rem"
+              data-i18n="kpiCollectedHint"
+            >
+              Solo recibos válidos (pagado + parcial)
+            </p>
+          </div>
+          <div class="kpi">
+            <div class="label" data-i18n="kpiNet">Ganancia neta</div>
+            <div class="value" style="color: #047857">RD$ 7,482.60</div>
+            <p
+              class="muted"
+              style="margin: 6px 0 0; font-size: 0.86rem"
+              data-i18n="kpiNetHint"
+            >
+              Sin incluir recibos anulados
+            </p>
+          </div>
+          <div class="kpi excluded">
+            <div class="label" data-i18n="kpiVoided">Anulados (no cuentan)</div>
+            <div class="value">RD$ 11,000.00</div>
+            <p
+              class="muted"
+              style="margin: 6px 0 0; font-size: 0.86rem"
+              data-i18n="kpiVoidedHint"
+            >
+              Visible en historial · 0 en ingresos/egresos
+            </p>
+          </div>
+        </div>
+
+        <aside class="note-card">
+          <h3 class="font-brand" data-i18n="rulesTitle">Reglas del mock</h3>
+          <ul
+            class="muted"
+            style="margin: 0; padding-left: 18px"
+            data-i18n-html="rulesList"
+          ></ul>
+        </aside>
+
+        <section class="panel audit-preview">
+          <div class="panel-head">
+            <h2 class="font-brand" data-i18n="auditTitle">
+              Historial de acciones (preview)
+            </h2>
+            <span
+              class="muted"
+              style="font-size: 0.86rem; font-weight: 700"
+              data-i18n="auditMeta"
+              >Fecha + hora ya se guardan hoy en audit</span
+            >
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="colDate">Fecha</th>
+                  <th data-i18n="colUser">Usuario</th>
+                  <th data-i18n="colAction">Acción</th>
+                  <th data-i18n="colDetail">Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td
+                    style="font-variant-numeric: tabular-nums"
+                    data-i18n="auditDate1"
+                  >
+                    9/12/2026, 12:47:18 a.&nbsp;m.
+                  </td>
+                  <td style="font-weight: 700">admin</td>
+                  <td>
+                    <span class="audit-pill" data-i18n="auditVoid"
+                      >Anulación</span
+                    >
+                  </td>
+                  <td data-i18n="auditDetail1">
+                    Recibo MR/A-3A/0052026 anulado · Roberto Lorenzo Quezada ·
+                    RD$ 11,000.00 · Motivo: duplicado por error
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="font-variant-numeric: tabular-nums"
+                    data-i18n="auditDate2"
+                  >
+                    9/12/2026, 12:36:32 a.&nbsp;m.
+                  </td>
+                  <td style="font-weight: 700">admin</td>
+                  <td>
+                    <span class="pill pill-warn" data-i18n="auditLogin"
+                      >Inicio de sesión</span
+                    >
+                  </td>
+                  <td data-i18n="auditDetail2">Inicio de sesión: admin</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div class="overlay" id="void-modal" role="presentation">
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="void-title"
+      >
+        <div class="modal-head">
+          <span class="badge" data-i18n="adminOnly">Solo administrador</span>
+          <h2 class="font-brand" id="void-title" data-i18n="modalTitle">
+            Anular recibo
+          </h2>
+          <p
+            class="muted"
+            style="margin: 8px 0 0; max-width: 40ch"
+            data-i18n-html="modalSub"
+          ></p>
+        </div>
+
+        <div class="modal-body">
+          <div class="receipt-card">
+            <div class="row">
+              <span class="muted" data-i18n="lblNumber">Nº recibo</span>
+              <strong id="m-number">MR/A-1A/0072026</strong>
+            </div>
+            <div class="row">
+              <span class="muted" data-i18n="lblTenant">Inquilino</span>
+              <strong id="m-tenant">Frank Encarnacion Pérez · 1A</strong>
+            </div>
+            <div class="row">
+              <span class="muted" data-i18n="lblPeriod">Período</span>
+              <strong id="m-period">1–31 dic 2026</strong>
+            </div>
+            <div class="row">
+              <span class="muted" data-i18n="lblAmount">Monto</span>
+              <strong id="m-amount">RD$ 10,500.00</strong>
+            </div>
+          </div>
+
+          <div class="impact">
+            <strong data-i18n="impactTitle"
+              >Efecto en finanzas del edificio</strong
+            >
+            <ul data-i18n-html="impactList"></ul>
+          </div>
+
+          <div class="field">
+            <label for="reason" data-i18n="reason">Motivo de anulación</label>
+            <textarea
+              id="reason"
+              rows="3"
+              data-i18n-placeholder="reasonPh"
+              placeholder="Ej. Duplicado por error · monto incorrecto · inquilino equivocado"
+            ></textarea>
+          </div>
+
+          <div class="auth-box">
+            <div class="auth-title">
+              <span data-i18n="pwdTitle">Contraseña de administrador</span>
+              <span class="pill pill-void" data-i18n="required"
+                >Obligatoria</span
+              >
+            </div>
+            <p class="auth-hint" data-i18n-html="pwdHint"></p>
+            <label for="admin-pass" data-i18n="pwdLabel"
+              >Escribe tu contraseña</label
+            >
+            <input
+              id="admin-pass"
+              type="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            id="cancel-void"
+            data-i18n="cancel"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            id="confirm-void"
+            disabled
+            data-i18n="confirmVoid"
+          >
+            Anular recibo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("theme-toggle");
+      const langBtn = document.getElementById("lang-toggle");
+      const modal = document.getElementById("void-modal");
+      const openBtn = document.getElementById("open-modal");
+      const passInput = document.getElementById("admin-pass");
+      const confirmBtn = document.getElementById("confirm-void");
+
+      const I18N = {
+        es: {
+          chip: "Mock UX · Anulación de recibos",
+          chipHint: "Solo administrador · no cuenta en Ganancias",
+          themeLight: "Tema: claro",
+          themeDark: "Tema: oscuro",
+          openModal: "Ver modal Anular",
+          pageTitle: "Historial",
+          pageSub: "Documentos emitidos del residencial",
+          newReceipt: "Nuevo recibo",
+          story:
+            "<strong>Historia:</strong> como administrador quiero invalidar un recibo generado por error. Al anularlo queda visible en el historial como <strong>Anulado</strong>, pero su monto <strong>no suma a cobrado / ganancia / egreso</strong>.",
+          monthTitle: "Diciembre 2026",
+          monthMeta: "3 recibos · 1 anulado excluido de totales",
+          search: "Buscar",
+          searchPh: "Inquilino, nº, apt…",
+          status: "Estado",
+          stAll: "Todos",
+          stPaid: "Pagado",
+          stPartial: "Parcial",
+          stPending: "Pendiente",
+          stIncludeVoided: "Incluir anulados",
+          stVoided: "Anulado",
+          colNumber: "Nº",
+          colApt: "Apt",
+          colTenant: "Inquilino",
+          colType: "Tipo",
+          colAmount: "Monto",
+          colStatus: "Estado",
+          colActions: "Acciones",
+          typeRent: "Alquiler",
+          edit: "Editar",
+          view: "Ver",
+          void: "Anular",
+          excluded: "Excluido de totales",
+          kpiCollected: "Cobrado del mes",
+          kpiCollectedHint: "Solo recibos válidos (pagado + parcial)",
+          kpiNet: "Ganancia neta",
+          kpiNetHint: "Sin incluir recibos anulados",
+          kpiVoided: "Anulados (no cuentan)",
+          kpiVoidedHint: "Visible en historial · 0 en ingresos/egresos",
+          rulesTitle: "Reglas del mock",
+          rulesList:
+            "<li>Botón <strong>Anular</strong> solo para admin, en recibos no anulados.</li><li>Confirmación con <strong>motivo + contraseña admin</strong> (obligatoria).</li><li>El recibo anulado permanece en Historial con badge <strong>Anulado</strong> y monto tachado.</li><li>Dashboard / Ganancias / Pagos ignoran su monto al calcular cobrado, faltante, ganancia o egreso.</li><li>En <strong>Historial de acciones</strong> queda usuario, fecha y hora, recibo y motivo.</li>",
+          auditTitle: "Historial de acciones (preview)",
+          auditMeta: "Fecha + hora ya se guardan hoy en audit",
+          colDate: "Fecha",
+          colUser: "Usuario",
+          colAction: "Acción",
+          colDetail: "Detalle",
+          auditDate1: "9/12/2026, 12:47:18 a.\u00a0m.",
+          auditDate2: "9/12/2026, 12:36:32 a.\u00a0m.",
+          auditVoid: "Anulación",
+          auditLogin: "Inicio de sesión",
+          auditDetail1:
+            "Recibo MR/A-3A/0052026 anulado · Roberto Lorenzo Quezada · RD$ 11,000.00 · Motivo: duplicado por error",
+          auditDetail2: "Inicio de sesión: admin",
+          adminOnly: "Solo administrador",
+          modalTitle: "Anular recibo",
+          modalSub:
+            'Corrige un registro erróneo. El documento queda invalidado y <strong style="color: var(--ink)">no afectará cobrado, ganancia ni egresos</strong>.',
+          lblNumber: "Nº recibo",
+          lblTenant: "Inquilino",
+          lblPeriod: "Período",
+          lblAmount: "Monto",
+          impactTitle: "Efecto en finanzas del edificio",
+          impactList:
+            "<li>No suma a <em>Cobrado</em> del Dashboard / Ganancias</li><li>No entra como ingreso ni como gasto</li><li>Queda en Historial solo para auditoría</li>",
+          reason: "Motivo de anulación",
+          reasonPh:
+            "Ej. Duplicado por error · monto incorrecto · inquilino equivocado",
+          pwdTitle: "Contraseña de administrador",
+          required: "Obligatoria",
+          pwdHint:
+            'Sin tu contraseña no se anula. Quedará registrado en <strong style="color: var(--ink)">Historial de acciones</strong> quién anuló, cuándo y el motivo.',
+          pwdLabel: "Escribe tu contraseña",
+          cancel: "Cancelar",
+          confirmVoid: "Anular recibo",
+          toast: "Anulado · audit: admin · fecha/hora registradas (mock)",
+          periodDefault: "1–31 dic 2026",
+        },
+        en: {
+          chip: "UX mock · Void receipts",
+          chipHint: "Admin only · excluded from Earnings",
+          themeLight: "Theme: light",
+          themeDark: "Theme: dark",
+          openModal: "Open Void modal",
+          pageTitle: "History",
+          pageSub: "Documents issued for the residential",
+          newReceipt: "New receipt",
+          story:
+            "<strong>Story:</strong> as an administrator I want to invalidate a receipt created by mistake. Once voided it stays visible in History as <strong>Voided</strong>, but its amount <strong>does not count toward collected / profit / expense</strong>.",
+          monthTitle: "December 2026",
+          monthMeta: "3 receipts · 1 voided excluded from totals",
+          search: "Search",
+          searchPh: "Tenant, no., apt…",
+          status: "Status",
+          stAll: "All",
+          stPaid: "Paid",
+          stPartial: "Partial",
+          stPending: "Pending",
+          stIncludeVoided: "Include voided",
+          stVoided: "Voided",
+          colNumber: "No.",
+          colApt: "Apt",
+          colTenant: "Tenant",
+          colType: "Type",
+          colAmount: "Amount",
+          colStatus: "Status",
+          colActions: "Actions",
+          typeRent: "Rent",
+          edit: "Edit",
+          view: "View",
+          void: "Void",
+          excluded: "Excluded from totals",
+          kpiCollected: "Collected this month",
+          kpiCollectedHint: "Valid receipts only (paid + partial)",
+          kpiNet: "Net profit",
+          kpiNetHint: "Voided receipts not included",
+          kpiVoided: "Voided (do not count)",
+          kpiVoidedHint: "Visible in History · 0 in income/expense",
+          rulesTitle: "Mock rules",
+          rulesList:
+            "<li><strong>Void</strong> button only for admin, on non-voided receipts.</li><li>Confirmation with <strong>reason + admin password</strong> (required).</li><li>Voided receipt stays in History with <strong>Voided</strong> badge and strikethrough amount.</li><li>Dashboard / Earnings / Payments ignore its amount for collected, outstanding, profit or expense.</li><li><strong>Action history</strong> stores user, date and time, receipt and reason.</li>",
+          auditTitle: "Action history (preview)",
+          auditMeta: "Date + time are already stored in audit today",
+          colDate: "Date",
+          colUser: "User",
+          colAction: "Action",
+          colDetail: "Detail",
+          auditDate1: "12/9/2026, 12:47:18 AM",
+          auditDate2: "12/9/2026, 12:36:32 AM",
+          auditVoid: "Void",
+          auditLogin: "Sign-in",
+          auditDetail1:
+            "Receipt MR/A-3A/0052026 voided · Roberto Lorenzo Quezada · RD$ 11,000.00 · Reason: duplicate by mistake",
+          auditDetail2: "Sign-in: admin",
+          adminOnly: "Admin only",
+          modalTitle: "Void receipt",
+          modalSub:
+            'Fix an incorrect record. The document is invalidated and <strong style="color: var(--ink)">will not affect collected, profit, or expenses</strong>.',
+          lblNumber: "Receipt no.",
+          lblTenant: "Tenant",
+          lblPeriod: "Period",
+          lblAmount: "Amount",
+          impactTitle: "Impact on building finances",
+          impactList:
+            "<li>Does not add to Dashboard / Earnings <em>Collected</em></li><li>Does not count as income or expense</li><li>Remains in History for audit only</li>",
+          reason: "Reason for voiding",
+          reasonPh: "E.g. Duplicate by mistake · wrong amount · wrong tenant",
+          pwdTitle: "Administrator password",
+          required: "Required",
+          pwdHint:
+            'Without your password it will not be voided. <strong style="color: var(--ink)">Action history</strong> will record who voided it, when, and why.',
+          pwdLabel: "Enter your password",
+          cancel: "Cancel",
+          confirmVoid: "Void receipt",
+          toast: "Voided · audit: admin · date/time recorded (mock)",
+          periodDefault: "Dec 1–31, 2026",
+        },
+      };
+
+      let lang = "es";
+      let lastDataset = {
+        number: "MR/A-1A/0072026",
+        tenant: "Frank Encarnacion Pérez · 1A",
+        amount: "RD$ 10,500.00",
+        periodEs: "1–31 dic 2026",
+        periodEn: "Dec 1–31, 2026",
+      };
+
+      function t(key) {
+        return I18N[lang][key] ?? I18N.es[key] ?? key;
+      }
+
+      function applyI18n() {
+        root.setAttribute("lang", lang);
+        root.setAttribute("data-lang", lang);
+        langBtn.textContent = lang.toUpperCase();
+        document.title =
+          lang === "en"
+            ? "Habitare · Mock · Void receipt (admin)"
+            : "Habitare · Mock · Anular recibo (admin)";
+
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (!key) return;
+          if (key === "themeLight" || key === "themeDark") return;
+          el.textContent = t(key);
+        });
+
+        document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+          const key = el.getAttribute("data-i18n-html");
+          if (key) el.innerHTML = t(key);
+        });
+
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+          const key = el.getAttribute("data-i18n-placeholder");
+          if (key) el.setAttribute("placeholder", t(key));
+        });
+
+        const theme =
+          root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        themeBtn.textContent =
+          theme === "dark" ? t("themeDark") : t("themeLight");
+        fillModal(lastDataset);
+      }
+
+      function setTheme(next) {
+        root.setAttribute("data-theme", next);
+        themeBtn.textContent =
+          next === "dark" ? t("themeDark") : t("themeLight");
+      }
+
+      function setLang(next) {
+        lang = next;
+        applyI18n();
+      }
+
+      themeBtn.addEventListener("click", () => {
+        setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      langBtn.addEventListener("click", () => {
+        setLang(lang === "es" ? "en" : "es");
+      });
+
+      function fillModal(dataset) {
+        lastDataset = {
+          number: dataset.number || lastDataset.number,
+          tenant: dataset.tenant || lastDataset.tenant,
+          amount: dataset.amount || lastDataset.amount,
+          periodEs:
+            dataset.periodEs ||
+            dataset.period ||
+            dataset["period-es"] ||
+            lastDataset.periodEs,
+          periodEn:
+            dataset.periodEn || dataset["period-en"] || lastDataset.periodEn,
+        };
+        document.getElementById("m-number").textContent = lastDataset.number;
+        document.getElementById("m-tenant").textContent = lastDataset.tenant;
+        document.getElementById("m-amount").textContent = lastDataset.amount;
+        document.getElementById("m-period").textContent =
+          lang === "en" ? lastDataset.periodEn : lastDataset.periodEs;
+      }
+
+      function syncConfirmEnabled() {
+        confirmBtn.disabled = !(passInput.value || "").trim();
+      }
+
+      passInput.addEventListener("input", syncConfirmEnabled);
+
+      function openModal(dataset = {}) {
+        fillModal(dataset);
+        passInput.value = "";
+        document.getElementById("reason").value = "";
+        syncConfirmEnabled();
+        modal.hidden = false;
+        passInput.focus();
+      }
+
+      function closeModal() {
+        modal.hidden = true;
+      }
+
+      openBtn.addEventListener("click", () =>
+        openModal({
+          number: "MR/A-1A/0072026",
+          tenant: "Frank Encarnacion Pérez · 1A",
+          amount: "RD$ 10,500.00",
+          periodEs: "1–31 dic 2026",
+          periodEn: "Dec 1–31, 2026",
+        }),
+      );
+
+      document.querySelectorAll("[data-open-void]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openModal({
+            number: btn.dataset.number,
+            tenant: btn.dataset.tenant,
+            amount: btn.dataset.amount,
+            periodEs: btn.dataset.periodEs,
+            periodEn: btn.dataset.periodEn,
+          });
+        });
+      });
+
+      document
+        .getElementById("cancel-void")
+        .addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeModal();
+      });
+
+      confirmBtn.addEventListener("click", () => {
+        if (!(passInput.value || "").trim()) {
+          passInput.focus();
+          return;
+        }
+        closeModal();
+        const toast = document.createElement("div");
+        toast.textContent = t("toast");
+        Object.assign(toast.style, {
+          position: "fixed",
+          right: "18px",
+          bottom: "18px",
+          zIndex: "50",
+          background: "#eef7f1",
+          color: "#06261c",
+          border: "2px solid #1a6b4a",
+          borderRadius: "16px",
+          padding: "12px 16px",
+          fontWeight: "800",
+          boxShadow: "0 12px 40px rgba(6,38,28,0.22)",
+        });
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2800);
+        document.querySelector(".audit-preview")?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      });
+
+      applyI18n();
+      openModal(lastDataset);
+    </script>
+  </body>
+</html>

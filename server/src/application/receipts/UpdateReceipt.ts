@@ -100,6 +100,14 @@ export class UpdateReceipt {
     if (!existing) {
       throw new NotFoundError("Recibo no encontrado");
     }
+    if (existing.status === "anulado") {
+      throw new ConflictError("No se puede editar un recibo anulado");
+    }
+    if (input.status === "anulado") {
+      throw new ValidationError(
+        "Use la acción Anular para invalidar un recibo",
+      );
+    }
 
     const now = new Date();
     const earliest = new Date(now.getFullYear() - 5, now.getMonth(), 1);

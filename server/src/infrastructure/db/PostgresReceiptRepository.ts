@@ -1,4 +1,4 @@
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, ne } from "drizzle-orm";
 import type {
   CreateReceiptInput,
   Receipt,
@@ -83,6 +83,7 @@ export class PostgresReceiptRepository implements ReceiptRepository {
           eq(receipts.periodYear, periodYear),
           eq(receipts.periodMonth, periodMonth),
           eq(receipts.type, type),
+          ne(receipts.status, "anulado"),
         ),
       )
       .limit(1);
