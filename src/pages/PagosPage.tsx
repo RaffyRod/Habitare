@@ -21,6 +21,7 @@ import { paginateItems } from "../lib/tablePagination";
 import {
   buildTenantPaymentHistory,
   summarizePaymentHistory,
+  paymentStatusLabel,
   toTimelineItem,
   type PaymentHistoryRow,
   type ReceiptLike,
@@ -275,7 +276,10 @@ export function PagosPage() {
   );
 
   const stats = useMemo(() => summarizePaymentHistory(allRows), [allRows]);
-  const timeline = useMemo(() => rows.slice(0, 24).map(toTimelineItem), [rows]);
+  const timeline = useMemo(
+    () => rows.slice(0, 24).map((row) => toTimelineItem(row, locale)),
+    [rows, locale],
+  );
 
   const cardTitle =
     scope === "all"
@@ -695,7 +699,7 @@ export function PagosPage() {
                                 : "warn"
                           }
                         >
-                          {row.status}
+                          {paymentStatusLabel(row.status, locale)}
                         </StatusPill>
                       </td>
                       <td

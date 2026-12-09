@@ -22,8 +22,13 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   private reload = () => {
     this.setState({ error: null });
-    window.location.hash = "#/login";
-    window.location.reload();
+    // HashRouter (Electron file://) needs #/login; BrowserRouter must not keep a hash.
+    if (window.location.protocol === "file:") {
+      window.location.hash = "#/login";
+      window.location.reload();
+      return;
+    }
+    window.location.assign(`${window.location.origin}/login`);
   };
 
   render() {

@@ -45,6 +45,7 @@ export const auditActionEnum = pgEnum("audit_action", [
   "update",
   "delete",
   "deactivate",
+  "reactivate",
   "assign",
   "login",
   "void",

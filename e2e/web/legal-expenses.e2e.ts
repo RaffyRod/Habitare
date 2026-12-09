@@ -32,8 +32,8 @@ test.describe("Gastos legales (Inversión)", () => {
     await expect(
       page.getByRole("heading", { name: "Registrar por inquilino" }),
     ).toBeVisible();
-    await expect(page.getByLabel("Inquilino")).toBeVisible();
-    await expect(page.getByLabel("Detalle")).toBeVisible();
+    await expect(page.locator("#legal-tenant")).toBeVisible();
+    await expect(page.locator("#legal-detail")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Guardar gasto" }),
     ).toBeVisible();

@@ -25,6 +25,7 @@ import { VoidReceipt } from "../application/receipts/VoidReceipt.js";
 import { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
+import { ReactivateTenant } from "../application/tenants/ReactivateTenant.js";
 import { ListTenants } from "../application/tenants/ListTenants.js";
 import { UpdateTenant } from "../application/tenants/UpdateTenant.js";
 import { CreateUnit } from "../application/units/CreateUnit.js";
@@ -112,6 +113,12 @@ export async function buildApp(env: Env) {
       passwords,
       auditRepo,
       unitRepo,
+    ),
+    reactivateTenant: new ReactivateTenant(
+      tenantRepo,
+      userRepo,
+      passwords,
+      auditRepo,
     ),
     getNextReceiptNumber: new GetNextReceiptNumber(
       tenantRepo,

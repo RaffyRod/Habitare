@@ -14,7 +14,7 @@ test.describe("Auth / Login", () => {
     await allure.story("Login válido");
     await allure.severity("critical");
     await loginAsAdmin(page);
-    await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Tablero" })).toBeVisible();
   });
 
   test("negativo: rechaza contraseña incorrecta", async ({ page }) => {

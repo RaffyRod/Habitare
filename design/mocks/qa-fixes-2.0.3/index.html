@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock · QA fixes visuales 2.0.3</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="demo-bar">
+      <div>
+        <strong>Habitare · mocks QA</strong>
+        <span class="muted">Antes → después · dark</span>
+      </div>
+      <nav class="demo-nav">
+        <a href="#nav">Nav móvil</a>
+        <a href="#faltante">Faltante dual</a>
+        <a href="#cards">Mejor / Menor</a>
+        <a href="#chip">Chip hero</a>
+      </nav>
+    </header>
+
+    <main class="wrap">
+      <h1 class="font-brand">Cambios visuales propuestos</h1>
+      <p class="lead">
+        Validados con Docker + API reales (nov 2026: 25 aptos, peor neto A6A /
+        faltante alquiler 11 000). Solo UI copy/layout — sin tocar fórmulas
+        todavía.
+      </p>
+
+      <section id="nav" class="scene">
+        <h2>1 · Nav móvil — sin cortar palabras</h2>
+        <div class="compare">
+          <figure>
+            <figcaption>Antes <span class="bad">slice(0,6)</span></figcaption>
+            <div class="phone">
+              <div class="nav-row">
+                <a class="nav-pill is-on"><span>▣</span><em>Dashbo</em></a>
+                <a class="nav-pill"><span>☰</span><em>Inquil</em></a>
+                <a class="nav-pill"><span>▤</span><em>Contra</em></a>
+                <a class="nav-pill"><span>✎</span><em>Recibo</em></a>
+                <a class="nav-pill"><span>✉</span><em>Notifi</em></a>
+                <a class="nav-pill"><span>◷</span><em>Histor</em></a>
+                <a class="nav-pill"><span>⚒</span><em>Invers</em></a>
+                <a class="nav-pill"><span>$</span><em>Pagos</em></a>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Después <span class="good">icono + title</span>
+            </figcaption>
+            <div class="phone">
+              <div class="nav-row nav-row--fix">
+                <a class="nav-ico is-on" title="Dashboard"><span>▣</span></a>
+                <a class="nav-ico" title="Inquilinos"><span>☰</span></a>
+                <a class="nav-ico" title="Contratos"><span>▤</span></a>
+                <a class="nav-ico" title="Recibo"><span>✎</span></a>
+                <a class="nav-ico" title="Notificaciones"><span>✉</span></a>
+                <a class="nav-ico" title="Historial"><span>◷</span></a>
+                <a class="nav-ico" title="Inversión"><span>⚒</span></a>
+                <a class="nav-ico" title="Pagos"><span>$</span></a>
+              </div>
+              <p class="hint-line">Tooltip nativo: “Notificaciones”</p>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section id="faltante" class="scene">
+        <h2>2 · Dos “faltante” → nombres distintos</h2>
+        <div class="compare compare--wide">
+          <figure>
+            <figcaption>
+              Antes <span class="bad">misma palabra</span>
+            </figcaption>
+            <div class="panel">
+              <div class="hero-gap">
+                <span class="chip chip--gap">Dinero faltante</span>
+                <p class="money">RD$ 0.00</p>
+                <p class="formula">EGRESOS − COBRADO</p>
+              </div>
+              <table class="mini">
+                <thead>
+                  <tr>
+                    <th>Apto</th>
+                    <th>Ganancia</th>
+                    <th>Faltante</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>A6A · Nikaurý…</td>
+                    <td>0.00</td>
+                    <td class="loss">11,000.00</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="problem">
+                El usuario cree que el card “faltante 0” contradice la tabla
+                11 000.
+              </p>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Después <span class="good">labels claros</span>
+            </figcaption>
+            <div class="panel">
+              <div class="hero-gap">
+                <span class="chip chip--gap">Déficit vs cobrado</span>
+                <p class="money">RD$ 0.00</p>
+                <p class="formula">EGRESOS − COBRADO</p>
+              </div>
+              <table class="mini">
+                <thead>
+                  <tr>
+                    <th>Apto</th>
+                    <th>Ganancia</th>
+                    <th>Alquiler pendiente</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>A6A · Nikaurý…</td>
+                    <td>0.00</td>
+                    <td class="loss">11,000.00</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="ok">
+                Hero = déficit vs cobrado · Tabla = renta no cobrada.
+              </p>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section id="cards" class="scene">
+        <h2>3 · Mejor / Menor — alcance explícito</h2>
+        <div class="compare compare--wide">
+          <figure>
+            <figcaption>
+              Antes <span class="bad">filtro ≠ cards</span>
+            </figcaption>
+            <div class="panel">
+              <div class="filter-fake">Filtro tabla: solo D3D ▾</div>
+              <div class="duo">
+                <div class="card">
+                  <span class="chip chip--gain">Mejor apto</span>
+                  <h3 class="font-brand">D3D</h3>
+                  <p>Iranny Vargas</p>
+                  <p class="money gain">RD$ 11,000.00</p>
+                </div>
+                <div class="card">
+                  <span class="chip chip--mute">Menor neto</span>
+                  <h3 class="font-brand">A6A</h3>
+                  <p>Nikaurý Quevedo</p>
+                  <p class="money">RD$ 0.00</p>
+                </div>
+              </div>
+              <p class="problem">
+                Filtraste D3D pero “Menor neto” sigue en A6A (todo el edificio).
+              </p>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Después <span class="good">scope + opción</span>
+            </figcaption>
+            <div class="panel">
+              <div class="filter-fake">Filtro tabla: solo D3D ▾</div>
+              <div class="duo">
+                <div class="card">
+                  <span class="chip chip--gain">Mejor apto</span>
+                  <p class="scope">Del filtro actual</p>
+                  <h3 class="font-brand">D3D</h3>
+                  <p>Iranny Vargas</p>
+                  <p class="money gain">RD$ 11,000.00</p>
+                </div>
+                <div class="card">
+                  <span class="chip chip--mute">Menor neto</span>
+                  <p class="scope">Del filtro actual</p>
+                  <h3 class="font-brand">D3D</h3>
+                  <p>Iranny Vargas</p>
+                  <p class="money gain">RD$ 11,000.00</p>
+                </div>
+              </div>
+              <p class="ok">
+                Cards siguen el filtro · sin filtro: “Todo el residencial”.
+              </p>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section id="chip" class="scene">
+        <h2>4 · Chip del hero — contraste</h2>
+        <div class="compare">
+          <figure>
+            <figcaption>
+              Antes <span class="bad">verde sobre verde</span>
+            </figcaption>
+            <div class="hero-net">
+              <span class="chip chip--soft">Solo si cobrado &gt; egresos</span>
+              <p class="money">RD$ 56,500.00</p>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>
+              Después <span class="good">sólido blanco</span>
+            </figcaption>
+            <div class="hero-net">
+              <span class="chip chip--solid">Solo si cobrado &gt; egresos</span>
+              <p class="money">RD$ 56,500.00</p>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section class="scene scene--list">
+        <h2>No visuales (lista corta)</h2>
+        <ul class="todo">
+          <li>
+            <strong>P1</strong> Persistir sesión (reload / deep link no tira a
+            login).
+          </li>
+          <li>
+            <strong>P2</strong> Pagos: estados por código, no strings ES
+            hardcode.
+          </li>
+          <li>
+            <strong>P3</strong> Alias ruta `/contabilidad` → `/ganancias`.
+          </li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

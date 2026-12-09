@@ -1321,43 +1321,9 @@ input[type="range"]::-moz-range-thumb,
   letter-spacing: 0.01em;
 }
 
-.ganancias-hero__lead {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--hero-fg) 18%, transparent);
-  border: 1px solid var(--hero-ring);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  line-height: 1.25;
-  color: var(--hero-fg);
-  text-shadow: none;
-}
-
-.ganancias-hero__chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background: var(--hero-chip-bg);
-  color: var(--hero-chip-net);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-shadow: none;
-}
-
-.ganancias-hero__chip--out {
-  color: var(--hero-chip-out);
-}
-
-.ganancias-hero__chip--gap {
-  color: var(--hero-chip-gap);
+.ganancias-hero__sub {
+  color: color-mix(in srgb, var(--hero-fg) 92%, transparent);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
 }
 
 .ganancias-hero__rows {

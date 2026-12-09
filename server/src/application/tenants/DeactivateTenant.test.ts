@@ -64,6 +64,16 @@ class MemoryTenants implements TenantRepository {
     };
     return this.row;
   }
+  async reactivate(id: string) {
+    if (id !== this.row.id) return null;
+    this.row = {
+      ...this.row,
+      isActive: true,
+      inactiveFrom: null,
+      updatedAt: new Date(),
+    };
+    return this.row;
+  }
 }
 
 class MemoryUsers implements UserRepository {

@@ -13,8 +13,8 @@ test.describe("Habitare packaged app", () => {
     const { page, capture } = habitare;
 
     await expect(page.getByRole("heading", { name: "Habitare" })).toBeVisible();
-    await expect(page.getByLabel("Usuario")).toBeVisible();
-    await expect(page.getByLabel("Contraseña")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Usuario" })).toBeVisible();
+    await expect(page.locator("#pass")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Iniciar sesión" }),
     ).toBeVisible();
@@ -26,8 +26,8 @@ test.describe("Habitare packaged app", () => {
   test("rechaza credenciales inválidas", async ({ habitare }) => {
     const { page } = habitare;
 
-    await page.getByLabel("Usuario").fill("admin");
-    await page.getByLabel("Contraseña").fill("clave-incorrecta");
+    await page.getByRole("textbox", { name: "Usuario" }).fill("admin");
+    await page.locator("#pass").fill("clave-incorrecta");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
     await expect(page.getByRole("alert")).toBeVisible();
@@ -39,13 +39,11 @@ test.describe("Habitare packaged app", () => {
   }) => {
     const { page, capture } = habitare;
 
-    await page.getByLabel("Usuario").fill("admin");
-    await page.getByLabel("Contraseña").fill("admin123");
+    await page.getByRole("textbox", { name: "Usuario" }).fill("admin");
+    await page.locator("#pass").fill("admin123");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
-    await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tablero" })).toBeVisible();
 
     await openProfile(page);
     await expect(
@@ -57,10 +55,15 @@ test.describe("Habitare packaged app", () => {
     await page.getByRole("button", { name: /Cuenta/i }).click();
     await page.getByRole("menuitem", { name: "Configuración" }).click();
     await expect(
-      page.getByRole("heading", { name: "Importar base de datos" }),
+      page.getByRole("heading", { name: "Restaurar backup completo" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Cargar archivo/i }),
+      page.getByRole("heading", { name: "Importar inquilinos" }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("button", { name: /Cargar archivo|Cargar backup/i })
+        .first(),
     ).toBeVisible();
 
     capture.flushSummary("post-login-errors.json");
@@ -70,24 +73,25 @@ test.describe("Habitare packaged app", () => {
     expect(fatal).toEqual([]);
   });
 
-  test("admin puede guardar un nuevo nombre de usuario", async ({
+  test("admin puede guardar el nombre completo del perfil", async ({
     habitare,
   }) => {
     const { page } = habitare;
 
-    await page.getByLabel("Usuario").fill("admin");
-    await page.getByLabel("Contraseña").fill("admin123");
+    await page.getByRole("textbox", { name: "Usuario" }).fill("admin");
+    await page.locator("#pass").fill("admin123");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tablero" })).toBeVisible();
 
     await openProfile(page);
-    const username = page.getByLabel("Usuario (login)");
-    await username.fill("admin.e2e");
+    const displayName = page.locator("#pf-name");
+    const nextName = `Mariel E2E ${Date.now().toString().slice(-4)}`;
+    await displayName.click();
+    await displayName.fill(nextName);
+    await expect(displayName).toHaveValue(nextName);
     await page.getByRole("button", { name: "Guardar perfil" }).click();
 
     await expect(page.getByText(/Perfil guardado|actualizados/i)).toBeVisible();
-    await expect(username).toHaveValue("admin.e2e");
+    await expect(displayName).toHaveValue(nextName);
   });
 });

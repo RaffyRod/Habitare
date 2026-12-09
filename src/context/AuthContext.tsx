@@ -13,11 +13,14 @@ import {
   type AuthUser,
   type UserRole,
 } from "../lib/auth";
+import {
+  clearAuthSession,
+  readAuthSession,
+  writeAuthSession,
+} from "../lib/authSession";
 import type { PermissionKey } from "../lib/permissions";
 
-type LoginResult =
-  | { ok: true; user: AuthUser }
-  | { ok: false; error: string };
+type LoginResult = { ok: true; user: AuthUser } | { ok: false; error: string };
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -57,20 +60,33 @@ function toAuthUser(user: ApiUser): AuthUser {
   };
 }
 
+function initialSession(): { user: AuthUser | null; token: string | null } {
+  const stored = readAuthSession();
+  if (!stored) return { user: null, token: null };
+  return { user: stored.user, token: stored.token };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUserState] = useState<AuthUser | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const boot = initialSession();
+  const [user, setUserState] = useState<AuthUser | null>(boot.user);
+  const [token, setToken] = useState<string | null>(boot.token);
 
   const logout = useCallback(() => {
+    clearAuthSession();
     setUserState(null);
     setToken(null);
   }, []);
 
   const setUser = useCallback((next: AuthUser) => {
     setUserState(next);
+    setToken((prev) => {
+      if (prev) writeAuthSession(next, prev);
+      return prev;
+    });
   }, []);
 
   const setSession = useCallback((next: AuthUser, nextToken: string) => {
+    writeAuthSession(next, nextToken);
     setUserState(next);
     setToken(nextToken);
   }, []);
@@ -82,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { username, password },
       });
       const nextUser = toAuthUser(session.user);
+      writeAuthSession(nextUser, session.token);
       setToken(session.token);
       setUserState(nextUser);
       return { ok: true as const, user: nextUser };

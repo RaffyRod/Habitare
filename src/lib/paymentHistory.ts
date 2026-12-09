@@ -273,11 +273,107 @@ export function summarizePaymentHistory(
   };
 }
 
-export function toTimelineItem(row: PaymentHistoryRow) {
+const STATUS_LABEL_EN: Record<PaymentHistoryRow["status"], string> = {
+  Pendiente: "Pending",
+  "A tiempo": "On time",
+  Tarde: "Late",
+  Parcial: "Partial",
+};
+
+/** Table / filter label for a payment status in the UI locale. */
+export function paymentStatusLabel(
+  status: PaymentHistoryRow["status"],
+  locale: "es" | "en" = "es",
+): string {
+  return locale === "en" ? STATUS_LABEL_EN[status] : status;
+}
+
+function parseDisplayDate(display: string): Date | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(display);
+  if (!m) return null;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  if (!day || !month || !year) return null;
+  return new Date(year, month - 1, day, 12, 0, 0);
+}
+
+function shortMonthLocale(monthIndex: number, locale: "es" | "en"): string {
+  const raw = new Date(2020, monthIndex, 1).toLocaleDateString(
+    locale === "en" ? "en-US" : "es-DO",
+    { month: "short" },
+  );
+  return raw.replace(/\.$/, "").slice(0, 3);
+}
+
+/**
+ * Build timeline note in the active UI locale (row.note stays ES for CSV).
+ */
+export function paymentNoteForLocale(
+  row: PaymentHistoryRow,
+  locale: "es" | "en" = "es",
+): string | null {
+  if (row.status === "Pendiente") return null;
+
+  if (row.status === "Parcial") {
+    if (locale === "en") {
+      return `Partial payment · ${formatRd(row.balanceValue)} remaining${
+        row.late ? ` · ${row.delay} late` : ""
+      }.`;
+    }
+    return (
+      row.note ??
+      `Abono parcial · faltan ${formatRd(row.balanceValue)}${
+        row.late ? ` · atraso ${row.delay}` : ""
+      }.`
+    );
+  }
+
+  const due = parseDisplayDate(row.due);
+  const paid = parseDisplayDate(row.paid);
+  if (!due || !paid) return locale === "en" ? null : row.note;
+
+  const delayDays = Math.round((paid.getTime() - due.getTime()) / 86_400_000);
+  const dueDay = due.getDate();
+  const dueMonth = shortMonthLocale(due.getMonth(), locale);
+  const paidDay = paid.getDate();
+  const paidMonth = shortMonthLocale(paid.getMonth(), locale);
+
+  if (locale === "en") {
+    if (delayDays < 0) {
+      const n = Math.abs(delayDays);
+      return `Paid ${n} day${n === 1 ? "" : "s"} before due (${dueDay} ${dueMonth}).`;
+    }
+    if (delayDays === 0) {
+      return `Paid on the due date (${dueDay} ${dueMonth}).`;
+    }
+    return `Due ${dueDay} ${dueMonth}; paid ${paidDay} ${paidMonth}.`;
+  }
+
+  return row.note;
+}
+
+/**
+ * Timeline card copy — month + status respect UI locale.
+ */
+export function toTimelineItem(
+  row: PaymentHistoryRow,
+  locale: "es" | "en" = "es",
+) {
+  const monthRaw = new Date(2020, row.monthIndex, 1).toLocaleDateString(
+    locale === "en" ? "en-US" : "es-DO",
+    { month: "long" },
+  );
+  const month = monthRaw.charAt(0).toUpperCase() + monthRaw.slice(1);
+  const statusBase = paymentStatusLabel(row.status, locale);
   const statusLabel =
-    row.status === "Tarde" ? `Tarde · ${row.delay}` : row.status;
+    row.status === "Tarde"
+      ? locale === "en"
+        ? `Late · ${row.delay}`
+        : `Tarde · ${row.delay}`
+      : statusBase;
   return {
-    title: `${monthNameEs(row.monthIndex)} ${row.year} · ${row.status.toLowerCase()}`,
+    title: `${month} ${row.year} · ${statusBase.toLowerCase()}`,
     status: statusLabel,
     tone: row.tone,
     due: row.due,
@@ -290,7 +386,7 @@ export function toTimelineItem(row: PaymentHistoryRow) {
           : row.balanceValue > 0
             ? formatRd(row.balanceValue)
             : "—",
-    note: row.note,
+    note: paymentNoteForLocale(row, locale),
     node: row.node,
     periodKey: row.periodKey,
   };

@@ -128,6 +128,10 @@ export function ReciboPage() {
   );
   const [payMethod, setPayMethod] = useState("Transferencia bancaria");
   const [payStatus, setPayStatus] = useState("Pagado");
+  const [partialAmount, setPartialAmount] = useState("");
+  const [partialDate, setPartialDate] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
   const [bankRef, setBankRef] = useState("");
   const [notes, setNotes] = useState("");
   const [includeTenantSignature, setIncludeTenantSignature] = useState(false);
@@ -390,6 +394,8 @@ export function ReciboPage() {
     setDiscount("0");
     setPayMethod("Transferencia bancaria");
     setPayStatus("Pagado");
+    setPartialAmount("");
+    setPartialDate(new Date().toISOString().slice(0, 10));
     setBankRef("");
     setNotes("");
     setPeriodFrom("");
@@ -567,6 +573,20 @@ export function ReciboPage() {
         overrides?.periodMonth ??
         (isDeposit ? Number(issueDate.slice(5, 7)) : monthIndex + 1);
       const status = overrides?.status ?? toApiStatus(payStatus);
+      let cobroDetails = overrides?.cobroDetails;
+      if (!isDeposit && !cobroDetails && status === "parcial") {
+        const got = Math.max(0, Number(partialAmount) || 0);
+        if (!(got > 0 && got < total)) {
+          toast.error(t("pages.receipt.partialAmountRequired"));
+          return false;
+        }
+        cobroDetails = {
+          confirmedStatus: "parcial",
+          partialAmount: got,
+          partialDate,
+          remainingAmount: Math.max(0, total - got),
+        };
+      }
       const body: Record<string, unknown> = {
         tenantId,
         type: apiType,
@@ -590,14 +610,14 @@ export function ReciboPage() {
           address,
           city,
         };
-      } else if (overrides?.cobroDetails) {
+      } else if (cobroDetails) {
         body.details = {
           kind: "mensualidad",
           payMethod,
           bankRef,
           notes,
           amountWords,
-          cobro: overrides.cobroDetails,
+          cobro: cobroDetails,
         };
       }
       const saved = await apiRequest<{
@@ -633,6 +653,11 @@ export function ReciboPage() {
         if (typeof existingId === "string") {
           navigate(`/recibo?receiptId=${existingId}`, { replace: true });
         }
+      } else if (
+        err instanceof ApiError &&
+        err.message === "PARTIAL_AMOUNT_REQUIRED"
+      ) {
+        toast.error(t("pages.receipt.partialAmountRequired"));
       } else {
         toast.error(
           err instanceof ApiError
@@ -998,11 +1023,13 @@ export function ReciboPage() {
                   disabled={loading || tenants.length === 0}
                   onChange={(e) => setTenantId(e.target.value)}
                 >
-                  {tenants.map((row) => (
-                    <option key={row.id} value={row.id}>
-                      {row.fullName} · {row.apartment}
-                    </option>
-                  ))}
+                  {tenants
+                    .filter((row) => row.isActive || row.id === tenantId)
+                    .map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.fullName} · {row.apartment}
+                      </option>
+                    ))}
                 </select>
               </Field>
               {isDeposit ? (
@@ -1212,7 +1239,15 @@ export function ReciboPage() {
                     id="status"
                     className={selectClassName()}
                     value={payStatus}
-                    onChange={(e) => setPayStatus(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setPayStatus(next);
+                      if (next === "Parcial" && !(Number(partialAmount) > 0)) {
+                        setPartialAmount(
+                          String(Math.max(1, Math.round(total / 2))),
+                        );
+                      }
+                    }}
                   >
                     <option value="Pagado">
                       {t("pages.receipt.statusPaid")}
@@ -1226,6 +1261,41 @@ export function ReciboPage() {
                   </select>
                 </Field>
               </div>
+              {payStatus === "Parcial" ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label={t("pages.receipt.confirmPartialAmount")}
+                    htmlFor="partial-amount"
+                  >
+                    <MoneyInput
+                      id="partial-amount"
+                      value={partialAmount}
+                      onChange={setPartialAmount}
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.receipt.confirmPartialDate")}
+                    htmlFor="partial-date"
+                  >
+                    <input
+                      id="partial-date"
+                      type="date"
+                      className={inputClassName()}
+                      value={partialDate}
+                      onChange={(e) => setPartialDate(e.target.value)}
+                    />
+                  </Field>
+                  <p className="sm:col-span-2 text-sm font-semibold text-[var(--muted)]">
+                    {Number(partialAmount) >= total
+                      ? t("pages.receipt.confirmPartialCoversAll")
+                      : t("pages.receipt.confirmPartialLeft", {
+                          amount: formatRd(
+                            Math.max(0, total - (Number(partialAmount) || 0)),
+                          ),
+                        })}
+                  </p>
+                </div>
+              ) : null}
               <Field label={t("pages.receipt.fieldBankRef")} htmlFor="ref">
                 <input
                   id="ref"

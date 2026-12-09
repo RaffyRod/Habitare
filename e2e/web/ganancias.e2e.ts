@@ -41,7 +41,7 @@ test.describe("Ganancias", () => {
       page.getByRole("heading", { name: "Total egresos" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Dinero faltante" }),
+      page.getByRole("heading", { name: "Déficit vs cobrado" }),
     ).toBeVisible();
     await expect(page.getByText("Mant. aptos").first()).toBeVisible();
     await expect(page.getByText("Mant. áreas").first()).toBeVisible();
@@ -57,7 +57,7 @@ test.describe("Ganancias", () => {
       page.getByRole("columnheader", { name: "Ganancia" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("columnheader", { name: "Faltante" }),
+      page.getByRole("columnheader", { name: "Alquiler pendiente" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /Tendencia/i }),
@@ -86,7 +86,7 @@ test.describe("Ganancias", () => {
       page.getByRole("heading", { name: "Ganancia neta" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Dinero faltante" }),
+      page.getByRole("heading", { name: "Déficit vs cobrado" }),
     ).toBeVisible();
   });
 
@@ -214,14 +214,14 @@ test.describe("Ganancias", () => {
 
     const extraIncome = 3_500.75;
     const isoDay = `${seeded.year}-${String(seeded.month).padStart(2, "0")}-20`;
-    const stamp = Date.now().toString().slice(-5);
+    const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
     const extraTenant = await request.post(
       "http://127.0.0.1:8787/api/tenants",
       {
         headers: { Authorization: `Bearer ${seeded.token}` },
         data: {
           section: "G",
-          apartment: `X${stamp}`,
+          apartment: `X${stamp.slice(-6).toUpperCase()}`,
           fullName: `E2E Extra ${stamp}`,
           phone: null,
           rentAmount: extraIncome,

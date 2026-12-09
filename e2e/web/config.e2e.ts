@@ -42,9 +42,7 @@ test.describe("Dashboard", () => {
     await allure.story("Carga inicial");
     await allure.severity("critical");
     await loginAsAdmin(page);
-    await expect(
-      page.getByRole("heading", { name: "Dashboard" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tablero" })).toBeVisible();
     await expect(
       page.getByText(/Inquilinos|Recibos|Cobrado/i).first(),
     ).toBeVisible();

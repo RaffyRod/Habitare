@@ -132,6 +132,7 @@ const tenants: TenantRepository = {
   create: async () => tenant,
   update: async () => tenant,
   deactivate: async () => tenant,
+  reactivate: async () => tenant,
 };
 
 describe("CreateMaintenanceReport", () => {

@@ -118,9 +118,10 @@ export async function seedExactLedger(
   const now = new Date();
   const year = opts?.year ?? now.getFullYear();
   const month = opts?.month ?? 2;
-  const stamp = Date.now().toString().slice(-6);
+  const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const section = "G";
-  const apartment = `E${stamp.slice(-3)}`;
+  /** Full stamp — 3-digit suffixes collide across suite runs. */
+  const apartment = `E${stamp.slice(-6).toUpperCase()}`;
   const tenantName = `E2E Ganancias ${stamp}`;
   const income = 25_000.5;
   const legal = 1_500.25;
@@ -157,7 +158,10 @@ export async function seedExactLedger(
       status: "pagado",
     },
   });
-  expect(receipt.ok()).toBeTruthy();
+  expect(
+    receipt.ok(),
+    `seed receipt failed: ${receipt.status()} ${await receipt.text()}`,
+  ).toBeTruthy();
 
   const legalRes = await request.post(`${API}/api/legal-expenses`, {
     headers: { Authorization: `Bearer ${token}` },
