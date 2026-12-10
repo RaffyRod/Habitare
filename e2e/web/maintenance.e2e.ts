@@ -65,6 +65,12 @@ test.describe("Mantenimientos", () => {
     await expect(page.getByTestId("board-col-done-count")).toBeVisible();
 
     const todoCard = page.getByTestId(`board-card-${todo!.id}`);
+    for (let i = 0; i < 8; i += 1) {
+      if (await todoCard.isVisible().catch(() => false)) break;
+      const next = page.getByTestId("board-col-todo-next");
+      if (!(await next.isEnabled().catch(() => false))) break;
+      await next.click();
+    }
     await expect(todoCard).toBeVisible();
     await expect(todoCard.getByText(/^MNT-/)).toBeVisible();
     await expect(

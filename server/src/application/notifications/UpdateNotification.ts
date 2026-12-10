@@ -1,4 +1,5 @@
 import {
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
@@ -43,9 +44,9 @@ export class UpdateNotification {
   ) {}
 
   async execute(input: UpdateNotificationCommand): Promise<Notification> {
-    if (input.actorRole !== "admin") {
+    if (input.actorRole !== "admin" && input.actorRole !== "super_admin") {
       throw new ForbiddenError(
-        "Solo el administrador puede editar notificaciones",
+        "Solo admin o superadmin puede editar notificaciones",
       );
     }
     if (!input.adminPassword) {
@@ -74,8 +75,60 @@ export class UpdateNotification {
     const existing = await this.notifications.findById(input.notificationId);
     if (!existing) throw new NotFoundError("Notificación no encontrada");
 
+    const kind =
+      existing.kind === "mora" || input.kind === "mora" ? "mora" : input.kind;
+    let nextStatus = input.status;
+    let statusMeta: {
+      statusChangedByUserId?: string | null;
+      statusChangedByUsername?: string | null;
+      statusChangedAt?: Date | null;
+    } = {};
+
+    if (kind === "mora") {
+      const from = existing.status;
+      const to = input.status;
+      if (from !== to) {
+        const allowed =
+          (from === "emitida" && to === "cobrada") ||
+          (from === "emitida" && to === "desestimada") ||
+          (from === "desestimada" && to === "emitida") ||
+          (from === "cobrada" && to === "emitida");
+        if (!allowed) {
+          throw new ValidationError(
+            `Transición de mora no permitida: ${from} → ${to}`,
+          );
+        }
+        statusMeta = {
+          statusChangedByUserId: input.actorUserId,
+          statusChangedByUsername: input.actorUsername,
+          statusChangedAt: new Date(),
+        };
+      }
+      nextStatus = to;
+    }
+
+    const periodChanged =
+      input.periodYear !== existing.periodYear ||
+      input.periodMonth !== existing.periodMonth ||
+      kind !== existing.kind;
+    if (periodChanged && nextStatus !== "anulada") {
+      const clash = await this.notifications.findActiveByTenantKindPeriod(
+        existing.tenantId,
+        kind,
+        input.periodYear,
+        input.periodMonth,
+      );
+      if (clash && clash.id !== existing.id) {
+        throw new ConflictError(
+          kind === "mora"
+            ? "Ya existe una mora activa para este inquilino y período"
+            : "Ya existe una notificación activa para este inquilino y período",
+        );
+      }
+    }
+
     const updated = await this.notifications.update(input.notificationId, {
-      kind: input.kind,
+      kind,
       issueDate: input.issueDate,
       periodYear: input.periodYear,
       periodMonth: input.periodMonth,
@@ -85,7 +138,8 @@ export class UpdateNotification {
       effectiveDate: input.effectiveDate,
       contractDate: input.contractDate,
       letterCity: input.letterCity,
-      status: input.status,
+      status: nextStatus,
+      ...statusMeta,
     });
     if (!updated) throw new NotFoundError("Notificación no encontrada");
 
@@ -93,10 +147,15 @@ export class UpdateNotification {
       actorUserId: input.actorUserId,
       actorUsername: input.actorUsername,
       action: "update",
-      entityType: "settings",
+      entityType: "notification",
       entityId: updated.id,
       summary: `Editó notificación ${updated.number}`,
-      metadata: { number: updated.number, kind: updated.kind },
+      metadata: {
+        number: updated.number,
+        kind: updated.kind,
+        fromStatus: existing.status,
+        toStatus: updated.status,
+      },
     });
 
     return updated;

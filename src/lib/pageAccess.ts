@@ -7,6 +7,7 @@ export type AppPageId =
   | "contracts"
   | "receipts_new"
   | "notifications"
+  | "mora"
   | "receipts_history"
   | "payments"
   | "maintenance"
@@ -64,6 +65,14 @@ export const APP_NAV: AppNavItem[] = [
     label: "Notificaciones",
     short: "Notificaciones",
     icon: "✉",
+    pagePermission: "pages.notifications",
+  },
+  {
+    id: "mora",
+    to: "/mora",
+    label: "Cola de mora",
+    short: "Mora",
+    icon: "⌛",
     pagePermission: "pages.notifications",
   },
   {

@@ -23,7 +23,10 @@ import { UpdateMaintenanceReport } from "../application/maintenance/UpdateMainte
 import { CreateNotification } from "../application/notifications/CreateNotification.js";
 import { GetNotification } from "../application/notifications/GetNotification.js";
 import { ListNotifications } from "../application/notifications/ListNotifications.js";
+import { UpdateMoraStatus } from "../application/notifications/UpdateMoraStatus.js";
 import { UpdateNotification } from "../application/notifications/UpdateNotification.js";
+import { GetMoraPercent } from "../application/settings/GetMoraPercent.js";
+import { UpdateMoraPercent } from "../application/settings/UpdateMoraPercent.js";
 import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -146,6 +149,19 @@ export async function buildApp(env: Env) {
     listNotifications: new ListNotifications(notificationRepo),
     updateNotification: new UpdateNotification(
       notificationRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
+    updateMoraStatus: new UpdateMoraStatus(
+      notificationRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
+    getMoraPercent: new GetMoraPercent(db),
+    updateMoraPercent: new UpdateMoraPercent(
+      db,
       userRepo,
       passwords,
       auditRepo,

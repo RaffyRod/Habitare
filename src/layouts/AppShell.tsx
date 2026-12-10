@@ -263,7 +263,7 @@ export function AppShell() {
                 <span className="text-base" aria-hidden>
                   {item.icon}
                 </span>
-                <span className="hidden sm:inline" aria-hidden>
+                <span className="max-w-full truncate px-0.5 leading-tight">
                   {short}
                 </span>
               </NavLink>

@@ -7,7 +7,11 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest,
 } from "fastify";
-import { ConflictError, DomainError } from "../domain/errors.js";
+import {
+  ConflictError,
+  DomainError,
+  ForbiddenError,
+} from "../domain/errors.js";
 import { mapHttpError } from "./mapHttpError.js";
 import type { LoginUser } from "../application/auth/LoginUser.js";
 import type { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
@@ -34,7 +38,10 @@ import type { UpdateMaintenanceReport } from "../application/maintenance/UpdateM
 import type { CreateNotification } from "../application/notifications/CreateNotification.js";
 import type { GetNotification } from "../application/notifications/GetNotification.js";
 import type { ListNotifications } from "../application/notifications/ListNotifications.js";
+import type { UpdateMoraStatus } from "../application/notifications/UpdateMoraStatus.js";
 import type { UpdateNotification } from "../application/notifications/UpdateNotification.js";
+import type { GetMoraPercent } from "../application/settings/GetMoraPercent.js";
+import type { UpdateMoraPercent } from "../application/settings/UpdateMoraPercent.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -65,6 +72,7 @@ import type { Env } from "../infrastructure/config/env.js";
 import { PERMISSION_CATALOG } from "../domain/permissionCatalog.js";
 import type { PermissionKey } from "../domain/permissionCatalog.js";
 import {
+  assertHasAnyPermission,
   assertHasPermission,
   effectivePermissions,
 } from "../domain/permissions.js";
@@ -79,6 +87,8 @@ import {
   createLegalExpenseBodySchema,
   createMaintenanceBodySchema,
   createNotificationBodySchema,
+  updateMoraPercentBodySchema,
+  updateMoraStatusBodySchema,
   createReceiptBodySchema,
   createTenantBodySchema,
   createUnitBodySchema,
@@ -123,6 +133,9 @@ export type AppServices = {
   listReceiptPeriods: ListReceiptPeriods;
   createNotification: CreateNotification;
   updateNotification: UpdateNotification;
+  updateMoraStatus: UpdateMoraStatus;
+  getMoraPercent: GetMoraPercent;
+  updateMoraPercent: UpdateMoraPercent;
   getNotification: GetNotification;
   listNotifications: ListNotifications;
   listUsers: ListUsers;
@@ -290,6 +303,20 @@ export async function createServer(
           path: issue.path.join("."),
           message: issue.message,
         })),
+      });
+      return;
+    }
+    const pgCode =
+      typeof error === "object" &&
+      error &&
+      "code" in error &&
+      typeof (error as { code?: unknown }).code === "string"
+        ? (error as { code: string }).code
+        : null;
+    if (pgCode === "23505") {
+      reply.code(409).send({
+        error: "CONFLICT",
+        message: "Ya existe un registro activo en conflicto",
       });
       return;
     }
@@ -604,7 +631,11 @@ export async function createServer(
   });
 
   app.get("/api/notifications", { preHandler: auth }, async (request) => {
-    assertHasPermission(holder(request), "receipts.view");
+    assertHasAnyPermission(
+      holder(request),
+      ["pages.notifications", "pages.receipts_history"],
+      "No tiene permiso para ver notificaciones",
+    );
     const query = request.query as {
       periodYear?: string;
       periodMonth?: string;
@@ -615,17 +646,23 @@ export async function createServer(
       periodYear: query.periodYear ? Number(query.periodYear) : undefined,
       periodMonth: query.periodMonth ? Number(query.periodMonth) : undefined,
       kind:
-        query.kind === "aumento" || query.kind === "desalojo"
+        query.kind === "aumento" ||
+        query.kind === "desalojo" ||
+        query.kind === "mora"
           ? query.kind
           : undefined,
       status:
-        query.status === "emitida" || query.status === "anulada"
+        query.status === "emitida" ||
+        query.status === "anulada" ||
+        query.status === "cobrada" ||
+        query.status === "desestimada"
           ? query.status
           : undefined,
     });
     return {
       items: items.map((n) => ({
         ...n,
+        statusChangedAt: n.statusChangedAt?.toISOString() ?? null,
         createdAt: n.createdAt.toISOString(),
         updatedAt: n.updatedAt.toISOString(),
       })),
@@ -633,15 +670,87 @@ export async function createServer(
   });
 
   app.get("/api/notifications/:id", { preHandler: auth }, async (request) => {
-    assertHasPermission(holder(request), "receipts.view");
+    assertHasAnyPermission(
+      holder(request),
+      ["pages.notifications", "pages.receipts_history"],
+      "No tiene permiso para ver notificaciones",
+    );
     const { id } = request.params as { id: string };
     const notification = await services.getNotification.execute(id);
     return {
       ...notification,
+      statusChangedAt: notification.statusChangedAt?.toISOString() ?? null,
       createdAt: notification.createdAt.toISOString(),
       updatedAt: notification.updatedAt.toISOString(),
     };
   });
+
+  app.get(
+    "/api/settings/mora-percent",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "receipts.view");
+      const moraPercent = await services.getMoraPercent.execute();
+      return { moraPercent };
+    },
+  );
+
+  app.put(
+    "/api/settings/mora-percent",
+    { preHandler: auth },
+    async (request) => {
+      if (
+        request.user.role !== "admin" &&
+        request.user.role !== "super_admin"
+      ) {
+        throw new ForbiddenError(
+          "Solo admin o superadmin puede cambiar el % de mora",
+        );
+      }
+      assertHasPermission(
+        holder(request),
+        "receipts.generate",
+        "No tiene permiso para cambiar el % de mora",
+      );
+      const body = updateMoraPercentBodySchema.parse(request.body);
+      const moraPercent = await services.updateMoraPercent.execute({
+        moraPercent: body.moraPercent,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      return { moraPercent };
+    },
+  );
+
+  app.patch(
+    "/api/notifications/:id/mora-status",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(
+        holder(request),
+        "receipts.generate",
+        "No tiene permiso para cambiar estatus de mora",
+      );
+      const { id } = request.params as { id: string };
+      const body = updateMoraStatusBodySchema.parse(request.body);
+      const notification = await services.updateMoraStatus.execute({
+        notificationId: id,
+        status: body.status,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      return {
+        ...notification,
+        statusChangedAt: notification.statusChangedAt?.toISOString() ?? null,
+        createdAt: notification.createdAt.toISOString(),
+        updatedAt: notification.updatedAt.toISOString(),
+      };
+    },
+  );
 
   app.post(
     "/api/notifications",
@@ -661,7 +770,7 @@ export async function createServer(
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
         action: "create",
-        entityType: "settings",
+        entityType: "notification",
         entityId: notification.id,
         summary: `Guardó notificación ${notification.number}`,
         metadata: {
@@ -671,6 +780,7 @@ export async function createServer(
       });
       reply.code(201).send({
         ...notification,
+        statusChangedAt: notification.statusChangedAt?.toISOString() ?? null,
         createdAt: notification.createdAt.toISOString(),
         updatedAt: notification.updatedAt.toISOString(),
       });
@@ -882,7 +992,10 @@ export async function createServer(
         | "unit"
         | "maintenance"
         | "legal_expense"
+        | "employee"
+        | "employee_vacation"
         | "settings"
+        | "notification"
         | undefined,
     });
     return {

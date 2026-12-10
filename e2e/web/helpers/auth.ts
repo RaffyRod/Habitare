@@ -4,6 +4,15 @@ import { expect } from "@playwright/test";
 export const ADMIN_USER = "admin";
 export const ADMIN_PASS = "admin123";
 
+export const SUPERADMIN_USER = "superadmin";
+export const SUPERADMIN_PASS = "super123";
+
+export const SUBADMIN_USER = "subadmin";
+export const SUBADMIN_PASS = "sub123";
+
+export const OPERATOR_USER = "operator";
+export const OPERATOR_PASS = "op123";
+
 /** Seeded QA reviewer focused on light-mode visibility. */
 export const QA_LIGHT_USER = "qa_light";
 export const QA_LIGHT_PASS = "qa_light123";
@@ -12,12 +21,21 @@ export const QA_LIGHT_PASS = "qa_light123";
 export const QA_DARK_USER = "qa_dark";
 export const QA_DARK_PASS = "qa_dark123";
 
+/** Seeded QA operator for mora ACL attack tests. */
+export const QA_OPERATOR_USER = "qa_operator";
+export const QA_OPERATOR_PASS = "qa_op123";
+
+/** Seeded QA subadmin for mora ACL attack tests. */
+export const QA_SUBADMIN_USER = "qa_subadmin";
+export const QA_SUBADMIN_PASS = "qa_sub123";
+
 export type AppPath =
   | "/dashboard"
   | "/inquilinos"
   | "/contratos"
   | "/recibo"
   | "/notificaciones"
+  | "/mora"
   | "/historial"
   | "/pagos"
   | "/mantenimientos"
@@ -25,7 +43,8 @@ export type AppPath =
   | "/configuracion"
   | "/acciones"
   | "/personal"
-  | "/usuarios";
+  | "/usuarios"
+  | "/perfil";
 
 /** Account-menu destinations (avatar dropdown). */
 const ACCOUNT_MENU: Partial<Record<AppPath, string | RegExp>> = {
@@ -34,6 +53,7 @@ const ACCOUNT_MENU: Partial<Record<AppPath, string | RegExp>> = {
   "/acciones": /Historial de acciones|Action history|Audit/i,
   "/personal": /Personal|Staff/i,
   "/usuarios": /Usuarios|Users/i,
+  "/perfil": /Perfil|Profile|Mi perfil|My profile/i,
 };
 
 /**

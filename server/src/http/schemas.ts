@@ -119,8 +119,10 @@ export const deleteUnitBodySchema = z.object({
 export const createNotificationBodySchema = z.object({
   number: z.string().min(8).max(48),
   tenantId: z.string().uuid(),
-  kind: z.enum(["aumento", "desalojo"]),
+  kind: z.enum(["aumento", "desalojo", "mora"]),
   issueDate: z.string().date(),
+  periodYear: z.number().int().min(2000).max(2100).optional(),
+  periodMonth: z.number().int().min(1).max(12).optional(),
   currentRentAmount: z.number().nonnegative().nullable().optional(),
   newRentAmount: z.number().nonnegative().nullable().optional(),
   percent: z.number().nonnegative().nullable().optional(),
@@ -131,7 +133,7 @@ export const createNotificationBodySchema = z.object({
 });
 
 export const updateNotificationBodySchema = z.object({
-  kind: z.enum(["aumento", "desalojo"]),
+  kind: z.enum(["aumento", "desalojo", "mora"]),
   issueDate: z.string().date(),
   periodYear: z.number().int().min(2000).max(2100),
   periodMonth: z.number().int().min(1).max(12),
@@ -141,7 +143,17 @@ export const updateNotificationBodySchema = z.object({
   effectiveDate: z.string().date(),
   contractDate: z.string().date().nullable(),
   letterCity: z.string().max(120).nullable(),
-  status: z.enum(["emitida", "anulada"]),
+  status: z.enum(["emitida", "anulada", "cobrada", "desestimada"]),
+  adminPassword: z.string().min(1).max(128),
+});
+
+export const updateMoraStatusBodySchema = z.object({
+  status: z.enum(["emitida", "cobrada", "desestimada"]),
+  adminPassword: z.string().min(1).max(128).optional(),
+});
+
+export const updateMoraPercentBodySchema = z.object({
+  moraPercent: z.number().min(0).max(100),
   adminPassword: z.string().min(1).max(128),
 });
 

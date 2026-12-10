@@ -57,6 +57,17 @@ function dueIso(year: number, monthIndex: number, paymentDay: number): string {
 }
 
 /**
+ * Due date inside the rent calendar month (same_month billing).
+ */
+export function dueDateInCalendarMonth(
+  periodYear: number,
+  periodMonthIndex: number,
+  paymentDay: number,
+): string {
+  return dueIso(periodYear, periodMonthIndex, paymentDay);
+}
+
+/**
  * Rent for period month M is due by paymentDay of month M+1
  * (e.g. Nov 1–30 → due Dec 5 when paymentDay is 5).
  */

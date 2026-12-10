@@ -14,7 +14,8 @@ export type AuditEntityKey =
   | "unit"
   | "maintenance"
   | "legal_expense"
-  | "settings";
+  | "settings"
+  | "notification";
 
 /** Pill / filter group: deactivate → delete, assign → create. */
 export type AuditActionGroup = "create" | "update" | "delete" | "login";
@@ -28,6 +29,7 @@ export const AUDIT_ENTITY_KEYS: AuditEntityKey[] = [
   "maintenance",
   "legal_expense",
   "settings",
+  "notification",
 ];
 
 export const AUDIT_ACTION_GROUPS: AuditActionGroup[] = [

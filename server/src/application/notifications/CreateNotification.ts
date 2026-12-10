@@ -14,6 +14,9 @@ export type CreateNotificationCommand = {
   tenantId: string;
   kind: Notification["kind"];
   issueDate: string;
+  /** Rent period (1–12). Defaults from issueDate when omitted. */
+  periodYear?: number;
+  periodMonth?: number;
   currentRentAmount?: number | null;
   newRentAmount?: number | null;
   percent?: number | null;
@@ -53,13 +56,33 @@ export class CreateNotification {
     }
 
     const [y, m] = input.issueDate.split("-").map(Number);
+    const periodYear = input.periodYear ?? y;
+    const periodMonth = input.periodMonth ?? m;
+    if (periodMonth < 1 || periodMonth > 12) {
+      throw new ValidationError("Mes inválido");
+    }
+
+    const periodDup = await this.notifications.findActiveByTenantKindPeriod(
+      input.tenantId,
+      input.kind,
+      periodYear,
+      periodMonth,
+    );
+    if (periodDup) {
+      throw new ConflictError(
+        input.kind === "mora"
+          ? "Ya existe una mora activa para este inquilino y período"
+          : "Ya existe una notificación activa para este inquilino y período",
+      );
+    }
+
     return this.notifications.create({
       number: input.number.toUpperCase(),
       tenantId: input.tenantId,
       kind: input.kind,
       issueDate: input.issueDate,
-      periodYear: y,
-      periodMonth: m,
+      periodYear,
+      periodMonth,
       currentRentAmount: input.currentRentAmount ?? null,
       newRentAmount: input.newRentAmount ?? null,
       percent: input.percent ?? null,

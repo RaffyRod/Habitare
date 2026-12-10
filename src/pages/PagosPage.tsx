@@ -151,7 +151,9 @@ export function PagosPage() {
       setTenants(data.items);
       if (data.items[0]) setTenantId((prev) => prev || data.items[0].id);
     }
-    void load().catch(() => undefined);
+    void load().catch((err: Error) => {
+      toast.error(err.message || t("common.couldNotLoadHistory"));
+    });
     return () => {
       cancelled = true;
     };
@@ -217,8 +219,10 @@ export function PagosPage() {
         if (cancelled) return;
         setReceipts(data.items);
       })
-      .catch(() => {
-        if (!cancelled) setReceipts([]);
+      .catch((err: Error) => {
+        if (cancelled) return;
+        setReceipts([]);
+        toast.error(err.message || t("common.couldNotLoadHistory"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

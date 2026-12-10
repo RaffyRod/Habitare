@@ -105,6 +105,20 @@ export function assertHasPermission(
   }
 }
 
+/**
+ * Require at least one of the listed permissions.
+ */
+export function assertHasAnyPermission(
+  holder: PermissionHolder | UserRole | null | undefined,
+  permissions: readonly PermissionKey[],
+  message?: string,
+): void {
+  if (permissions.some((p) => hasPermission(holder, p))) return;
+  throw new ForbiddenError(
+    message ?? `No tiene permiso: ${permissions.join(" | ")}`,
+  );
+}
+
 export function assertCanPerform(
   role: UserRole | null | undefined,
   action: PermissionAction,
