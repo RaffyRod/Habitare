@@ -30,6 +30,7 @@ function salariesCentsForPeriod(
   month: number | null,
   yearMonthCount: number,
 ): number {
+  if (yearMonthCount <= 0) return 0;
   let total = 0;
   for (const e of employees) {
     total += salaryPeriodCentsForEmployee(e, year, month, yearMonthCount);
@@ -48,6 +49,8 @@ export type GananciasApartmentRow = {
   section: string;
   apartment: string;
   tenantName: string;
+  /** Active tenant id when known (for Generar recibo deep-link). */
+  tenantId: string | null;
   /** False when the unit’s tenant is baja — still listed if they have activity. */
   isActive: boolean;
   income: number;
@@ -63,6 +66,16 @@ export type GananciasApartmentRow = {
  * Months of expected rent in scope. Inactive tenants → 0 (no inflated pending).
  * Year mode uses elapsed months in that calendar year (1–12).
  */
+function isFuturePeriod(
+  year: number,
+  month: number,
+  now: Date = new Date(),
+): boolean {
+  const cy = now.getFullYear();
+  const cm = now.getMonth() + 1;
+  return year > cy || (year === cy && month > cm);
+}
+
 export function expectedRentMonthCount(
   year: number,
   month: number | null,
@@ -70,12 +83,97 @@ export function expectedRentMonthCount(
   now: Date = new Date(),
 ): number {
   if (!isActive) return 0;
-  if (month != null) return 1;
+  if (month != null) {
+    return isFuturePeriod(year, month, now) ? 0 : 1;
+  }
   const cy = now.getFullYear();
   const cm = now.getMonth() + 1;
   if (year < cy) return 12;
   if (year > cy) return 0;
   return Math.min(12, Math.max(1, cm));
+}
+
+function rentStartYearMonth(
+  tenant: Pick<Tenant, "rentStartsOn" | "createdAt">,
+): { year: number; month: number } | null {
+  if (!tenant.rentStartsOn) return null;
+  const m = /^(\d{4})-(\d{2})/.exec(tenant.rentStartsOn);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12
+  ) {
+    return null;
+  }
+  return { year, month };
+}
+
+function periodOnOrAfterStart(
+  start: { year: number; month: number } | null,
+  year: number,
+  month: number,
+): boolean {
+  if (!start) return true;
+  if (year > start.year) return true;
+  if (year < start.year) return false;
+  return month >= start.month;
+}
+
+/**
+ * Expected rent periods for a tenant (monthly × months after start, annual × 0|1).
+ */
+export function expectedRentPeriodsForTenant(
+  tenant: Pick<
+    Tenant,
+    | "isActive"
+    | "rentRecurrence"
+    | "billingMonth"
+    | "rentStartsOn"
+    | "createdAt"
+  >,
+  year: number,
+  month: number | null,
+  now: Date = new Date(),
+): number {
+  if (!tenant.isActive) return 0;
+  const start = rentStartYearMonth(tenant);
+  if (tenant.rentRecurrence === "annual") {
+    const billingMonth =
+      Number.isInteger(tenant.billingMonth) &&
+      Number(tenant.billingMonth) >= 1 &&
+      Number(tenant.billingMonth) <= 12
+        ? Number(tenant.billingMonth)
+        : 1;
+    if (!periodOnOrAfterStart(start, year, billingMonth)) return 0;
+    if (month != null) {
+      if (isFuturePeriod(year, month, now)) return 0;
+      return month === billingMonth ? 1 : 0;
+    }
+    const cy = now.getFullYear();
+    const cm = now.getMonth() + 1;
+    if (year < cy) return 1;
+    if (year > cy) return 0;
+    return billingMonth <= cm ? 1 : 0;
+  }
+  if (month != null) {
+    if (isFuturePeriod(year, month, now)) return 0;
+    return periodOnOrAfterStart(start, year, month) ? 1 : 0;
+  }
+  const cy = now.getFullYear();
+  const cm = now.getMonth() + 1;
+  if (year > cy) return 0;
+  let from = 1;
+  let to = year < cy ? 12 : Math.min(12, Math.max(1, cm));
+  if (start) {
+    if (start.year > year) return 0;
+    if (start.year === year) from = Math.max(from, start.month);
+  }
+  if (from > to) return 0;
+  return to - from + 1;
 }
 
 export type GananciasMonthPoint = {
@@ -263,9 +361,11 @@ export class GetGanancias {
       ...legalByApt.keys(),
     ]);
 
-    // Ensure active tenants appear even with zeros when they have a unit.
+    // Active tenants with expected rent in this period (avoids empty 0/0/0 rows
+    // for units not yet effective or outside recurrence).
     for (const t of tenantList) {
       if (!t.isActive) continue;
+      if (expectedRentPeriodsForTenant(t, year, month ?? null) <= 0) continue;
       keys.add(aptKey(t.section, t.apartment));
     }
 
@@ -286,11 +386,9 @@ export class GetGanancias {
           maintCents: maintByApt.get(key) ?? 0,
           legalCents: legalByApt.get(key) ?? 0,
         });
-        const monthsInScope = expectedRentMonthCount(
-          year,
-          month ?? null,
-          Boolean(tenant?.isActive),
-        );
+        const monthsInScope = tenant
+          ? expectedRentPeriodsForTenant(tenant, year, month ?? null)
+          : 0;
         const expectedRentCents =
           toCents(Number(tenant?.rentAmount) || 0) * monthsInScope;
         return {
@@ -298,6 +396,7 @@ export class GetGanancias {
           section: tenant?.section ?? section,
           apartment: tenant?.apartment ?? apartment,
           tenantName: tenant?.fullName ?? "—",
+          tenantId: tenant?.id ?? null,
           isActive: Boolean(tenant?.isActive),
           ...money,
           // Table "Faltante" = unpaid rent (expected − cobrado), not expense gap.
@@ -306,6 +405,14 @@ export class GetGanancias {
           ),
         };
       })
+      .filter(
+        (row) =>
+          row.income !== 0 ||
+          row.maint !== 0 ||
+          row.legal !== 0 ||
+          row.faltante !== 0 ||
+          row.gain !== 0,
+      )
       .sort((a, b) =>
         a.section === b.section
           ? a.apartment.localeCompare(b.apartment, "es")

@@ -15,6 +15,7 @@ import { InquilinosPage } from "./pages/InquilinosPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MantenimientosPage } from "./pages/MantenimientosPage";
 import { ContratosPage } from "./pages/ContratosPage";
+import { MoraPage } from "./pages/MoraPage";
 import { NotificacionesPage } from "./pages/NotificacionesPage";
 import { PagosPage } from "./pages/PagosPage";
 import { PerfilPage } from "./pages/PerfilPage";
@@ -46,6 +47,7 @@ export default function App() {
                       path="/notificaciones"
                       element={<NotificacionesPage />}
                     />
+                    <Route path="/mora" element={<MoraPage />} />
                     <Route path="/historial" element={<HistorialPage />} />
                     <Route
                       path="/mantenimientos"

@@ -9,6 +9,7 @@ export type GananciasStructure = {
   maintApts: number;
   maintAreas: number;
   legal: number;
+  salaries?: number;
   egresos: number;
   net: number;
   gain: number;
@@ -31,6 +32,8 @@ export type GananciasAptRow = {
   section: string;
   apartment: string;
   tenantName: string;
+  tenantId?: string | null;
+  isActive?: boolean;
   income: number;
   maint: number;
   legal: number;
@@ -281,10 +284,12 @@ export async function reloadGananciasPeriod(
 
 /**
  * Asserts hero + egresos rows match report structure exactly.
+ * Pending-rent hero uses sum of active apartment faltante (not expense-gap).
  */
 export async function expectStructureOnPage(
   page: Page,
   structure: GananciasStructure,
+  apartments: GananciasAptRow[] = [],
 ): Promise<void> {
   const money = (n: number) => n.toFixed(2);
   await expect(page.getByTestId("ganancias-income")).toHaveAttribute(
@@ -329,12 +334,18 @@ export async function expectStructureOnPage(
   await expect(page.getByTestId("ganancias-legal")).toHaveText(
     formatRd(structure.legal),
   );
+  const rentPending = apartments
+    .filter(
+      (row) =>
+        (row as GananciasAptRow & { isActive?: boolean }).isActive !== false,
+    )
+    .reduce((sum, row) => sum + row.faltante, 0);
   await expect(page.getByTestId("ganancias-faltante")).toHaveAttribute(
     "data-value",
-    money(structure.faltante),
+    money(rentPending),
   );
   await expect(page.getByTestId("ganancias-faltante")).toHaveText(
-    formatRd(structure.faltante),
+    formatRd(rentPending),
   );
 }
 

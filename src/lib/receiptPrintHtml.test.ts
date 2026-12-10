@@ -158,6 +158,44 @@ describe("buildReceiptPrintHtml", () => {
     expect(html).not.toContain('class="signs signs--single"');
   });
 
+  it("shows received amount and pending balance for partial payments", () => {
+    const html = buildReceiptPrintHtml({
+      logoSrc: "data:image/png;base64,logo",
+      receiptType: "Alquiler",
+      receiptNumber: "MR/A-3A/0022026",
+      issueDateDisplay: "10/12/2026",
+      landlordName: "Mariel",
+      landlordIdLabel: "Cédula",
+      landlordIdNumber: "001",
+      landlordPhone: "809",
+      tenantName: "Roberto",
+      apartment: "3A",
+      address: "Apt 3A",
+      periodLine: "Del 01/11/2026 al 30/11/2026 · Noviembre",
+      lines: [
+        {
+          concept: "Abono parcial",
+          description: "Alquiler noviembre 2026",
+          amountFormatted: "RD$ 6,000.00",
+        },
+      ],
+      totalFormatted: "RD$ 6,000.00",
+      amountWords: "Seis mil pesos dominicanos con 00/100",
+      payMethod: "Transferencia bancaria",
+      payStatus: "Parcial",
+      bankRef: "",
+      notes: "",
+      remainingFormatted: "RD$ 4,000.00",
+    });
+
+    expect(html).toContain("TOTAL RECIBIDO");
+    expect(html).toContain("RD$ 6,000.00");
+    expect(html).toContain("Pendiente");
+    expect(html).toContain("RD$ 4,000.00");
+    expect(html).toContain("Parcial");
+    expect(html).toContain("Abono parcial");
+  });
+
   it("renders deposit receipt heading, legal text and omits period block", () => {
     const html = buildReceiptPrintHtml({
       logoSrc: "data:image/png;base64,logo",

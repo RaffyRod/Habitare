@@ -34,7 +34,7 @@ import {
   clampPeriod,
 } from "../lib/periodRange";
 import { getDefaultBillingPeriod } from "../lib/billingPeriod";
-import { monthNameEs } from "../lib/receiptPath";
+import { monthName } from "../lib/receiptPath";
 import type { TenantDto } from "../types/tenant";
 
 type StatusFilter = "Todos" | "A tiempo" | "Tarde" | "Pendiente" | "Parcial";
@@ -151,7 +151,9 @@ export function PagosPage() {
       setTenants(data.items);
       if (data.items[0]) setTenantId((prev) => prev || data.items[0].id);
     }
-    void load().catch(() => undefined);
+    void load().catch((err: Error) => {
+      toast.error(err.message || t("common.couldNotLoadHistory"));
+    });
     return () => {
       cancelled = true;
     };
@@ -217,8 +219,10 @@ export function PagosPage() {
         if (cancelled) return;
         setReceipts(data.items);
       })
-      .catch(() => {
-        if (!cancelled) setReceipts([]);
+      .catch((err: Error) => {
+        if (cancelled) return;
+        setReceipts([]);
+        toast.error(err.message || t("common.couldNotLoadHistory"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -309,7 +313,9 @@ export function PagosPage() {
       ? t("config.receiptRent")
       : t("pages.payments.typeAll");
   const periodLabel =
-    periodMode === "year" ? String(year) : `${monthNameEs(monthIndex)} ${year}`;
+    periodMode === "year"
+      ? String(year)
+      : `${monthName(monthIndex, locale)} ${year}`;
 
   const statCards = [
     {
@@ -508,7 +514,7 @@ export function PagosPage() {
                 >
                   {months.map((m) => (
                     <option key={m} value={m}>
-                      {monthNameEs(m)}
+                      {monthName(m, locale)}
                     </option>
                   ))}
                 </select>

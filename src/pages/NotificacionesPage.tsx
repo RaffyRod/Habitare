@@ -99,7 +99,7 @@ type NotificationDto = {
 
 export function NotificacionesPage() {
   const { token } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const toast = useToast();
   const [searchParams] = useSearchParams();
   const landlord = loadLandlordProfile();
@@ -205,8 +205,9 @@ export function NotificacionesPage() {
       year: issueParts.year,
       monthIndex: issueParts.monthIndex,
       notificationId,
+      locale,
     });
-  }, [selected, issueParts, kind, notificationId]);
+  }, [selected, issueParts, kind, notificationId, locale]);
 
   const previewUnit = selected ? unitAddress(selected, landlord.address) : "—";
 

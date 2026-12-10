@@ -1,17 +1,31 @@
-export type NotificationKind = "aumento" | "desalojo";
+export type NotificationKind = "aumento" | "desalojo" | "mora";
+
+export type NotificationStatus =
+  "emitida" | "anulada" | "cobrada" | "desestimada";
 
 export const NOTIFICATION_KIND_LABEL: Record<NotificationKind, string> = {
   aumento: "Aumento de alquiler",
   desalojo: "Petición de desalojo",
+  mora: "Atraso de pago (mora)",
 };
 
 export const NOTIFICATION_KIND_FILE_SLUG: Record<NotificationKind, string> = {
   aumento: "aumento",
   desalojo: "desalojo",
+  mora: "mora",
+};
+
+export const MORA_STATUS_LABEL: Record<
+  Extract<NotificationStatus, "emitida" | "cobrada" | "desestimada">,
+  string
+> = {
+  emitida: "Emitida",
+  cobrada: "Cobrada",
+  desestimada: "Desestimada",
 };
 
 export function isNotificationKind(value: string): value is NotificationKind {
-  return value === "aumento" || value === "desalojo";
+  return value === "aumento" || value === "desalojo" || value === "mora";
 }
 
 /**

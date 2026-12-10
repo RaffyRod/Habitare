@@ -16,12 +16,7 @@ import {
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
-import {
-  canCreateData,
-  canEditExistingData,
-  isPrivilegedAdmin,
-  type AuthUser,
-} from "../lib/auth";
+import { isPrivilegedAdmin, userHas, type AuthUser } from "../lib/auth";
 import { paginateItems } from "../lib/tablePagination";
 
 type UnitDto = {
@@ -52,8 +47,10 @@ function isAvailableNote(notes: string | null): boolean {
 export function UnitsAdminSection({ token, currentUser }: Props) {
   const { t } = useLocale();
   const toast = useToast();
-  const canCreate = canCreateData(currentUser);
-  const canEdit = canEditExistingData(currentUser);
+  const canCreate = userHas(currentUser, "units.create");
+  const canEdit =
+    userHas(currentUser, "units.update") ||
+    isPrivilegedAdmin(currentUser?.role);
   const canDelete = isPrivilegedAdmin(currentUser?.role);
   const [items, setItems] = useState<UnitDto[]>([]);
   const [page, setPage] = useState(1);

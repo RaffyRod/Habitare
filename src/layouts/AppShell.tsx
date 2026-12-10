@@ -126,13 +126,13 @@ export function AppShell() {
               aria-controls={menuId}
               aria-label={
                 user
-                  ? `Cuenta · ${t(`roles.${user.role}` as MessageKey)}`
-                  : "Cuenta"
+                  ? `${t("common.account")} · ${t(`roles.${user.role}` as MessageKey)}`
+                  : t("common.account")
               }
               title={
                 user
-                  ? `Cuenta · ${t(`roles.${user.role}` as MessageKey)}`
-                  : "Cuenta"
+                  ? `${t("common.account")} · ${t(`roles.${user.role}` as MessageKey)}`
+                  : t("common.account")
               }
               onClick={() => setMenuOpen((v) => !v)}
             >
@@ -263,7 +263,7 @@ export function AppShell() {
                 <span className="text-base" aria-hidden>
                   {item.icon}
                 </span>
-                <span className="hidden sm:inline" aria-hidden>
+                <span className="max-w-full truncate px-0.5 leading-tight">
                   {short}
                 </span>
               </NavLink>

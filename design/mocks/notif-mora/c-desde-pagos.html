@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>C · Desde Pagos</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .pay-layout {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: 220px 1fr;
+        margin-top: 18px;
+      }
+      @media (max-width: 860px) {
+        .pay-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      .tenant-list button {
+        width: 100%;
+        text-align: left;
+        margin-bottom: 6px;
+      }
+      .tenant-list button.active {
+        background: var(--green-700);
+        color: #fff;
+        border-color: var(--green-700);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      th {
+        background: #0f4a36;
+        color: #f7efd9;
+        text-align: left;
+        padding: 10px 12px;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+      }
+      td {
+        padding: 11px 12px;
+        border-top: 1px solid var(--line);
+      }
+      .status-late {
+        color: #b91c1c;
+        font-weight: 800;
+      }
+      [data-theme="dark"] .status-late {
+        color: #fecaca;
+      }
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(6, 38, 28, 0.4);
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        z-index: 40;
+      }
+      .modal-card {
+        width: min(440px, 100%);
+        border-radius: 16px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        padding: 18px;
+        box-shadow: var(--shadow);
+      }
+      .modal-card h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-brand);
+        font-size: 1.4rem;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .modal-card h2 {
+        color: var(--cream-100);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a class="btn btn-ghost" href="index.html">← Galería</a>
+      <span class="chip">Opción C · Pagos</span>
+      <button type="button" class="btn btn-soft" id="theme-toggle">
+        Tema: claro
+      </button>
+    </div>
+    <main class="shell">
+      <h1 class="font-brand">Pagos · acción Generar mora</h1>
+      <p class="muted" style="margin-top: 6px; max-width: 56ch">
+        Si el periodo está atrasado ≥ 5 días tras el día de pago, aparece
+        “Generar mora” en la fila. El modal confirma y abre la carta.
+      </p>
+
+      <div class="pay-layout">
+        <aside
+          class="panel tenant-list"
+          style="padding: 12px; border-radius: 14px"
+        >
+          <button type="button" class="btn btn-soft active">
+            Frank · A1A<br /><span style="font-weight: 600; opacity: 0.8"
+              >Pago día 5</span
+            >
+          </button>
+          <button type="button" class="btn btn-soft">
+            Karla · B4B<br /><span style="font-weight: 600; opacity: 0.8"
+              >Pago día 10</span
+            >
+          </button>
+        </aside>
+
+        <section
+          class="panel"
+          style="padding: 0; border-radius: 14px; overflow: hidden"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th>Periodo</th>
+                <th>Vence</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Nov 2026</td>
+                <td>5 dic 2026</td>
+                <td class="status-late">Atrasado · 8 días</td>
+                <td>
+                  <button type="button" class="btn btn-primary" id="open-mora">
+                    Generar mora
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td>Oct 2026</td>
+                <td>5 nov 2026</td>
+                <td>Pagado</td>
+                <td class="muted">—</td>
+              </tr>
+              <tr>
+                <td>Dic 2026</td>
+                <td>5 ene 2027</td>
+                <td class="muted">Aún no vence</td>
+                <td class="muted">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+
+    <div class="modal" id="modal" hidden>
+      <div class="modal-card">
+        <h2>Generar notificación de mora</h2>
+        <p class="muted" style="margin: 0 0 12px">
+          Frank · Nov 2026 · venció 5 dic · 8 días de atraso (≥ 5). Se creará
+          una notificación tipo <strong>mora</strong> y podrás imprimir el PDF.
+        </p>
+        <label class="field-label"
+          >Contraseña admin (si se requiere al emitir)</label
+        >
+        <input
+          class="form-control"
+          type="password"
+          style="width: 100%; margin-bottom: 12px"
+          placeholder="Opcional en mock"
+        />
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button type="button" class="btn btn-primary">Continuar</button>
+          <button type="button" class="btn btn-ghost" id="close-mora">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("theme-toggle");
+      themeBtn.addEventListener("click", () => {
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+      const modal = document.getElementById("modal");
+      document.getElementById("open-mora").addEventListener("click", () => {
+        modal.hidden = false;
+      });
+      document.getElementById("close-mora").addEventListener("click", () => {
+        modal.hidden = true;
+      });
+    </script>
+  </body>
+</html>

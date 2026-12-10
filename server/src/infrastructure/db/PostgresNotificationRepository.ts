@@ -1,9 +1,11 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import type {
   CreateNotificationInput,
   Notification,
+  NotificationKind,
   NotificationRepository,
   UpdateNotificationInput,
+  UpdateNotificationStatusInput,
 } from "../../domain/notification.js";
 import type { Db } from "./client.js";
 import { notifications } from "./schema.js";
@@ -30,6 +32,9 @@ function toNotification(row: typeof notifications.$inferSelect): Notification {
     letterCity: row.letterCity,
     status: row.status,
     filePath: row.filePath,
+    statusChangedByUserId: row.statusChangedByUserId,
+    statusChangedByUsername: row.statusChangedByUsername,
+    statusChangedAt: row.statusChangedAt,
     createdByUserId: row.createdByUserId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -53,6 +58,29 @@ export class PostgresNotificationRepository implements NotificationRepository {
       .select()
       .from(notifications)
       .where(eq(notifications.number, number))
+      .limit(1);
+    return rows[0] ? toNotification(rows[0]) : null;
+  }
+
+  async findActiveByTenantKindPeriod(
+    tenantId: string,
+    kind: NotificationKind,
+    periodYear: number,
+    periodMonth: number,
+  ): Promise<Notification | null> {
+    const rows = await this.db
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.tenantId, tenantId),
+          eq(notifications.kind, kind),
+          eq(notifications.periodYear, periodYear),
+          eq(notifications.periodMonth, periodMonth),
+          ne(notifications.status, "anulada"),
+        ),
+      )
+      .orderBy(desc(notifications.createdAt))
       .limit(1);
     return rows[0] ? toNotification(rows[0]) : null;
   }
@@ -113,9 +141,41 @@ export class PostgresNotificationRepository implements NotificationRepository {
         contractDate: input.contractDate,
         letterCity: input.letterCity,
         status: input.status,
+        ...(input.statusChangedByUserId !== undefined
+          ? { statusChangedByUserId: input.statusChangedByUserId }
+          : {}),
+        ...(input.statusChangedByUsername !== undefined
+          ? { statusChangedByUsername: input.statusChangedByUsername }
+          : {}),
+        ...(input.statusChangedAt !== undefined
+          ? { statusChangedAt: input.statusChangedAt }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(notifications.id, id))
+      .returning();
+    return rows[0] ? toNotification(rows[0]) : null;
+  }
+
+  async updateStatus(
+    id: string,
+    input: UpdateNotificationStatusInput,
+  ): Promise<Notification | null> {
+    const rows = await this.db
+      .update(notifications)
+      .set({
+        status: input.status,
+        statusChangedByUserId: input.statusChangedByUserId,
+        statusChangedByUsername: input.statusChangedByUsername,
+        statusChangedAt: input.statusChangedAt,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(notifications.id, id),
+          eq(notifications.status, input.expectedStatus),
+        ),
+      )
       .returning();
     return rows[0] ? toNotification(rows[0]) : null;
   }

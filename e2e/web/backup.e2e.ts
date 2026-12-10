@@ -7,7 +7,12 @@ import {
 } from "./helpers/files";
 import { deactivateE2eTenants } from "./helpers/tenants";
 
+// Restore truncates the shared DB; skip traces to avoid Windows ENOENT on artifact copy.
+test.use({ trace: "off" });
+
 test.describe("Importar y backup", () => {
+  test.describe.configure({ mode: "serial" });
+
   test.beforeEach(async ({ page }) => {
     await allure.epic("Habitare");
     await allure.feature("Backup e importación");
@@ -84,8 +89,19 @@ test.describe("Importar y backup", () => {
     const os = await import("node:os");
     const path = await import("node:path");
 
+    const exportResponsePromise = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/backup") &&
+        !res.url().includes("/api/backup/restore") &&
+        res.request().method() === "POST",
+    );
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: /Generar backup ahora/i }).click();
+    const exportResponse = await exportResponsePromise;
+    expect(
+      exportResponse.ok(),
+      `export backup failed: ${exportResponse.status()}`,
+    ).toBeTruthy();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/habitare-backup-.*\.json/i);
     const savedPath = path.join(
@@ -95,18 +111,31 @@ test.describe("Importar y backup", () => {
     await download.saveAs(savedPath);
     expect(fs.existsSync(savedPath)).toBeTruthy();
 
-    page.on("dialog", (dialog) => {
-      void dialog.accept();
+    // Stub native confirm — avoids Playwright↔window.confirm deadlocks on file input.
+    await page.evaluate(() => {
+      window.confirm = () => true;
     });
 
-    const fileChooserPromise = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: /Cargar backup/i }).click();
-    const chooser = await fileChooserPromise;
-    await chooser.setFiles(savedPath);
+    const restoreResponsePromise = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/backup/restore") &&
+        res.request().method() === "POST",
+      { timeout: 90_000 },
+    );
+    await page.getByTestId("config-restore-input").setInputFiles(savedPath);
 
+    const restoreResponse = await restoreResponsePromise;
+    expect(
+      restoreResponse.ok(),
+      `restore backup failed: ${restoreResponse.status()} ${await restoreResponse.text()}`,
+    ).toBeTruthy();
+
+    await expect(page.getByTestId("config-restore-result")).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(
-      page.getByText(/Backup restaurado|Restaurado ·/i).first(),
-    ).toBeVisible({ timeout: 60_000 });
+      page.getByText(/Backup restaurado|Restaurado/i).first(),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Configuración" }),
     ).toBeVisible();

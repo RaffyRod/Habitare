@@ -1,8 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { defaultPermissionsForRole } from "../../domain/permissionCatalog.js";
 import { loadEnv } from "../config/env.js";
 import { Argon2PasswordHasher } from "../security/Argon2PasswordHasher.js";
 import { createDb } from "./client.js";
+import { ALL_CHAT_PERSONAS } from "./qaPersonas.js";
 import {
   appSettings,
   tenants,
@@ -18,74 +20,156 @@ async function main() {
   const { db, client } = createDb(env.DATABASE_URL);
   const userRepo = new PostgresUserRepository(db);
   const hasher = new Argon2PasswordHasher();
+  const lockedPermissionUsers = new Set<string>();
 
-  async function ensureAdminUser(input: {
+  async function syncPermissions(
+    userId: string,
+    username: string,
+    desired: PermissionKey[],
+  ) {
+    const grants = await db
+      .select({
+        id: userPermissions.id,
+        permission: userPermissions.permission,
+      })
+      .from(userPermissions)
+      .where(eq(userPermissions.userId, userId));
+    const owned = new Set(grants.map((g) => g.permission));
+    const want = new Set(desired);
+    const missing = desired.filter((p) => !owned.has(p));
+    const extra = grants.filter(
+      (g) => !want.has(g.permission as PermissionKey),
+    );
+    if (missing.length > 0) {
+      await db.insert(userPermissions).values(
+        missing.map((permission) => ({
+          userId,
+          permission,
+          grantedByUserId: userId,
+        })),
+      );
+    }
+    if (extra.length > 0) {
+      await db.delete(userPermissions).where(
+        and(
+          eq(userPermissions.userId, userId),
+          inArray(
+            userPermissions.id,
+            extra.map((e) => e.id),
+          ),
+        ),
+      );
+    }
+    if (missing.length > 0 || extra.length > 0) {
+      console.log(
+        `Synced permissions for ${username} (+${missing.length}/-${extra.length}).`,
+      );
+    }
+  }
+
+  async function ensureUser(input: {
     username: string;
     displayName: string;
     password: string;
-    role: "super_admin" | "admin";
+    role: "super_admin" | "admin" | "subadmin" | "operator";
+    email?: string;
+    permissions?: PermissionKey[];
   }) {
+    const desired = input.permissions ?? defaultPermissionsForRole(input.role);
+    if (input.permissions) lockedPermissionUsers.add(input.username);
+
     const found = await userRepo.findByUsername(input.username);
     if (found) {
       if (found.role !== input.role) {
         await db
           .update(users)
-          .set({ role: input.role, updatedAt: new Date() })
+          .set({
+            role: input.role,
+            displayName: input.displayName,
+            updatedAt: new Date(),
+          })
           .where(eq(users.id, found.id));
         console.log(`Aligned role for ${input.username} → ${input.role}.`);
       }
+      await syncPermissions(found.id, input.username, desired);
       return found;
     }
     const passwordHash = await hasher.hash(input.password);
     const created = await userRepo.create({
       username: input.username,
       displayName: input.displayName,
-      email: "admin@moretareyes.com",
+      email: input.email ?? `${input.username}@moretareyes.com`,
       role: input.role,
       password: input.password,
       passwordHash,
     });
     await db.insert(userPermissions).values(
-      defaultPermissionsForRole(input.role).map((permission) => ({
+      desired.map((permission) => ({
         userId: created.id,
         permission,
         grantedByUserId: created.id,
       })),
     );
     console.log(
-      `Ensured admin user (${input.username} / ${input.password}) — change in production.`,
+      `Ensured user (${input.username} / ${input.password} · ${input.role}) — change in production.`,
     );
     return created;
   }
 
-  await ensureAdminUser({
+  await ensureUser({
     username: "admin",
     displayName: "Administrador",
     password: "admin123",
     role: "admin",
+    email: "admin@moretareyes.com",
   });
-  await ensureAdminUser({
+  await ensureUser({
     username: "superadmin",
     displayName: "Super Admin",
     password: "super123",
     role: "super_admin",
+    email: "admin@moretareyes.com",
   });
-  await ensureAdminUser({
-    username: "qa_light",
-    displayName: "QA Light Mode",
-    password: "qa_light123",
-    role: "admin",
+  await ensureUser({
+    username: "subadmin",
+    displayName: "Sub Administrador",
+    password: "sub123",
+    role: "subadmin",
   });
-  await ensureAdminUser({
-    username: "qa_dark",
-    displayName: "QA Dark Mode",
-    password: "qa_dark123",
-    role: "admin",
+  await ensureUser({
+    username: "operator",
+    displayName: "Operador",
+    password: "op123",
+    role: "operator",
+  });
+  await ensureUser({
+    username: "qa_operator",
+    displayName: "QA Operador Mora",
+    password: "qa_op123",
+    role: "operator",
+  });
+  await ensureUser({
+    username: "qa_subadmin",
+    displayName: "QA Subadmin Mora",
+    password: "qa_sub123",
+    role: "subadmin",
   });
 
-  // Backfill missing permissions (incl. new pages.*) for existing users
+  for (const persona of ALL_CHAT_PERSONAS) {
+    await ensureUser({
+      username: persona.username,
+      displayName: persona.displayName,
+      password: persona.password,
+      role: persona.role,
+      permissions: persona.permissions,
+    });
+    console.log(`  · focus: ${persona.focus}`);
+  }
+
+  // Backfill missing role defaults (skip locked perspective users)
   const allUsers = await db.select().from(users);
   for (const user of allUsers) {
+    if (lockedPermissionUsers.has(user.username)) continue;
     const grants = await db
       .select({
         id: userPermissions.id,

@@ -280,19 +280,22 @@ export class RestoreDatabaseBackup {
       gananciasPeriodApts: sanitized.gananciasPeriodApts.length,
     };
 
-    await this.audit.create({
-      actorUserId: sessionUser.id,
-      actorUsername: sessionUser.username,
-      action: "update",
-      entityType: "settings",
-      entityId: sessionUser.id,
-      summary: `Restauró backup ${input.filename} (${sanitized.tenants.length} inquilinos, ${sanitized.receipts.length} recibos)`,
-      metadata: {
-        filename: input.filename,
-        exportedAt: payload.exportedAt ?? null,
-        counts,
-      },
-    });
+    // Best-effort: DB already restored; never fail the HTTP response on audit.
+    await this.audit
+      .create({
+        actorUserId: sessionUser.id,
+        actorUsername: sessionUser.username,
+        action: "update",
+        entityType: "settings",
+        entityId: sessionUser.id,
+        summary: `Restauró backup ${input.filename} (${sanitized.tenants.length} inquilinos, ${sanitized.receipts.length} recibos)`,
+        metadata: {
+          filename: input.filename,
+          exportedAt: payload.exportedAt ?? null,
+          counts,
+        },
+      })
+      .catch(() => undefined);
 
     return {
       ok: true,

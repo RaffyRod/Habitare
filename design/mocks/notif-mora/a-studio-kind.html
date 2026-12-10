@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A · Studio · Mora</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .layout {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: minmax(280px, 360px) 1fr;
+        margin-top: 18px;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      .letter {
+        background: #fff;
+        color: #14211c;
+        border: 1px solid #e2d9c8;
+        border-radius: 12px;
+        padding: 28px 26px;
+        min-height: 420px;
+        box-shadow: var(--shadow);
+        font-size: 0.92rem;
+        line-height: 1.55;
+      }
+      [data-theme="dark"] .letter {
+        background: #fbf8f1;
+      }
+      .letter h3 {
+        margin: 0 0 14px;
+        font-family: var(--font-brand);
+        font-size: 1.25rem;
+        letter-spacing: 0.02em;
+        text-align: center;
+      }
+      .warn {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: color-mix(in srgb, #b45309 14%, var(--surface));
+        border: 1px solid color-mix(in srgb, #b45309 35%, var(--line));
+        color: var(--ink);
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a class="btn btn-ghost" href="index.html">← Galería</a>
+      <span class="chip">Opción A · Studio</span>
+      <button type="button" class="btn btn-soft" id="theme-toggle">
+        Tema: claro
+      </button>
+    </div>
+    <main class="shell">
+      <h1 class="font-brand">Notificaciones · tipo Mora</h1>
+      <p class="muted" style="margin-top: 6px; max-width: 56ch">
+        Misma pantalla de Notificaciones. Nuevo valor en “Tipo”: Mora / atraso.
+        Si el inquilino aún no cumple 5 días, se avisa y no deja imprimir.
+      </p>
+
+      <div class="layout">
+        <section class="panel" style="padding: 16px; border-radius: 16px">
+          <label class="field-label">Inquilino</label>
+          <select class="form-control" style="width: 100%; margin-bottom: 12px">
+            <option>Frank Encarnacion Pérez · A1A · pago día 5</option>
+            <option>Karla Noely Mateo Herrera · B4B · pago día 10</option>
+          </select>
+
+          <label class="field-label">Tipo</label>
+          <select class="form-control" style="width: 100%; margin-bottom: 12px">
+            <option>Aumento de alquiler</option>
+            <option>Petición de desalojo</option>
+            <option selected>Mora / atraso de pago</option>
+          </select>
+
+          <label class="field-label">Periodo de renta</label>
+          <input
+            class="form-control"
+            style="width: 100%; margin-bottom: 12px"
+            value="Noviembre 2026"
+            readonly
+          />
+
+          <label class="field-label">Días de atraso</label>
+          <input
+            class="form-control"
+            style="width: 100%; margin-bottom: 8px"
+            value="8 (elegible ≥ 5)"
+            readonly
+          />
+
+          <div class="warn">
+            Regla: vencimiento 5 dic 2026 → mora desde 10 dic 2026. Hoy cumple.
+          </div>
+
+          <div
+            style="display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap"
+          >
+            <button type="button" class="btn btn-primary">
+              Imprimir / PDF
+            </button>
+            <button type="button" class="btn btn-ghost">Vista previa</button>
+          </div>
+        </section>
+
+        <article class="letter">
+          <h3>NOTIFICACIÓN FORMAL DE ATRASO DE PAGO (MORA)</h3>
+          <p><strong>Asunto:</strong> Aviso de mora por alquiler vencido</p>
+          <p>Distinguido(a) señor(a):</p>
+          <p>
+            Por medio de la presente, Moreta Reyes Residencial le notifica que
+            el alquiler correspondiente a
+            <strong>noviembre 2026</strong> (vencimiento
+            <strong>5 de diciembre de 2026</strong>) permanece pendiente a la
+            fecha, con <strong>8 días de atraso</strong>.
+          </p>
+          <p>
+            Se solicita regularizar el pago a la mayor brevedad. Monto de
+            referencia: <strong>RD$ 10,000.00</strong>.
+          </p>
+          <p class="muted" style="font-size: 0.82rem">
+            Texto modelo — el contenido legal definitivo se afinará al
+            implementar.
+          </p>
+        </article>
+      </div>
+    </main>
+    <script>
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("theme-toggle");
+      themeBtn.addEventListener("click", () => {
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+    </script>
+  </body>
+</html>

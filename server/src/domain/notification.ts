@@ -1,8 +1,13 @@
+export type NotificationKind = "aumento" | "desalojo" | "mora";
+
+export type NotificationStatus =
+  "emitida" | "anulada" | "cobrada" | "desestimada";
+
 export type Notification = {
   id: string;
   number: string;
   tenantId: string;
-  kind: "aumento" | "desalojo";
+  kind: NotificationKind;
   issueDate: string;
   periodYear: number;
   periodMonth: number;
@@ -12,8 +17,11 @@ export type Notification = {
   effectiveDate: string;
   contractDate: string | null;
   letterCity: string | null;
-  status: "emitida" | "anulada";
+  status: NotificationStatus;
   filePath: string | null;
+  statusChangedByUserId: string | null;
+  statusChangedByUsername: string | null;
+  statusChangedAt: Date | null;
   createdByUserId: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -49,15 +57,37 @@ export type UpdateNotificationInput = {
   contractDate: string | null;
   letterCity: string | null;
   status: Notification["status"];
+  statusChangedByUserId?: string | null;
+  statusChangedByUsername?: string | null;
+  statusChangedAt?: Date | null;
+};
+
+export type UpdateNotificationStatusInput = {
+  status: Notification["status"];
+  /** Optimistic lock: row must still be in this status. */
+  expectedStatus: Notification["status"];
+  statusChangedByUserId: string | null;
+  statusChangedByUsername: string | null;
+  statusChangedAt: Date;
 };
 
 export interface NotificationRepository {
   findById(id: string): Promise<Notification | null>;
   findByNumber(number: string): Promise<Notification | null>;
+  findActiveByTenantKindPeriod(
+    tenantId: string,
+    kind: NotificationKind,
+    periodYear: number,
+    periodMonth: number,
+  ): Promise<Notification | null>;
   create(input: CreateNotificationInput): Promise<Notification>;
   update(
     id: string,
     input: UpdateNotificationInput,
+  ): Promise<Notification | null>;
+  updateStatus(
+    id: string,
+    input: UpdateNotificationStatusInput,
   ): Promise<Notification | null>;
   list(): Promise<Notification[]>;
 }

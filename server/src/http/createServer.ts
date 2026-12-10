@@ -7,7 +7,11 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest,
 } from "fastify";
-import { ConflictError, DomainError } from "../domain/errors.js";
+import {
+  ConflictError,
+  DomainError,
+  ForbiddenError,
+} from "../domain/errors.js";
 import { mapHttpError } from "./mapHttpError.js";
 import type { LoginUser } from "../application/auth/LoginUser.js";
 import type { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
@@ -34,7 +38,10 @@ import type { UpdateMaintenanceReport } from "../application/maintenance/UpdateM
 import type { CreateNotification } from "../application/notifications/CreateNotification.js";
 import type { GetNotification } from "../application/notifications/GetNotification.js";
 import type { ListNotifications } from "../application/notifications/ListNotifications.js";
+import type { UpdateMoraStatus } from "../application/notifications/UpdateMoraStatus.js";
 import type { UpdateNotification } from "../application/notifications/UpdateNotification.js";
+import type { GetMoraPercent } from "../application/settings/GetMoraPercent.js";
+import type { UpdateMoraPercent } from "../application/settings/UpdateMoraPercent.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -65,6 +72,7 @@ import type { Env } from "../infrastructure/config/env.js";
 import { PERMISSION_CATALOG } from "../domain/permissionCatalog.js";
 import type { PermissionKey } from "../domain/permissionCatalog.js";
 import {
+  assertHasAnyPermission,
   assertHasPermission,
   effectivePermissions,
 } from "../domain/permissions.js";
@@ -79,6 +87,8 @@ import {
   createLegalExpenseBodySchema,
   createMaintenanceBodySchema,
   createNotificationBodySchema,
+  updateMoraPercentBodySchema,
+  updateMoraStatusBodySchema,
   createReceiptBodySchema,
   createTenantBodySchema,
   createUnitBodySchema,
@@ -103,6 +113,7 @@ import {
   updateTenantBodySchema,
   updateUnitBodySchema,
   deleteUnitBodySchema,
+  parseUuidParam,
 } from "./schemas.js";
 
 export type AppServices = {
@@ -123,6 +134,9 @@ export type AppServices = {
   listReceiptPeriods: ListReceiptPeriods;
   createNotification: CreateNotification;
   updateNotification: UpdateNotification;
+  updateMoraStatus: UpdateMoraStatus;
+  getMoraPercent: GetMoraPercent;
+  updateMoraPercent: UpdateMoraPercent;
   getNotification: GetNotification;
   listNotifications: ListNotifications;
   listUsers: ListUsers;
@@ -293,6 +307,20 @@ export async function createServer(
       });
       return;
     }
+    const pgCode =
+      typeof error === "object" &&
+      error &&
+      "code" in error &&
+      typeof (error as { code?: unknown }).code === "string"
+        ? (error as { code: string }).code
+        : null;
+    if (pgCode === "23505") {
+      reply.code(409).send({
+        error: "CONFLICT",
+        message: "Ya existe un registro activo en conflicto",
+      });
+      return;
+    }
     const mapped = mapHttpError(
       error as { statusCode?: number; message?: string },
     );
@@ -396,7 +424,9 @@ export async function createServer(
 
   app.patch("/api/tenants/:tenantId", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "tenants.update");
-    const { tenantId } = request.params as { tenantId: string };
+    const tenantId = parseUuidParam(
+      (request.params as { tenantId: string }).tenantId,
+    );
     const body = updateTenantBodySchema.parse(request.body);
     const tenant = await services.updateTenant.execute({
       id: tenantId,
@@ -422,7 +452,9 @@ export async function createServer(
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "tenants.deactivate");
-      const { tenantId } = request.params as { tenantId: string };
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
       const body = deactivateTenantBodySchema.parse(request.body);
       const tenant = await services.deactivateTenant.execute({
         tenantId,
@@ -447,7 +479,9 @@ export async function createServer(
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "tenants.deactivate");
-      const { tenantId } = request.params as { tenantId: string };
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
       const body = reactivateTenantBodySchema.parse(request.body);
       const tenant = await services.reactivateTenant.execute({
         tenantId,
@@ -469,7 +503,9 @@ export async function createServer(
     { preHandler: auth },
     async (request) => {
       assertHasPermission(holder(request), "receipts.generate");
-      const { tenantId } = request.params as { tenantId: string };
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
       const query = request.query as { year?: string };
       const year = Number(query.year ?? new Date().getFullYear());
       return services.getNextReceiptNumber.execute({ tenantId, year });
@@ -513,7 +549,7 @@ export async function createServer(
 
   app.get("/api/receipts/:id", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "receipts.view");
-    const { id } = request.params as { id: string };
+    const id = parseUuidParam((request.params as { id: string }).id);
     const receipt = await services.getReceipt.execute(id);
     return {
       ...receipt,
@@ -560,7 +596,7 @@ export async function createServer(
       "receipts.generate",
       "No tiene permiso para editar recibos",
     );
-    const { id } = request.params as { id: string };
+    const id = parseUuidParam((request.params as { id: string }).id);
     const body = updateReceiptBodySchema.parse(request.body);
     const receipt = await services.updateReceipt.execute({
       receiptId: id,
@@ -587,7 +623,7 @@ export async function createServer(
       "receipts.generate",
       "No tiene permiso para anular recibos",
     );
-    const { id } = request.params as { id: string };
+    const id = parseUuidParam((request.params as { id: string }).id);
     const body = voidReceiptBodySchema.parse(request.body);
     const receipt = await services.voidReceipt.execute({
       receiptId: id,
@@ -604,7 +640,11 @@ export async function createServer(
   });
 
   app.get("/api/notifications", { preHandler: auth }, async (request) => {
-    assertHasPermission(holder(request), "receipts.view");
+    assertHasAnyPermission(
+      holder(request),
+      ["pages.notifications", "pages.receipts_history"],
+      "No tiene permiso para ver notificaciones",
+    );
     const query = request.query as {
       periodYear?: string;
       periodMonth?: string;
@@ -615,33 +655,124 @@ export async function createServer(
       periodYear: query.periodYear ? Number(query.periodYear) : undefined,
       periodMonth: query.periodMonth ? Number(query.periodMonth) : undefined,
       kind:
-        query.kind === "aumento" || query.kind === "desalojo"
+        query.kind === "aumento" ||
+        query.kind === "desalojo" ||
+        query.kind === "mora"
           ? query.kind
           : undefined,
       status:
-        query.status === "emitida" || query.status === "anulada"
+        query.status === "emitida" ||
+        query.status === "anulada" ||
+        query.status === "cobrada" ||
+        query.status === "desestimada"
           ? query.status
           : undefined,
     });
     return {
-      items: items.map((n) => ({
-        ...n,
-        createdAt: n.createdAt.toISOString(),
-        updatedAt: n.updatedAt.toISOString(),
-      })),
+      items: items.map((n) => {
+        let newRentAmount = n.newRentAmount;
+        if (
+          newRentAmount == null &&
+          n.kind === "mora" &&
+          n.currentRentAmount != null &&
+          n.percent != null
+        ) {
+          const mora = Math.round(n.currentRentAmount * n.percent) / 100;
+          newRentAmount = Math.round((n.currentRentAmount + mora) * 100) / 100;
+        }
+        return {
+          ...n,
+          newRentAmount,
+          statusChangedAt: n.statusChangedAt?.toISOString() ?? null,
+          createdAt: n.createdAt.toISOString(),
+          updatedAt: n.updatedAt.toISOString(),
+        };
+      }),
     };
   });
 
   app.get("/api/notifications/:id", { preHandler: auth }, async (request) => {
-    assertHasPermission(holder(request), "receipts.view");
-    const { id } = request.params as { id: string };
+    assertHasAnyPermission(
+      holder(request),
+      ["pages.notifications", "pages.receipts_history"],
+      "No tiene permiso para ver notificaciones",
+    );
+    const id = parseUuidParam((request.params as { id: string }).id);
     const notification = await services.getNotification.execute(id);
     return {
       ...notification,
+      statusChangedAt: notification.statusChangedAt?.toISOString() ?? null,
       createdAt: notification.createdAt.toISOString(),
       updatedAt: notification.updatedAt.toISOString(),
     };
   });
+
+  app.get(
+    "/api/settings/mora-percent",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "receipts.view");
+      const moraPercent = await services.getMoraPercent.execute();
+      return { moraPercent };
+    },
+  );
+
+  app.put(
+    "/api/settings/mora-percent",
+    { preHandler: auth },
+    async (request) => {
+      if (
+        request.user.role !== "admin" &&
+        request.user.role !== "super_admin"
+      ) {
+        throw new ForbiddenError(
+          "Solo admin o superadmin puede cambiar el % de mora",
+        );
+      }
+      assertHasPermission(
+        holder(request),
+        "receipts.generate",
+        "No tiene permiso para cambiar el % de mora",
+      );
+      const body = updateMoraPercentBodySchema.parse(request.body);
+      const moraPercent = await services.updateMoraPercent.execute({
+        moraPercent: body.moraPercent,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      return { moraPercent };
+    },
+  );
+
+  app.patch(
+    "/api/notifications/:id/mora-status",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(
+        holder(request),
+        "receipts.generate",
+        "No tiene permiso para cambiar estatus de mora",
+      );
+      const id = parseUuidParam((request.params as { id: string }).id);
+      const body = updateMoraStatusBodySchema.parse(request.body);
+      const notification = await services.updateMoraStatus.execute({
+        notificationId: id,
+        status: body.status,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      return {
+        ...notification,
+        statusChangedAt: notification.statusChangedAt?.toISOString() ?? null,
+        createdAt: notification.createdAt.toISOString(),
+        updatedAt: notification.updatedAt.toISOString(),
+      };
+    },
+  );
 
   app.post(
     "/api/notifications",
@@ -661,7 +792,7 @@ export async function createServer(
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
         action: "create",
-        entityType: "settings",
+        entityType: "notification",
         entityId: notification.id,
         summary: `Guardó notificación ${notification.number}`,
         metadata: {
@@ -671,6 +802,7 @@ export async function createServer(
       });
       reply.code(201).send({
         ...notification,
+        statusChangedAt: notification.statusChangedAt?.toISOString() ?? null,
         createdAt: notification.createdAt.toISOString(),
         updatedAt: notification.updatedAt.toISOString(),
       });
@@ -683,7 +815,7 @@ export async function createServer(
       "receipts.generate",
       "No tiene permiso para editar notificaciones",
     );
-    const { id } = request.params as { id: string };
+    const id = parseUuidParam((request.params as { id: string }).id);
     const body = updateNotificationBodySchema.parse(request.body);
     const notification = await services.updateNotification.execute({
       notificationId: id,
@@ -778,7 +910,9 @@ export async function createServer(
     { preHandler: auth },
     async (request) => {
       assertHasPermission(holder(request), "users.manage");
-      const { userId } = request.params as { userId: string };
+      const userId = parseUuidParam(
+        (request.params as { userId: string }).userId,
+      );
       const body = setUserPermissionsBodySchema.parse(request.body);
       const user = await services.setUserPermissions.execute({
         userId,
@@ -825,7 +959,9 @@ export async function createServer(
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "groups.manage");
-      const { groupId } = request.params as { groupId: string };
+      const groupId = parseUuidParam(
+        (request.params as { groupId: string }).groupId,
+      );
       const body = assignUserToGroupBodySchema.parse(request.body);
       const membership = await services.assignUserToGroup.execute({
         groupId,
@@ -882,7 +1018,10 @@ export async function createServer(
         | "unit"
         | "maintenance"
         | "legal_expense"
+        | "employee"
+        | "employee_vacation"
         | "settings"
+        | "notification"
         | undefined,
     });
     return {
@@ -928,7 +1067,7 @@ export async function createServer(
   });
 
   app.patch("/api/employees/:id", { preHandler: auth }, async (request) => {
-    const { id } = request.params as { id: string };
+    const id = parseUuidParam((request.params as { id: string }).id);
     const body = updateEmployeeBodySchema.parse(request.body);
     const employee = await services.updateEmployee.execute({
       id,
@@ -949,7 +1088,7 @@ export async function createServer(
     "/api/employees/:id",
     { preHandler: auth },
     async (request, reply) => {
-      const { id } = request.params as { id: string };
+      const id = parseUuidParam((request.params as { id: string }).id);
       const body = deleteEmployeeBodySchema.parse(request.body ?? {});
       await services.deleteEmployee.execute({
         id,
@@ -1006,7 +1145,7 @@ export async function createServer(
     "/api/employee-vacations/:id",
     { preHandler: auth },
     async (request) => {
-      const { id } = request.params as { id: string };
+      const id = parseUuidParam((request.params as { id: string }).id);
       const body = updateEmployeeVacationBodySchema.parse(request.body);
       const vacation = await services.updateEmployeeVacation.execute({
         id,
@@ -1028,7 +1167,7 @@ export async function createServer(
     "/api/employee-vacations/:id",
     { preHandler: auth },
     async (request, reply) => {
-      const { id } = request.params as { id: string };
+      const id = parseUuidParam((request.params as { id: string }).id);
       await services.deleteEmployeeVacation.execute({
         id,
         actorRole: request.user.role,
@@ -1092,7 +1231,7 @@ export async function createServer(
     { preHandler: auth },
     async (request) => {
       assertHasPermission(holder(request), "maintenance.create");
-      const { id } = request.params as { id: string };
+      const id = parseUuidParam((request.params as { id: string }).id);
       const body = updateLegalExpenseBodySchema.parse(request.body);
       const expense = await services.updateLegalExpense.execute({
         id,
@@ -1114,7 +1253,7 @@ export async function createServer(
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "maintenance.delete");
-      const { id } = request.params as { id: string };
+      const id = parseUuidParam((request.params as { id: string }).id);
       const body = deleteLegalExpenseBodySchema.parse(request.body ?? {});
       await services.deleteLegalExpense.execute({
         id,
@@ -1177,7 +1316,7 @@ export async function createServer(
 
   app.patch("/api/maintenance/:id", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "maintenance.create");
-    const { id } = request.params as { id: string };
+    const id = parseUuidParam((request.params as { id: string }).id);
     const body = updateMaintenanceBodySchema.parse(request.body);
     const report = await services.updateMaintenanceReport.execute({
       id,
@@ -1198,7 +1337,7 @@ export async function createServer(
     { preHandler: auth },
     async (request) => {
       assertHasPermission(holder(request), "maintenance.view");
-      const { id } = request.params as { id: string };
+      const id = parseUuidParam((request.params as { id: string }).id);
       const items = await services.listMaintenanceIssueHistory.execute(
         request.user.role,
         id,
@@ -1217,7 +1356,7 @@ export async function createServer(
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "maintenance.delete");
-      const { id } = request.params as { id: string };
+      const id = parseUuidParam((request.params as { id: string }).id);
       await services.deleteMaintenanceReport.execute({
         id,
         actorRole: request.user.role,
@@ -1258,7 +1397,7 @@ export async function createServer(
 
   app.patch("/api/units/:id", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "units.update");
-    const { id } = request.params as { id: string };
+    const id = parseUuidParam((request.params as { id: string }).id);
     const body = updateUnitBodySchema.parse(request.body);
     const unit = await services.updateUnit.execute({
       id,
@@ -1283,7 +1422,7 @@ export async function createServer(
         "units.update",
         "No tiene permiso para borrar unidades",
       );
-      const { id } = request.params as { id: string };
+      const id = parseUuidParam((request.params as { id: string }).id);
       const body = deleteUnitBodySchema.parse(request.body);
       await services.deleteUnit.execute({
         id,
@@ -1318,33 +1457,41 @@ export async function createServer(
     });
   });
 
-  app.post("/api/backup/restore", { preHandler: auth }, async (request) => {
-    assertHasPermission(holder(request), "config.manage");
-    const body = restoreBackupBodySchema.parse(request.body);
-    const restored = await services.restoreDatabaseBackup.execute({
-      filename: body.filename,
-      contentBase64: body.contentBase64,
-      actorUserId: request.user.sub,
-      actorUsername: request.user.username,
-    });
-    // User IDs change on restore — remint JWT so the client session stays valid.
-    const sessionUser = await services.getCurrentUser.execute(
-      restored.sessionUserId,
-    );
-    const token = await app.jwt.sign({
-      sub: sessionUser.id,
-      username: sessionUser.username,
-      role: sessionUser.role,
-    });
-    return {
-      ok: restored.ok,
-      format: restored.format,
-      exportedAt: restored.exportedAt,
-      counts: restored.counts,
-      token,
-      user: serializeUser(sessionUser),
-    };
-  });
+  // Client allows up to 32MB JSON; base64 + envelope needs headroom over Fastify's 1MB default.
+  app.post(
+    "/api/backup/restore",
+    {
+      preHandler: auth,
+      bodyLimit: 48 * 1024 * 1024,
+    },
+    async (request) => {
+      assertHasPermission(holder(request), "config.manage");
+      const body = restoreBackupBodySchema.parse(request.body);
+      const restored = await services.restoreDatabaseBackup.execute({
+        filename: body.filename,
+        contentBase64: body.contentBase64,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      // User IDs change on restore — remint JWT so the client session stays valid.
+      const sessionUser = await services.getCurrentUser.execute(
+        restored.sessionUserId,
+      );
+      const token = await app.jwt.sign({
+        sub: sessionUser.id,
+        username: sessionUser.username,
+        role: sessionUser.role,
+      });
+      return {
+        ok: restored.ok,
+        format: restored.format,
+        exportedAt: restored.exportedAt,
+        counts: restored.counts,
+        token,
+        user: serializeUser(sessionUser),
+      };
+    },
+  );
 
   return app;
 }

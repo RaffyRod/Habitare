@@ -13,6 +13,24 @@ const MONTHS_ES = [
   "Diciembre",
 ] as const;
 
+const MONTHS_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** Locale used for PDF folder / file month segments. */
+export type PathLocale = "es" | "en";
+
 /** Max PDF files kept under each tenant/month/type folder. */
 export const MAX_RECEIPT_PDFS_PER_MONTH = 5;
 
@@ -26,6 +44,8 @@ export type ReceiptPathInput = {
   sequence?: number;
   /** Subfolder under month: mensualidad | deposito */
   kind?: ReceiptPathKind;
+  /** Month names in path follow UI locale (default ES). */
+  locale?: PathLocale;
 };
 
 /** Sanitize folder/file segments for Windows paths. */
@@ -37,11 +57,22 @@ export function sanitizePathSegment(value: string): string {
     .replace(/[. ]+$/g, "");
 }
 
-export function monthNameEs(monthIndex: number): string {
+/**
+ * Full month name for paths and UI (ES or EN).
+ */
+export function monthName(
+  monthIndex: number,
+  locale: PathLocale = "es",
+): string {
   if (monthIndex < 0 || monthIndex > 11) {
     throw new RangeError("monthIndex must be 0–11");
   }
-  return MONTHS_ES[monthIndex];
+  return locale === "en" ? MONTHS_EN[monthIndex] : MONTHS_ES[monthIndex];
+}
+
+/** @deprecated Prefer monthName(index, locale). Kept for ES callers. */
+export function monthNameEs(monthIndex: number): string {
+  return monthName(monthIndex, "es");
 }
 
 export function formatReceiptPdfSequence(sequence: number): string {
@@ -57,9 +88,10 @@ export function formatReceiptPdfSequence(sequence: number): string {
 export function buildReceiptFileBase(input: {
   tenantName: string;
   monthIndex: number;
+  locale?: PathLocale;
 }): string {
   const name = sanitizePathSegment(input.tenantName) || "Inquilino";
-  const month = monthNameEs(input.monthIndex);
+  const month = monthName(input.monthIndex, input.locale ?? "es");
   return sanitizePathSegment(`${name} - ${month}`);
 }
 
@@ -75,6 +107,7 @@ export function receiptTypeFolder(
 /**
  * Documents\Habitare\{Inquilino}\{Mes Año}\{mensualidad|deposito}\{Inquilino} - {Mes} - 01.pdf
  * Max 5 PDFs per tenant/month/type folder (01…05; al 06 borra el 01).
+ * Month folder/file names follow `locale` (ES default).
  */
 export function buildReceiptSavePath(input: ReceiptPathInput): {
   root: string;
@@ -85,13 +118,18 @@ export function buildReceiptSavePath(input: ReceiptPathInput): {
   fileName: string;
   fullPath: string;
 } {
+  const locale = input.locale ?? "es";
   const name = sanitizePathSegment(input.tenantName) || "Inquilino";
-  const month = monthNameEs(input.monthIndex);
+  const month = monthName(input.monthIndex, locale);
   const year = String(input.year);
   const tenantFolder = name;
   const monthFolder = sanitizePathSegment(`${month} ${year}`);
   const typeFolder = receiptTypeFolder(input.kind);
-  const fileBase = buildReceiptFileBase(input);
+  const fileBase = buildReceiptFileBase({
+    tenantName: input.tenantName,
+    monthIndex: input.monthIndex,
+    locale,
+  });
   const seq = formatReceiptPdfSequence(input.sequence ?? 1);
   const fileName = `${fileBase} - ${seq}.pdf`;
   const root = "Mis Documentos\\Habitare";

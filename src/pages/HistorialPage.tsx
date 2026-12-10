@@ -25,11 +25,13 @@ import type { MessageKey } from "../i18n/messages";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { formatRd } from "../lib/money";
-import { monthNameEs } from "../lib/receiptPath";
+import { receiptListedAmount } from "../lib/paymentHistory";
+import { monthName } from "../lib/receiptPath";
 import { matchesReceiptSearch } from "../lib/receiptNumber";
 import {
   NOTIFICATION_KIND_LABEL,
   type NotificationKind,
+  type NotificationStatus,
 } from "../lib/notificationTypes";
 import type { TenantDto } from "../types/tenant";
 
@@ -64,7 +66,7 @@ type NotificationDto = {
   effectiveDate: string;
   contractDate: string | null;
   letterCity: string | null;
-  status: "emitida" | "anulada";
+  status: "emitida" | "anulada" | "cobrada" | "desestimada";
   createdAt: string;
 };
 
@@ -137,6 +139,28 @@ function emptyEditNotif(row: NotificationRow): EditNotifForm {
   };
 }
 
+function notifStatusLabel(
+  status: NotificationStatus,
+  translate: (key: MessageKey) => string,
+): string {
+  if (status === "emitida") return translate("pages.history.statusIssued");
+  if (status === "anulada") return translate("pages.history.statusAnnulled");
+  if (status === "cobrada") return translate("pages.history.statusCollected");
+  if (status === "desestimada") {
+    return translate("pages.history.statusDismissed");
+  }
+  return status;
+}
+
+function notifStatusTone(
+  status: NotificationStatus,
+): "ok" | "warn" | "bad" | "info" {
+  if (status === "emitida") return "ok";
+  if (status === "cobrada") return "info";
+  if (status === "desestimada") return "warn";
+  return "bad";
+}
+
 function notifDetail(
   row: NotificationRow,
   translate: (key: MessageKey) => string,
@@ -149,6 +173,14 @@ function notifDetail(
         : "";
     return `${pct}${nxt}`;
   }
+  if (row.kind === "mora") {
+    const pct = row.percent !== null ? String(row.percent) : "—";
+    const amount =
+      row.currentRentAmount !== null
+        ? ` · ${formatRd(row.currentRentAmount)}`
+        : "";
+    return `${translate("pages.history.moraDetail").replace("{percent}", pct)}${amount}`;
+  }
   return translate("pages.history.formalRequest");
 }
 
@@ -157,7 +189,7 @@ function notifDetail(
  */
 export function HistorialPage() {
   const { token, user } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const toast = useToast();
   const now = new Date();
 
@@ -229,10 +261,15 @@ export function HistorialPage() {
     }
 
     const notifParams = new URLSearchParams(params);
-    if (type === "aumento" || type === "desalojo") {
+    if (type === "aumento" || type === "desalojo" || type === "mora") {
       notifParams.set("kind", type);
     }
-    if (status === "emitida" || status === "anulada") {
+    if (
+      status === "emitida" ||
+      status === "anulada" ||
+      status === "cobrada" ||
+      status === "desestimada"
+    ) {
       notifParams.set("status", status);
     }
 
@@ -349,7 +386,7 @@ export function HistorialPage() {
         const [y, m] = key.split("-").map(Number);
         return {
           key,
-          label: `${monthNameEs((m ?? 1) - 1)} ${y}`,
+          label: `${monthName((m ?? 1) - 1, locale)} ${y}`,
           items: items.sort((a, b) =>
             a.apartment.localeCompare(b.apartment, "es"),
           ),
@@ -361,20 +398,21 @@ export function HistorialPage() {
   const notifCount = rows.filter((r) => r.doc === "notif").length;
 
   const typeChipLabel =
-    type === "aumento" || type === "desalojo"
+    type === "aumento" || type === "desalojo" || type === "mora"
       ? NOTIFICATION_KIND_LABEL[type]
       : type && type in TYPE_LABEL
         ? TYPE_LABEL[type as ReceiptDto["type"]]
         : type;
 
   const statusChipLabel =
-    status === "emitida"
-      ? t("pages.history.statusIssued")
-      : status === "anulada"
-        ? t("pages.history.statusAnnulled")
-        : status && status in STATUS_LABEL
-          ? STATUS_LABEL[status as ReceiptDto["status"]]
-          : status;
+    status === "emitida" ||
+    status === "anulada" ||
+    status === "cobrada" ||
+    status === "desestimada"
+      ? notifStatusLabel(status, t)
+      : status && status in STATUS_LABEL
+        ? STATUS_LABEL[status as ReceiptDto["status"]]
+        : status;
 
   function openEditReceipt(row: ReceiptRow) {
     setEditingReceipt(row);
@@ -564,7 +602,7 @@ export function HistorialPage() {
 
       <section
         className="mb-3 rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[var(--shadow)]"
-        aria-label="Tipo de documento"
+        aria-label={t("pages.history.docTypeLabel")}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-[180px]">
@@ -584,7 +622,7 @@ export function HistorialPage() {
               background: "color-mix(in srgb, var(--muted) 10%, transparent)",
             }}
             role="tablist"
-            aria-label="Tipo de documento"
+            aria-label={t("pages.history.docTypeLabel")}
           >
             {(
               [
@@ -651,7 +689,7 @@ export function HistorialPage() {
             </select>
             <select
               className={filterSelectClassName()}
-              aria-label="Mes"
+              aria-label={t("pages.history.filterMonth")}
               value={month === "" ? "" : String(month)}
               onChange={(e) =>
                 setMonth(e.target.value === "" ? "" : Number(e.target.value))
@@ -660,13 +698,13 @@ export function HistorialPage() {
               <option value="">{t("pages.history.allMonths")}</option>
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i + 1} value={i + 1}>
-                  {monthNameEs(i)}
+                  {monthName(i, locale)}
                 </option>
               ))}
             </select>
             <select
               className={filterSelectClassName()}
-              aria-label="Tipo"
+              aria-label={t("pages.history.filterType")}
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
@@ -696,12 +734,13 @@ export function HistorialPage() {
                   <option value="desalojo">
                     {t("pages.history.kindEviction")}
                   </option>
+                  <option value="mora">{t("pages.history.kindMora")}</option>
                 </>
               ) : null}
             </select>
             <select
               className={filterSelectClassName()}
-              aria-label="Estado"
+              aria-label={t("pages.history.filterStatus")}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
@@ -727,6 +766,12 @@ export function HistorialPage() {
                   <option value="emitida">
                     {t("pages.history.statusIssued")}
                   </option>
+                  <option value="cobrada">
+                    {t("pages.history.statusCollected")}
+                  </option>
+                  <option value="desestimada">
+                    {t("pages.history.statusDismissed")}
+                  </option>
                   <option value="anulada">
                     {t("pages.history.statusAnnulled")}
                   </option>
@@ -741,7 +786,7 @@ export function HistorialPage() {
                 “{query.trim()}”
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setQuery("")}
                 >
                   ×
@@ -750,10 +795,10 @@ export function HistorialPage() {
             ) : null}
             {month !== "" ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
-                {monthNameEs(month - 1)} {year}
+                {monthName(month - 1, locale)} {year}
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setMonth("")}
                 >
                   ×
@@ -769,7 +814,7 @@ export function HistorialPage() {
                 {typeChipLabel}
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setType("")}
                 >
                   ×
@@ -781,7 +826,7 @@ export function HistorialPage() {
                 {statusChipLabel}
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setStatus("")}
                 >
                   ×
@@ -884,7 +929,7 @@ export function HistorialPage() {
                           }`}
                         >
                           {row.doc === "recibo"
-                            ? formatRd(row.amount)
+                            ? formatRd(receiptListedAmount(row))
                             : notifDetail(row, t)}
                         </td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
@@ -903,12 +948,8 @@ export function HistorialPage() {
                               {STATUS_LABEL[row.status]}
                             </StatusPill>
                           ) : (
-                            <StatusPill
-                              tone={row.status === "emitida" ? "ok" : "warn"}
-                            >
-                              {row.status === "emitida"
-                                ? t("pages.history.statusIssued")
-                                : t("pages.history.statusAnnulled")}
+                            <StatusPill tone={notifStatusTone(row.status)}>
+                              {notifStatusLabel(row.status, t)}
                             </StatusPill>
                           )}
                         </td>
@@ -1142,7 +1183,7 @@ export function HistorialPage() {
                 >
                   {Array.from({ length: 12 }, (_, i) => (
                     <option key={i + 1} value={i + 1}>
-                      {monthNameEs(i)}
+                      {monthName(i, locale)}
                     </option>
                   ))}
                 </select>
@@ -1229,6 +1270,9 @@ export function HistorialPage() {
                   <option value="desalojo">
                     {t("pages.history.kindEvictionOption")}
                   </option>
+                  <option value="mora">
+                    {t("pages.history.kindMoraOption")}
+                  </option>
                 </select>
               </Field>
               <Field
@@ -1250,12 +1294,52 @@ export function HistorialPage() {
                     )
                   }
                 >
-                  <option value="emitida">
-                    {t("pages.history.statusIssued")}
-                  </option>
-                  <option value="anulada">
-                    {t("pages.history.statusAnnulled")}
-                  </option>
+                  {editNotifForm.kind === "mora" ? (
+                    editingNotif?.status === "desestimada" ? (
+                      <>
+                        <option value="desestimada">
+                          {t("pages.history.statusDismissed")}
+                        </option>
+                        <option value="emitida">
+                          {t("pages.history.statusIssued")}
+                        </option>
+                      </>
+                    ) : editingNotif?.status === "cobrada" ? (
+                      <>
+                        <option value="cobrada">
+                          {t("pages.history.statusCollected")}
+                        </option>
+                        <option value="emitida">
+                          {t("pages.history.statusIssued")}
+                        </option>
+                      </>
+                    ) : editingNotif?.status === "anulada" ? (
+                      <option value="anulada">
+                        {t("pages.history.statusAnnulled")}
+                      </option>
+                    ) : (
+                      <>
+                        <option value="emitida">
+                          {t("pages.history.statusIssued")}
+                        </option>
+                        <option value="cobrada">
+                          {t("pages.history.statusCollected")}
+                        </option>
+                        <option value="desestimada">
+                          {t("pages.history.statusDismissed")}
+                        </option>
+                      </>
+                    )
+                  ) : (
+                    <>
+                      <option value="emitida">
+                        {t("pages.history.statusIssued")}
+                      </option>
+                      <option value="anulada">
+                        {t("pages.history.statusAnnulled")}
+                      </option>
+                    </>
+                  )}
                 </select>
               </Field>
               <Field label={t("common.issueDate")} htmlFor="edit-n-issue">

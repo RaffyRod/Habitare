@@ -39,7 +39,7 @@ test.describe("Visibilidad light mode (qa_light)", () => {
     await setAppTheme(page, "light");
   });
 
-  test("positivo: contraste de nav, tablero y Personal en light", async ({
+  test("positivo: contraste de nav, tablero y Manejo de empleados en light", async ({
     page,
   }) => {
     await allure.story("qa_light review");
@@ -61,7 +61,9 @@ test.describe("Visibilidad light mode (qa_light)", () => {
     await ensureEmployeeForVisibility(page);
     await expectReadableContrast(
       page,
-      page.getByRole("heading", { name: "Personal" }),
+      page.getByRole("heading", {
+        name: /Manejo de empleados|Employee management/i,
+      }),
       4.5,
     );
     await expectReadableContrast(
@@ -106,6 +108,11 @@ test.describe("Visibilidad light mode (qa_light)", () => {
       page.getByRole("heading", { name: /Contabilidad|Accounting|Ganancias/i }),
       4.5,
     );
+    const faltante = page
+      .locator('[data-testid^="ganancias-apt-faltante-"]')
+      .first();
+    await expect(faltante).toBeVisible();
+    await expectReadableContrast(page, faltante, 4.5);
   });
 });
 
@@ -117,7 +124,7 @@ test.describe("Visibilidad dark mode (qa_dark)", () => {
     await setAppTheme(page, "dark");
   });
 
-  test("positivo: contraste de nav, tablero y Personal en dark", async ({
+  test("positivo: contraste de nav, tablero y Manejo de empleados en dark", async ({
     page,
   }) => {
     await allure.story("qa_dark review");
@@ -139,7 +146,9 @@ test.describe("Visibilidad dark mode (qa_dark)", () => {
     await ensureEmployeeForVisibility(page);
     await expectReadableContrast(
       page,
-      page.getByRole("heading", { name: "Personal" }),
+      page.getByRole("heading", {
+        name: /Manejo de empleados|Employee management/i,
+      }),
       4.5,
     );
     await expectReadableContrast(
@@ -184,5 +193,10 @@ test.describe("Visibilidad dark mode (qa_dark)", () => {
       page.getByRole("heading", { name: /Contabilidad|Accounting|Ganancias/i }),
       4.5,
     );
+    const faltante = page
+      .locator('[data-testid^="ganancias-apt-faltante-"]')
+      .first();
+    await expect(faltante).toBeVisible();
+    await expectReadableContrast(page, faltante, 4.5);
   });
 });

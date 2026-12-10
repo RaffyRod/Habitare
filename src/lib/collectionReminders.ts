@@ -1,5 +1,6 @@
-import { shouldSendReminderToday } from "./paymentDay";
 import type { TenantDto } from "../types/tenant";
+import { shouldSendReminderToday } from "./paymentDay";
+import { isRentDueInMonth } from "./rentRecurrence";
 
 export const REMINDERS_ENABLED_KEY = "habitare-collection-reminders";
 export const REMINDERS_STATE_KEY = "habitare-collection-reminder-state";
@@ -205,6 +206,9 @@ export function shouldShowCollectionTray(
   startHour = loadReminderStartHour(),
 ): boolean {
   if (!tenant.isActive) return false;
+  if (!isRentDueInMonth(tenant, now.getMonth() + 1, now.getFullYear())) {
+    return false;
+  }
   if (!shouldSendReminderToday(tenant.paymentDay, now)) return false;
   if (!isCollectionWindowOpen(now, startHour)) return false;
 

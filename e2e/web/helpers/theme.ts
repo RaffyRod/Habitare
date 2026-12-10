@@ -56,19 +56,33 @@ export async function expectReadableContrast(
         ? { r: 16, g: 26, b: 22, a: 1 }
         : { r: 251, g: 248, b: 241, a: 1 };
 
+    const blend = (
+      top: { r: number; g: number; b: number; a: number },
+      bottom: { r: number; g: number; b: number; a: number },
+    ) => {
+      const a = top.a + bottom.a * (1 - top.a);
+      if (a <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+      return {
+        r: (top.r * top.a + bottom.r * bottom.a * (1 - top.a)) / a,
+        g: (top.g * top.a + bottom.g * bottom.a * (1 - top.a)) / a,
+        b: (top.b * top.a + bottom.b * bottom.a * (1 - top.a)) / a,
+        a,
+      };
+    };
+
     const fg = parse(getComputedStyle(el).color);
+    const layers: { r: number; g: number; b: number; a: number }[] = [];
     let node: HTMLElement | null = el as HTMLElement;
-    let bg = { r: 0, g: 0, b: 0, a: 0 };
     while (node) {
-      const style = getComputedStyle(node);
-      const cand = parse(style.backgroundColor);
-      if (cand.a > 0.05) {
-        bg = cand;
-        break;
-      }
+      const cand = parse(getComputedStyle(node).backgroundColor);
+      if (cand.a > 0.01) layers.push(cand);
+      if (cand.a >= 0.99) break;
       node = node.parentElement;
     }
-    if (bg.a <= 0.05) bg = fallback;
+    let bg = fallback;
+    for (let i = layers.length - 1; i >= 0; i -= 1) {
+      bg = blend(layers[i]!, bg);
+    }
 
     const L1 = lum(fg.r, fg.g, fg.b);
     const L2 = lum(bg.r, bg.g, bg.b);
@@ -78,7 +92,7 @@ export async function expectReadableContrast(
     return {
       ratio,
       fg: `rgb(${fg.r},${fg.g},${fg.b})`,
-      bg: `rgb(${bg.r},${bg.g},${bg.b})`,
+      bg: `rgb(${Math.round(bg.r)},${Math.round(bg.g)},${Math.round(bg.b)})`,
       theme,
     };
   });

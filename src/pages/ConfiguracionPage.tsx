@@ -291,51 +291,54 @@ export function ConfiguracionPage() {
 
     setRestoreBusy(true);
     setRestoreResult(null);
-    const text = await file.text();
-    let clientBlock: unknown = null;
     try {
-      const parsed = JSON.parse(text) as { client?: unknown };
-      clientBlock = parsed.client ?? null;
-    } catch {
-      toast.error(t("common.invalidJson"));
+      const text = await file.text();
+      let clientBlock: unknown = null;
+      try {
+        const parsed = JSON.parse(text) as { client?: unknown };
+        clientBlock = parsed.client ?? null;
+      } catch {
+        toast.error(t("common.invalidJson"));
+        return;
+      }
+      const contentBase64 = await fileToBase64(
+        file,
+        t("common.couldNotReadFile"),
+      );
+      const result = await apiRequest<RestoreBackupResult>(
+        "/api/backup/restore",
+        {
+          method: "POST",
+          token,
+          body: {
+            filename: file.name,
+            contentBase64,
+          },
+        },
+      );
+      // Persist UI success before reminting session so a remount cannot wipe it.
+      setRestoreResult(result);
+      applyClientBackupState(clientBlock);
+      const nextUser: AuthUser = {
+        id: result.user.id,
+        username: result.user.username,
+        displayName: result.user.displayName,
+        email: result.user.email,
+        role: result.user.role,
+        permissions: result.user.permissions ?? [],
+      };
+      setSession(nextUser, result.token);
+      toast.success(
+        t("config.restoreSuccess", {
+          tenants: result.counts.tenants ?? 0,
+          receipts: result.counts.receipts ?? 0,
+        }),
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
       setRestoreBusy(false);
-      return;
     }
-    const contentBase64 = await fileToBase64(
-      file,
-      t("common.couldNotReadFile"),
-    );
-    void apiRequest<RestoreBackupResult>("/api/backup/restore", {
-      method: "POST",
-      token,
-      body: {
-        filename: file.name,
-        contentBase64,
-      },
-    })
-      .then((result) => {
-        const nextUser: AuthUser = {
-          id: result.user.id,
-          username: result.user.username,
-          displayName: result.user.displayName,
-          email: result.user.email,
-          role: result.user.role,
-          permissions: result.user.permissions ?? [],
-        };
-        setSession(nextUser, result.token);
-        applyClientBackupState(clientBlock);
-        setRestoreResult(result);
-        toast.success(
-          t("config.restoreSuccess", {
-            tenants: result.counts.tenants ?? 0,
-            receipts: result.counts.receipts ?? 0,
-          }),
-        );
-      })
-      .catch((err: Error) => {
-        toast.error(err.message);
-      })
-      .finally(() => setRestoreBusy(false));
   }
 
   function onLogoFile(file: File) {
@@ -384,10 +387,14 @@ export function ConfiguracionPage() {
               type="file"
               accept=".json,application/json"
               className="hidden"
+              data-testid="config-restore-input"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
-                if (file) void onRestoreBackup(file);
+                // Defer past the file-input change turn so window.confirm does not
+                // deadlock Playwright's dialog handler (classic E2E flake).
+                if (file)
+                  window.setTimeout(() => void onRestoreBackup(file), 0);
               }}
             />
             <BtnPrimary
@@ -399,7 +406,10 @@ export function ConfiguracionPage() {
             </BtnPrimary>
           </div>
           {restoreResult ? (
-            <div className="rounded-xl border border-[var(--line)] px-4 py-3 text-sm">
+            <div
+              className="rounded-xl border border-[var(--line)] px-4 py-3 text-sm"
+              data-testid="config-restore-result"
+            >
               <p>
                 {t("config.restorePanelResult", {
                   tenants: String(restoreResult.counts.tenants ?? 0),

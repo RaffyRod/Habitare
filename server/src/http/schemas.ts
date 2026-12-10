@@ -22,17 +22,68 @@ export const updateOwnProfileBodySchema = z
     { message: "No hay cambios para guardar" },
   );
 
-export const createTenantBodySchema = z.object({
+const tenantBodyObjectSchema = z.object({
   section: z.string().min(1).max(8),
   apartment: z.string().min(1).max(16),
   fullName: z.string().min(1).max(200),
   phone: z.string().max(40).nullable().optional(),
-  rentAmount: z.number().nonnegative(),
-  paymentDay: z.number().int().min(1).max(30),
+  rentAmount: z
+    .number({ invalid_type_error: "Monto de renta inválido" })
+    .nonnegative({ message: "El monto de renta no puede ser negativo" }),
+  paymentDay: z
+    .number({ invalid_type_error: "Día de pago inválido" })
+    .int({ message: "Día de pago inválido" })
+    .min(1, { message: "Día de pago debe estar entre 1 y 30" })
+    .max(30, { message: "Día de pago debe estar entre 1 y 30" }),
+  rentRecurrence: z.enum(["monthly", "annual"]).optional().default("monthly"),
+  billingMonth: z
+    .number({ invalid_type_error: "Mes de cobro inválido" })
+    .int({ message: "Mes de cobro inválido" })
+    .min(1, { message: "Mes de cobro debe estar entre 1 y 12" })
+    .max(12, { message: "Mes de cobro debe estar entre 1 y 12" })
+    .nullable()
+    .optional(),
+  rentStartsOn: z.string().date().nullable().optional(),
   contractExpiresOn: z.string().date().nullable().optional(),
 });
 
-export const updateTenantBodySchema = createTenantBodySchema.partial();
+function refineTenantRecurrence(
+  body: {
+    rentRecurrence?: "monthly" | "annual";
+    billingMonth?: number | null;
+    rentStartsOn?: string | null;
+    contractExpiresOn?: string | null;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  if (body.rentRecurrence === "annual" && body.billingMonth == null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["billingMonth"],
+      message: "Mes de cobro requerido para recurrencia anual",
+    });
+  }
+  if (
+    body.rentStartsOn &&
+    body.contractExpiresOn &&
+    body.rentStartsOn > body.contractExpiresOn
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["rentStartsOn"],
+      message:
+        "La fecha de efectividad no puede ser posterior al vencimiento del contrato",
+    });
+  }
+}
+
+export const createTenantBodySchema = tenantBodyObjectSchema.superRefine(
+  refineTenantRecurrence,
+);
+
+export const updateTenantBodySchema = tenantBodyObjectSchema
+  .partial()
+  .superRefine(refineTenantRecurrence);
 
 export const createReceiptBodySchema = z
   .object({
@@ -47,7 +98,9 @@ export const createReceiptBodySchema = z
     issueDate: z.string().date(),
     periodYear: z.number().int().min(2000).max(2100),
     periodMonth: z.number().int().min(1).max(12),
-    amount: z.number().nonnegative(),
+    amount: z
+      .number({ invalid_type_error: "Monto inválido" })
+      .nonnegative({ message: "El monto no puede ser negativo" }),
     status: z.enum(["pagado", "parcial", "pendiente"]).default("pagado"),
     details: z
       .object({
@@ -119,8 +172,10 @@ export const deleteUnitBodySchema = z.object({
 export const createNotificationBodySchema = z.object({
   number: z.string().min(8).max(48),
   tenantId: z.string().uuid(),
-  kind: z.enum(["aumento", "desalojo"]),
+  kind: z.enum(["aumento", "desalojo", "mora"]),
   issueDate: z.string().date(),
+  periodYear: z.number().int().min(2000).max(2100).optional(),
+  periodMonth: z.number().int().min(1).max(12).optional(),
   currentRentAmount: z.number().nonnegative().nullable().optional(),
   newRentAmount: z.number().nonnegative().nullable().optional(),
   percent: z.number().nonnegative().nullable().optional(),
@@ -131,7 +186,7 @@ export const createNotificationBodySchema = z.object({
 });
 
 export const updateNotificationBodySchema = z.object({
-  kind: z.enum(["aumento", "desalojo"]),
+  kind: z.enum(["aumento", "desalojo", "mora"]),
   issueDate: z.string().date(),
   periodYear: z.number().int().min(2000).max(2100),
   periodMonth: z.number().int().min(1).max(12),
@@ -141,8 +196,28 @@ export const updateNotificationBodySchema = z.object({
   effectiveDate: z.string().date(),
   contractDate: z.string().date().nullable(),
   letterCity: z.string().max(120).nullable(),
-  status: z.enum(["emitida", "anulada"]),
+  status: z.enum(["emitida", "anulada", "cobrada", "desestimada"]),
   adminPassword: z.string().min(1).max(128),
+});
+
+export const updateMoraStatusBodySchema = z.object({
+  status: z.enum(["emitida", "cobrada", "desestimada"], {
+    errorMap: () => ({
+      message: "Estado de mora inválido",
+    }),
+  }),
+  adminPassword: z.string().min(1).max(128).optional(),
+});
+
+export const updateMoraPercentBodySchema = z.object({
+  moraPercent: z
+    .number({ invalid_type_error: "Porcentaje de mora inválido" })
+    .min(0, { message: "El % de mora debe estar entre 0 y 100" })
+    .max(100, { message: "El % de mora debe estar entre 0 y 100" }),
+  adminPassword: z
+    .string()
+    .min(1, { message: "Contraseña obligatoria" })
+    .max(128),
 });
 
 export const createUserBodySchema = z.object({
@@ -186,12 +261,41 @@ export const createUnitBodySchema = z.object({
   notes: z.string().max(500).nullable().optional(),
 });
 
-export const updateUnitBodySchema = z.object({
-  section: z.string().min(1).max(8).optional(),
-  apartment: z.string().min(1).max(16).optional(),
-  notes: z.string().max(500).nullable().optional(),
-  isActive: z.boolean().optional(),
-});
+export const updateUnitBodySchema = z
+  .object({
+    section: z.string().min(1).max(8).optional(),
+    apartment: z.string().min(1).max(16).optional(),
+    notes: z.string().max(500).nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .passthrough()
+  .superRefine((body, ctx) => {
+    const allowed = new Set(["section", "apartment", "notes", "isActive"]);
+    const unknown = Object.keys(body).filter((key) => !allowed.has(key));
+    if (unknown.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Campos no permitidos: ${unknown.join(", ")}`,
+      });
+    }
+    if (
+      body.section === undefined &&
+      body.apartment === undefined &&
+      body.notes === undefined &&
+      body.isActive === undefined
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "No hay cambios para guardar",
+      });
+    }
+  })
+  .transform((body) => ({
+    section: body.section,
+    apartment: body.apartment,
+    notes: body.notes,
+    isActive: body.isActive,
+  }));
 
 export const maintenanceCategorySchema = z.enum([
   "plomeria",
@@ -332,3 +436,13 @@ export const restoreBackupBodySchema = z.object({
   filename: z.string().min(1).max(260),
   contentBase64: z.string().min(1),
 });
+
+/** Path `:id` that must be a UUID (avoids PG 22P02 → 500). */
+export const uuidParamSchema = z.string().uuid({ message: "Id inválido" });
+
+/**
+ * Parse a route `:id` as UUID or throw ZodError → HTTP 400.
+ */
+export function parseUuidParam(id: string): string {
+  return uuidParamSchema.parse(id);
+}

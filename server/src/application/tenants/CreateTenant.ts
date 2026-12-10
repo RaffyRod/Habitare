@@ -33,9 +33,37 @@ export class CreateTenant {
     if (input.rentAmount < 0) {
       throw new ValidationError("Alquiler no puede ser negativo");
     }
+    const rentRecurrence =
+      input.rentRecurrence === "annual" ? "annual" : "monthly";
+    if (rentRecurrence === "annual") {
+      const month = input.billingMonth;
+      if (
+        month == null ||
+        !Number.isInteger(month) ||
+        month < 1 ||
+        month > 12
+      ) {
+        throw new ValidationError(
+          "Mes de cobro requerido para recurrencia anual (1–12)",
+        );
+      }
+    }
+
+    const rentStartsOn =
+      input.rentStartsOn?.trim() || new Date().toISOString().slice(0, 10);
+    const contractExpiresOn = input.contractExpiresOn?.trim() || null;
+    if (contractExpiresOn && rentStartsOn > contractExpiresOn) {
+      throw new ValidationError(
+        "La fecha de efectividad no puede ser posterior al vencimiento del contrato",
+      );
+    }
 
     const created = await this.tenants.create({
       ...input,
+      rentRecurrence,
+      billingMonth: rentRecurrence === "annual" ? input.billingMonth : null,
+      rentStartsOn,
+      contractExpiresOn,
       fullName: input.fullName.trim(),
       apartment: input.apartment.trim().toUpperCase(),
       section: input.section.trim().toUpperCase(),

@@ -26,6 +26,9 @@ const tenant: Tenant = {
   phone: null,
   rentAmount: 10_000,
   paymentDay: 5,
+  rentRecurrence: "monthly",
+  billingMonth: null,
+  rentStartsOn: null,
   contractExpiresOn: null,
   isActive: true,
   inactiveFrom: null,
@@ -42,6 +45,23 @@ class MemoryNotifications implements NotificationRepository {
     return (
       this.rows.find((r) => r.number.toUpperCase() === number.toUpperCase()) ??
       null
+    );
+  }
+  async findActiveByTenantKindPeriod(
+    tenantId: string,
+    kind: Notification["kind"],
+    periodYear: number,
+    periodMonth: number,
+  ) {
+    return (
+      this.rows.find(
+        (r) =>
+          r.tenantId === tenantId &&
+          r.kind === kind &&
+          r.periodYear === periodYear &&
+          r.periodMonth === periodMonth &&
+          r.status !== "anulada",
+      ) ?? null
     );
   }
   async create(input: CreateNotificationInput) {
@@ -61,6 +81,9 @@ class MemoryNotifications implements NotificationRepository {
       letterCity: input.letterCity ?? null,
       status: input.status ?? "emitida",
       filePath: input.filePath ?? null,
+      statusChangedByUserId: null,
+      statusChangedByUsername: null,
+      statusChangedAt: null,
       createdByUserId: input.createdByUserId ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -69,6 +92,9 @@ class MemoryNotifications implements NotificationRepository {
     return row;
   }
   async update(_id: string, _input: UpdateNotificationInput) {
+    return null;
+  }
+  async updateStatus() {
     return null;
   }
   async list() {
@@ -171,5 +197,29 @@ describe("CreateNotification", () => {
     await expect(useCase.execute(payload)).rejects.toBeInstanceOf(
       ConflictError,
     );
+  });
+
+  it("rejects second active mora for same tenant and period", async () => {
+    const { useCase } = setup();
+    await useCase.execute({
+      number: "NTF-20261209-AAAA",
+      tenantId: tenant.id,
+      kind: "mora",
+      issueDate: "2026-12-09",
+      periodYear: 2026,
+      periodMonth: 11,
+      effectiveDate: "2026-12-09",
+    });
+    await expect(
+      useCase.execute({
+        number: "NTF-20261209-BBBB",
+        tenantId: tenant.id,
+        kind: "mora",
+        issueDate: "2026-12-09",
+        periodYear: 2026,
+        periodMonth: 11,
+        effectiveDate: "2026-12-09",
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 });

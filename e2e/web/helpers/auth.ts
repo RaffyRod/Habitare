@@ -4,6 +4,15 @@ import { expect } from "@playwright/test";
 export const ADMIN_USER = "admin";
 export const ADMIN_PASS = "admin123";
 
+export const SUPERADMIN_USER = "superadmin";
+export const SUPERADMIN_PASS = "super123";
+
+export const SUBADMIN_USER = "subadmin";
+export const SUBADMIN_PASS = "sub123";
+
+export const OPERATOR_USER = "operator";
+export const OPERATOR_PASS = "op123";
+
 /** Seeded QA reviewer focused on light-mode visibility. */
 export const QA_LIGHT_USER = "qa_light";
 export const QA_LIGHT_PASS = "qa_light123";
@@ -12,12 +21,21 @@ export const QA_LIGHT_PASS = "qa_light123";
 export const QA_DARK_USER = "qa_dark";
 export const QA_DARK_PASS = "qa_dark123";
 
+/** Seeded QA operator for mora ACL attack tests. */
+export const QA_OPERATOR_USER = "qa_operator";
+export const QA_OPERATOR_PASS = "qa_op123";
+
+/** Seeded QA subadmin for mora ACL attack tests. */
+export const QA_SUBADMIN_USER = "qa_subadmin";
+export const QA_SUBADMIN_PASS = "qa_sub123";
+
 export type AppPath =
   | "/dashboard"
   | "/inquilinos"
   | "/contratos"
   | "/recibo"
   | "/notificaciones"
+  | "/mora"
   | "/historial"
   | "/pagos"
   | "/mantenimientos"
@@ -25,15 +43,17 @@ export type AppPath =
   | "/configuracion"
   | "/acciones"
   | "/personal"
-  | "/usuarios";
+  | "/usuarios"
+  | "/perfil";
 
 /** Account-menu destinations (avatar dropdown). */
 const ACCOUNT_MENU: Partial<Record<AppPath, string | RegExp>> = {
   "/ganancias": /Contabilidad|Accounting|Ganancias|Earnings/i,
   "/configuracion": /Configuración|Settings|Configuration/i,
   "/acciones": /Historial de acciones|Action history|Audit/i,
-  "/personal": /Personal|Staff/i,
+  "/personal": /Manejo de empleados|Employee management|Personal|Staff/i,
   "/usuarios": /Usuarios|Users/i,
+  "/perfil": /Perfil|Profile|Mi perfil|My profile/i,
 };
 
 /**
@@ -57,17 +77,34 @@ type LoginSession = {
 
 /**
  * Obtains a JWT session from the API (avoids UI login rate-limit flakes).
+ * Retries briefly on connection resets (API tsx-watch restart mid-suite).
  */
 export async function fetchLoginSession(
   request: APIRequestContext,
   username: string,
   password: string,
 ): Promise<LoginSession> {
-  const res = await request.post("http://127.0.0.1:8787/api/auth/login", {
-    data: { username, password },
-  });
-  expect(res.ok(), `login ${username} failed: ${res.status()}`).toBeTruthy();
-  return (await res.json()) as LoginSession;
+  const attempts = 5;
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      const res = await request.post("http://127.0.0.1:8787/api/auth/login", {
+        data: { username, password },
+      });
+      expect(
+        res.ok(),
+        `login ${username} failed: ${res.status()}`,
+      ).toBeTruthy();
+      return (await res.json()) as LoginSession;
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const transient = /ECONNREFUSED|ECONNRESET|socket hang up/i.test(msg);
+      if (!transient || i === attempts - 1) throw err;
+      await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+    }
+  }
+  throw lastError;
 }
 
 /**

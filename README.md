@@ -4,7 +4,7 @@ App de escritorio para Windows que te ayuda a administrar un residencial: inquil
 
 Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
-**Versión actual:** `2.0.3` ✨
+**Versión actual:** `2.0.4` ✨
 
 ---
 
@@ -12,7 +12,7 @@ Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
 ### 1. Instalar
 
-1. Abre el instalador `Habitare Setup 2.0.3.exe` (queda en la carpeta `release/` al empaquetar).
+1. Abre el instalador `Habitare Setup 2.0.4.exe` (queda en la carpeta `release/` al empaquetar).
 2. Sigue el asistente (puedes elegir la carpeta).
 3. Abre **Habitare** desde el menú Inicio o el acceso directo.
 
@@ -28,23 +28,24 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 
 ## ✨ Qué puedes hacer
 
-| Área                  | Para qué sirve                                                                   |
-| --------------------- | -------------------------------------------------------------------------------- |
-| 📊 **Dashboard**      | Resumen + periodo por mes (datos reales de recibos); contraste light/dark        |
-| 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                                      |
-| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                    |
-| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                         |
-| ✉️ **Notificaciones** | Carta de aumento o petición de desalojo + PDF + historial                        |
-| 🔔 **Aviso de cobro** | Tray el día de pago (hora de inicio configurable; cada 2 h; Luego = hora)        |
-| 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)                 |
-| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad                                      |
-| 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                      |
-| 💰 **Contabilidad**   | Neto vs egresos (solo admin · menú de cuenta); incluye **salarios** del Personal |
-| 👷 **Personal**       | Empleados, horario, vacaciones (días laborales) y nómina (admin · menú cuenta)   |
-| 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                        |
-| 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)            |
-| ⚙️ **Configuración**  | Logo, branding, backup/restore, tema, **idioma** (ES/EN) y mes de cobro          |
-| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                               |
+| Área                  | Para qué sirve                                                                |
+| --------------------- | ----------------------------------------------------------------------------- |
+| 📊 **Dashboard**      | Resumen + periodo por mes (datos reales de recibos); contraste light/dark     |
+| 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                                   |
+| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                 |
+| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                      |
+| ✉️ **Notificaciones** | Aumento, desalojo o **mora** + PDF + historial                                |
+| 🚨 **Cola de mora**   | Elegibles automáticos (≥5 días), % configurable, emitir / cobrar / desestimar |
+| 🔔 **Aviso de cobro** | Tray el día de pago (hora de inicio configurable; cada 2 h; Luego = hora)     |
+| 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)              |
+| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad + **export CSV**                  |
+| 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                   |
+| 💰 **Contabilidad**   | Neto vs egresos, alquiler pendiente vs déficit, **export CSV** (admin)        |
+| 👷 **Empleados**      | **Manejo de empleados**: nómina, horario, vacaciones (admin · menú cuenta)    |
+| 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                     |
+| 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)         |
+| ⚙️ **Configuración**  | Logo, branding, backup/restore, tema, **idioma** (ES/EN) y mes de cobro       |
+| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                            |
 
 ---
 
@@ -58,34 +59,42 @@ La interfaz está en **español** por defecto y se puede cambiar a **inglés**.
 
 - El idioma de la UI se guarda en este equipo (`localStorage`).
 - Aplica a menú, pantallas, toasts, roles y etiquetas de auditoría.
-- Los PDF / rutas en Documentos y el protocolo de cancelación de impresión siguen el flujo de escritorio (no son copy de UI).
+- Carpetas PDF de **recibos y notificaciones**: el **mes** del path sigue el idioma de la UI (ES/EN).
 
 Pruebas: `src/i18n/i18n.coverage.test.ts` (paridad ES/EN) y `e2e/web/locale.e2e.ts` (ambos idiomas en pantallas).
 
 ---
 
-## 💰 Contabilidad (2.0)
+## 💰 Contabilidad (2.0.4)
 
-Solo **admin** (menú del avatar → **Contabilidad**; antes “Ganancias”):
+Solo **admin** (menú del avatar → **Contabilidad**):
 
-- Dúo **Ganancia neta** + **Total egresos** (mant. aptos + áreas + legales + **salarios**).
-- Tabla por apartamento: ingreso − legales − mant. = neto; **Faltante** = alquiler esperado − cobrado.
-- Cards **Mejor apto** / **Menor neto** (empate de neto → mayor faltante / peor cobro).
-- Mismo selector de **periodo** que el Dashboard (mes de cobro configurable).
-- Alcance **mes** o **año entero** (“Valores de los 12 meses”).
-- La UI **no recalcula**: el API valida `ingresos − egresos = neto` en centavos.
+- Hero **Cobrado** + **egresos** + **alquiler pendiente** (≠ **déficit vs cobrado**).
+- Tabla por apto: cobrado − legales − mant.; pill a **Recibo** con `tenantId` + periodo.
+- **Export CSV** de balanza (estructura + filas de apartamentos).
+- Ingreso hero = solo inquilinos **activos**; periodos **futuros** en ceros (sin renta/nómina inventada).
+- Alcance **mes** o **año entero**; identidades en **céntimos** en el API.
 
 ---
 
-## 👷 Personal (nómina del edificio)
+## 🚨 Cola de mora
 
-Solo **admin / super_admin** (menú del avatar → **Personal**):
+- Elegibles automáticos: atraso ≥ **5 días**, modo de cobro (mismo mes / mes siguiente), periodo **manual**.
+- Solo alquiler **pagado** limpia elegibilidad (`parcial` / depósito / pendiente siguen en cola).
+- Respeta recurrencia **anual**, `rentStartsOn` y bajas.
+- Flujos: emitir PDF, **confirmar** cobrada, desestimar/reabrir con contraseña admin, reimprimir con vencimiento real.
+- `%` de mora: solo admin/superadmin; operator en solo lectura.
+
+---
+
+## 👷 Manejo de empleados (nómina)
+
+Solo **admin / super_admin** (menú del avatar → **Manejo de empleados**):
 
 - Alta y edición de empleados (cargo, salario, frecuencia, **horario** lun–vie / lun–sáb / todos).
-- **Vacaciones** remuneradas: solo cuentan **días laborales** según el horario (sáb/dom libres no descuentan).
+- **Vacaciones** remuneradas: solo cuentan **días laborales** según el horario.
 - **Desvincular** / editar / eliminar: confirman con contraseña admin y quedan en **Acciones**.
-- La nómina se **prorratea** por días entre ingreso y desvinculación; las vacaciones no recortan el sueldo.
-- Los salarios activos del periodo entran en **Contabilidad → egresos**.
+- La nómina se **prorratea** por ingreso/desvinculación; entra en **Contabilidad → salarios**.
 
 ---
 
@@ -190,6 +199,16 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 ---
 
 ## 📝 Cambios
+
+### 2.0.4
+
+- 🚨 **Cola de mora**: elegibles automáticos, periodo manual, confirmación al marcar cobrada, ACL y reimpresión correcta.
+- 📅 Inquilinos: recurrencia **mensual/anual**, `billingMonth` y fecha de efectividad `rentStartsOn`.
+- 💰 Contabilidad: alquiler pendiente ≠ déficit; export **CSV**; meses futuros en ceros; link a Recibo.
+- 👷 Menú **Manejo de empleados** / Employee management (antes “Personal y sueldos”).
+- 📁 Paths PDF con mes ES/EN; Tablero: montos Cobrado/Falta en una sola línea; dark con bordes más visibles.
+- 🛡️ API: `parseUuidParam`, bodyLimit restore 48MB, validaciones ES, backup/restore más robusto.
+- 🧪 E2E: contadores Contabilidad, break full-app por persona, edges de mora y cuadre $.
 
 ### 2.0.3
 
@@ -320,7 +339,7 @@ $env:HABITARE_E2E_SKIP_WEBSERVER='1'
 pnpm test:e2e:allure
 ```
 
-Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, inversión, Contabilidad, **Personal**, **Usuarios**, contraste light/dark, acciones, notificaciones, backup, tray de cobro y **locale ES/EN**.
+Suite en `e2e/web/`: login, dashboard, inquilinos, recibos, historial, pagos, inversión, Contabilidad, **mora**, **empleados**, **Usuarios**, contraste light/dark, personas/break, contadores, backup, tray y **locale ES/EN**.
 
 Seed de desarrollo (`pnpm db:seed`): `admin` / `admin123`, `superadmin` / `super123`, más revisores de tema `qa_light` / `qa_light123` y `qa_dark` / `qa_dark123` (cambiar en producción).
 

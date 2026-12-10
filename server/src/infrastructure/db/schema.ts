@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -35,10 +36,13 @@ export const paymentStatusEnum = pgEnum("payment_status", [
 export const notificationKindEnum = pgEnum("notification_kind", [
   "aumento",
   "desalojo",
+  "mora",
 ]);
 export const notificationStatusEnum = pgEnum("notification_status", [
   "emitida",
   "anulada",
+  "cobrada",
+  "desestimada",
 ]);
 export const auditActionEnum = pgEnum("audit_action", [
   "create",
@@ -61,6 +65,12 @@ export const auditEntityTypeEnum = pgEnum("audit_entity_type", [
   "employee",
   "employee_vacation",
   "settings",
+  "notification",
+]);
+
+export const rentRecurrenceEnum = pgEnum("rent_recurrence", [
+  "monthly",
+  "annual",
 ]);
 
 export const payFrequencyEnum = pgEnum("pay_frequency", [
@@ -262,6 +272,9 @@ export const appSettings = pgTable("app_settings", {
     .notNull()
     .default("Mis Documentos\\Habitare"),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+  moraPercent: numeric("mora_percent", { precision: 6, scale: 2 })
+    .notNull()
+    .default("5"),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -300,6 +313,11 @@ export const tenants = pgTable("tenants", {
     .notNull()
     .default("0"),
   paymentDay: integer("payment_day").notNull().default(5),
+  rentRecurrence: rentRecurrenceEnum("rent_recurrence")
+    .notNull()
+    .default("monthly"),
+  billingMonth: integer("billing_month"),
+  rentStartsOn: date("rent_starts_on"),
   contractExpiresOn: date("contract_expires_on"),
   isActive: boolean("is_active").notNull().default(true),
   inactiveFrom: date("inactive_from"),
@@ -359,6 +377,13 @@ export const notifications = pgTable(
     letterCity: varchar("letter_city", { length: 120 }),
     status: notificationStatusEnum("status").notNull().default("emitida"),
     filePath: text("file_path"),
+    statusChangedByUserId: uuid("status_changed_by_user_id").references(
+      () => users.id,
+    ),
+    statusChangedByUsername: varchar("status_changed_by_username", {
+      length: 64,
+    }),
+    statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
     createdByUserId: uuid("created_by_user_id").references(() => users.id),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -367,7 +392,12 @@ export const notifications = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [uniqueIndex("notifications_number_uidx").on(table.number)],
+  (table) => [
+    uniqueIndex("notifications_number_uidx").on(table.number),
+    uniqueIndex("notifications_tenant_kind_period_active_uidx")
+      .on(table.tenantId, table.kind, table.periodYear, table.periodMonth)
+      .where(sql`${table.status} <> 'anulada'`),
+  ],
 );
 
 export const legalExpenses = pgTable("legal_expenses", {

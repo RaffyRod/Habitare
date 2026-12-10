@@ -51,6 +51,62 @@ describe("buildTenantPaymentHistory due rule", () => {
     expect(rows[0]?.late).toBe(false);
   });
 
+  it("receiptListedAmount prefers cobro.partialAmount for parcial", async () => {
+    const { receiptListedAmount } = await import("./paymentHistory");
+    expect(
+      receiptListedAmount({
+        id: "r1",
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-10-01",
+        periodYear: 2026,
+        periodMonth: 10,
+        amount: 10_000,
+        status: "parcial",
+        details: { cobro: { partialAmount: 3_000, remainingAmount: 7_000 } },
+      }),
+    ).toBe(3_000);
+    expect(
+      receiptListedAmount({
+        id: "r2",
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-10-01",
+        periodYear: 2026,
+        periodMonth: 10,
+        amount: 11_000,
+        status: "parcial",
+        details: null,
+      }),
+    ).toBe(11_000);
+  });
+
+  it("uses cobro.partialAmount for parcial balance (not full rent)", () => {
+    const rows = buildTenantPaymentHistory({
+      tenant,
+      year: 2026,
+      monthIndex: 10,
+      receipts: [
+        {
+          id: "r-partial",
+          tenantId: "t1",
+          type: "alquiler",
+          issueDate: "2026-12-10",
+          periodYear: 2026,
+          periodMonth: 11,
+          amount: 10000,
+          status: "parcial",
+          details: { cobro: { partialAmount: 6000, remainingAmount: 4000 } },
+        },
+      ],
+    });
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe("Parcial");
+    expect(rows[0]?.amountValue).toBe(6000);
+    expect(rows[0]?.balanceValue).toBe(4000);
+  });
+
   it("marks Nov rent paid Dec 6 as late", () => {
     const rows = buildTenantPaymentHistory({
       tenant,

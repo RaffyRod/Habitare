@@ -18,7 +18,8 @@ export type AuditEntityType =
   | "legal_expense"
   | "employee"
   | "employee_vacation"
-  | "settings";
+  | "settings"
+  | "notification";
 
 export type AuditLogEntry = {
   id: string;

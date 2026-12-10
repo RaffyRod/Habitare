@@ -16,13 +16,19 @@ export type NotificationPrintInput = {
   tenantName: string;
   unitAddress: string;
   contractDateText: string;
-  /** Used when kind === aumento */
+  /** Used when kind === aumento | mora */
   percent: number;
   currentAmountText: string;
   newAmountText: string;
   effectiveDateText: string;
   /** Optional vacate-by date for desalojo (placeholder template). */
   vacateByDateText?: string;
+  /** Mora-specific fields */
+  periodLabelText?: string;
+  dueDateText?: string;
+  daysLateText?: string;
+  moraAmountText?: string;
+  totalDueText?: string;
 };
 
 function esc(value: string): string {
@@ -210,6 +216,46 @@ export function buildNotificationPrintHtml(
   <p class="note">
     Texto modelo provisional — el contenido legal definitivo de desalojo se
     cargará en una versión posterior.
+  </p>`;
+    return letterShell(input, title, body);
+  }
+
+  if (input.kind === "mora") {
+    const title = "NOTIFICACIÓN FORMAL DE ATRASO DE PAGO (MORA)";
+    const pct = String(input.percent);
+    const body = `
+  <p><strong>Asunto:</strong> Aviso de mora por alquiler vencido</p>
+  <p>Distinguido(a) señor(a):</p>
+  <p>
+    Por medio de la presente, quien suscribe, ${esc(input.landlordName)},
+    en su calidad de propietario(a) y arrendador(a) del inmueble ubicado en
+    ${esc(input.unitAddress)}, le notifica formalmente el atraso en el pago del
+    alquiler correspondiente al período de
+    <strong>${esc(input.periodLabelText || "—")}</strong>, en relación con el
+    Contrato de Alquiler suscrito entre las partes en fecha
+    <strong>${esc(input.contractDateText)}</strong>.
+  </p>
+  <p>
+    La fecha de pago pactada para dicho período venció el día
+    <strong>${esc(input.dueDateText || "—")}</strong>. A la fecha de esta
+    notificación han transcurrido
+    <strong>${esc(input.daysLateText || "—")}</strong> de atraso (umbral: 5 días),
+    sin que conste el cobro del alquiler mensual ascendente a RD$<strong>${esc(
+      input.currentAmountText,
+    )}</strong>. Conforme a la configuración vigente, se aplica un cargo por
+    mora del <strong>${esc(pct)}%</strong> (RD$<strong>${esc(
+      input.moraAmountText || "0.00",
+    )}</strong>), por lo que el total a regularizar asciende a RD$<strong>${esc(
+      input.totalDueText || input.newAmountText,
+    )}</strong>.
+  </p>
+  <p>
+    Se requiere proceder al pago total de la suma adeudada a la mayor brevedad.
+    Las demás cláusulas del contrato permanecen vigentes.
+  </p>
+  <p>
+    La presente se emite bajo principios de buena fe contractual y fuerza
+    obligatoria de los contratos del derecho dominicano.
   </p>`;
     return letterShell(input, title, body);
   }
