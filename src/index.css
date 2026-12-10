@@ -48,7 +48,8 @@
   --ink: #f3f8f5;
   /* Was #9aaba2 / #c5d6cc — keep secondary text clearly readable on #101a16. */
   --muted: #d7e6de;
-  --line: #3d5248;
+  /* Stronger borders for dense tables / panels in dark. */
+  --line: #5a7368;
   --surface: #101a16;
   --surface-muted: #15201b;
   --field: #15201b;
@@ -263,13 +264,15 @@ input[type="range"]::-moz-range-thumb,
   border: 1px solid color-mix(in srgb, #fff 14%, transparent);
 }
 .dashboard-cobrado__value {
-  font-size: clamp(2.4rem, 1.6rem + 2.8vw, 3.5rem);
+  font-size: clamp(1.85rem, 1.15rem + 2.1vw, 3.25rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: #fff;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
-  word-break: break-word;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
 }
 .dashboard-cobrado__link {
   display: inline-flex;
@@ -301,13 +304,16 @@ input[type="range"]::-moz-range-thumb,
   border: 1px solid color-mix(in srgb, #fff 14%, transparent);
 }
 .dashboard-pending-collect__value {
-  font-size: clamp(2.4rem, 1.6rem + 2.8vw, 3.5rem);
+  font-size: clamp(1.85rem, 1.15rem + 2.1vw, 3.25rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: #fff;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
-  word-break: break-word;
+  /* Keep RD$ … .00 on one line (avoid break after the decimal). */
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
 }
 
 /* Cobrado = 0 → Falta por cobrar en rojo (total esperado) + blanco brillante */
@@ -1120,7 +1126,7 @@ input[type="range"]::-moz-range-thumb,
   color: #ffffff;
 }
 .tone-pill--gain {
-  background: #059669;
+  background: #047857;
   color: #ffffff;
 }
 .tone-pill--loss {
@@ -1429,6 +1435,15 @@ input[type="range"]::-moz-range-thumb,
 .ganancias-table th,
 .ganancias-table td {
   text-align: left;
+}
+
+[data-theme="dark"] table tbody tr {
+  border-color: var(--line);
+}
+
+[data-theme="dark"] .ganancias-table th,
+[data-theme="dark"] .ganancias-table td {
+  border-color: var(--line);
 }
 
 /* Recibo / PDF preview: siempre claro para máxima legibilidad al imprimir */

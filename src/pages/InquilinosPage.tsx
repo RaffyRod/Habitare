@@ -21,13 +21,18 @@ import { UnitsAdminSection } from "../components/UnitsAdminSection";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
+import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
-import { canManageUsers, userHas } from "../lib/auth";
+import { canManageUsers, canPrintReceipts, userHas } from "../lib/auth";
 import {
   formatReminderStartLabel,
   loadReminderStartHour,
 } from "../lib/collectionReminders";
 import { paginateItems } from "../lib/tablePagination";
+import {
+  parseRentRecurrence,
+  type RentRecurrence,
+} from "../lib/rentRecurrence";
 import { parseTenantCsv } from "../lib/tenantCsv";
 import type { TenantDto } from "../types/tenant";
 
@@ -38,6 +43,9 @@ type TenantForm = {
   phone: string;
   rentAmount: string;
   paymentDay: string;
+  rentRecurrence: RentRecurrence;
+  billingMonth: string;
+  rentStartsOn: string;
   contractExpiresOn: string;
 };
 
@@ -48,6 +56,9 @@ const emptyForm = (): TenantForm => ({
   phone: "",
   rentAmount: "0",
   paymentDay: "5",
+  rentRecurrence: "monthly",
+  billingMonth: String(new Date().getMonth() + 1),
+  rentStartsOn: new Date().toISOString().slice(0, 10),
   contractExpiresOn: "",
 });
 
@@ -59,6 +70,13 @@ function fromTenant(t: TenantDto): TenantForm {
     phone: t.phone ?? "",
     rentAmount: String(t.rentAmount),
     paymentDay: String(t.paymentDay),
+    rentRecurrence: parseRentRecurrence(t.rentRecurrence),
+    billingMonth: String(t.billingMonth ?? new Date().getMonth() + 1),
+    rentStartsOn:
+      t.rentStartsOn ??
+      (t.createdAt
+        ? t.createdAt.slice(0, 10)
+        : new Date().toISOString().slice(0, 10)),
     contractExpiresOn: t.contractExpiresOn ?? "",
   };
 }
@@ -70,6 +88,7 @@ export function InquilinosPage() {
   const isAdmin = canManageUsers(user);
   const canCreate = userHas(user, "tenants.create");
   const canEdit = userHas(user, "tenants.update");
+  const canReceipt = canPrintReceipts(user);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [tenants, setTenants] = useState<TenantDto[]>([]);
@@ -269,6 +288,7 @@ export function InquilinosPage() {
     if (!token) return;
     setBusy(true);
     setError(null);
+    const rentRecurrence = parseRentRecurrence(form.rentRecurrence);
     const body = {
       section: form.section,
       apartment: form.apartment,
@@ -276,6 +296,10 @@ export function InquilinosPage() {
       phone: form.phone || null,
       rentAmount: Number(form.rentAmount),
       paymentDay: Number(form.paymentDay),
+      rentRecurrence,
+      billingMonth:
+        rentRecurrence === "annual" ? Number(form.billingMonth) || 1 : null,
+      rentStartsOn: form.rentStartsOn || null,
       contractExpiresOn: form.contractExpiresOn || null,
     };
     if (editingId) {
@@ -453,7 +477,7 @@ export function InquilinosPage() {
                 “{query}”
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setQuery("")}
                 >
                   ×
@@ -465,7 +489,7 @@ export function InquilinosPage() {
                 {t("pages.tenants.fieldSection")} {section}
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setSection("all")}
                 >
                   ×
@@ -479,7 +503,7 @@ export function InquilinosPage() {
                   : t("pages.tenants.withoutContract")}
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setContract("all")}
                 >
                   ×
@@ -497,7 +521,9 @@ export function InquilinosPage() {
             ) : null}
             <span className="text-xs text-[var(--muted)]">
               {tenants.length} total · {filtered.length} visible
-              {activeFilters ? ` · ${activeFilters} filtros` : ""}
+              {activeFilters
+                ? ` · ${t("pages.tenants.activeFiltersCount", { n: activeFilters })}`
+                : ""}
             </span>
           </div>
 
@@ -563,7 +589,29 @@ export function InquilinosPage() {
                       {tenant.rentAmount.toLocaleString("es-DO")}
                     </td>
                     <td className="px-3 py-3 text-left tabular-nums">
-                      {tenant.paymentDay}
+                      <span className="block">{tenant.paymentDay}</span>
+                      <span className="block text-[0.7rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                        {parseRentRecurrence(tenant.rentRecurrence) === "annual"
+                          ? t("pages.tenants.recurrenceAnnual")
+                          : t("pages.tenants.recurrenceMonthly")}
+                      </span>
+                      {parseRentRecurrence(tenant.rentRecurrence) ===
+                        "annual" && tenant.billingMonth != null ? (
+                        <span className="block text-[0.68rem] font-medium text-[var(--muted)]">
+                          {t("pages.tenants.listBillingMonth", {
+                            month: t(
+                              `common.month.${tenant.billingMonth}` as MessageKey,
+                            ),
+                          })}
+                        </span>
+                      ) : null}
+                      {tenant.rentStartsOn ? (
+                        <span className="block text-[0.68rem] font-medium text-[var(--muted)]">
+                          {t("pages.tenants.listRentStartsOn", {
+                            date: tenant.rentStartsOn,
+                          })}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
                       {tenant.contractExpiresOn
@@ -594,7 +642,7 @@ export function InquilinosPage() {
                       </StatusPill>
                     </td>
                     <td className="px-3 py-3 text-left whitespace-nowrap">
-                      {tenant.isActive ? (
+                      {tenant.isActive && canReceipt ? (
                         <Link
                           to={`/recibo?tenantId=${tenant.id}`}
                           className="btn-table mr-2 inline-flex"
@@ -933,9 +981,25 @@ export function InquilinosPage() {
                     setForm((p) => ({ ...p, section: e.target.value }))
                   }
                 >
-                  {["A", "B", "C", "D", "E", "F"].map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
+                  {[
+                    ...new Set([
+                      "A",
+                      "B",
+                      "C",
+                      "D",
+                      "E",
+                      "F",
+                      ...tenants.map((t) => t.section),
+                      form.section,
+                    ]),
+                  ]
+                    .filter(Boolean)
+                    .sort((a, b) => a.localeCompare(b, "es"))
+                    .map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
                 </select>
               </Field>
               <Field label={t("pages.tenants.fieldApartment")} htmlFor="t-apt">
@@ -978,6 +1042,25 @@ export function InquilinosPage() {
 
           <FormSection title={t("pages.tenants.sectionContract")}>
             <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-3">
+              <Field
+                label={t("pages.tenants.fieldRentStartsOn")}
+                htmlFor="t-rent-start"
+                hint={t("pages.tenants.fieldRentStartsOnHint")}
+              >
+                <input
+                  id="t-rent-start"
+                  type="date"
+                  className={inputClassName()}
+                  value={form.rentStartsOn}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      rentStartsOn: e.target.value,
+                    }))
+                  }
+                  required
+                />
+              </Field>
               <Field label={t("pages.tenants.fieldExpiration")} htmlFor="t-exp">
                 <input
                   id="t-exp"
@@ -1019,6 +1102,71 @@ export function InquilinosPage() {
                   required
                 />
               </Field>
+            </div>
+            <div className="mt-4 grid grid-cols-1 items-start gap-4 sm:grid-cols-3">
+              <Field
+                label={t("pages.tenants.fieldRecurrence")}
+                htmlFor="t-recurrence"
+              >
+                <select
+                  id="t-recurrence"
+                  className={selectClassName()}
+                  value={form.rentRecurrence}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      rentRecurrence: parseRentRecurrence(e.target.value),
+                    }))
+                  }
+                >
+                  <option value="monthly">
+                    {t("pages.tenants.recurrenceMonthly")}
+                  </option>
+                  <option value="annual">
+                    {t("pages.tenants.recurrenceAnnual")}
+                  </option>
+                </select>
+              </Field>
+              {form.rentRecurrence === "annual" ? (
+                <Field
+                  label={t("pages.tenants.fieldBillingMonth")}
+                  htmlFor="t-billing-month"
+                >
+                  <select
+                    id="t-billing-month"
+                    className={selectClassName()}
+                    value={form.billingMonth}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        billingMonth: e.target.value,
+                      }))
+                    }
+                    required
+                  >
+                    {(
+                      [
+                        [1, "pages.tenants.month.1"],
+                        [2, "pages.tenants.month.2"],
+                        [3, "pages.tenants.month.3"],
+                        [4, "pages.tenants.month.4"],
+                        [5, "pages.tenants.month.5"],
+                        [6, "pages.tenants.month.6"],
+                        [7, "pages.tenants.month.7"],
+                        [8, "pages.tenants.month.8"],
+                        [9, "pages.tenants.month.9"],
+                        [10, "pages.tenants.month.10"],
+                        [11, "pages.tenants.month.11"],
+                        [12, "pages.tenants.month.12"],
+                      ] as const
+                    ).map(([m, key]) => (
+                      <option key={m} value={String(m)}>
+                        {t(key)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
             </div>
           </FormSection>
 

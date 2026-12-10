@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import {
   DashboardPeriodMeta,
   type DashboardPeriod,
@@ -49,6 +49,7 @@ type AptRow = {
   section: string;
   apartment: string;
   tenantName: string;
+  tenantId?: string | null;
   isActive?: boolean;
   income: number;
   maint: number;
@@ -122,6 +123,7 @@ export function GananciasPage() {
   const { t } = useLocale();
   const toast = useToast();
   const canView = userHas(user, "pages.ganancias");
+  const canGenerateReceipt = userHas(user, "receipts.generate");
 
   const now = useMemo(() => new Date(), []);
   const [mode, setMode] = useState<"month" | "year">("month");
@@ -402,6 +404,13 @@ export function GananciasPage() {
       true,
     );
   }, [aptFilterActive, report, scopeApts]);
+
+  /** Hero pending rent = sum of active apt shortfalls (not expense-gap faltante). */
+  const rentPending = useMemo(
+    () => scopeApts.reduce((sum, row) => sum + row.faltante, 0),
+    [scopeApts],
+  );
+
   const periodLabel =
     mode === "year"
       ? `${t("common.year")} ${year}`
@@ -421,6 +430,78 @@ export function GananciasPage() {
       <PageHeader
         title={t("pages.earnings.title")}
         description={t("pages.earnings.description", { period: periodLabel })}
+        actions={
+          <BtnGhost
+            type="button"
+            data-testid="ganancias-export-csv"
+            onClick={() => {
+              if (!structure) {
+                toast.info(t("pages.earnings.noRowsToExport"));
+                return;
+              }
+              const money = (n: number) => n.toFixed(2);
+              const headerStruct =
+                "Alcance,Cobrado,MantAptos,MantAreas,Legales,Salarios,Egresos,Neto,Ganancia,DeficitVsCobrado,AlquilerPendiente";
+              const rentPending = activeApartments.reduce(
+                (s, r) => s + r.faltante,
+                0,
+              );
+              const scope =
+                mode === "year"
+                  ? String(year)
+                  : `${year}-${String(month).padStart(2, "0")}`;
+              const structLine = [
+                scope,
+                money(structure.income),
+                money(structure.maintApts),
+                money(structure.maintAreas),
+                money(structure.legal),
+                money(structure.salaries ?? 0),
+                money(structure.egresos),
+                money(structure.net),
+                money(structure.gain),
+                money(structure.faltante),
+                money(rentPending),
+              ].join(",");
+              const headerApt =
+                "Seccion,Apto,Inquilino,Activo,Cobrado,Mant,Legales,Egresos,Neto,Ganancia,AlquilerPendiente";
+              const aptLines = scopeApts.map((r) =>
+                [
+                  r.section,
+                  r.apartment,
+                  `"${r.tenantName.replace(/"/g, '""')}"`,
+                  r.isActive === false ? "0" : "1",
+                  money(r.income),
+                  money(r.maint),
+                  money(r.legal),
+                  money(r.egresos),
+                  money(r.net),
+                  money(r.gain),
+                  money(r.faltante),
+                ].join(","),
+              );
+              const csv = [
+                headerStruct,
+                structLine,
+                "",
+                headerApt,
+                ...aptLines,
+              ].join("\n");
+              const blob = new Blob([csv], {
+                type: "text/csv;charset=utf-8",
+              });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `habitare-contabilidad-${scope}.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
+              toast.success(t("pages.earnings.csvExported"));
+            }}
+          >
+            {t("pages.earnings.exportCsv")}
+          </BtnGhost>
+        }
       />
 
       <Panel className="relative z-20 mb-4 overflow-visible">
@@ -583,15 +664,29 @@ export function GananciasPage() {
 
           <section className="ganancias-hero ganancias-hero--gap rounded-2xl p-5 shadow-soft">
             <h2 className="text-base font-extrabold tracking-wide">
-              {t("pages.earnings.faltanteTitle")}
+              {t("pages.earnings.colFaltante")}
             </h2>
             <p
               className="ganancias-hero__value font-brand mt-2"
               data-testid="ganancias-faltante"
-              data-value={structure.faltante.toFixed(2)}
+              data-value={rentPending.toFixed(2)}
             >
-              {formatRd(structure.faltante)}
+              {formatRd(rentPending)}
             </p>
+            <p className="ganancias-hero__sub mt-2 text-sm font-semibold text-[var(--muted)]">
+              {t("pages.earnings.colFaltanteHint")}
+            </p>
+            {structure.faltante > 0 ? (
+              <p
+                className="mt-2 text-sm font-bold tabular-nums"
+                data-testid="ganancias-expense-gap"
+                data-value={structure.faltante.toFixed(2)}
+                title={t("pages.earnings.faltanteHint")}
+              >
+                {t("pages.earnings.faltanteTitle")}:{" "}
+                {formatRd(structure.faltante)}
+              </p>
+            ) : null}
           </section>
         </div>
       ) : null}
@@ -773,7 +868,9 @@ export function GananciasPage() {
                           {row.tenantName}
                         </strong>
                         <span className="text-xs text-[var(--muted)]">
-                          Unidad {row.section}
+                          {t("pages.earnings.unitLabel", {
+                            unit: `${row.section}${row.apartment}`,
+                          })}
                           {row.apartment}
                         </span>
                       </div>
@@ -803,7 +900,11 @@ export function GananciasPage() {
                   <td className="px-3 py-2.5">
                     <span
                       className={`tone-pill tabular-nums ${
-                        row.gain > 0 ? "tone-pill--gain" : "tone-pill--loss"
+                        row.gain > 0
+                          ? "tone-pill--gain"
+                          : row.gain < 0
+                            ? "tone-pill--loss"
+                            : "tone-pill--neutral"
                       }`}
                       data-testid={`ganancias-apt-gain-${row.section}${row.apartment}`}
                       data-value={row.gain.toFixed(2)}
@@ -813,17 +914,34 @@ export function GananciasPage() {
                     </span>
                   </td>
                   <td className="px-3 py-2.5">
-                    <span
-                      className={`tone-pill tabular-nums ${
-                        row.faltante > 0
-                          ? "tone-pill--loss"
-                          : "tone-pill--neutral"
-                      }`}
-                      data-testid={`ganancias-apt-faltante-${row.section}${row.apartment}`}
-                      data-value={row.faltante.toFixed(2)}
-                    >
-                      {formatRd(row.faltante)}
-                    </span>
+                    {canGenerateReceipt && row.tenantId && mode === "month" ? (
+                      <Link
+                        to={`/recibo?tenantId=${row.tenantId}&year=${year}&month=${month}`}
+                        className={`tone-pill tabular-nums cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                          row.faltante > 0
+                            ? "tone-pill--loss"
+                            : "tone-pill--neutral"
+                        }`}
+                        title={t("pages.earnings.goToReceiptTooltip")}
+                        aria-label={t("pages.earnings.goToReceiptTooltip")}
+                        data-testid={`ganancias-apt-faltante-${row.section}${row.apartment}`}
+                        data-value={row.faltante.toFixed(2)}
+                      >
+                        {formatRd(row.faltante)}
+                      </Link>
+                    ) : (
+                      <span
+                        className={`tone-pill tabular-nums ${
+                          row.faltante > 0
+                            ? "tone-pill--loss"
+                            : "tone-pill--neutral"
+                        }`}
+                        data-testid={`ganancias-apt-faltante-${row.section}${row.apartment}`}
+                        data-value={row.faltante.toFixed(2)}
+                      >
+                        {formatRd(row.faltante)}
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

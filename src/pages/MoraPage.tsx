@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  DashboardPeriodMeta,
+  type DashboardPeriod,
+} from "../components/DashboardPeriodMeta";
 import { RowActionsMenu } from "../components/RowActionsMenu";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -7,7 +11,11 @@ import { apiRequest } from "../lib/api";
 import { isPrivilegedAdmin } from "../lib/auth";
 import { loadBranding, loadStoredLogoDataUrl } from "../lib/brandingStorage";
 import { landlordIdLabel, loadLandlordProfile } from "../lib/landlordProfile";
-import { loadBillingCollectionMode } from "../lib/billingPeriod";
+import {
+  getDefaultBillingPeriod,
+  loadBillingCollectionMode,
+  shiftBillingPeriod,
+} from "../lib/billingPeriod";
 import {
   listMoraEligible,
   moneyPlain,
@@ -15,10 +23,7 @@ import {
 } from "../lib/moraEligibility";
 import { buildNotificationSavePath } from "../lib/notificationPath";
 import { buildNotificationPrintHtml } from "../lib/notificationPrintHtml";
-import {
-  createNotificationId,
-  MORA_STATUS_LABEL,
-} from "../lib/notificationTypes";
+import { createNotificationId } from "../lib/notificationTypes";
 import {
   dueDateForPeriod,
   dueDateInCalendarMonth,
@@ -46,6 +51,10 @@ type TenantDto = {
   paymentDay: number;
   isActive: boolean;
   contractStart: string | null;
+  rentRecurrence?: "monthly" | "annual" | null;
+  billingMonth?: number | null;
+  rentStartsOn?: string | null;
+  createdAt?: string | null;
 };
 
 type ReceiptDto = {
@@ -119,7 +128,25 @@ export function MoraPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
+  const [period, setPeriod] = useState<DashboardPeriod>(() =>
+    getDefaultBillingPeriod(new Date(), billingMode),
+  );
+  const [collectConfirmId, setCollectConfirmId] = useState<string | null>(null);
   const PAGE_SIZE = 10;
+
+  const availablePeriods = useMemo(() => {
+    const items: DashboardPeriod[] = [];
+    let cursor = getDefaultBillingPeriod(new Date(), billingMode);
+    for (let i = 0; i < 24; i++) {
+      items.push(cursor);
+      cursor = shiftBillingPeriod(cursor, -1);
+    }
+    return items;
+  }, [billingMode]);
+
+  useEffect(() => {
+    setPeriod(getDefaultBillingPeriod(new Date(), billingMode));
+  }, [billingMode]);
 
   async function reload() {
     if (!token) return;
@@ -152,8 +179,10 @@ export function MoraPage() {
         notifications: moras,
         moraPercent,
         billingMode,
+        periodYear: period.year,
+        periodMonth: period.month,
       }),
-    [tenants, receipts, moras, moraPercent, billingMode],
+    [tenants, receipts, moras, moraPercent, billingMode, period],
   );
 
   const tenantById = useMemo(() => {
@@ -166,6 +195,9 @@ export function MoraPage() {
     const qq = q.trim().toLowerCase();
     return moras
       .filter((n) => {
+        if (n.periodYear !== period.year || n.periodMonth !== period.month) {
+          return false;
+        }
         if (statusFilter && n.status !== statusFilter) return false;
         if (!qq) return true;
         const t = tenantById.get(n.tenantId);
@@ -174,7 +206,7 @@ export function MoraPage() {
         return hay.includes(qq);
       })
       .sort((a, b) => b.issueDate.localeCompare(a.issueDate));
-  }, [moras, statusFilter, q, tenantById]);
+  }, [moras, statusFilter, q, tenantById, period]);
 
   const pages = Math.max(1, Math.ceil(filteredMoras.length / PAGE_SIZE));
   const pageRows = filteredMoras.slice(
@@ -242,7 +274,7 @@ export function MoraPage() {
       effectiveDateText: fmtLocaleDate(today, intlLocale),
       periodLabelText: monthLabel(row.periodYear, row.periodMonth, intlLocale),
       dueDateText: fmtLocaleDate(row.dueIso, intlLocale),
-      daysLateText: `${row.daysLate} días`,
+      daysLateText: t("pages.mora.daysLate", { days: row.daysLate }),
       moraAmountText: moneyPlain(row.moraAmount),
       totalDueText: moneyPlain(total),
     });
@@ -253,6 +285,7 @@ export function MoraPage() {
       monthIndex: row.periodMonth - 1,
       year: row.periodYear,
       notificationId,
+      locale,
     });
 
     const result = await printReceiptHtml(html, {
@@ -346,7 +379,14 @@ export function MoraPage() {
     });
     await reload();
     toast.success(
-      t("pages.mora.statusToast", { status: MORA_STATUS_LABEL[status] }),
+      t("pages.mora.statusToast", {
+        status:
+          status === "emitida"
+            ? t("pages.mora.statusEmitida")
+            : status === "cobrada"
+              ? t("pages.mora.statusCobrada")
+              : t("pages.mora.statusDesestimada"),
+      }),
     );
   }
 
@@ -379,11 +419,19 @@ export function MoraPage() {
     }
   }
 
+  const periodMoras = useMemo(
+    () =>
+      moras.filter(
+        (m) => m.periodYear === period.year && m.periodMonth === period.month,
+      ),
+    [moras, period],
+  );
+
   const kpis = {
     elegibles: elegibles.filter((e) => !e.existingNotificationId).length,
-    emitidas: moras.filter((m) => m.status === "emitida").length,
-    cobradas: moras.filter((m) => m.status === "cobrada").length,
-    desestimadas: moras.filter((m) => m.status === "desestimada").length,
+    emitidas: periodMoras.filter((m) => m.status === "emitida").length,
+    cobradas: periodMoras.filter((m) => m.status === "cobrada").length,
+    desestimadas: periodMoras.filter((m) => m.status === "desestimada").length,
   };
 
   return (
@@ -399,7 +447,24 @@ export function MoraPage() {
 
       <Panel>
         <PanelHead title={t("pages.mora.configTitle")} />
-        <PanelBody className="grid gap-3 sm:grid-cols-[140px_1fr_auto] sm:items-end">
+        <PanelBody className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_140px_1fr_auto] sm:items-end">
+          <div
+            className="grid min-w-0 content-start gap-1.5"
+            data-testid="mora-period-meta"
+          >
+            <span className="field-label min-h-[1.4rem]">
+              {t("pages.mora.periodLabel")}
+            </span>
+            <DashboardPeriodMeta
+              className="!mt-0 h-10"
+              period={period}
+              onChange={(next) => {
+                setPeriod(next);
+                setPage(1);
+              }}
+              availablePeriods={availablePeriods}
+            />
+          </div>
           <Field label={t("pages.mora.percentLabel")} htmlFor="mora-pct">
             <input
               id="mora-pct"
@@ -559,10 +624,10 @@ export function MoraPage() {
               }}
             >
               <option value="">{t("pages.mora.filterAll")}</option>
-              <option value="emitida">{MORA_STATUS_LABEL.emitida}</option>
-              <option value="cobrada">{MORA_STATUS_LABEL.cobrada}</option>
+              <option value="emitida">{t("pages.mora.statusEmitida")}</option>
+              <option value="cobrada">{t("pages.mora.statusCobrada")}</option>
               <option value="desestimada">
-                {MORA_STATUS_LABEL.desestimada}
+                {t("pages.mora.statusDesestimada")}
               </option>
             </select>
           </div>
@@ -634,7 +699,11 @@ export function MoraPage() {
                                 : "bg-[#4b5563]"
                           }`}
                         >
-                          {MORA_STATUS_LABEL[status]}
+                          {status === "emitida"
+                            ? t("pages.mora.statusEmitida")
+                            : status === "cobrada"
+                              ? t("pages.mora.statusCobrada")
+                              : t("pages.mora.statusDesestimada")}
                         </span>
                       </td>
                       <td className="px-3 py-2.5">{referencia}</td>
@@ -646,8 +715,7 @@ export function MoraPage() {
                               {
                                 id: "cobrada",
                                 label: t("pages.mora.markCollected"),
-                                onSelect: () =>
-                                  void patchStatus(n.id, "cobrada"),
+                                onSelect: () => setCollectConfirmId(n.id),
                               },
                               ...(canAdmin
                                 ? [
@@ -768,6 +836,33 @@ export function MoraPage() {
             {t("pages.mora.confirm")}
           </BtnPrimary>
           <BtnGhost type="button" onClick={() => setAuthOpen(false)}>
+            {t("common.cancel")}
+          </BtnGhost>
+        </div>
+      </Modal>
+
+      <Modal
+        open={collectConfirmId != null}
+        onClose={() => setCollectConfirmId(null)}
+        title={t("pages.mora.confirmCollectedTitle")}
+      >
+        <p className="mb-3 text-sm text-[var(--muted)]">
+          {t("pages.mora.confirmCollectedHint")}
+        </p>
+        <div className="mt-4 flex gap-2">
+          <BtnPrimary
+            type="button"
+            data-testid="mora-confirm-collected"
+            onClick={() => {
+              if (!collectConfirmId) return;
+              const id = collectConfirmId;
+              setCollectConfirmId(null);
+              void patchStatus(id, "cobrada");
+            }}
+          >
+            {t("pages.mora.confirmCollected")}
+          </BtnPrimary>
+          <BtnGhost type="button" onClick={() => setCollectConfirmId(null)}>
             {t("common.cancel")}
           </BtnGhost>
         </div>

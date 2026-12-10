@@ -41,8 +41,9 @@ test.describe("Ganancias", () => {
       page.getByRole("heading", { name: "Total egresos" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Déficit vs cobrado" }),
+      page.getByRole("heading", { name: "Alquiler pendiente" }),
     ).toBeVisible();
+    await expect(page.getByTestId("ganancias-faltante")).toBeVisible();
     await expect(page.getByText("Mant. aptos").first()).toBeVisible();
     await expect(page.getByText("Mant. áreas").first()).toBeVisible();
     await expect(page.getByText("Legales").first()).toBeVisible();
@@ -86,8 +87,9 @@ test.describe("Ganancias", () => {
       page.getByRole("heading", { name: "Ganancia neta" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Déficit vs cobrado" }),
+      page.getByRole("heading", { name: "Alquiler pendiente" }),
     ).toBeVisible();
+    await expect(page.getByTestId("ganancias-faltante")).toBeVisible();
   });
 
   test("positivo: calendario de periodo vuelve en alcance Mes", async ({
@@ -163,7 +165,7 @@ test.describe("Ganancias", () => {
     await loginAsAdmin(page);
     await goTo(page, "/ganancias");
     await selectGananciasPeriod(page, seeded.year, seeded.month);
-    await expectStructureOnPage(page, after.structure);
+    await expectStructureOnPage(page, after.structure, after.apartments);
     await expectChartMatchesMonthly(page, after.monthly);
 
     const aptKey = `${seeded.section}${seeded.apartment}`;
@@ -210,7 +212,11 @@ test.describe("Ganancias", () => {
     await loginAsAdmin(page);
     await goTo(page, "/ganancias");
     await selectGananciasPeriod(page, seeded.year, seeded.month);
-    await expectStructureOnPage(page, seeded.after.structure);
+    await expectStructureOnPage(
+      page,
+      seeded.after.structure,
+      seeded.after.apartments,
+    );
 
     const extraIncome = 3_500.75;
     const isoDay = `${seeded.year}-${String(seeded.month).padStart(2, "0")}-20`;
@@ -263,7 +269,11 @@ test.describe("Ganancias", () => {
       seeded.month,
       refreshed.structure.income,
     );
-    await expectStructureOnPage(page, refreshed.structure);
+    await expectStructureOnPage(
+      page,
+      refreshed.structure,
+      refreshed.apartments,
+    );
     await expectChartMatchesMonthly(page, refreshed.monthly);
     await expect(
       page.getByTestId(`ganancias-bar-income-${seeded.month}`),

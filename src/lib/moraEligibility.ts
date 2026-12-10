@@ -1,6 +1,7 @@
 import type { BillingCollectionMode } from "./billingPeriod";
 import { getDefaultBillingPeriod } from "./billingPeriod";
 import { dueDateForPeriod, dueDateInCalendarMonth } from "./paymentHistory";
+import { isRentDueInMonth, type RentRecurrence } from "./rentRecurrence";
 
 export type MoraTenantLike = {
   id: string;
@@ -10,6 +11,10 @@ export type MoraTenantLike = {
   rentAmount: number;
   paymentDay: number;
   isActive: boolean;
+  rentRecurrence?: RentRecurrence | null;
+  billingMonth?: number | null;
+  rentStartsOn?: string | null;
+  createdAt?: string | null;
   contractStart?: string | null;
 };
 
@@ -93,6 +98,9 @@ export function listMoraEligible(input: {
   minDaysLate?: number;
   /** Defaults to next_month (previous calendar month + due M+1). */
   billingMode?: BillingCollectionMode;
+  /** Manual period override (1–12). Defaults to billing default for today. */
+  periodYear?: number;
+  periodMonth?: number;
 }): MoraEligibleRow[] {
   const today = input.todayIso ?? new Date().toISOString().slice(0, 10);
   const minDays = input.minDaysLate ?? 5;
@@ -101,13 +109,14 @@ export function listMoraEligible(input: {
   const rows: MoraEligibleRow[] = [];
 
   const todayDate = new Date(`${today}T12:00:00`);
-  const period = getDefaultBillingPeriod(todayDate, mode);
-  const periodYear = period.year;
-  const periodMonth = period.month;
+  const defaultPeriod = getDefaultBillingPeriod(todayDate, mode);
+  const periodYear = input.periodYear ?? defaultPeriod.year;
+  const periodMonth = input.periodMonth ?? defaultPeriod.month;
   const periodMonthIndex = periodMonth - 1;
 
   for (const tenant of input.tenants) {
     if (!tenant.isActive) continue;
+    if (!isRentDueInMonth(tenant, periodMonth, periodYear)) continue;
     const paymentDay = tenant.paymentDay || 5;
     const dueIso =
       mode === "same_month"
@@ -116,15 +125,17 @@ export function listMoraEligible(input: {
     const daysLate = dayDiff(dueIso, today);
     if (daysLate < minDays) continue;
 
-    const paid = input.receipts.some(
+    // Only full alquiler payment clears mora. Parcial / pendiente / depósito
+    // leave the tenant eligible (still owes rent for the period).
+    const paidInFull = input.receipts.some(
       (r) =>
         r.tenantId === tenant.id &&
         r.periodYear === periodYear &&
         r.periodMonth === periodMonth &&
         (r.type == null || r.type === "alquiler") &&
-        (r.status === "pagado" || r.status === "parcial"),
+        r.status === "pagado",
     );
-    if (paid) continue;
+    if (paidInFull) continue;
 
     // Any active mora (incl. desestimada) blocks Generar — re-emit only via ACL.
     const existing = input.notifications.find(

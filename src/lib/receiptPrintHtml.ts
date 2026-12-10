@@ -4,6 +4,18 @@ export type ReceiptPrintLine = {
   amountFormatted: string;
 };
 
+export type ReceiptPrintMetaLabels = {
+  amountWords: string;
+  payMethod: string;
+  status: string;
+  remaining: string;
+  bankRef: string;
+  notes: string;
+  property: string;
+  propertyPeriod: string;
+  headingPayment: string;
+};
+
 export type ReceiptPrintModel = {
   logoSrc: string;
   receiptType: string;
@@ -24,11 +36,14 @@ export type ReceiptPrintModel = {
   payStatus: string;
   bankRef: string;
   notes: string;
+  /** Remaining balance for partial payments (shown under Estado). */
+  remainingFormatted?: string;
   /** When false, only landlord signature line is printed (default). */
   includeTenantSignature?: boolean;
   documentKind?: "payment" | "deposit";
   legalText?: string;
   headingOverride?: string;
+  metaLabels?: Partial<ReceiptPrintMetaLabels>;
 };
 
 /**
@@ -50,9 +65,22 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     ? `<img class="logo" src="${escapeAttr(logoSrc)}" alt="Logo" />`
     : "";
 
+  const labels: ReceiptPrintMetaLabels = {
+    amountWords: model.metaLabels?.amountWords ?? "Cantidad en letras",
+    payMethod: model.metaLabels?.payMethod ?? "Método de pago",
+    status: model.metaLabels?.status ?? "Estado",
+    remaining: model.metaLabels?.remaining ?? "Pendiente",
+    bankRef: model.metaLabels?.bankRef ?? "Banco / referencia",
+    notes: model.metaLabels?.notes ?? "Observaciones",
+    property: model.metaLabels?.property ?? "Inmueble",
+    propertyPeriod: model.metaLabels?.propertyPeriod ?? "Inmueble y período",
+    headingPayment:
+      model.metaLabels?.headingPayment ?? "Recibo de pago de {type}",
+  };
+
   const amountWords = model.amountWords.trim();
   const wordsBlock = amountWords
-    ? `<p class="words"><span>Cantidad en letras</span>${escapeHtml(amountWords)}</p>`
+    ? `<p class="words"><span>${escapeHtml(labels.amountWords)}</span>${escapeHtml(amountWords)}</p>`
     : "";
 
   const payMethod = model.payMethod.trim();
@@ -62,22 +90,28 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   const metaParts: string[] = [];
   if (payMethod) {
     metaParts.push(
-      `<div><dt>Método de pago</dt><dd>${escapeHtml(payMethod)}</dd></div>`,
+      `<div><dt>${escapeHtml(labels.payMethod)}</dt><dd>${escapeHtml(payMethod)}</dd></div>`,
     );
   }
   if (payStatus) {
     metaParts.push(
-      `<div><dt>Estado</dt><dd>${escapeHtml(payStatus)}</dd></div>`,
+      `<div><dt>${escapeHtml(labels.status)}</dt><dd>${escapeHtml(payStatus)}</dd></div>`,
+    );
+  }
+  const remainingFormatted = model.remainingFormatted?.trim() ?? "";
+  if (remainingFormatted) {
+    metaParts.push(
+      `<div><dt>${escapeHtml(labels.remaining)}</dt><dd>${escapeHtml(remainingFormatted)}</dd></div>`,
     );
   }
   if (bankRef) {
     metaParts.push(
-      `<div><dt>Banco / referencia</dt><dd>${escapeHtml(bankRef)}</dd></div>`,
+      `<div><dt>${escapeHtml(labels.bankRef)}</dt><dd>${escapeHtml(bankRef)}</dd></div>`,
     );
   }
   if (notes) {
     metaParts.push(
-      `<div class="full"><dt>Observaciones</dt><dd>${escapeHtml(notes)}</dd></div>`,
+      `<div class="full"><dt>${escapeHtml(labels.notes)}</dt><dd>${escapeHtml(notes)}</dd></div>`,
     );
   }
   const metaBlock =
@@ -85,7 +119,7 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
 
   const heading =
     model.headingOverride ??
-    `Recibo de pago de ${escapeHtml(model.receiptType)}`;
+    escapeHtml(labels.headingPayment.replace("{type}", model.receiptType));
 
   const legalBlock = model.legalText
     ? `<p style="margin:0 0 8px">${escapeHtml(model.legalText)}</p>`
@@ -94,11 +128,11 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
   const isDeposit = model.documentKind === "deposit";
   const propertyBlock = isDeposit
     ? `<div class="box" style="margin-bottom:6px">
-      <strong>Inmueble</strong>
+      <strong>${escapeHtml(labels.property)}</strong>
       ${escapeHtml(model.address)}
     </div>`
     : `<div class="box" style="margin-bottom:6px">
-      <strong>Inmueble y período</strong>
+      <strong>${escapeHtml(labels.propertyPeriod)}</strong>
       ${escapeHtml(model.address)}<br/>
       ${escapeHtml(model.periodLine)}
     </div>`;
@@ -356,34 +390,54 @@ export function buildReceiptLines(input: {
   services: number;
   discount: number;
   formatAmount: (n: number) => string;
+  labels?: {
+    rentConcept?: string;
+    rentDesc?: string;
+    maintConcept?: string;
+    maintDesc?: string;
+    servicesConcept?: string;
+    servicesDesc?: string;
+    discountConcept?: string;
+    discountDesc?: string;
+  };
 }): ReceiptPrintLine[] {
   const month = input.monthLabel.toLowerCase();
+  const year = String(input.year);
+  const L = input.labels ?? {};
   const lines: ReceiptPrintLine[] = [];
   if (input.rent > 0) {
     lines.push({
-      concept: "Pago de alquiler",
-      description: `Alquiler ${month} ${input.year}`,
+      concept: L.rentConcept ?? "Pago de alquiler",
+      description: (L.rentDesc ?? "Alquiler {month} {year}")
+        .replace("{month}", month)
+        .replace("{year}", year),
       amountFormatted: input.formatAmount(input.rent),
     });
   }
   if (input.maintenance > 0) {
     lines.push({
-      concept: "Mantenimiento",
-      description: `Mantenimiento ${month} ${input.year}`,
+      concept: L.maintConcept ?? "Mantenimiento",
+      description: (L.maintDesc ?? "Mantenimiento {month} {year}")
+        .replace("{month}", month)
+        .replace("{year}", year),
       amountFormatted: input.formatAmount(input.maintenance),
     });
   }
   if (input.services > 0) {
     lines.push({
-      concept: "Servicios / mora",
-      description: `Servicios ${month} ${input.year}`,
+      concept: L.servicesConcept ?? "Servicios / mora",
+      description: (L.servicesDesc ?? "Servicios {month} {year}")
+        .replace("{month}", month)
+        .replace("{year}", year),
       amountFormatted: input.formatAmount(input.services),
     });
   }
   if (input.discount > 0) {
     lines.push({
-      concept: "Descuento",
-      description: `Descuento ${month} ${input.year}`,
+      concept: L.discountConcept ?? "Descuento",
+      description: (L.discountDesc ?? "Descuento {month} {year}")
+        .replace("{month}", month)
+        .replace("{year}", year),
       amountFormatted: `−${input.formatAmount(input.discount)}`,
     });
   }

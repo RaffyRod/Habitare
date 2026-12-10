@@ -2,7 +2,7 @@ import {
   NOTIFICATION_KIND_FILE_SLUG,
   type NotificationKind,
 } from "./notificationTypes";
-import { monthNameEs, sanitizePathSegment } from "./receiptPath";
+import { monthName, sanitizePathSegment, type PathLocale } from "./receiptPath";
 
 /**
  * Documents\Habitare\Notificaciones\{Inquilino}\{Inquilino} - {tipo} - {Mes} {Año} - {id}.pdf
@@ -16,6 +16,8 @@ export type NotificationPathInput = {
   year: number;
   /** Unique id for filtering, e.g. NTF-20261206-A3F9 */
   notificationId: string;
+  /** Month names follow UI locale (default ES). */
+  locale?: PathLocale;
 };
 
 /** File base: `{Inquilino} - {tipo} - {Mes} {Año} - {id}` */
@@ -23,7 +25,7 @@ export function buildNotificationFileBase(
   input: NotificationPathInput,
 ): string {
   const name = sanitizePathSegment(input.tenantName) || "Inquilino";
-  const month = monthNameEs(input.monthIndex);
+  const month = monthName(input.monthIndex, input.locale ?? "es");
   const slug = NOTIFICATION_KIND_FILE_SLUG[input.kind];
   const id = sanitizePathSegment(input.notificationId) || "NTF";
   return sanitizePathSegment(

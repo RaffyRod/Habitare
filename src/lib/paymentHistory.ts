@@ -10,7 +10,40 @@ export type ReceiptLike = {
   periodMonth: number;
   amount: number;
   status: "pagado" | "parcial" | "pendiente" | "anulado";
+  details?: Record<string, unknown> | null;
 };
+
+/**
+ * Amount to show for a receipt row: partial paid when status is parcial and
+ * details carry partialAmount; otherwise the stored amount (incl. historic).
+ */
+export function readPartialPaidAmount(receipt: ReceiptLike): number {
+  const details = receipt.details;
+  if (details && typeof details === "object") {
+    const cobro =
+      details.cobro && typeof details.cobro === "object"
+        ? (details.cobro as Record<string, unknown>)
+        : null;
+    if (typeof cobro?.partialAmount === "number" && cobro.partialAmount > 0) {
+      return Math.min(cobro.partialAmount, Math.max(0, receipt.amount));
+    }
+    if (
+      typeof details.partialAmount === "number" &&
+      details.partialAmount > 0
+    ) {
+      return Math.min(details.partialAmount, Math.max(0, receipt.amount));
+    }
+  }
+  return receipt.amount;
+}
+
+/**
+ * Listed amount for Historial / tables (parcial → abono when known).
+ */
+export function receiptListedAmount(receipt: ReceiptLike): number {
+  if (receipt.status === "parcial") return readPartialPaidAmount(receipt);
+  return receipt.amount;
+}
 
 export type TenantLike = {
   id: string;
@@ -135,7 +168,7 @@ function rowFromReceipt(
   }
 
   if (receipt.status === "parcial") {
-    const paidAmount = receipt.amount;
+    const paidAmount = readPartialPaidAmount(receipt);
     const balance = Math.max(0, rent - paidAmount);
     const delayDays = dayDiff(due, receipt.issueDate);
     const late = delayDays > 0;

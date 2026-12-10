@@ -97,6 +97,12 @@ async function visitWithAction(
         .getByText(/Contabilidad|Accounting|Ganancias|Cobrado|Collected/i)
         .first(),
     ).toBeVisible();
+    const faltanteLink = page
+      .locator('a[data-testid^="ganancias-apt-faltante-"]')
+      .first();
+    if (await faltanteLink.isVisible().catch(() => false)) {
+      await expect(faltanteLink).toHaveAttribute("title", /recibo|receipt/i);
+    }
   }
 }
 
@@ -322,6 +328,23 @@ test.describe("Panel 15+5 · edge app completa (no humo)", () => {
     await visitWithAction(page, "/ganancias");
     await visitWithAction(page, "/mora");
     await visitWithAction(page, "/recibo");
+  });
+
+  test("Elena · Contabilidad pill faltante abre recibo", async ({ page }) => {
+    await allure.story("Elena contabilidad receipt shortcut");
+    await allure.severity("critical");
+    await loginAs(page, "elena", "elena123");
+    await goTo(page, "/ganancias");
+    const faltanteLink = page
+      .locator('a[data-testid^="ganancias-apt-faltante-"]')
+      .first();
+    await expect(faltanteLink).toBeVisible();
+    await expect(faltanteLink).toHaveAttribute("title", /recibo|receipt/i);
+    await faltanteLink.click();
+    await expect(page).toHaveURL(/\/recibo\?tenantId=/);
+    await expect(
+      page.locator("#r-tenant, #tenant, select").first(),
+    ).toBeVisible();
   });
 
   test("qa_api · list tenants/receipts/notifications schemas", async ({

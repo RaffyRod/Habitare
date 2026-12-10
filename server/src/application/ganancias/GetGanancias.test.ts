@@ -46,6 +46,9 @@ const tenantA: Tenant = {
   phone: null,
   rentAmount: 10_000,
   paymentDay: 5,
+  rentRecurrence: "monthly",
+  billingMonth: null,
+  rentStartsOn: null,
   contractExpiresOn: null,
   isActive: true,
   inactiveFrom: null,
@@ -511,6 +514,65 @@ describe("GetGanancias", () => {
     );
     const report = await uc.execute("admin", [], { year: 2026, month: 3 });
     expect(toCents(report.structure.income)).toBe(toCents(10_000));
+  });
+
+  it("future calendar month accrues no expected rent or salaries", async () => {
+    const staff: Employee[] = [
+      {
+        id: "e-future",
+        fullName: "Staff",
+        roleTitle: "Guard",
+        salaryAmount: 18_000,
+        payFrequency: "monthly",
+        workSchedule: "mon_fri",
+        isActive: true,
+        hiredOn: "2020-01-01",
+        leftOn: null,
+        notes: null,
+        createdByUserId: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+    const uc = new GetGanancias(
+      new MemoryTenants([tenantA, tenantB]),
+      new MemoryReceipts([]),
+      new MemoryMaintenance([]),
+      new MemoryLegal([]),
+      new MemoryEmployees(staff),
+    );
+    const report = await uc.execute("admin", [], { year: 2099, month: 1 });
+    expect(toCents(report.structure.salaries)).toBe(0);
+    expect(toCents(report.structure.faltante)).toBe(0);
+    expect(report.apartments.every((r) => r.faltante === 0)).toBe(true);
+  });
+
+  it("omits active tenants with future rentStartsOn and no activity", async () => {
+    const future: Tenant = {
+      ...tenantA,
+      id: "t-future",
+      section: "Z",
+      apartment: "9Z",
+      fullName: "Futuro",
+      rentStartsOn: "2027-06-01",
+    };
+    const uc = new GetGanancias(
+      new MemoryTenants([tenantA, future]),
+      new MemoryReceipts([
+        receipt({
+          tenantId: tenantA.id,
+          amount: 10_000,
+          periodMonth: 3,
+          status: "pagado",
+        }),
+      ]),
+      new MemoryMaintenance([]),
+      new MemoryLegal([]),
+      new MemoryEmployees(),
+    );
+    const report = await uc.execute("admin", [], { year: 2026, month: 3 });
+    expect(report.apartments.find((r) => r.key === "Z|9Z")).toBeUndefined();
+    expect(report.apartments.find((r) => r.key === "A|1A")).toBeTruthy();
   });
 
   it("excludes inactive tenant cobrado from structure but keeps the row", async () => {

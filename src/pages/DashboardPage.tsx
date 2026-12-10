@@ -17,14 +17,16 @@ import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
-import { userHas } from "../lib/auth";
+import { canManageConfig, canPrintReceipts, userHas } from "../lib/auth";
 import { formatRd } from "../lib/money";
 import { getDefaultBillingPeriod } from "../lib/billingPeriod";
 import {
   formatReminderStartLabel,
   loadReminderStartHour,
 } from "../lib/collectionReminders";
+import { receiptListedAmount } from "../lib/paymentHistory";
 import { shouldSendReminderToday } from "../lib/paymentDay";
+import { isRentDueInMonth } from "../lib/rentRecurrence";
 import { paginateItems, TABLE_PAGE_SIZE } from "../lib/tablePagination";
 import type { TenantDto } from "../types/tenant";
 
@@ -32,7 +34,7 @@ type ReceiptDto = {
   id: string;
   tenantId: string;
   type: string;
-  status: string;
+  status: "pagado" | "parcial" | "pendiente" | "anulado" | string;
   amount: number;
   periodYear: number;
   periodMonth: number;
@@ -82,6 +84,9 @@ export function DashboardPage() {
   const canReadGanancias = userHas(user, "pages.ganancias");
   const canViewTenants = userHas(user, "tenants.view");
   const canViewReceipts = userHas(user, "receipts.view");
+  const canGenerateReceipt = canPrintReceipts(user);
+  const canViewHistory = userHas(user, "pages.receipts_history");
+  const canOpenConfig = canManageConfig(user);
 
   const now = useMemo(() => new Date(), []);
   const dateLocale = locale === "en" ? "en-US" : "es-DO";
@@ -250,6 +255,9 @@ export function DashboardPage() {
     () =>
       activeTenants
         .filter((t) => {
+          if (!isRentDueInMonth(t, now.getMonth() + 1, now.getFullYear())) {
+            return false;
+          }
           const day = Number(t.paymentDay);
           return Number.isFinite(day) && shouldSendReminderToday(day, now);
         })
@@ -264,6 +272,7 @@ export function DashboardPage() {
 
   const monthCobros = useMemo<CobroRow[]>(() => {
     return activeTenants
+      .filter((t) => isRentDueInMonth(t, month, year))
       .map((t) => ({
         ...t,
         cobroStatus: cobroStatusForTenant(t.id, receipts),
@@ -274,7 +283,7 @@ export function DashboardPage() {
           "es",
         ),
       );
-  }, [activeTenants, receipts]);
+  }, [activeTenants, receipts, month, year]);
 
   const cobroCounts = useMemo(() => {
     let ok = 0;
@@ -313,31 +322,61 @@ export function DashboardPage() {
 
   const expectedMonthRent = useMemo(
     () =>
-      activeTenants.reduce((sum, t) => sum + (Number(t.rentAmount) || 0), 0),
-    [activeTenants],
+      activeTenants.reduce((sum, t) => {
+        if (!isRentDueInMonth(t, month, year)) return sum;
+        return sum + (Number(t.rentAmount) || 0);
+      }, 0),
+    [activeTenants, month, year],
   );
 
+  const receiptsCollectedMonth = useMemo(() => {
+    let sum = 0;
+    for (const r of receipts) {
+      if (r.type !== "alquiler") continue;
+      if (r.status !== "pagado" && r.status !== "parcial") continue;
+      sum += receiptListedAmount({
+        id: r.id,
+        tenantId: r.tenantId,
+        type: r.type,
+        issueDate: "",
+        periodYear: r.periodYear,
+        periodMonth: r.periodMonth,
+        amount: r.amount,
+        status: r.status === "parcial" ? "parcial" : "pagado",
+        details: r.details ?? null,
+      });
+    }
+    return sum;
+  }, [receipts]);
+
   const activeCollectedMonth = useMemo(() => {
-    if (collectedMonth == null) return null;
-    const activeKeys = new Set(
-      activeTenants.map((t) => aptKey(t.section, t.apartment)),
-    );
-    if (activeKeys.size === 0) return 0;
-    return aptIncomes
-      .filter((row) => activeKeys.has(row.key))
-      .reduce((sum, row) => sum + row.income, 0);
-  }, [activeTenants, aptIncomes, collectedMonth]);
+    if (canReadGanancias) {
+      if (collectedMonth == null) return null;
+      const activeKeys = new Set(
+        activeTenants.map((t) => aptKey(t.section, t.apartment)),
+      );
+      if (activeKeys.size === 0) return 0;
+      return aptIncomes
+        .filter((row) => activeKeys.has(row.key))
+        .reduce((sum, row) => sum + row.income, 0);
+    }
+    if (canViewReceipts) return receiptsCollectedMonth;
+    return null;
+  }, [
+    canReadGanancias,
+    canViewReceipts,
+    collectedMonth,
+    activeTenants,
+    aptIncomes,
+    receiptsCollectedMonth,
+  ]);
 
   const pendingCollect =
-    canViewTenants && canReadGanancias && activeCollectedMonth != null
+    canViewTenants && activeCollectedMonth != null
       ? Math.max(0, expectedMonthRent - activeCollectedMonth)
       : null;
 
-  const collectedDisplay =
-    canReadGanancias && activeCollectedMonth != null
-      ? activeCollectedMonth
-      : collectedMonth;
-
+  const collectedDisplay = activeCollectedMonth;
   const collectedValue = loading
     ? "…"
     : collectedDisplay == null
@@ -389,18 +428,22 @@ export function DashboardPage() {
               })}
             </p>
             <div className="flex flex-wrap justify-end gap-2">
-              <Link
-                to="/historial"
-                className="rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-white/50 dark:hover:bg-white/5"
-              >
-                {t("pages.dashboard.viewHistory")}
-              </Link>
-              <Link
-                to="/recibo"
-                className="rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)]"
-              >
-                {t("pages.dashboard.newReceipt")}
-              </Link>
+              {canViewHistory ? (
+                <Link
+                  to="/historial"
+                  className="rounded-xl border border-[var(--line)] px-4 py-2.5 text-sm font-bold hover:bg-white/50 dark:hover:bg-white/5"
+                >
+                  {t("pages.dashboard.viewHistory")}
+                </Link>
+              ) : null}
+              {canGenerateReceipt ? (
+                <Link
+                  to="/recibo"
+                  className="rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)]"
+                >
+                  {t("pages.dashboard.newReceipt")}
+                </Link>
+              ) : null}
             </div>
           </div>
         }
@@ -533,38 +576,51 @@ export function DashboardPage() {
 
       <section className="mb-6 grid gap-3 md:grid-cols-3">
         {[
-          {
-            to: "/recibo",
-            title: t("pages.dashboard.monthlyBatch"),
-            text: t("pages.dashboard.monthlyBatchText"),
-          },
-          {
-            to: "/recibo",
-            title: t("pages.dashboard.historicReceipt"),
-            text: t("pages.dashboard.historicReceiptText"),
-          },
-          {
-            to: "/configuracion",
-            title: t("pages.dashboard.remindersFolder"),
-            text: t("pages.dashboard.remindersFolderText", {
-              time: formatReminderStartLabel(loadReminderStartHour(), locale),
-            }),
-          },
-        ].map((item) => (
-          <Link
-            key={item.title}
-            to={item.to}
-            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft transition hover:border-[var(--gold-500)]"
-            style={{ background: "var(--surface)" }}
-          >
-            <strong className="field-label block font-brand text-lg font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-              {item.title}
-            </strong>
-            <span className="mt-1 block text-sm font-medium text-[var(--muted)]">
-              {item.text}
-            </span>
-          </Link>
-        ))}
+          canGenerateReceipt
+            ? {
+                to: "/recibo",
+                title: t("pages.dashboard.monthlyBatch"),
+                text: t("pages.dashboard.monthlyBatchText"),
+              }
+            : null,
+          canGenerateReceipt
+            ? {
+                to: "/recibo",
+                title: t("pages.dashboard.historicReceipt"),
+                text: t("pages.dashboard.historicReceiptText"),
+              }
+            : null,
+          canOpenConfig
+            ? {
+                to: "/configuracion",
+                title: t("pages.dashboard.remindersFolder"),
+                text: t("pages.dashboard.remindersFolderText", {
+                  time: formatReminderStartLabel(
+                    loadReminderStartHour(),
+                    locale,
+                  ),
+                }),
+              }
+            : null,
+        ]
+          .filter((item): item is { to: string; title: string; text: string } =>
+            Boolean(item),
+          )
+          .map((item) => (
+            <Link
+              key={item.title}
+              to={item.to}
+              className="rounded-2xl border border-[var(--line)] p-4 shadow-soft transition hover:border-[var(--gold-500)]"
+              style={{ background: "var(--surface)" }}
+            >
+              <strong className="field-label block font-brand text-lg font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                {item.title}
+              </strong>
+              <span className="mt-1 block text-sm font-medium text-[var(--muted)]">
+                {item.text}
+              </span>
+            </Link>
+          ))}
       </section>
 
       <Panel className="mb-4">
@@ -686,6 +742,7 @@ export function DashboardPage() {
               <col />
               <col className="dashboard-cobros-table__monto" />
               <col className="dashboard-cobros-table__estado" />
+              <col className="dashboard-cobros-table__accion" />
             </colgroup>
             <thead className="text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)]">
               <tr>
@@ -721,6 +778,9 @@ export function DashboardPage() {
                 <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colStatus")}
                 </th>
+                <th className="px-4 py-3 text-left whitespace-nowrap">
+                  {t("common.actions")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -753,12 +813,25 @@ export function DashboardPage() {
                           : t("pages.dashboard.statusNoReceipt")}
                     </StatusPill>
                   </td>
+                  <td className="px-4 py-3 align-middle text-left whitespace-nowrap">
+                    {canGenerateReceipt && row.cobroStatus === "pending" ? (
+                      <Link
+                        to={`/recibo?tenantId=${row.id}&year=${year}&month=${month}`}
+                        className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
+                        data-testid={`dashboard-generate-receipt-${row.section}${row.apartment}`}
+                      >
+                        {t("pages.dashboard.newReceipt")}
+                      </Link>
+                    ) : (
+                      <span className="text-xs text-[var(--muted)]">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
               {!loading && filteredCobros.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={5}
                     className="px-4 py-8 text-center text-[var(--muted)]"
                   >
                     {t("pages.dashboard.emptyCobrosFilter")}

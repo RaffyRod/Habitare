@@ -4,6 +4,7 @@ import {
   buildReceiptSavePath,
   formatReceiptPdfSequence,
   isHistoricPeriod,
+  monthName,
   monthNameEs,
   receiptTypeFolder,
   sanitizePathSegment,
@@ -79,6 +80,19 @@ describe("buildReceiptSavePath", () => {
 
   it("rejects invalid month index via monthNameEs", () => {
     expect(() => monthNameEs(12)).toThrow(RangeError);
+  });
+
+  it("builds English month folder when locale is en", () => {
+    const path = buildReceiptSavePath({
+      tenantName: "Frank Encarnacion Pérez",
+      monthIndex: 11,
+      year: 2026,
+      sequence: 1,
+      locale: "en",
+    });
+    expect(path.monthFolder).toBe("December 2026");
+    expect(path.fileName).toBe("Frank Encarnacion Pérez - December - 01.pdf");
+    expect(monthName(11, "en")).toBe("December");
   });
 });
 

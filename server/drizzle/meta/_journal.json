@@ -176,6 +176,20 @@
       "when": 1796855000000,
       "tag": "0024_audit_entity_notification",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796856000000,
+      "tag": "0025_tenant_rent_recurrence",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796857000000,
+      "tag": "0026_tenant_rent_starts_on",
+      "breakpoints": true
     }
   ]
 }

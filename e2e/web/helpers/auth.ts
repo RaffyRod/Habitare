@@ -51,7 +51,7 @@ const ACCOUNT_MENU: Partial<Record<AppPath, string | RegExp>> = {
   "/ganancias": /Contabilidad|Accounting|Ganancias|Earnings/i,
   "/configuracion": /Configuración|Settings|Configuration/i,
   "/acciones": /Historial de acciones|Action history|Audit/i,
-  "/personal": /Personal|Staff/i,
+  "/personal": /Manejo de empleados|Employee management|Personal|Staff/i,
   "/usuarios": /Usuarios|Users/i,
   "/perfil": /Perfil|Profile|Mi perfil|My profile/i,
 };
@@ -77,17 +77,34 @@ type LoginSession = {
 
 /**
  * Obtains a JWT session from the API (avoids UI login rate-limit flakes).
+ * Retries briefly on connection resets (API tsx-watch restart mid-suite).
  */
 export async function fetchLoginSession(
   request: APIRequestContext,
   username: string,
   password: string,
 ): Promise<LoginSession> {
-  const res = await request.post("http://127.0.0.1:8787/api/auth/login", {
-    data: { username, password },
-  });
-  expect(res.ok(), `login ${username} failed: ${res.status()}`).toBeTruthy();
-  return (await res.json()) as LoginSession;
+  const attempts = 5;
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      const res = await request.post("http://127.0.0.1:8787/api/auth/login", {
+        data: { username, password },
+      });
+      expect(
+        res.ok(),
+        `login ${username} failed: ${res.status()}`,
+      ).toBeTruthy();
+      return (await res.json()) as LoginSession;
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const transient = /ECONNREFUSED|ECONNRESET|socket hang up/i.test(msg);
+      if (!transient || i === attempts - 1) throw err;
+      await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+    }
+  }
+  throw lastError;
 }
 
 /**

@@ -34,7 +34,7 @@ import {
   clampPeriod,
 } from "../lib/periodRange";
 import { getDefaultBillingPeriod } from "../lib/billingPeriod";
-import { monthNameEs } from "../lib/receiptPath";
+import { monthName } from "../lib/receiptPath";
 import type { TenantDto } from "../types/tenant";
 
 type StatusFilter = "Todos" | "A tiempo" | "Tarde" | "Pendiente" | "Parcial";
@@ -313,7 +313,9 @@ export function PagosPage() {
       ? t("config.receiptRent")
       : t("pages.payments.typeAll");
   const periodLabel =
-    periodMode === "year" ? String(year) : `${monthNameEs(monthIndex)} ${year}`;
+    periodMode === "year"
+      ? String(year)
+      : `${monthName(monthIndex, locale)} ${year}`;
 
   const statCards = [
     {
@@ -512,7 +514,7 @@ export function PagosPage() {
                 >
                   {months.map((m) => (
                     <option key={m} value={m}>
-                      {monthNameEs(m)}
+                      {monthName(m, locale)}
                     </option>
                   ))}
                 </select>

@@ -37,6 +37,51 @@ export class UpdateTenant {
     if (input.rentAmount !== undefined && input.rentAmount < 0) {
       throw new ValidationError("Alquiler no puede ser negativo");
     }
+    if (
+      input.rentRecurrence !== undefined &&
+      input.rentRecurrence !== "monthly" &&
+      input.rentRecurrence !== "annual"
+    ) {
+      throw new ValidationError("Recurrencia inválida");
+    }
+    if (input.billingMonth !== undefined && input.billingMonth !== null) {
+      if (
+        !Number.isInteger(input.billingMonth) ||
+        input.billingMonth < 1 ||
+        input.billingMonth > 12
+      ) {
+        throw new ValidationError("Mes de cobro debe estar entre 1 y 12");
+      }
+    }
+    const nextRecurrence = input.rentRecurrence ?? existing.rentRecurrence;
+    if (
+      nextRecurrence === "annual" &&
+      (input.rentRecurrence !== undefined || input.billingMonth !== undefined)
+    ) {
+      const month =
+        input.billingMonth !== undefined
+          ? input.billingMonth
+          : existing.billingMonth;
+      if (month == null) {
+        throw new ValidationError(
+          "Mes de cobro requerido para recurrencia anual",
+        );
+      }
+    }
+
+    const nextStart =
+      input.rentStartsOn !== undefined
+        ? input.rentStartsOn?.trim() || new Date().toISOString().slice(0, 10)
+        : existing.rentStartsOn;
+    const nextEnds =
+      input.contractExpiresOn !== undefined
+        ? input.contractExpiresOn
+        : existing.contractExpiresOn;
+    if (nextStart && nextEnds && nextStart > nextEnds) {
+      throw new ValidationError(
+        "La fecha de efectividad no puede ser posterior al vencimiento del contrato",
+      );
+    }
 
     const updated = await this.tenants.update(input.id, {
       ...(input.section !== undefined
@@ -51,10 +96,19 @@ export class UpdateTenant {
       ...(input.phone !== undefined
         ? { phone: input.phone?.trim() || null }
         : {}),
-      ...(input.rentAmount !== undefined ? { rentAmount: input.rentAmount } : {}),
+      ...(input.rentAmount !== undefined
+        ? { rentAmount: input.rentAmount }
+        : {}),
       ...(input.paymentDay !== undefined
         ? { paymentDay: input.paymentDay }
         : {}),
+      ...(input.rentRecurrence !== undefined
+        ? { rentRecurrence: input.rentRecurrence }
+        : {}),
+      ...(input.billingMonth !== undefined
+        ? { billingMonth: input.billingMonth }
+        : {}),
+      ...(input.rentStartsOn !== undefined ? { rentStartsOn: nextStart } : {}),
       ...(input.contractExpiresOn !== undefined
         ? { contractExpiresOn: input.contractExpiresOn }
         : {}),

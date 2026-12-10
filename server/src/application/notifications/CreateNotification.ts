@@ -76,6 +76,19 @@ export class CreateNotification {
       );
     }
 
+    const currentRentAmount = input.currentRentAmount ?? null;
+    const percent = input.percent ?? null;
+    let newRentAmount = input.newRentAmount ?? null;
+    if (
+      newRentAmount == null &&
+      input.kind === "mora" &&
+      currentRentAmount != null &&
+      percent != null
+    ) {
+      const mora = Math.round(currentRentAmount * percent) / 100;
+      newRentAmount = Math.round((currentRentAmount + mora) * 100) / 100;
+    }
+
     return this.notifications.create({
       number: input.number.toUpperCase(),
       tenantId: input.tenantId,
@@ -83,9 +96,9 @@ export class CreateNotification {
       issueDate: input.issueDate,
       periodYear,
       periodMonth,
-      currentRentAmount: input.currentRentAmount ?? null,
-      newRentAmount: input.newRentAmount ?? null,
-      percent: input.percent ?? null,
+      currentRentAmount,
+      newRentAmount,
+      percent,
       effectiveDate: input.effectiveDate,
       contractDate: input.contractDate ?? null,
       letterCity: input.letterCity ?? null,

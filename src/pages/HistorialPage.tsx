@@ -25,7 +25,8 @@ import type { MessageKey } from "../i18n/messages";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { formatRd } from "../lib/money";
-import { monthNameEs } from "../lib/receiptPath";
+import { receiptListedAmount } from "../lib/paymentHistory";
+import { monthName } from "../lib/receiptPath";
 import { matchesReceiptSearch } from "../lib/receiptNumber";
 import {
   NOTIFICATION_KIND_LABEL,
@@ -188,7 +189,7 @@ function notifDetail(
  */
 export function HistorialPage() {
   const { token, user } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const toast = useToast();
   const now = new Date();
 
@@ -385,7 +386,7 @@ export function HistorialPage() {
         const [y, m] = key.split("-").map(Number);
         return {
           key,
-          label: `${monthNameEs((m ?? 1) - 1)} ${y}`,
+          label: `${monthName((m ?? 1) - 1, locale)} ${y}`,
           items: items.sort((a, b) =>
             a.apartment.localeCompare(b.apartment, "es"),
           ),
@@ -601,7 +602,7 @@ export function HistorialPage() {
 
       <section
         className="mb-3 rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[var(--shadow)]"
-        aria-label="Tipo de documento"
+        aria-label={t("pages.history.docTypeLabel")}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-[180px]">
@@ -621,7 +622,7 @@ export function HistorialPage() {
               background: "color-mix(in srgb, var(--muted) 10%, transparent)",
             }}
             role="tablist"
-            aria-label="Tipo de documento"
+            aria-label={t("pages.history.docTypeLabel")}
           >
             {(
               [
@@ -688,7 +689,7 @@ export function HistorialPage() {
             </select>
             <select
               className={filterSelectClassName()}
-              aria-label="Mes"
+              aria-label={t("pages.history.filterMonth")}
               value={month === "" ? "" : String(month)}
               onChange={(e) =>
                 setMonth(e.target.value === "" ? "" : Number(e.target.value))
@@ -697,13 +698,13 @@ export function HistorialPage() {
               <option value="">{t("pages.history.allMonths")}</option>
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i + 1} value={i + 1}>
-                  {monthNameEs(i)}
+                  {monthName(i, locale)}
                 </option>
               ))}
             </select>
             <select
               className={filterSelectClassName()}
-              aria-label="Tipo"
+              aria-label={t("pages.history.filterType")}
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
@@ -739,7 +740,7 @@ export function HistorialPage() {
             </select>
             <select
               className={filterSelectClassName()}
-              aria-label="Estado"
+              aria-label={t("pages.history.filterStatus")}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
@@ -785,7 +786,7 @@ export function HistorialPage() {
                 “{query.trim()}”
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setQuery("")}
                 >
                   ×
@@ -794,10 +795,10 @@ export function HistorialPage() {
             ) : null}
             {month !== "" ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
-                {monthNameEs(month - 1)} {year}
+                {monthName(month - 1, locale)} {year}
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setMonth("")}
                 >
                   ×
@@ -813,7 +814,7 @@ export function HistorialPage() {
                 {typeChipLabel}
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setType("")}
                 >
                   ×
@@ -825,7 +826,7 @@ export function HistorialPage() {
                 {statusChipLabel}
                 <button
                   type="button"
-                  aria-label="Quitar"
+                  aria-label={t("common.remove")}
                   onClick={() => setStatus("")}
                 >
                   ×
@@ -928,7 +929,7 @@ export function HistorialPage() {
                           }`}
                         >
                           {row.doc === "recibo"
-                            ? formatRd(row.amount)
+                            ? formatRd(receiptListedAmount(row))
                             : notifDetail(row, t)}
                         </td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
@@ -1182,7 +1183,7 @@ export function HistorialPage() {
                 >
                   {Array.from({ length: 12 }, (_, i) => (
                     <option key={i + 1} value={i + 1}>
-                      {monthNameEs(i)}
+                      {monthName(i, locale)}
                     </option>
                   ))}
                 </select>

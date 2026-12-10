@@ -9,6 +9,14 @@ El walk full-app anterior era humo (abre pantallas). Este pase atacó checklists
 
 ## Bugs encontrados
 
+### 0. HIGH · Recibo `parcial` eximía de cola de mora — FIXED
+
+- **Quién**: revalidación cálculo automático · 2026-12-10
+- **Repro**: inquilino con alquiler `parcial` (abono) para el periodo → no aparecía en Elegibles
+- **Esperado**: solo `pagado` limpia mora; parcial/pendiente/depósito siguen elegibles
+- **Fix**: `listMoraEligible` exige `status === "pagado"` + type alquiler; tests parcial/depósito/anual/paymentDay 31
+- **Estado**: fixed
+
 ### 1. CRITICAL · Guardar % de mora → 500 INTERNAL — FIXED
 
 - **Quién**: QA1 Strict-Money (`qa_money`)

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · Notificación de mora</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <span class="chip">Mock UX · Mora / atraso de pago</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell">
+      <h1 class="font-brand">Elige cómo generar la mora</h1>
+      <p class="muted" style="margin: 8px 0 0; max-width: 58ch">
+        Regla: a partir de <strong>5 días después</strong> de la fecha de pago
+        del inquilino sin recibo pagado. Estatus:
+        <strong>emitida / cobrada / desestimada</strong>. Desestimar: solo
+        <strong>admin / superadmin</strong> + contraseña obligatoria.
+      </p>
+
+      <div
+        class="panel"
+        style="margin-top: 18px; padding: 14px 16px; border-radius: 14px"
+      >
+        <strong class="font-brand" style="font-size: 1.15rem"
+          >Lógica acordada</strong
+        >
+        <ul class="muted" style="margin: 8px 0 0; padding-left: 1.2rem">
+          <li>
+            Día de pago = <code>paymentDay</code> del inquilino (misma base que
+            Pagos / cobro).
+          </li>
+          <li>
+            Elegible cuando hoy ≥ día de pago + 5 y no hay cobro del periodo.
+          </li>
+          <li>
+            Nuevo tipo de notificación: <code>mora</code> (carta formal + PDF +
+            Historial).
+          </li>
+          <li>
+            Estatus de mora: <code>emitida</code> → <code>cobrada</code> o
+            <code>desestimada</code>.
+          </li>
+          <li>
+            Desestimar: solo admin / superadmin + contraseña
+            <strong>obligatoria</strong> (el PDF queda en Historial).
+          </li>
+          <li>
+            % de mora en Config (5%, 10% u otro): solo admin / superadmin pueden
+            editar; guardar exige contraseña. Otros roles solo ven.
+          </li>
+        </ul>
+      </div>
+
+      <div class="picker-grid">
+        <a class="pick-card" href="a-studio-kind.html">
+          <h2 class="font-brand">A · Studio Notificaciones</h2>
+          <p>
+            Tercer tipo en Notificaciones: Aumento / Desalojo /
+            <strong>Mora</strong>. Mismo flujo de carta + imprimir.
+          </p>
+          <span class="tag">Familiar · mínimo cambio</span>
+        </a>
+        <a class="pick-card" href="b-cola-mora.html">
+          <h2 class="font-brand">B · Cola de mora</h2>
+          <p>
+            Cola de elegibles + seguimiento con estatus emitida / cobrada /
+            desestimada (password al desestimar).
+          </p>
+          <span class="tag">Elegida · estatus + firma</span>
+        </a>
+        <a class="pick-card" href="c-desde-pagos.html">
+          <h2 class="font-brand">C · Desde Pagos</h2>
+          <p>
+            En la fila atrasada de Pagos: acción “Generar mora”. Contexto del
+            periodo a la vista.
+          </p>
+          <span class="tag">Contextual</span>
+        </a>
+      </div>
+    </main>
+
+    <script>
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("theme-toggle");
+      themeBtn.addEventListener("click", () => {
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+    </script>
+  </body>
+</html>

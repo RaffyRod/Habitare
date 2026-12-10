@@ -21,6 +21,7 @@ import {
 } from "../components/ReceiptConfirmPrintModal";
 import { StatusPill } from "../components/StatusPill";
 import { useAuth } from "../context/AuthContext";
+import { canManageConfig } from "../lib/auth";
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { printReceiptHtml } from "../lib/print";
@@ -43,7 +44,7 @@ import {
   buildReceiptLines,
   buildReceiptPrintHtml,
 } from "../lib/receiptPrintHtml";
-import { buildReceiptSavePath, monthNameEs } from "../lib/receiptPath";
+import { buildReceiptSavePath, monthName } from "../lib/receiptPath";
 import type { MessageKey } from "../i18n/messages";
 import type { TenantDto } from "../types/tenant";
 import defaultLogoUrl from "../../design/mocks/logo.png";
@@ -90,8 +91,9 @@ function statusFromApi(status: "pagado" | "parcial" | "pendiente"): string {
 }
 
 export function ReciboPage() {
-  const { token } = useAuth();
-  const { t } = useLocale();
+  const { token, user } = useAuth();
+  const canOpenConfig = canManageConfig(user);
+  const { t, locale } = useLocale();
   const toast = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -104,10 +106,18 @@ export function ReciboPage() {
   const [viewingExistingId, setViewingExistingId] = useState<string | null>(
     null,
   );
-  const [year, setYear] = useState(() => getDefaultBillingPeriod().year);
-  const [monthIndex, setMonthIndex] = useState(
-    () => getDefaultBillingPeriod().month - 1,
-  );
+  const [year, setYear] = useState(() => {
+    const qYear = Number(searchParams.get("year"));
+    if (Number.isInteger(qYear) && qYear >= 2000 && qYear <= 2100) return qYear;
+    return getDefaultBillingPeriod().year;
+  });
+  const [monthIndex, setMonthIndex] = useState(() => {
+    const qMonth = Number(searchParams.get("month"));
+    if (Number.isInteger(qMonth) && qMonth >= 1 && qMonth <= 12) {
+      return qMonth - 1;
+    }
+    return getDefaultBillingPeriod().month - 1;
+  });
   /** Left blank on new receipts so the user picks period dates. */
   const [periodFrom, setPeriodFrom] = useState("");
   const [periodTo, setPeriodTo] = useState("");
@@ -225,6 +235,29 @@ export function ReciboPage() {
           } else {
             setReceiptClass("mensualidad");
             setRent(String(receipt.amount));
+            const det = receipt.details ?? {};
+            const cobro =
+              det.cobro && typeof det.cobro === "object"
+                ? (det.cobro as Record<string, unknown>)
+                : null;
+            if (
+              receipt.status === "parcial" &&
+              typeof cobro?.partialAmount === "number" &&
+              cobro.partialAmount > 0
+            ) {
+              setPartialAmount(String(cobro.partialAmount));
+              if (typeof cobro.partialDate === "string") {
+                setPartialDate(cobro.partialDate);
+              }
+            }
+            if (typeof det.payMethod === "string") setPayMethod(det.payMethod);
+            if (typeof det.bankRef === "string") setBankRef(det.bankRef);
+            if (typeof det.notes === "string") {
+              setNotes(det.notes.slice(0, NOTES_MAX_LENGTH));
+            }
+            if (typeof det.amountWords === "string") {
+              setAmountWords(det.amountWords);
+            }
           }
           setMaintenance("0");
           setServices("0");
@@ -243,6 +276,18 @@ export function ReciboPage() {
             setTenantId(fromQuery);
           } else if (!tenantId && data.items[0]) {
             setTenantId(data.items[0].id);
+          }
+          const qYear = Number(searchParams.get("year"));
+          const qMonth = Number(searchParams.get("month"));
+          if (
+            Number.isInteger(qYear) &&
+            qYear >= 2000 &&
+            qYear <= 2100 &&
+            Number.isInteger(qMonth) &&
+            qMonth >= 1 &&
+            qMonth <= 12
+          ) {
+            applyMonth(qYear, qMonth - 1, true);
           }
         }
       } catch (err) {
@@ -299,6 +344,13 @@ export function ReciboPage() {
     }
   }, [selected, viewingExistingId, isDeposit]);
 
+  const annualOffMonth =
+    !isDeposit &&
+    selected &&
+    selected.rentRecurrence === "annual" &&
+    selected.billingMonth != null &&
+    selected.billingMonth !== monthIndex + 1;
+
   useEffect(() => {
     if (viewingExistingId) return;
     if (!tenantId || !token || !Number.isFinite(issueYear)) {
@@ -335,8 +387,9 @@ export function ReciboPage() {
       year: Number.isFinite(pathYear) ? pathYear : year,
       sequence: 1,
       kind: isDeposit ? "deposito" : "mensualidad",
+      locale,
     });
-  }, [selected, monthIndex, year, isDeposit, issueDate]);
+  }, [selected, monthIndex, year, isDeposit, issueDate, locale]);
 
   const depositTotal = depositAmounts.reduce((s, n) => s + n, 0);
   const total = isDeposit
@@ -345,12 +398,20 @@ export function ReciboPage() {
       Number(maintenance || 0) +
       Number(services || 0) -
       Number(discount || 0);
+  const partialPaid = Math.max(0, Number(partialAmount) || 0);
+  const isPartialPay =
+    !isDeposit &&
+    payStatus === "Parcial" &&
+    partialPaid > 0 &&
+    partialPaid < total;
+  const receivedTotal = isPartialPay ? partialPaid : total;
+  const remainingBalance = isPartialPay ? Math.max(0, total - partialPaid) : 0;
   const periodText = formatPeriodRange(periodFrom, periodTo);
-  const periodLine = `${periodText} · ${monthNameEs(monthIndex)}`;
+  const periodLine = `${periodText} · ${monthName(monthIndex, locale)}`;
 
   useEffect(() => {
-    setAmountWords(amountToDominicanPesosWords(total));
-  }, [total]);
+    setAmountWords(amountToDominicanPesosWords(receivedTotal));
+  }, [receivedTotal]);
 
   useEffect(() => {
     setDepositAmounts((prev) => {
@@ -433,14 +494,27 @@ export function ReciboPage() {
         amountFormatted: formatRd(amt),
       }));
     }
+    const monthLabel = t(
+      `common.month.${monthIndex + 1}` as import("../i18n/messages").MessageKey,
+    );
     return buildReceiptLines({
-      monthLabel: monthNameEs(monthIndex),
+      monthLabel,
       year,
       rent: Number(rent || 0),
       maintenance: Number(maintenance || 0),
       services: Number(services || 0),
       discount: Number(discount || 0),
       formatAmount: formatRd,
+      labels: {
+        rentConcept: t("pages.receipt.lineRentConcept"),
+        rentDesc: t("pages.receipt.lineRentDesc"),
+        maintConcept: t("pages.receipt.lineMaintConcept"),
+        maintDesc: t("pages.receipt.lineMaintDesc"),
+        servicesConcept: t("pages.receipt.lineServicesConcept"),
+        servicesDesc: t("pages.receipt.lineServicesDesc"),
+        discountConcept: t("pages.receipt.lineDiscountConcept"),
+        discountDesc: t("pages.receipt.lineDiscountDesc"),
+      },
     });
   }, [
     isDeposit,
@@ -454,8 +528,21 @@ export function ReciboPage() {
     t,
   ]);
 
-  function printReceipt(statusOverride?: string) {
+  function printReceipt(
+    statusOverride?: string,
+    moneyOverride?: { received: number; remaining: number },
+  ) {
     const statusForPrint = statusOverride ?? payStatus;
+    const receivedForPrint = moneyOverride?.received ?? receivedTotal;
+    const remainingForPrint = moneyOverride?.remaining ?? remainingBalance;
+    const partialForPrint =
+      !isDeposit &&
+      statusForPrint.toLowerCase() === "parcial" &&
+      receivedForPrint > 0 &&
+      receivedForPrint < total;
+    const wordsForPrint = partialForPrint
+      ? amountToDominicanPesosWords(receivedForPrint)
+      : amountWords;
     const save = savePathInfo
       ? {
           kind: "receipt" as const,
@@ -496,13 +583,40 @@ export function ReciboPage() {
             apartment: selected?.apartment ?? "—",
             address,
             periodLine: isDeposit ? "" : periodLine,
-            lines: receiptLines,
-            totalFormatted: formatRd(total),
-            amountWords,
+            lines: partialForPrint
+              ? [
+                  {
+                    concept: t("pages.receipt.confirmPartialTitle"),
+                    description: t("pages.receipt.lineRentDesc", {
+                      month: t(
+                        `common.month.${monthIndex + 1}` as import("../i18n/messages").MessageKey,
+                      ).toLowerCase(),
+                      year,
+                    }),
+                    amountFormatted: formatRd(receivedForPrint),
+                  },
+                ]
+              : receiptLines,
+            totalFormatted: formatRd(receivedForPrint),
+            amountWords: wordsForPrint,
             payMethod,
             payStatus: statusForPrint,
             bankRef,
             notes,
+            metaLabels: {
+              amountWords: t("pages.receipt.metaAmountWords"),
+              payMethod: t("pages.receipt.metaPayMethod"),
+              status: t("pages.receipt.metaStatus"),
+              remaining: t("pages.receipt.metaRemaining"),
+              bankRef: t("pages.receipt.metaBankRef"),
+              notes: t("pages.receipt.metaNotes"),
+              property: t("pages.receipt.metaProperty"),
+              propertyPeriod: t("pages.receipt.metaPropertyPeriod"),
+              headingPayment: t("pages.receipt.headingPayment"),
+            },
+            remainingFormatted: partialForPrint
+              ? formatRd(remainingForPrint)
+              : undefined,
             includeTenantSignature,
             documentKind: isDeposit ? "deposit" : "payment",
             headingOverride: isDeposit
@@ -638,7 +752,7 @@ export function ReciboPage() {
         saved.isHistoric
           ? t("pages.receipt.savedHistoric", {
               number: saved.number,
-              month: monthNameEs(saved.periodMonth - 1),
+              month: monthName(saved.periodMonth - 1, locale),
               year: saved.periodYear,
             })
           : t("pages.receipt.savedOk", { number: saved.number }),
@@ -690,13 +804,18 @@ export function ReciboPage() {
     const cobroDetails: Record<string, unknown> = {
       confirmedStatus: result.status,
     };
+    let printMoney: { received: number; remaining: number } | undefined;
     if (result.status === "parcial") {
-      cobroDetails.partialAmount = result.partialAmount;
+      const got = Math.max(0, result.partialAmount ?? 0);
+      setPartialAmount(String(got));
+      if (result.partialDate) setPartialDate(result.partialDate);
+      cobroDetails.partialAmount = got;
       cobroDetails.partialDate = result.partialDate;
-      cobroDetails.remainingAmount = Math.max(
-        0,
-        total - (result.partialAmount ?? 0),
-      );
+      cobroDetails.remainingAmount = Math.max(0, total - got);
+      printMoney = {
+        received: got,
+        remaining: Math.max(0, total - got),
+      };
     }
     if (result.status === "pendiente") {
       cobroDetails.dueDate = result.dueDate;
@@ -714,7 +833,7 @@ export function ReciboPage() {
         if (!ok) return;
       }
       setConfirmPrintOpen(false);
-      printReceipt(displayStatus);
+      printReceipt(displayStatus, printMoney);
     } finally {
       setConfirmPrintBusy(false);
     }
@@ -729,7 +848,7 @@ export function ReciboPage() {
       .map((p) => ({
         year: p.year,
         monthIndex: p.monthIndex,
-        label: `${monthNameEs(p.monthIndex)} ${p.year}`,
+        label: `${monthName(p.monthIndex, locale)} ${p.year}`,
       }));
   }, [periods, year, monthIndex]);
 
@@ -798,7 +917,7 @@ export function ReciboPage() {
             ? `${selected.fullName.split(" ")[0]} · ${selected.apartment}`
             : "—"
         }
-        periodLabel={`${monthNameEs(monthIndex).slice(0, 3)} ${year}`}
+        periodLabel={`${monthName(monthIndex, locale).slice(0, 3)} ${year}`}
         totalAmount={total}
         currentYear={year}
         currentMonthIndex={monthIndex}
@@ -998,6 +1117,19 @@ export function ReciboPage() {
                 <p className="text-xs text-[var(--muted)]">
                   {t("pages.receipt.periodHint")}
                 </p>
+                {annualOffMonth && selected?.billingMonth != null ? (
+                  <p
+                    className="text-xs font-semibold text-[var(--loss)]"
+                    role="status"
+                    data-testid="recibo-annual-off-month"
+                  >
+                    {t("pages.receipt.annualOffMonthWarn", {
+                      month: t(
+                        `common.month.${selected.billingMonth}` as import("../i18n/messages").MessageKey,
+                      ),
+                    })}
+                  </p>
+                ) : null}
                 {savePathInfo ? (
                   <div className="rounded-xl border border-dashed border-[var(--line)] bg-black/[0.03] p-4 dark:bg-white/[0.04]">
                     <div className="field-label font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
@@ -1347,12 +1479,14 @@ export function ReciboPage() {
             <PanelHead
               title={t("pages.receipt.panelPreview")}
               actions={
-                <Link
-                  to="/configuracion"
-                  className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
-                >
-                  {t("pages.receipt.changeLogo")}
-                </Link>
+                canOpenConfig ? (
+                  <Link
+                    to="/configuracion"
+                    className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold"
+                  >
+                    {t("pages.receipt.changeLogo")}
+                  </Link>
+                ) : null
               }
             />
           </div>
@@ -1449,7 +1583,16 @@ export function ReciboPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {receiptLines.map((line) => (
+                  {(isPartialPay
+                    ? [
+                        {
+                          concept: t("pages.receipt.confirmPartialTitle"),
+                          description: `${t("pages.receipt.typeRent")} ${monthName(monthIndex, locale).toLowerCase()} ${year}`,
+                          amountFormatted: formatRd(receivedTotal),
+                        },
+                      ]
+                    : receiptLines
+                  ).map((line) => (
                     <tr key={`${line.concept}-${line.description}`}>
                       <td>{line.concept}</td>
                       <td>{line.description}</td>
@@ -1464,7 +1607,7 @@ export function ReciboPage() {
                     <td colSpan={2}>{t("pages.receipt.previewTotal")}</td>
                     <td>
                       <span className="receipt-preview__amount">
-                        {formatRd(total)}
+                        {formatRd(receivedTotal)}
                       </span>
                     </td>
                   </tr>
@@ -1483,7 +1626,8 @@ export function ReciboPage() {
                 {payMethod.trim() ||
                 payStatus.trim() ||
                 bankRef.trim() ||
-                notes.trim() ? (
+                notes.trim() ||
+                isPartialPay ? (
                   <dl className="receipt-preview__meta-list">
                     {payMethod.trim() ? (
                       <div>
@@ -1495,6 +1639,12 @@ export function ReciboPage() {
                       <div>
                         <dt>{t("common.status")}</dt>
                         <dd>{payStatus.trim()}</dd>
+                      </div>
+                    ) : null}
+                    {isPartialPay ? (
+                      <div>
+                        <dt>{t("pages.receipt.previewPending")}</dt>
+                        <dd>{formatRd(remainingBalance)}</dd>
                       </div>
                     ) : null}
                     {bankRef.trim() ? (

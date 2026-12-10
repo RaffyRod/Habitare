@@ -1,0 +1,1818 @@
+<!doctype html>
+<html lang="es" data-theme="light" data-role="admin">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · Cola de mora</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .kpis {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        margin: 18px 0;
+      }
+      .kpi {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+        padding: 14px 16px;
+      }
+      .kpi .v {
+        font-family: var(--font-brand);
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .kpi .v {
+        color: var(--cream-100);
+      }
+      .section-title {
+        margin: 28px 0 10px;
+        font-family: var(--font-brand);
+        font-size: 1.35rem;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .section-title {
+        color: var(--cream-100);
+      }
+      .table-wrap {
+        border-radius: 16px;
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+      table.line-table {
+        width: 100%;
+        min-width: 720px;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+        table-layout: fixed;
+      }
+      table.line-table th {
+        background: #0f4a36;
+        color: #f7efd9;
+        text-align: left;
+        padding: 10px 12px;
+        font-size: 0.7rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      table.line-table td {
+        padding: 10px 12px;
+        border-top: 1px solid var(--line);
+        vertical-align: middle;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--ink);
+      }
+      table.line-table td .muted,
+      table.line-table .pct-cell {
+        color: var(--ink);
+        opacity: 0.78;
+        font-weight: 600;
+      }
+      table.line-table tr:nth-child(even) td {
+        background: color-mix(in srgb, var(--green-700) 5%, transparent);
+      }
+      table.line-table tr.is-active td {
+        background: color-mix(in srgb, var(--green-700) 12%, transparent);
+      }
+      [data-theme="dark"] table.line-table th {
+        color: #fff !important;
+        font-weight: 800;
+      }
+      [data-theme="dark"] table.line-table td,
+      [data-theme="dark"] table.line-table td strong,
+      [data-theme="dark"] table.line-table td .muted,
+      [data-theme="dark"] table.line-table .pct-cell,
+      [data-theme="dark"] table.line-table td .tenant-line,
+      [data-theme="dark"] table.line-table td span,
+      [data-theme="dark"] .pager,
+      [data-theme="dark"] .pager .muted,
+      [data-theme="dark"] .pager span,
+      [data-theme="dark"] .section-title,
+      [data-theme="dark"] .kpi .muted,
+      [data-theme="dark"] .kpi .v {
+        color: #fff !important;
+        opacity: 1;
+      }
+      [data-theme="dark"] table.line-table .btn-soft,
+      [data-theme="dark"] table.line-table .btn-ghost,
+      [data-theme="dark"] .pager .btn {
+        color: #fff !important;
+        border-color: rgba(255, 255, 255, 0.4);
+        background: rgba(255, 255, 255, 0.1);
+      }
+      table.line-table .btn-soft:hover {
+        background: #22c55e;
+        border-color: #16a34a;
+        color: #fff;
+      }
+      [data-theme="dark"] table.line-table .btn-soft:hover {
+        background: #22c55e !important;
+        border-color: #4ade80 !important;
+        color: #fff !important;
+      }
+      [data-theme="dark"] .pill-days,
+      [data-theme="dark"] .st,
+      [data-theme="dark"] .st-emitida,
+      [data-theme="dark"] .st-cobrada,
+      [data-theme="dark"] .st-desestimada {
+        color: #fff !important;
+        font-weight: 800;
+      }
+      table.line-table .col-tenant {
+        width: 38%;
+      }
+      table.line-table .col-vence {
+        width: 16%;
+      }
+      table.line-table .col-atraso {
+        width: 12%;
+      }
+      table.line-table .col-mora {
+        width: 14%;
+      }
+      table.line-table .col-action {
+        width: 20%;
+        text-align: right;
+      }
+      .tenant-line {
+        display: inline;
+      }
+      .tenant-line strong {
+        font-weight: 800;
+      }
+      .btn-nowrap {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 8px 14px;
+      }
+      .pill {
+        display: inline-flex;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 0.72rem;
+        font-weight: 800;
+      }
+      .pill-days {
+        background: #b91c1c;
+        color: #fff;
+      }
+      [data-theme="dark"] .pill-days {
+        background: #991b1b;
+        color: #fff;
+      }
+      .st {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: #fff;
+      }
+      .st-emitida {
+        background: #b45309;
+        color: #fff;
+      }
+      .st-cobrada {
+        background: #047857;
+        color: #fff;
+      }
+      .st-desestimada {
+        background: #4b5563;
+        color: #fff;
+      }
+      [data-theme="dark"] .st-emitida {
+        background: #b45309;
+        color: #fff;
+      }
+      [data-theme="dark"] .st-cobrada {
+        background: #047857;
+        color: #fff;
+      }
+      [data-theme="dark"] .st-desestimada {
+        background: #4b5563;
+        color: #fff;
+      }
+      .row-actions {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        justify-content: flex-end;
+      }
+      .btn-table {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface-muted);
+        color: var(--ink);
+        padding: 7px 11px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn-table:hover {
+        border-color: var(--green-700);
+      }
+      [data-theme="dark"] .btn-table {
+        color: #fff !important;
+        border-color: rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .row-menu {
+        position: fixed;
+        z-index: 80;
+        min-width: 10.5rem;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: 0 14px 36px rgba(6, 38, 28, 0.22);
+        padding: 4px;
+      }
+      .row-menu[hidden] {
+        display: none;
+      }
+      .row-menu button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        padding: 9px 11px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .row-menu button:hover {
+        background: color-mix(in srgb, var(--green-700) 12%, transparent);
+      }
+      .row-menu button.is-danger {
+        color: #b91c1c;
+      }
+      .row-menu button.is-danger:hover {
+        background: #fee2e2;
+      }
+      [data-theme="dark"] .row-menu {
+        background: #15201b;
+        color: #fff;
+      }
+      [data-theme="dark"] .row-menu button.is-danger {
+        color: #fecaca;
+      }
+      [data-theme="dark"] .row-menu button.is-danger:hover {
+        background: #3f1518;
+      }
+      .config-card {
+        margin-top: 18px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+        padding: 16px 18px;
+      }
+      .config-card h2 {
+        margin: 0 0 4px;
+        font-family: var(--font-brand);
+        font-size: 1.25rem;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .config-card h2 {
+        color: var(--cream-100);
+      }
+      .config-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: minmax(140px, 180px) minmax(180px, 1fr) auto;
+        align-items: end;
+        margin-top: 14px;
+      }
+      @media (max-width: 720px) {
+        .config-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .field-label {
+        display: block;
+        margin: 0 0 6px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .form-control {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: var(--surface-muted);
+        color: var(--ink);
+        font: inherit;
+      }
+      .form-control:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+      .req {
+        color: #b91c1c;
+        font-weight: 800;
+      }
+      .role-banner {
+        margin-top: 10px;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .role-banner.admin {
+        background: #e7f6ee;
+        color: #0f4a36;
+      }
+      .role-banner.viewer {
+        background: #f3f4f6;
+        color: #4b5563;
+      }
+      [data-theme="dark"] .role-banner.admin {
+        background: #0f3d2e;
+        color: #6ee7b7;
+      }
+      [data-theme="dark"] .role-banner.viewer {
+        background: #2a2f36;
+        color: #d1d5db;
+      }
+      [data-role="viewer"] .admin-only {
+        display: none !important;
+      }
+      [data-role="admin"] .viewer-only {
+        display: none !important;
+      }
+      .letter-stage {
+        margin-top: 12px;
+        padding: 0;
+        background: transparent;
+      }
+      #preview-panel[hidden] {
+        display: none;
+      }
+      .letter {
+        max-width: 740px;
+        margin: 0 auto;
+        background: #fff;
+        color: #141414;
+        border-radius: 4px;
+        padding: 28px 32px;
+        font-family: "Times New Roman", Times, serif;
+        font-size: 12.2px;
+        line-height: 1.62;
+        text-align: justify;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+      }
+      .letterhead {
+        display: grid;
+        grid-template-columns: 68px 1fr;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 12px;
+        text-align: left;
+      }
+      .letterhead img {
+        width: 68px;
+        height: 68px;
+        object-fit: contain;
+        border-radius: 50%;
+        border: 1px solid #e2d9c8;
+        background: #fff;
+        padding: 4px;
+      }
+      .letter .site {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1.15;
+        color: #14211c;
+      }
+      .letter .tag {
+        margin-top: 4px;
+        font-family: var(--font-brand);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #5c6b64;
+      }
+      .letter h3 {
+        margin: 8px 0 14px;
+        font-family: var(--font-brand);
+        text-align: center;
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #14211c;
+      }
+      .letter p {
+        margin: 0 0 14px;
+      }
+      .letter .ref {
+        font-size: 11px;
+        color: #444;
+        text-align: left;
+      }
+      .letter .sign {
+        margin-top: 18px;
+        width: 230px;
+        text-align: center;
+      }
+      .letter .sign-space {
+        position: relative;
+        height: 56px;
+        border-bottom: 1px solid #222;
+      }
+      .letter .sign-placeholder {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        border: 1px dashed #cfc6b6;
+        border-bottom: 0;
+        border-radius: 8px 8px 0 0;
+        background: repeating-linear-gradient(
+          -45deg,
+          transparent,
+          transparent 6px,
+          rgba(0, 0, 0, 0.025) 6px,
+          rgba(0, 0, 0, 0.025) 12px
+        );
+        font-family: Manrope, system-ui, sans-serif;
+        font-size: 10.5px;
+        color: #8a968f;
+        text-align: center;
+        padding: 0 8px;
+      }
+      .letter .sign-caption {
+        margin-top: 8px;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .hint-banner {
+        margin: 0 0 0;
+        border-radius: 12px;
+        background: #e7f6ee;
+        color: #0f4a36;
+        padding: 10px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .meta-note {
+        margin-top: 12px;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .preview-status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 8px 0 10px;
+      }
+      .seg-block {
+        position: relative;
+      }
+      .modal-card {
+        position: absolute;
+        top: 52px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 50;
+        width: min(320px, calc(100% - 24px));
+        border-radius: 10px;
+        background: #fff;
+        border: 1px solid var(--line);
+        padding: 12px 14px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+      }
+      [data-theme="dark"] .modal-card {
+        background: #15201b;
+      }
+      .modal-card[hidden] {
+        display: none;
+      }
+      .modal-card h2 {
+        margin: 0 0 6px;
+        font-family: var(--font-brand);
+        font-size: 1.15rem;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .modal-card h2 {
+        color: var(--cream-100);
+      }
+      th .th-tools {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+      th .sort-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        cursor: pointer;
+        padding: 0;
+      }
+      th .sort-ind {
+        opacity: 0.45;
+        font-size: 0.75rem;
+        text-transform: none;
+      }
+      th.sortable.is-active .sort-ind {
+        opacity: 1;
+      }
+      .funnel-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        border: 1px solid rgba(247, 239, 217, 0.35);
+        background: transparent;
+        color: #f7efd9;
+        cursor: pointer;
+        padding: 0;
+      }
+      .funnel-btn.is-on,
+      .funnel-btn[aria-expanded="true"] {
+        background: #f7efd9;
+        color: #0f4a36;
+        border-color: #f7efd9;
+      }
+      .col-pop {
+        position: absolute;
+        z-index: 40;
+        width: min(260px, 90vw);
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        padding: 10px;
+        color: var(--ink);
+      }
+      .col-pop[hidden] {
+        display: none;
+      }
+      .col-pop .pop-title {
+        margin: 0 0 8px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .col-pop .check-list {
+        max-height: 180px;
+        overflow: auto;
+        display: grid;
+        gap: 6px;
+        margin: 8px 0;
+        font-size: 0.85rem;
+      }
+      .col-pop label.chk {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        cursor: pointer;
+      }
+      .th-wrap {
+        position: relative;
+      }
+      .pager {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 12px;
+        font-size: 0.82rem;
+      }
+      .pager-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .pager-btns .btn[disabled] {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a class="btn btn-ghost" href="index.html">← Galería</a>
+      <span class="chip">Opción B · Cola</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="role-toggle">
+          Rol: admin
+        </button>
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+    <main class="shell">
+      <h1 class="font-brand">Cola de mora</h1>
+      <p class="muted" style="margin-top: 6px; max-width: 68ch">
+        Elegibles ≥ 5 días tras su fecha de pago. % de mora desde Config.
+        Estatus: emitida → cobrada o desestimada (admin + contraseña).
+      </p>
+
+      <section class="config-card" id="config-mora">
+        <h2>Configuración · % de mora</h2>
+        <p class="muted" style="margin: 0; max-width: 62ch">
+          Valor usado en la carta y el monto reclamado (alquiler + %). Solo
+          <strong>admin / superadmin</strong> pueden cambiarlo; el resto ve el
+          valor activo.
+        </p>
+        <div class="role-banner admin admin-only">
+          Editando como admin · al guardar se exige contraseña.
+        </div>
+        <div class="role-banner viewer viewer-only">
+          Solo lectura · tu rol no puede modificar el % de mora.
+        </div>
+        <div class="config-grid">
+          <div>
+            <label class="field-label" for="mora-pct">Porcentaje</label>
+            <div style="display: flex; align-items: center; gap: 6px">
+              <input
+                id="mora-pct"
+                class="form-control"
+                type="number"
+                min="0"
+                max="100"
+                step="0.5"
+                value="5"
+                data-admin-field
+              />
+              <span style="font-weight: 800">%</span>
+            </div>
+          </div>
+          <div class="admin-only">
+            <label class="field-label" for="mora-pwd"
+              >Contraseña <span class="req">*</span></label
+            >
+            <input
+              id="mora-pwd"
+              class="form-control"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Obligatoria para guardar"
+              data-admin-field
+            />
+          </div>
+          <div class="admin-only">
+            <button
+              type="button"
+              class="btn btn-primary btn-nowrap"
+              id="save-pct"
+            >
+              Guardar %
+            </button>
+          </div>
+        </div>
+        <p class="meta-note">
+          Activo ahora: <strong id="pct-live">5%</strong> · ejemplos rápidos:
+          <button
+            type="button"
+            class="btn btn-ghost btn-nowrap pct-preset admin-only"
+            data-pct="5"
+          >
+            5%
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-nowrap pct-preset admin-only"
+            data-pct="10"
+          >
+            10%
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-nowrap pct-preset admin-only"
+            data-pct="15"
+          >
+            15%
+          </button>
+        </p>
+      </section>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="muted" style="font-size: 0.75rem; font-weight: 800">
+            ELEGIBLES
+          </div>
+          <div class="v">2</div>
+        </div>
+        <div class="kpi">
+          <div class="muted" style="font-size: 0.75rem; font-weight: 800">
+            EMITIDAS
+          </div>
+          <div class="v">1</div>
+        </div>
+        <div class="kpi">
+          <div class="muted" style="font-size: 0.75rem; font-weight: 800">
+            COBRADAS
+          </div>
+          <div class="v">1</div>
+        </div>
+        <div class="kpi">
+          <div class="muted" style="font-size: 0.75rem; font-weight: 800">
+            DESESTIMADAS
+          </div>
+          <div class="v">1</div>
+        </div>
+      </div>
+
+      <h2 class="section-title">Elegibles · generar</h2>
+      <div class="table-wrap">
+        <table class="line-table">
+          <thead>
+            <tr>
+              <th class="col-tenant">Inquilino</th>
+              <th class="col-vence">Vence</th>
+              <th class="col-atraso">Atraso</th>
+              <th class="col-mora">Mora</th>
+              <th class="col-action"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-active">
+              <td class="col-tenant">
+                <span class="tenant-line"
+                  ><strong>Frank Encarnacion</strong>
+                  <span class="muted">· A1A · RD$ 10,000</span></span
+                >
+              </td>
+              <td class="col-vence">5 dic 2026</td>
+              <td class="col-atraso">
+                <span class="pill pill-days">8 días</span>
+              </td>
+              <td class="col-mora">
+                <span class="muted pct-cell">5% · RD$ 500</span>
+              </td>
+              <td class="col-action">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-nowrap js-generar"
+                  data-tenant="Frank Encarnacion"
+                  data-apt="A1A"
+                  data-rent="10000"
+                  data-due="5 dic 2026"
+                  data-days="8"
+                  data-period="noviembre 2026"
+                >
+                  Generar aviso
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td class="col-tenant">
+                <span class="tenant-line"
+                  ><strong>Karla Mateo</strong>
+                  <span class="muted">· B4B · RD$ 11,000</span></span
+                >
+              </td>
+              <td class="col-vence">10 dic 2026</td>
+              <td class="col-atraso">
+                <span class="pill pill-days">6 días</span>
+              </td>
+              <td class="col-mora">
+                <span class="muted pct-cell">5% · RD$ 550</span>
+              </td>
+              <td class="col-action">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-nowrap js-generar"
+                  data-tenant="Karla Mateo"
+                  data-apt="B4B"
+                  data-rent="11000"
+                  data-due="10 dic 2026"
+                  data-days="6"
+                  data-period="noviembre 2026"
+                >
+                  Generar aviso
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <section id="preview-panel" hidden>
+        <h2 class="section-title">Vista previa · imprimir</h2>
+        <div class="preview-status">
+          <span class="muted" style="font-size: 0.8rem; font-weight: 700"
+            >Al guardar queda</span
+          >
+          <span class="st st-emitida">Emitida</span>
+        </div>
+        <p class="hint-banner">
+          Firma: espacio en blanco · firmar a mano tras imprimir. Monto incluye
+          % de mora de Config.
+        </p>
+        <div class="letter-stage">
+          <article class="letter">
+            <header class="letterhead">
+              <img src="../logo.png" alt="Logo del residencial" />
+              <div>
+                <p class="site">Residencial Habitare</p>
+                <div class="tag">Administración de alquileres</div>
+              </div>
+            </header>
+
+            <h3>NOTIFICACIÓN FORMAL DE ATRASO DE PAGO (MORA)</h3>
+
+            <p>
+              María del Carmen Pérez<br />
+              Cédula No. 001-1234567-8<br />
+              Domicilio: Av. Independencia 120, Santo Domingo<br />
+              Teléfono: (809) 555-0142
+            </p>
+
+            <p>
+              <strong>ACTO DE NOTIFICACIÓN</strong><br />
+              Santo Domingo, República Dominicana ·
+              <strong>9 de diciembre de 2026</strong>
+            </p>
+            <p class="ref">
+              <strong>Ref.</strong>
+              <span id="pv-ref">NTF-20261209-MORA-A1A</span>
+            </p>
+
+            <p>
+              Señor(a): <strong id="pv-tenant">Frank Encarnacion</strong><br />
+              Domicilio en el inmueble arrendado: Apto
+              <span id="pv-apt">A1A</span>, Residencial Habitare, Av.
+              Independencia 120, Santo Domingo
+            </p>
+
+            <p><strong>Asunto:</strong> Aviso de mora por alquiler vencido</p>
+            <p>Distinguido(a) señor(a):</p>
+            <p>
+              Por medio de la presente, quien suscribe, María del Carmen Pérez,
+              en su calidad de propietario(a) y arrendador(a) del inmueble
+              ubicado en Apto <span id="pv-apt2">A1A</span>, Residencial
+              Habitare, le notifica formalmente el atraso en el pago del
+              alquiler correspondiente al período de
+              <strong id="pv-period">noviembre 2026</strong>, en relación con el
+              Contrato de Alquiler suscrito entre las partes en fecha
+              <strong>1 de marzo de 2024</strong>.
+            </p>
+            <p>
+              La fecha de pago pactada para dicho período venció el día
+              <strong id="pv-due">5 de diciembre de 2026</strong>. A la fecha de
+              esta notificación han transcurrido
+              <strong id="pv-days">8 días</strong> de atraso (umbral: 5 días),
+              sin que conste el cobro del alquiler mensual ascendente a
+              RD$<strong id="pv-rent">10,000.00</strong>. Conforme a la
+              configuración vigente, se aplica un cargo por mora del
+              <strong id="letter-pct">5%</strong> (RD$<strong id="letter-mora"
+                >500.00</strong
+              >), por lo que el total a regularizar asciende a RD$<strong
+                id="letter-total"
+                >10,500.00</strong
+              >.
+            </p>
+            <p>
+              Se requiere proceder al pago total de la suma adeudada a la mayor
+              brevedad. Las demás cláusulas del contrato permanecen vigentes.
+            </p>
+            <p>
+              La presente se emite bajo principios de buena fe contractual y
+              fuerza obligatoria de los contratos del derecho dominicano.
+            </p>
+
+            <div>
+              <p>
+                Sin otro particular, reitero mis sentimientos de consideración y
+                estima.
+              </p>
+              <p style="text-align: left; margin-bottom: 0">Atentamente,</p>
+              <div class="sign">
+                <div class="sign-space">
+                  <div class="sign-placeholder">
+                    Espacio en blanco · firmar a mano
+                  </div>
+                </div>
+                <div class="sign-caption">
+                  María del Carmen Pérez<br />
+                  Arrendador(a)
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary btn-nowrap">
+            Imprimir (firmar a mano)
+          </button>
+          <button type="button" class="btn btn-soft btn-nowrap">
+            Guardar PDF
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-nowrap"
+            id="close-preview"
+          >
+            Cerrar preview
+          </button>
+        </div>
+        <p class="meta-note">
+          Al imprimir/guardar: estatus <strong>emitida</strong>. Historial
+          conserva el PDF.
+        </p>
+      </section>
+
+      <h2 class="section-title">Moras · seguimiento</h2>
+
+      <div class="seg-block" id="seg-block">
+        <div class="table-wrap">
+          <table class="line-table" style="min-width: 820px" id="seg-table">
+            <thead>
+              <tr>
+                <th
+                  class="sortable is-active th-wrap"
+                  data-sort="ref"
+                  style="width: 36%"
+                >
+                  <div class="th-tools">
+                    <button type="button" class="sort-btn" data-sort="ref">
+                      Ref. / Inquilino <span class="sort-ind">↓</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="funnel-btn"
+                      id="funnel-ref"
+                      aria-label="Filtrar inquilino"
+                      aria-expanded="false"
+                      aria-haspopup="dialog"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        width="12"
+                        height="12"
+                        aria-hidden="true"
+                        fill="currentColor"
+                      >
+                        <path d="M1.5 2.5h13l-4.5 5.2V13l-4-1.5V7.7L1.5 2.5z" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="col-pop" id="pop-ref" hidden>
+                    <p class="pop-title">Filtrar inquilino / ref.</p>
+                    <input
+                      id="seg-q"
+                      class="form-control"
+                      type="search"
+                      placeholder="Buscar…"
+                    />
+                  </div>
+                </th>
+                <th
+                  class="sortable th-wrap"
+                  data-sort="period"
+                  style="width: 16%"
+                >
+                  <div class="th-tools">
+                    <button type="button" class="sort-btn" data-sort="period">
+                      Periodo <span class="sort-ind">↕</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="funnel-btn"
+                      id="funnel-period"
+                      aria-label="Filtrar periodo"
+                      aria-expanded="false"
+                      aria-haspopup="dialog"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        width="12"
+                        height="12"
+                        aria-hidden="true"
+                        fill="currentColor"
+                      >
+                        <path d="M1.5 2.5h13l-4.5 5.2V13l-4-1.5V7.7L1.5 2.5z" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="col-pop" id="pop-period" hidden>
+                    <p class="pop-title">Periodo</p>
+                    <div class="check-list" id="period-checks"></div>
+                  </div>
+                </th>
+                <th
+                  class="sortable th-wrap"
+                  data-sort="status"
+                  style="width: 12%"
+                >
+                  <div class="th-tools">
+                    <button type="button" class="sort-btn" data-sort="status">
+                      Estatus <span class="sort-ind">↕</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="funnel-btn"
+                      id="funnel-status"
+                      aria-label="Filtrar estatus"
+                      aria-expanded="false"
+                      aria-haspopup="dialog"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        width="12"
+                        height="12"
+                        aria-hidden="true"
+                        fill="currentColor"
+                      >
+                        <path d="M1.5 2.5h13l-4.5 5.2V13l-4-1.5V7.7L1.5 2.5z" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="col-pop" id="pop-status" hidden>
+                    <p class="pop-title">Estatus</p>
+                    <div class="check-list">
+                      <label class="chk"
+                        ><input type="checkbox" value="emitida" checked />
+                        Emitida</label
+                      >
+                      <label class="chk"
+                        ><input type="checkbox" value="cobrada" checked />
+                        Cobrada</label
+                      >
+                      <label class="chk"
+                        ><input type="checkbox" value="desestimada" checked />
+                        Desestimada</label
+                      >
+                    </div>
+                  </div>
+                </th>
+                <th style="width: 28%">Referencia</th>
+                <th style="width: 14%">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="seg-body"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span class="muted" id="seg-range">Mostrando 0–0 de 0</span>
+          <div class="pager-btns">
+            <span class="muted">10 / página</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-nowrap"
+              id="seg-prev"
+            >
+              Anterior
+            </button>
+            <span id="seg-page-label">1 / 1</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-nowrap"
+              id="seg-next"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
+
+        <div class="row-menu" id="row-actions-menu" role="menu" hidden></div>
+
+        <div
+          class="modal-card"
+          id="modal-auth"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-title"
+          hidden
+        >
+          <h2 id="auth-title">Confirmar</h2>
+          <p
+            class="muted"
+            id="auth-meta"
+            style="margin: 0 0 8px; font-size: 0.82rem"
+          >
+            —
+          </p>
+          <label class="field-label" for="auth-pwd"
+            >Contraseña <span class="req">*</span></label
+          >
+          <input
+            id="auth-pwd"
+            class="form-control"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Obligatoria"
+          />
+          <div
+            style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px"
+          >
+            <button type="button" class="btn btn-danger" id="confirm-auth">
+              Confirmar
+            </button>
+            <button type="button" class="btn btn-ghost" id="close-auth">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("theme-toggle");
+      const roleBtn = document.getElementById("role-toggle");
+      const pctInput = document.getElementById("mora-pct");
+      const pctLive = document.getElementById("pct-live");
+      const letterPct = document.getElementById("letter-pct");
+      const letterMora = document.getElementById("letter-mora");
+      const letterTotal = document.getElementById("letter-total");
+      const previewPanel = document.getElementById("preview-panel");
+      let rentBase = 10000;
+      const PAGE_SIZE = 10;
+
+      const MORAS = [
+        {
+          ref: "NTF-20261201-MORA-C3C",
+          tenant: "Emily Zamora",
+          apt: "C3C",
+          period: "Nov 2026",
+          periodKey: "2026-11",
+          status: "emitida",
+        },
+        {
+          ref: "NTF-20261128-MORA-A2A",
+          tenant: "Pedro Núñez",
+          apt: "A2A",
+          period: "Nov 2026",
+          periodKey: "2026-11",
+          status: "emitida",
+        },
+        {
+          ref: "NTF-20261120-MORA-B2B",
+          tenant: "Luis Rosario",
+          apt: "B2B",
+          period: "Oct 2026",
+          periodKey: "2026-10",
+          status: "cobrada",
+          note: "pagó 28 nov",
+        },
+        {
+          ref: "NTF-20261118-MORA-A4A",
+          tenant: "Sofía Beltré",
+          apt: "A4A",
+          period: "Oct 2026",
+          periodKey: "2026-10",
+          status: "emitida",
+        },
+        {
+          ref: "NTF-20261110-MORA-C1C",
+          tenant: "Miguel Acosta",
+          apt: "C1C",
+          period: "Oct 2026",
+          periodKey: "2026-10",
+          status: "cobrada",
+          note: "pagó 22 nov",
+        },
+        {
+          ref: "NTF-20261015-MORA-D1D",
+          tenant: "Ana Paredes",
+          apt: "D1D",
+          period: "Sep 2026",
+          periodKey: "2026-09",
+          status: "desestimada",
+          note: "18 oct",
+          byUser: "admin",
+        },
+        {
+          ref: "NTF-20261012-MORA-B5B",
+          tenant: "Carmen Díaz",
+          apt: "B5B",
+          period: "Sep 2026",
+          periodKey: "2026-09",
+          status: "cobrada",
+          note: "pagó 5 oct",
+        },
+        {
+          ref: "NTF-20261008-MORA-A1A",
+          tenant: "José Peña",
+          apt: "A1A",
+          period: "Sep 2026",
+          periodKey: "2026-09",
+          status: "emitida",
+        },
+        {
+          ref: "NTF-20260922-MORA-C4C",
+          tenant: "Laura Méndez",
+          apt: "C4C",
+          period: "Ago 2026",
+          periodKey: "2026-08",
+          status: "desestimada",
+          note: "30 sep",
+          byUser: "superadmin",
+        },
+        {
+          ref: "NTF-20260918-MORA-D2D",
+          tenant: "Ricardo Gómez",
+          apt: "D2D",
+          period: "Ago 2026",
+          periodKey: "2026-08",
+          status: "cobrada",
+          note: "pagó 12 sep",
+        },
+        {
+          ref: "NTF-20260905-MORA-B1B",
+          tenant: "Elena Vargas",
+          apt: "B1B",
+          period: "Ago 2026",
+          periodKey: "2026-08",
+          status: "emitida",
+        },
+        {
+          ref: "NTF-20260828-MORA-A3A",
+          tenant: "Tomás Herrera",
+          apt: "A3A",
+          period: "Ago 2026",
+          periodKey: "2026-08",
+          status: "cobrada",
+          note: "pagó 2 sep",
+        },
+        {
+          ref: "NTF-20261205-MORA-D3D",
+          tenant: "Nadia Cruz",
+          apt: "D3D",
+          period: "Dic 2026",
+          periodKey: "2026-12",
+          status: "emitida",
+        },
+        {
+          ref: "NTF-20261125-MORA-C2C",
+          tenant: "Héctor Santos",
+          apt: "C2C",
+          period: "Nov 2026",
+          periodKey: "2026-11",
+          status: "desestimada",
+          note: "3 dic",
+          byUser: "admin",
+        },
+      ];
+
+      const PERIODS = [
+        "Dic 2026",
+        "Nov 2026",
+        "Oct 2026",
+        "Sep 2026",
+        "Ago 2026",
+      ];
+      const segState = {
+        q: "",
+        statuses: new Set(["emitida", "cobrada", "desestimada"]),
+        periods: new Set(PERIODS),
+        sortKey: "ref",
+        sortDir: "desc",
+        page: 1,
+      };
+
+      function money(n) {
+        return n.toLocaleString("es-DO", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      function applyPct(pct) {
+        const p = Number(pct) || 0;
+        pctInput.value = String(p);
+        pctLive.textContent = p + "%";
+        letterPct.textContent = p + "%";
+        const mora = (rentBase * p) / 100;
+        letterMora.textContent = money(mora);
+        letterTotal.textContent = money(rentBase + mora);
+        document.querySelectorAll(".pct-cell").forEach((el, i) => {
+          const base = i === 0 ? 10000 : 11000;
+          const m = (base * p) / 100;
+          el.textContent =
+            p +
+            "% · RD$ " +
+            m.toLocaleString("es-DO", { maximumFractionDigits: 0 });
+        });
+      }
+
+      function setRole(role) {
+        root.setAttribute("data-role", role);
+        roleBtn.textContent = role === "admin" ? "Rol: admin" : "Rol: operador";
+        const canEdit = role === "admin";
+        document.querySelectorAll("[data-admin-field]").forEach((el) => {
+          el.disabled = !canEdit;
+        });
+        renderSeg();
+      }
+
+      function statusLabel(s) {
+        if (s === "emitida") return "Emitida";
+        if (s === "cobrada") return "Cobrada";
+        return "Desestimada";
+      }
+
+      function filteredMoras() {
+        const q = segState.q.trim().toLowerCase();
+        let rows = MORAS.filter((r) => {
+          if (!segState.statuses.has(r.status)) return false;
+          if (!segState.periods.has(r.period)) return false;
+          if (!q) return true;
+          const hay = `${r.ref} ${r.tenant} ${r.apt}`.toLowerCase();
+          return hay.includes(q);
+        });
+        const dir = segState.sortDir === "asc" ? 1 : -1;
+        rows = [...rows].sort((a, b) => {
+          let av;
+          let bv;
+          if (segState.sortKey === "period") {
+            av = a.periodKey;
+            bv = b.periodKey;
+          } else if (segState.sortKey === "status") {
+            av = a.status;
+            bv = b.status;
+          } else {
+            av = a.ref;
+            bv = b.ref;
+          }
+          if (av < bv) return -1 * dir;
+          if (av > bv) return 1 * dir;
+          return 0;
+        });
+        return rows;
+      }
+
+      function syncFunnelActive() {
+        const refOn = Boolean(segState.q.trim());
+        const periodOn = segState.periods.size !== PERIODS.length;
+        const statusOn = segState.statuses.size !== 3;
+        document.getElementById("funnel-ref").classList.toggle("is-on", refOn);
+        document
+          .getElementById("funnel-period")
+          .classList.toggle("is-on", periodOn);
+        document
+          .getElementById("funnel-status")
+          .classList.toggle("is-on", statusOn);
+      }
+
+      function closePops(exceptId) {
+        ["pop-ref", "pop-period", "pop-status"].forEach((id) => {
+          const el = document.getElementById(id);
+          const btn = document.getElementById(id.replace("pop-", "funnel-"));
+          if (id === exceptId) return;
+          el.hidden = true;
+          btn.setAttribute("aria-expanded", "false");
+        });
+      }
+
+      function togglePop(popId, btnId) {
+        const pop = document.getElementById(popId);
+        const btn = document.getElementById(btnId);
+        const willOpen = pop.hidden;
+        closePops(willOpen ? popId : null);
+        pop.hidden = !willOpen;
+        btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        if (willOpen && popId === "pop-ref") {
+          document.getElementById("seg-q").focus();
+        }
+      }
+
+      function renderSeg() {
+        const body = document.getElementById("seg-body");
+        const rows = filteredMoras();
+        const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+        if (segState.page > pages) segState.page = pages;
+        const start = (segState.page - 1) * PAGE_SIZE;
+        const slice = rows.slice(start, start + PAGE_SIZE);
+        const canAdmin = root.getAttribute("data-role") === "admin";
+
+        body.innerHTML = slice
+          .map((r) => {
+            let referencia = "—";
+            if (r.status === "cobrada") {
+              referencia = `${r.note || "cobrada"}`;
+            } else if (r.status === "desestimada") {
+              const who = r.byUser || "admin";
+              const when = r.note || "";
+              referencia = `desestimó <strong>${who}</strong>${when ? " · " + when : ""}`;
+            } else if (r.status === "emitida") {
+              referencia = "Pendiente de cobro";
+            }
+            const hasActions =
+              r.status === "emitida" ||
+              r.status === "cobrada" ||
+              (r.status === "desestimada" && canAdmin);
+            const actions = hasActions
+              ? `<div class="row-actions">
+              <button type="button" class="btn-table js-actions" aria-haspopup="menu" aria-expanded="false"
+                data-ref="${r.ref}"
+                data-status="${r.status}"
+                data-meta="${r.tenant} · ${r.apt} · ${r.period} · ${r.ref}"
+                data-can-admin="${canAdmin ? "1" : "0"}">
+                Acciones <span aria-hidden style="font-size:0.7rem;opacity:0.7">▾</span>
+              </button>
+            </div>`
+              : "—";
+            return `<tr>
+              <td><strong>${r.ref}</strong> <span class="muted">· ${r.tenant} · ${r.apt}</span></td>
+              <td>${r.period}</td>
+              <td><span class="st st-${r.status}">${statusLabel(r.status)}</span></td>
+              <td>${referencia}</td>
+              <td>${actions}</td>
+            </tr>`;
+          })
+          .join("");
+
+        if (!slice.length) {
+          body.innerHTML =
+            '<tr><td colspan="5" class="muted">Sin resultados</td></tr>';
+        }
+
+        const from = rows.length ? start + 1 : 0;
+        const to = start + slice.length;
+        document.getElementById("seg-range").textContent =
+          `Mostrando ${from}–${to} de ${rows.length}`;
+        document.getElementById("seg-page-label").textContent =
+          `${segState.page} / ${pages}`;
+        document.getElementById("seg-prev").disabled = segState.page <= 1;
+        document.getElementById("seg-next").disabled = segState.page >= pages;
+
+        document.querySelectorAll("#seg-table th.sortable").forEach((th) => {
+          const active = th.dataset.sort === segState.sortKey;
+          th.classList.toggle("is-active", active);
+          const ind = th.querySelector(".sort-ind");
+          if (ind) {
+            ind.textContent = active
+              ? segState.sortDir === "asc"
+                ? "↑"
+                : "↓"
+              : "↕";
+          }
+        });
+        syncFunnelActive();
+      }
+
+      themeBtn.addEventListener("click", () => {
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+
+      roleBtn.addEventListener("click", () => {
+        const next =
+          root.getAttribute("data-role") === "admin" ? "viewer" : "admin";
+        setRole(next);
+      });
+
+      document.querySelectorAll(".pct-preset").forEach((btn) => {
+        btn.addEventListener("click", () => applyPct(btn.dataset.pct));
+      });
+
+      document.getElementById("save-pct").addEventListener("click", () => {
+        const pwdSave = document.getElementById("mora-pwd");
+        if (!pwdSave.value.trim()) {
+          pwdSave.focus();
+          pwdSave.setCustomValidity(
+            "La contraseña es obligatoria para guardar",
+          );
+          pwdSave.reportValidity();
+          return;
+        }
+        pwdSave.setCustomValidity("");
+        applyPct(pctInput.value);
+        pwdSave.value = "";
+      });
+
+      const periodChecks = document.getElementById("period-checks");
+      periodChecks.innerHTML = PERIODS.map(
+        (p) =>
+          `<label class="chk"><input type="checkbox" value="${p}" checked /> ${p}</label>`,
+      ).join("");
+
+      document.getElementById("funnel-ref").addEventListener("click", (e) => {
+        e.stopPropagation();
+        togglePop("pop-ref", "funnel-ref");
+      });
+      document
+        .getElementById("funnel-period")
+        .addEventListener("click", (e) => {
+          e.stopPropagation();
+          togglePop("pop-period", "funnel-period");
+        });
+      document
+        .getElementById("funnel-status")
+        .addEventListener("click", (e) => {
+          e.stopPropagation();
+          togglePop("pop-status", "funnel-status");
+        });
+      document.querySelectorAll(".col-pop").forEach((pop) => {
+        pop.addEventListener("click", (e) => e.stopPropagation());
+      });
+      document.addEventListener("click", () => closePops(null));
+
+      document.getElementById("seg-q").addEventListener("input", (e) => {
+        segState.q = e.target.value;
+        segState.page = 1;
+        renderSeg();
+      });
+      periodChecks.addEventListener("change", () => {
+        segState.periods = new Set(
+          [...periodChecks.querySelectorAll("input:checked")].map(
+            (el) => el.value,
+          ),
+        );
+        segState.page = 1;
+        renderSeg();
+      });
+      document
+        .querySelectorAll("#pop-status input[type=checkbox]")
+        .forEach((cb) => {
+          cb.addEventListener("change", () => {
+            segState.statuses = new Set(
+              [
+                ...document.querySelectorAll(
+                  "#pop-status input[type=checkbox]:checked",
+                ),
+              ].map((el) => el.value),
+            );
+            segState.page = 1;
+            renderSeg();
+          });
+        });
+
+      document.getElementById("seg-prev").addEventListener("click", () => {
+        if (segState.page > 1) {
+          segState.page -= 1;
+          renderSeg();
+        }
+      });
+      document.getElementById("seg-next").addEventListener("click", () => {
+        segState.page += 1;
+        renderSeg();
+      });
+      document.querySelectorAll("#seg-table .sort-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.sort;
+          if (segState.sortKey === key) {
+            segState.sortDir = segState.sortDir === "asc" ? "desc" : "asc";
+          } else {
+            segState.sortKey = key;
+            segState.sortDir = "asc";
+          }
+          segState.page = 1;
+          renderSeg();
+        });
+      });
+
+      const modal = document.getElementById("modal-auth");
+      const pwd = document.getElementById("auth-pwd");
+      const authTitle = document.getElementById("auth-title");
+      const authMeta = document.getElementById("auth-meta");
+      const confirmAuth = document.getElementById("confirm-auth");
+      const actionsMenu = document.getElementById("row-actions-menu");
+      let actionsTrigger = null;
+      let pendingAuthAct = null;
+
+      function closeActionsMenu() {
+        actionsMenu.hidden = true;
+        actionsMenu.innerHTML = "";
+        if (actionsTrigger) {
+          actionsTrigger.setAttribute("aria-expanded", "false");
+          actionsTrigger = null;
+        }
+      }
+
+      function openAuth(title, meta, act, danger) {
+        closeActionsMenu();
+        pendingAuthAct = act;
+        authTitle.textContent = title;
+        authMeta.textContent = meta || "";
+        pwd.value = "";
+        confirmAuth.textContent = "Confirmar";
+        confirmAuth.className = danger ? "btn btn-danger" : "btn btn-primary";
+        modal.hidden = false;
+        pwd.focus();
+      }
+
+      function menuItemsFor(status, canAdmin) {
+        if (status === "emitida") {
+          return `
+            <button type="button" role="menuitem" data-act="cobrada">Marcar cobrada</button>
+            ${
+              canAdmin
+                ? `<button type="button" role="menuitem" class="is-danger" data-act="dismiss" style="border-top:1px solid var(--line)">Desestimar</button>`
+                : ""
+            }
+          `;
+        }
+        if (status === "desestimada") {
+          return canAdmin
+            ? `<button type="button" role="menuitem" data-act="emit">Emitir</button>`
+            : "";
+        }
+        if (status === "cobrada") {
+          return `<button type="button" role="menuitem" data-act="reprint">Reimprimir</button>`;
+        }
+        return "";
+      }
+
+      function placeActionsMenu(btn) {
+        const rect = btn.getBoundingClientRect();
+        const menuWidth = Math.max(actionsMenu.offsetWidth || 168, 168);
+        const pad = 8;
+        let left = rect.right - menuWidth;
+        left = Math.max(
+          pad,
+          Math.min(left, window.innerWidth - menuWidth - pad),
+        );
+        let top = rect.bottom + 6;
+        actionsMenu.style.left = left + "px";
+        actionsMenu.style.top = top + "px";
+      }
+
+      document.getElementById("seg-body").addEventListener("click", (e) => {
+        const btn = e.target.closest(".js-actions");
+        if (!btn) return;
+        e.stopPropagation();
+        if (actionsTrigger === btn && !actionsMenu.hidden) {
+          closeActionsMenu();
+          return;
+        }
+        actionsTrigger = btn;
+        btn.setAttribute("aria-expanded", "true");
+        actionsMenu.innerHTML = menuItemsFor(
+          btn.dataset.status,
+          btn.dataset.canAdmin === "1",
+        );
+        actionsMenu.hidden = false;
+        placeActionsMenu(btn);
+      });
+
+      actionsMenu.addEventListener("click", (e) => {
+        const item = e.target.closest("[data-act]");
+        if (!item || !actionsTrigger) return;
+        const act = item.dataset.act;
+        const meta = actionsTrigger.dataset.meta;
+        if (act === "dismiss") {
+          openAuth("Desestimar mora", meta, "dismiss", true);
+          return;
+        }
+        if (act === "emit") {
+          openAuth("Emitir mora", meta, "emit", false);
+          return;
+        }
+        if (act === "reprint") {
+          closeActionsMenu();
+          previewFromMeta(meta);
+          return;
+        }
+        closeActionsMenu();
+      });
+
+      document.addEventListener("mousedown", (e) => {
+        if (actionsMenu.hidden) return;
+        if (actionsMenu.contains(e.target)) return;
+        if (actionsTrigger && actionsTrigger.contains(e.target)) return;
+        closeActionsMenu();
+      });
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (!actionsMenu.hidden && actionsTrigger)
+            placeActionsMenu(actionsTrigger);
+        },
+        true,
+      );
+      window.addEventListener("resize", () => {
+        if (!actionsMenu.hidden && actionsTrigger)
+          placeActionsMenu(actionsTrigger);
+      });
+
+      document.getElementById("close-auth").addEventListener("click", () => {
+        modal.hidden = true;
+        pendingAuthAct = null;
+      });
+      confirmAuth.addEventListener("click", () => {
+        if (!pwd.value.trim()) {
+          pwd.focus();
+          pwd.setCustomValidity("La contraseña es obligatoria");
+          pwd.reportValidity();
+          return;
+        }
+        pwd.setCustomValidity("");
+        modal.hidden = true;
+        if (pendingAuthAct === "emit") {
+          previewFromMeta(authMeta.textContent || "");
+        }
+        pendingAuthAct = null;
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (!modal.hidden) {
+            modal.hidden = true;
+            pendingAuthAct = null;
+          }
+          closeActionsMenu();
+        }
+      });
+
+      function openPreview(data) {
+        const tenant = data.tenant;
+        const apt = data.apt;
+        const rent = Number(data.rent) || 0;
+        const due = data.due;
+        const days = data.days;
+        const period = data.period;
+        rentBase = rent;
+        document.getElementById("pv-tenant").textContent = tenant;
+        document.getElementById("pv-apt").textContent = apt;
+        document.getElementById("pv-apt2").textContent = apt;
+        document.getElementById("pv-period").textContent = period;
+        document.getElementById("pv-due").textContent = due;
+        document.getElementById("pv-days").textContent = days + " días";
+        document.getElementById("pv-rent").textContent = money(rent);
+        document.getElementById("pv-ref").textContent =
+          "NTF-20261209-MORA-" + apt;
+        applyPct(pctInput.value);
+        previewPanel.hidden = false;
+        previewPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function previewFromMeta(meta) {
+        const parts = (meta || "").split(" · ");
+        openPreview({
+          tenant: parts[0] || "Inquilino",
+          apt: parts[1] || "A1A",
+          rent: "10000",
+          due: "5 dic 2026",
+          days: "8",
+          period: "noviembre 2026",
+        });
+      }
+
+      document.querySelectorAll(".js-generar").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          openPreview({
+            tenant: btn.dataset.tenant,
+            apt: btn.dataset.apt,
+            rent: btn.dataset.rent,
+            due: btn.dataset.due,
+            days: btn.dataset.days,
+            period: btn.dataset.period,
+          }),
+        );
+      });
+      document.getElementById("close-preview").addEventListener("click", () => {
+        previewPanel.hidden = true;
+      });
+
+      setRole("admin");
+      applyPct(5);
+      renderSeg();
+    </script>
+  </body>
+</html>

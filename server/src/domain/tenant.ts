@@ -1,3 +1,6 @@
+/** How often rent is charged for this tenant. */
+export type RentRecurrence = "monthly" | "annual";
+
 export type Tenant = {
   id: string;
   section: string;
@@ -6,6 +9,12 @@ export type Tenant = {
   phone: string | null;
   rentAmount: number;
   paymentDay: number;
+  /** monthly (default) or annual. */
+  rentRecurrence: RentRecurrence;
+  /** Calendar month (1–12) for annual charge; null when monthly. */
+  billingMonth: number | null;
+  /** ISO date (YYYY-MM-DD) when rent starts counting. */
+  rentStartsOn: string | null;
   contractExpiresOn: string | null;
   isActive: boolean;
   /** ISO date (YYYY-MM-DD) from which receipts and counting stop. */
@@ -21,6 +30,9 @@ export type CreateTenantInput = {
   phone?: string | null;
   rentAmount: number;
   paymentDay: number;
+  rentRecurrence?: RentRecurrence;
+  billingMonth?: number | null;
+  rentStartsOn?: string | null;
   contractExpiresOn?: string | null;
 };
 

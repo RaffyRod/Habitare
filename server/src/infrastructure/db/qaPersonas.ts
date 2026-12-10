@@ -6,7 +6,7 @@ import {
 import type { UserRole } from "../../domain/user.js";
 
 /**
- * Chat panel 15 usuarios + 5 QAs (perspectivas únicas) + QA visual light/dark.
+ * Chat panel 15 usuarios + 5 QAs + visual light/dark + 5 contadores Contabilidad.
  * Passwords are seed-only — change in production.
  */
 export type QaPersonaSeed = {
@@ -214,7 +214,47 @@ export const CHAT_QA_PERSONAS: QaPersonaSeed[] = [
   },
 ];
 
+/** C1–C5 senior accountants · Contabilidad cuadre exacto. */
+export const CHAT_CONTADOR_PERSONAS: QaPersonaSeed[] = [
+  {
+    username: "cont_balanza",
+    displayName: "Nora Balanza",
+    password: "cont_balanza123",
+    role: "admin",
+    focus: "Contabilidad · balanza hero/API/Σ filas",
+  },
+  {
+    username: "cont_renta",
+    displayName: "Héctor Esperada",
+    password: "cont_renta123",
+    role: "admin",
+    focus: "Contabilidad · renta esperada / pending",
+  },
+  {
+    username: "cont_egresos",
+    displayName: "Irene Egresos",
+    password: "cont_egresos123",
+    role: "admin",
+    focus: "Contabilidad · mant/legal/nómina",
+  },
+  {
+    username: "cont_tendencia",
+    displayName: "Óscar Tendencia",
+    password: "cont_tendencia123",
+    role: "admin",
+    focus: "Contabilidad · año / chart / ranks",
+  },
+  {
+    username: "cont_cruce",
+    displayName: "Paula Cruce",
+    password: "cont_cruce123",
+    role: "admin",
+    focus: "Contabilidad · cruce Tablero/Historial/mora",
+  },
+];
+
 export const ALL_CHAT_PERSONAS: QaPersonaSeed[] = [
   ...CHAT_USER_PERSONAS,
   ...CHAT_QA_PERSONAS,
+  ...CHAT_CONTADOR_PERSONAS,
 ];

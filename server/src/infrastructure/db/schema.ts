@@ -68,6 +68,11 @@ export const auditEntityTypeEnum = pgEnum("audit_entity_type", [
   "notification",
 ]);
 
+export const rentRecurrenceEnum = pgEnum("rent_recurrence", [
+  "monthly",
+  "annual",
+]);
+
 export const payFrequencyEnum = pgEnum("pay_frequency", [
   "monthly",
   "biweekly",
@@ -308,6 +313,11 @@ export const tenants = pgTable("tenants", {
     .notNull()
     .default("0"),
   paymentDay: integer("payment_day").notNull().default(5),
+  rentRecurrence: rentRecurrenceEnum("rent_recurrence")
+    .notNull()
+    .default("monthly"),
+  billingMonth: integer("billing_month"),
+  rentStartsOn: date("rent_starts_on"),
   contractExpiresOn: date("contract_expires_on"),
   isActive: boolean("is_active").notNull().default(true),
   inactiveFrom: date("inactive_from"),

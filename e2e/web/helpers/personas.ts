@@ -254,9 +254,59 @@ export const CHAT_QA_PERSONAS: ChatPersona[] = [
   },
 ];
 
+/** C1–C5 senior accountants · Contabilidad. */
+export const CHAT_CONTADOR_PERSONAS: ChatPersona[] = [
+  {
+    username: "cont_balanza",
+    password: "cont_balanza123",
+    displayName: "Nora Balanza",
+    focus: "Balanza Contabilidad",
+    canMora: true,
+    canConfigPct: true,
+    paths: ADMIN_PATHS,
+  },
+  {
+    username: "cont_renta",
+    password: "cont_renta123",
+    displayName: "Héctor Esperada",
+    focus: "Renta esperada / pending",
+    canMora: true,
+    canConfigPct: true,
+    paths: ADMIN_PATHS,
+  },
+  {
+    username: "cont_egresos",
+    password: "cont_egresos123",
+    displayName: "Irene Egresos",
+    focus: "Egresos / nómina",
+    canMora: true,
+    canConfigPct: true,
+    paths: ADMIN_PATHS,
+  },
+  {
+    username: "cont_tendencia",
+    password: "cont_tendencia123",
+    displayName: "Óscar Tendencia",
+    focus: "Año / chart / ranks",
+    canMora: true,
+    canConfigPct: true,
+    paths: ADMIN_PATHS,
+  },
+  {
+    username: "cont_cruce",
+    password: "cont_cruce123",
+    displayName: "Paula Cruce",
+    focus: "Cruce módulos $",
+    canMora: true,
+    canConfigPct: true,
+    paths: ADMIN_PATHS,
+  },
+];
+
 export const ALL_CHAT_PERSONAS: ChatPersona[] = [
   ...CHAT_USER_PERSONAS,
   ...CHAT_QA_PERSONAS,
+  ...CHAT_CONTADOR_PERSONAS,
 ];
 
 /** Visible landmark proving the screen mounted (ES|EN). */
@@ -273,7 +323,7 @@ export const PATH_LANDMARK: Record<AppPath, RegExp> = {
   "/ganancias": /Contabilidad|Accounting|Ganancias|Earnings/i,
   "/configuracion": /Configuración|Settings|Configuration/i,
   "/acciones": /Historial de acciones|Action history|Acciones|Audit/i,
-  "/personal": /Personal|Staff/i,
+  "/personal": /Manejo de empleados|Employee management|Personal|Staff/i,
   "/usuarios": /Usuarios|Users/i,
   "/perfil": /Perfil|Profile|Mi perfil|My profile/i,
 };

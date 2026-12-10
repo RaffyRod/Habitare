@@ -37,6 +37,21 @@ describe("buildNotificationSavePath", () => {
       "Karla Noely Mateo Herrera - desalojo - Enero 2027 - NTF-20270101-B1C2",
     );
   });
+
+  it("uses English month when locale is en", () => {
+    expect(
+      buildNotificationFileBase({
+        tenantName: "Frank Encarnacion Pérez",
+        kind: "mora",
+        monthIndex: 11,
+        year: 2026,
+        notificationId: "NTF-20261210-AAAA",
+        locale: "en",
+      }),
+    ).toBe(
+      "Frank Encarnacion Pérez - mora - December 2026 - NTF-20261210-AAAA",
+    );
+  });
 });
 
 describe("createNotificationId", () => {

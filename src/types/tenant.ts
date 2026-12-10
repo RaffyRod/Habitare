@@ -1,3 +1,5 @@
+import type { RentRecurrence } from "../lib/rentRecurrence";
+
 export type TenantDto = {
   id: string;
   section: string;
@@ -6,6 +8,9 @@ export type TenantDto = {
   phone: string | null;
   rentAmount: number;
   paymentDay: number;
+  rentRecurrence: RentRecurrence;
+  billingMonth: number | null;
+  rentStartsOn: string | null;
   contractExpiresOn: string | null;
   isActive: boolean;
   inactiveFrom: string | null;

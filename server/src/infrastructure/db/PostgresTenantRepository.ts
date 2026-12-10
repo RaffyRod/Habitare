@@ -17,12 +17,25 @@ function toTenant(row: typeof tenants.$inferSelect): Tenant {
     phone: row.phone,
     rentAmount: Number(row.rentAmount),
     paymentDay: row.paymentDay,
+    rentRecurrence: row.rentRecurrence === "annual" ? "annual" : "monthly",
+    billingMonth: row.billingMonth ?? null,
+    rentStartsOn: row.rentStartsOn ?? null,
     contractExpiresOn: row.contractExpiresOn,
     isActive: row.isActive,
     inactiveFrom: row.inactiveFrom,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+function normalizeBillingMonth(
+  recurrence: "monthly" | "annual",
+  billingMonth: number | null | undefined,
+): number | null {
+  if (recurrence !== "annual") return null;
+  const n = Number(billingMonth);
+  if (Number.isInteger(n) && n >= 1 && n <= 12) return n;
+  return 1;
 }
 
 export class PostgresTenantRepository implements TenantRepository {
@@ -60,6 +73,8 @@ export class PostgresTenantRepository implements TenantRepository {
   }
 
   async create(input: CreateTenantInput): Promise<Tenant> {
+    const rentRecurrence =
+      input.rentRecurrence === "annual" ? "annual" : "monthly";
     const rows = await this.db
       .insert(tenants)
       .values({
@@ -69,6 +84,9 @@ export class PostgresTenantRepository implements TenantRepository {
         phone: input.phone ?? null,
         rentAmount: String(input.rentAmount),
         paymentDay: input.paymentDay,
+        rentRecurrence,
+        billingMonth: normalizeBillingMonth(rentRecurrence, input.billingMonth),
+        rentStartsOn: input.rentStartsOn ?? null,
         contractExpiresOn: input.contractExpiresOn ?? null,
       })
       .returning();
@@ -79,6 +97,23 @@ export class PostgresTenantRepository implements TenantRepository {
     id: string,
     input: Partial<CreateTenantInput>,
   ): Promise<Tenant | null> {
+    const existing = await this.findById(id);
+    if (!existing) return null;
+    const rentRecurrence =
+      input.rentRecurrence !== undefined
+        ? input.rentRecurrence === "annual"
+          ? "annual"
+          : "monthly"
+        : existing.rentRecurrence;
+    const billingMonth =
+      input.rentRecurrence !== undefined || input.billingMonth !== undefined
+        ? normalizeBillingMonth(
+            rentRecurrence,
+            input.billingMonth !== undefined
+              ? input.billingMonth
+              : existing.billingMonth,
+          )
+        : undefined;
     const rows = await this.db
       .update(tenants)
       .set({
@@ -93,6 +128,11 @@ export class PostgresTenantRepository implements TenantRepository {
           : {}),
         ...(input.paymentDay !== undefined
           ? { paymentDay: input.paymentDay }
+          : {}),
+        ...(input.rentRecurrence !== undefined ? { rentRecurrence } : {}),
+        ...(billingMonth !== undefined ? { billingMonth } : {}),
+        ...(input.rentStartsOn !== undefined
+          ? { rentStartsOn: input.rentStartsOn }
           : {}),
         ...(input.contractExpiresOn !== undefined
           ? { contractExpiresOn: input.contractExpiresOn }

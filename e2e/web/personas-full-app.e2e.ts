@@ -110,6 +110,15 @@ test.describe("Panel 15+5 · app completa inicio→fin", () => {
     await expect(
       page.getByText(PATH_LANDMARK["/ganancias"]).first(),
     ).toBeVisible();
+    const faltanteLink = page
+      .locator('a[data-testid^="ganancias-apt-faltante-"]')
+      .first();
+    if (await faltanteLink.isVisible().catch(() => false)) {
+      await expect(faltanteLink).toHaveAttribute("title", /recibo|receipt/i);
+      await faltanteLink.click();
+      await expect(page).toHaveURL(/\/recibo\?tenantId=/);
+      await goTo(page, "/ganancias");
+    }
 
     await goTo(page, "/inquilinos");
     await expect(

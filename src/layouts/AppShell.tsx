@@ -126,13 +126,13 @@ export function AppShell() {
               aria-controls={menuId}
               aria-label={
                 user
-                  ? `Cuenta · ${t(`roles.${user.role}` as MessageKey)}`
-                  : "Cuenta"
+                  ? `${t("common.account")} · ${t(`roles.${user.role}` as MessageKey)}`
+                  : t("common.account")
               }
               title={
                 user
-                  ? `Cuenta · ${t(`roles.${user.role}` as MessageKey)}`
-                  : "Cuenta"
+                  ? `${t("common.account")} · ${t(`roles.${user.role}` as MessageKey)}`
+                  : t("common.account")
               }
               onClick={() => setMenuOpen((v) => !v)}
             >

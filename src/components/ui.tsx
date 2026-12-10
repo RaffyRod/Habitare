@@ -6,6 +6,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
+import { useLocale } from "../context/LocaleContext";
 
 export function PageHeader({
   title,
@@ -310,6 +311,7 @@ export function Modal({
   children: ReactNode;
   size?: "md" | "lg";
 }) {
+  const { t } = useLocale();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -346,7 +348,7 @@ export function Modal({
       <button
         type="button"
         className="absolute inset-0 border-0 bg-[var(--green-900)]/55 backdrop-blur-[3px]"
-        aria-label="Cerrar"
+        aria-label={t("common.close")}
         onClick={onClose}
       />
       <div
@@ -370,7 +372,7 @@ export function Modal({
             className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
             onClick={onClose}
           >
-            Cerrar
+            {t("common.close")}
           </button>
         </div>
         {children}

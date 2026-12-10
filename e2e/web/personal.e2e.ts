@@ -2,14 +2,18 @@ import { expect, test } from "@playwright/test";
 import * as allure from "allure-js-commons";
 import { ADMIN_PASS, goTo, loginAsAdmin } from "./helpers/auth";
 
-test.describe("Personal", () => {
+test.describe("Manejo de empleados", () => {
   test.beforeEach(async ({ page }) => {
     await allure.epic("Habitare");
-    await allure.feature("Personal");
+    await allure.feature("Manejo de empleados");
     await loginAsAdmin(page);
     await goTo(page, "/personal");
     await expect(page.getByTestId("personal-page")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Personal" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: /Manejo de empleados|Employee management/i,
+      }),
+    ).toBeVisible();
   });
 
   test("positivo: lista empleados, horario y monto de salario visibles", async ({
