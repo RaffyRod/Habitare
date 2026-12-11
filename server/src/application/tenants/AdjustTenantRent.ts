@@ -81,22 +81,28 @@ export class AdjustTenantRent {
     }
 
     const previousAmount = tenant.rentAmount;
-    const currentStart =
+    /** Occupancy / expected-rent start — never moved by a rate adjustment. */
+    const occupancyStart =
       tenant.rentStartsOn ?? tenant.createdAt.toISOString().slice(0, 10);
-    if (input.effectiveDate <= currentStart) {
-      throw new ValidationError(
-        "La fecha de efectividad debe ser posterior al inicio de la tarifa actual",
-      );
-    }
 
     const rates = await this.rentRates.listByTenantId(tenant.id);
     if (rates.length === 0) {
       await this.rentRates.create({
         tenantId: tenant.id,
         amount: previousAmount,
-        effectiveFrom: currentStart,
+        effectiveFrom: occupancyStart,
         createdByUserId: null,
       });
+    }
+
+    const latestRateFrom = rates.reduce(
+      (max, r) => (r.effectiveFrom > max ? r.effectiveFrom : max),
+      occupancyStart,
+    );
+    if (input.effectiveDate <= latestRateFrom) {
+      throw new ValidationError(
+        "La fecha de efectividad debe ser posterior al inicio de la tarifa actual",
+      );
     }
 
     const clash = rates.some((r) => r.effectiveFrom === input.effectiveDate);
@@ -115,7 +121,6 @@ export class AdjustTenantRent {
 
     const updated = await this.tenants.update(tenant.id, {
       rentAmount: input.newRentAmount,
-      rentStartsOn: input.effectiveDate,
     });
     if (!updated) {
       throw new NotFoundError("Inquilino no encontrado");

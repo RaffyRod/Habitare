@@ -62,6 +62,9 @@ type MonthCollected = {
 type AptIncomeRow = {
   key: string;
   income: number;
+  /** Rent shortfall (expected − cobrado) from Contabilidad — SSOT for Falta. */
+  faltante: number;
+  isActive: boolean;
 };
 
 function aptKey(section: string, apartment: string): string {
@@ -175,10 +178,19 @@ export function DashboardPage() {
           if (cancelled) return;
           setCollectedMonth(data.structure.income);
           setAptIncomes(
-            (data.apartments ?? []).map((a) => ({
-              key: a.key,
-              income: Number(a.income) || 0,
-            })),
+            (data.apartments ?? []).map(
+              (a: {
+                key: string;
+                income: number;
+                faltante?: number;
+                isActive?: boolean;
+              }) => ({
+                key: a.key,
+                income: Number(a.income) || 0,
+                faltante: Math.max(0, Number(a.faltante) || 0),
+                isActive: a.isActive !== false,
+              }),
+            ),
           );
         }),
       );
@@ -320,7 +332,8 @@ export function DashboardPage() {
     [filteredCobros, cobrosPage],
   );
 
-  const expectedMonthRent = useMemo(
+  /** Fallback when Contabilidad is unavailable (same formula, current rentAmount). */
+  const expectedMonthRentFallback = useMemo(
     () =>
       activeTenants.reduce((sum, t) => {
         if (!isRentDueInMonth(t, month, year)) return sum;
@@ -357,7 +370,7 @@ export function DashboardPage() {
       );
       if (activeKeys.size === 0) return 0;
       return aptIncomes
-        .filter((row) => activeKeys.has(row.key))
+        .filter((row) => row.isActive && activeKeys.has(row.key))
         .reduce((sum, row) => sum + row.income, 0);
     }
     if (canViewReceipts) return receiptsCollectedMonth;
@@ -371,10 +384,32 @@ export function DashboardPage() {
     receiptsCollectedMonth,
   ]);
 
-  const pendingCollect =
-    canViewTenants && activeCollectedMonth != null
-      ? Math.max(0, expectedMonthRent - activeCollectedMonth)
-      : null;
+  /**
+   * Same figure as Contabilidad → Alquiler pendiente (sum of active apt faltante).
+   * Avoids drift from client-side rentAmount / rentStartsOn after rate adjusts.
+   */
+  const pendingCollect = useMemo(() => {
+    if (!canViewTenants) return null;
+    if (canReadGanancias) {
+      if (collectedMonth == null) return null;
+      const activeKeys = new Set(
+        activeTenants.map((t) => aptKey(t.section, t.apartment)),
+      );
+      return aptIncomes
+        .filter((row) => row.isActive && activeKeys.has(row.key))
+        .reduce((sum, row) => sum + row.faltante, 0);
+    }
+    if (activeCollectedMonth == null) return null;
+    return Math.max(0, expectedMonthRentFallback - activeCollectedMonth);
+  }, [
+    canViewTenants,
+    canReadGanancias,
+    collectedMonth,
+    activeTenants,
+    aptIncomes,
+    activeCollectedMonth,
+    expectedMonthRentFallback,
+  ]);
 
   const collectedDisplay = activeCollectedMonth;
   const collectedValue = loading
@@ -393,7 +428,7 @@ export function DashboardPage() {
     !loading &&
     activeCollectedMonth != null &&
     activeCollectedMonth === 0 &&
-    expectedMonthRent > 0;
+    (pendingCollect ?? 0) > 0;
 
   const monthName = (() => {
     const raw = new Date(year, month - 1, 1).toLocaleDateString(dateLocale, {

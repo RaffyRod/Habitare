@@ -411,7 +411,7 @@ describe("AdjustTenantRent", () => {
     ).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
-  it("updates rentStartsOn to the new effective date", async () => {
+  it("updates rent amount but keeps occupancy rentStartsOn", async () => {
     const { uc, tenants } = useCase();
     await uc.execute({
       tenantId: "t-1",
@@ -423,7 +423,38 @@ describe("AdjustTenantRent", () => {
       actorUsername: "admin",
     });
     const updated = await tenants.findById("t-1");
-    expect(updated?.rentStartsOn).toBe("2026-09-15");
+    expect(updated?.rentStartsOn).toBe("2025-11-01");
     expect(updated?.rentAmount).toBe(10_800);
+  });
+
+  it("rejects effective date on or before the latest rate", async () => {
+    const { uc, rates } = useCase();
+    rates.rates.push({
+      id: "r-seed",
+      tenantId: "t-1",
+      amount: 10_000,
+      effectiveFrom: "2025-11-01",
+      createdAt: new Date(),
+      createdByUserId: null,
+    });
+    rates.rates.push({
+      id: "r-mid",
+      tenantId: "t-1",
+      amount: 10_500,
+      effectiveFrom: "2026-06-01",
+      createdAt: new Date(),
+      createdByUserId: "admin-1",
+    });
+    await expect(
+      uc.execute({
+        tenantId: "t-1",
+        newRentAmount: 11_000,
+        effectiveDate: "2026-05-01",
+        adminPassword: "admin123",
+        actorRole: "admin",
+        actorUserId: "admin-1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 });

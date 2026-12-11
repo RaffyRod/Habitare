@@ -816,7 +816,7 @@ const es = {
   "pages.dashboard.statCollectedHint": "Pagado + abonos de inquilinos activos",
   "pages.dashboard.statPendingCollect": "Falta por cobrar ({month})",
   "pages.dashboard.statPendingCollectHint":
-    "Alquiler esperado de activos − cobrado del mes",
+    "Mismo criterio que Contabilidad · alquiler esperado − cobrado",
   "pages.dashboard.viewGanancias": "Ver Contabilidad →",
   "pages.dashboard.remindersDue": "{n} con día de pago hoy",
   "pages.dashboard.dayN": "Día {n}",
@@ -2267,7 +2267,7 @@ const en: Record<MessageKey, string> = {
   "pages.dashboard.statCollectedHint": "Paid + partials from active tenants",
   "pages.dashboard.statPendingCollect": "Still to collect ({month})",
   "pages.dashboard.statPendingCollectHint":
-    "Expected rent from active tenants − collected this month",
+    "Same basis as Accounting · expected rent − collected",
   "pages.dashboard.viewGanancias": "View Accounting →",
   "pages.dashboard.remindersDue": "{n} with payment day today",
   "pages.dashboard.dayN": "Day {n}",

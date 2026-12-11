@@ -197,6 +197,13 @@
       "when": 1796858000000,
       "tag": "0027_tenant_rent_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796859000000,
+      "tag": "0028_restore_rent_starts_on",
+      "breakpoints": true
     }
   ]
 }

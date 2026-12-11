@@ -269,12 +269,14 @@ test.describe("Ajuste de alquiler", () => {
       expect(res.ok(), await res.text()).toBeTruthy();
       const body = (await res.json()) as {
         rentAmount: number;
-        rentStartsOn: string;
+        rentStartsOn: string | null;
         newAmount: number;
+        effectiveDate: string;
       };
       expect(body.rentAmount).toBe(10_750);
       expect(body.newAmount).toBe(10_750);
-      expect(body.rentStartsOn).toBe("2027-02-01");
+      expect(body.effectiveDate).toBe("2027-02-01");
+      expect(body.rentStartsOn).toBe("2025-11-01");
     });
   }
 
