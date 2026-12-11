@@ -326,10 +326,14 @@ export function Modal({
     };
     window.addEventListener("keydown", onKey);
     const t = window.setTimeout(() => {
-      const focusable = panelRef.current?.querySelector<HTMLElement>(
-        "input:not([type='hidden']), textarea, select, button",
+      const panel = panelRef.current;
+      const preferred = panel?.querySelector<HTMLElement>(
+        "input:not([type='hidden']):not([disabled]), textarea:not([disabled]), select:not([disabled])",
       );
-      focusable?.focus();
+      const fallback = panel?.querySelector<HTMLElement>(
+        "button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])",
+      );
+      (preferred ?? fallback)?.focus();
     }, 0);
     return () => {
       document.body.style.overflow = prev;

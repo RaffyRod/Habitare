@@ -120,6 +120,7 @@ export function MoraPage() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authTitle, setAuthTitle] = useState("");
   const [authPwd, setAuthPwd] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [authAction, setAuthAction] = useState<null | {
     type: "dismiss" | "emit" | "reopen";
     id: string;
@@ -221,17 +222,21 @@ export function MoraPage() {
       return;
     }
     const n = Number(pctDraft);
-    const res = await apiRequest<{ moraPercent: number }>(
-      "/api/settings/mora-percent",
-      {
-        method: "PUT",
-        token,
-        body: { moraPercent: n, adminPassword: pctPwd },
-      },
-    );
-    setMoraPercent(res.moraPercent);
-    setPctPwd("");
-    toast.success(t("pages.mora.percentSaved", { percent: res.moraPercent }));
+    try {
+      const res = await apiRequest<{ moraPercent: number }>(
+        "/api/settings/mora-percent",
+        {
+          method: "PUT",
+          token,
+          body: { moraPercent: n, adminPassword: pctPwd },
+        },
+      );
+      setMoraPercent(res.moraPercent);
+      setPctPwd("");
+      toast.success(t("pages.mora.percentSaved", { percent: res.moraPercent }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    }
   }
 
   async function printMoraLetter(
@@ -377,7 +382,20 @@ export function MoraPage() {
       token,
       body: { status, adminPassword },
     });
-    await reload();
+    setMoras((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              status,
+              statusChangedByUsername:
+                user?.username ?? m.statusChangedByUsername,
+              statusChangedAt: new Date().toISOString(),
+            }
+          : m,
+      ),
+    );
+    void reload().catch((e: Error) => toast.error(e.message));
     toast.success(
       t("pages.mora.statusToast", {
         status:
@@ -400,22 +418,38 @@ export function MoraPage() {
           : t("pages.mora.authEmitTitle"),
     );
     setAuthPwd("");
+    setAuthBusy(false);
     setAuthOpen(true);
   }
 
-  async function confirmAuth() {
-    if (!authAction) return;
-    if (!authPwd.trim()) {
+  /**
+   * Confirm dismiss / re-emit / reopen with admin password.
+   * Reads FormData so browser autofill and Enter submit work even if
+   * React controlled state did not receive onChange.
+   */
+  async function confirmAuth(passwordOverride?: string) {
+    if (!authAction || authBusy) return;
+    const pwd = (passwordOverride ?? authPwd).trim();
+    if (!pwd) {
       toast.error(t("pages.mora.passwordRequired"));
       return;
     }
-    const status = authAction.type === "dismiss" ? "desestimada" : "emitida";
-    await patchStatus(authAction.id, status, authPwd);
-    setAuthOpen(false);
-    setAuthAction(null);
-    if (authAction.type === "emit") {
-      const n = moras.find((m) => m.id === authAction.id);
-      if (n) void reprint(n);
+    const action = authAction;
+    const status = action.type === "dismiss" ? "desestimada" : "emitida";
+    setAuthBusy(true);
+    try {
+      await patchStatus(action.id, status, pwd);
+      setAuthOpen(false);
+      setAuthAction(null);
+      setAuthPwd("");
+      if (action.type === "emit") {
+        const n = moras.find((m) => m.id === action.id);
+        if (n) void reprint({ ...n, status: "emitida" });
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAuthBusy(false);
     }
   }
 
@@ -816,29 +850,53 @@ export function MoraPage() {
 
       <Modal
         open={authOpen}
-        onClose={() => setAuthOpen(false)}
+        onClose={() => {
+          if (authBusy) return;
+          setAuthOpen(false);
+        }}
         title={authTitle}
       >
-        <p className="mb-3 text-sm text-[var(--muted)]">
-          {t("pages.mora.authHint")}
-        </p>
-        <Field label={t("pages.mora.passwordLabel")} htmlFor="auth-pwd">
-          <input
-            id="auth-pwd"
-            type="password"
-            className={inputClassName()}
-            value={authPwd}
-            onChange={(e) => setAuthPwd(e.target.value)}
-          />
-        </Field>
-        <div className="mt-4 flex gap-2">
-          <BtnPrimary type="button" onClick={() => void confirmAuth()}>
-            {t("pages.mora.confirm")}
-          </BtnPrimary>
-          <BtnGhost type="button" onClick={() => setAuthOpen(false)}>
-            {t("common.cancel")}
-          </BtnGhost>
-        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            const fromForm = String(fd.get("adminPassword") ?? "");
+            void confirmAuth(fromForm || authPwd);
+          }}
+        >
+          <p className="mb-3 text-sm text-[var(--muted)]">
+            {t("pages.mora.authHint")}
+          </p>
+          <Field label={t("pages.mora.passwordLabel")} htmlFor="auth-pwd">
+            <input
+              id="auth-pwd"
+              name="adminPassword"
+              type="password"
+              autoComplete="current-password"
+              className={inputClassName()}
+              value={authPwd}
+              onChange={(e) => setAuthPwd(e.target.value)}
+              disabled={authBusy}
+              data-testid="mora-auth-password"
+            />
+          </Field>
+          <div className="mt-4 flex gap-2">
+            <BtnPrimary
+              type="submit"
+              disabled={authBusy}
+              data-testid="mora-auth-confirm"
+            >
+              {t("pages.mora.confirm")}
+            </BtnPrimary>
+            <BtnGhost
+              type="button"
+              disabled={authBusy}
+              onClick={() => setAuthOpen(false)}
+            >
+              {t("common.cancel")}
+            </BtnGhost>
+          </div>
+        </form>
       </Modal>
 
       <Modal
@@ -857,7 +915,9 @@ export function MoraPage() {
               if (!collectConfirmId) return;
               const id = collectConfirmId;
               setCollectConfirmId(null);
-              void patchStatus(id, "cobrada");
+              void patchStatus(id, "cobrada").catch((err: Error) =>
+                toast.error(err.message),
+              );
             }}
           >
             {t("pages.mora.confirmCollected")}
