@@ -34,6 +34,7 @@ import { ListReceipts } from "../application/receipts/ListReceipts.js";
 import { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import { VoidReceipt } from "../application/receipts/VoidReceipt.js";
 import { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
+import { AdjustTenantRent } from "../application/tenants/AdjustTenantRent.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
 import { ReactivateTenant } from "../application/tenants/ReactivateTenant.js";
@@ -64,6 +65,7 @@ import { PostgresMaintenanceRepository } from "../infrastructure/db/PostgresMain
 import { PostgresNotificationRepository } from "../infrastructure/db/PostgresNotificationRepository.js";
 import { PostgresReceiptRepository } from "../infrastructure/db/PostgresReceiptRepository.js";
 import { PostgresTenantRepository } from "../infrastructure/db/PostgresTenantRepository.js";
+import { PostgresTenantRentRateRepository } from "../infrastructure/db/PostgresTenantRentRateRepository.js";
 import { PostgresUnitRepository } from "../infrastructure/db/PostgresUnitRepository.js";
 import { PostgresUserPermissionRepository } from "../infrastructure/db/PostgresUserPermissionRepository.js";
 import { PostgresUserRepository } from "../infrastructure/db/PostgresUserRepository.js";
@@ -78,6 +80,7 @@ export async function buildApp(env: Env) {
   const { db, client } = createDb(env.DATABASE_URL);
   const userRepo = new PostgresUserRepository(db);
   const tenantRepo = new PostgresTenantRepository(db);
+  const tenantRentRateRepo = new PostgresTenantRentRateRepository(db);
   const receiptRepo = new PostgresReceiptRepository(db);
   const notificationRepo = new PostgresNotificationRepository(db);
   const workGroupRepo = new PostgresWorkGroupRepository(db);
@@ -112,6 +115,7 @@ export async function buildApp(env: Env) {
     legalExpenseRepo,
     employeeRepo,
     gananciasSnapshotRepo,
+    tenantRentRateRepo,
   );
   const afterMoneyMove = (year: number, month: number) =>
     getGanancias.refreshAfterMoneyMove(year, month);
@@ -121,8 +125,15 @@ export async function buildApp(env: Env) {
     getCurrentUser: new GetCurrentUser(userRepo),
     updateOwnProfile: new UpdateOwnProfile(userRepo, passwords, auditRepo),
     listTenants: new ListTenants(tenantRepo),
-    createTenant: new CreateTenant(tenantRepo, unitRepo),
+    createTenant: new CreateTenant(tenantRepo, unitRepo, tenantRentRateRepo),
     updateTenant: new UpdateTenant(tenantRepo),
+    adjustTenantRent: new AdjustTenantRent(
+      tenantRepo,
+      tenantRentRateRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
     deactivateTenant: new DeactivateTenant(
       tenantRepo,
       userRepo,

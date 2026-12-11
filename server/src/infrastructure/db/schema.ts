@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
+  index,
   integer,
   jsonb,
   numeric,
@@ -328,6 +329,30 @@ export const tenants = pgTable("tenants", {
     .notNull()
     .defaultNow(),
 });
+
+/** Versioned rent amounts: past cobros keep prior rates after an adjustment. */
+export const tenantRentRates = pgTable(
+  "tenant_rent_rates",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    effectiveFrom: date("effective_from").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdByUserId: uuid("created_by_user_id"),
+  },
+  (table) => [
+    uniqueIndex("tenant_rent_rates_tenant_effective_uidx").on(
+      table.tenantId,
+      table.effectiveFrom,
+    ),
+    index("tenant_rent_rates_tenant_idx").on(table.tenantId),
+  ],
+);
 
 export const receipts = pgTable(
   "receipts",

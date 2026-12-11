@@ -902,6 +902,28 @@ const es = {
   "pages.tenants.colStatus": "Estado",
   "pages.tenants.actionReceipt": "Recibo",
   "pages.tenants.actionEdit": "Editar",
+  "pages.tenants.actionAdjustRent": "Ajustar alquiler",
+  "pages.tenants.actionsMenu": "Acciones",
+  "pages.tenants.adjustRentTitle": "Ajustar alquiler",
+  "pages.tenants.adjustRentDesc":
+    "El pasado no se reescribe. Solo cambia cobros desde la fecha elegida.",
+  "pages.tenants.adjustCurrent": "Actual",
+  "pages.tenants.adjustNew": "Nuevo",
+  "pages.tenants.adjustNewAmount": "Nuevo monto (RD$)",
+  "pages.tenants.adjustEffectiveDate": "Fecha de efectividad",
+  "pages.tenants.adjustEffectiveHint":
+    "Solo meses con fecha de cobro ≥ esta fecha usan el nuevo monto.",
+  "pages.tenants.adjustImpactTitle": "Impacto en Contabilidad",
+  "pages.tenants.adjustImpactPast": "Meses ya cerrados",
+  "pages.tenants.adjustImpactBefore": "Antes de efectividad",
+  "pages.tenants.adjustImpactFrom": "Desde efectividad",
+  "pages.tenants.adjustPassword": "Contraseña *",
+  "pages.tenants.adjustPasswordPlaceholder":
+    "Ingresa tu contraseña para guardar",
+  "pages.tenants.adjustPasswordRequired": "Contraseña obligatoria",
+  "pages.tenants.adjustSave": "Guardar ajuste",
+  "pages.tenants.adjustSaving": "Guardando…",
+  "pages.tenants.toastAdjusted": "Alquiler de {name} ajustado desde {date}",
   "pages.tenants.actionDeactivate": "Dar de baja",
   "pages.tenants.actionReactivate": "Reactivar",
   "pages.tenants.reactivateHint":
@@ -936,6 +958,8 @@ const es = {
   "pages.tenants.fieldRentStartsOnHint":
     "Desde este mes cuenta el alquiler esperado (dashboard, mora, ganancias).",
   "pages.tenants.fieldRentAmount": "Monto alquiler",
+  "pages.tenants.rentLockedHint":
+    "Para cambiar el monto usa Acciones → Ajustar alquiler (con fecha de efectividad).",
   "pages.tenants.fieldPayDay": "Día de pago (1–30)",
   "pages.tenants.fieldRecurrence": "Recurrencia",
   "pages.tenants.fieldBillingMonth": "Mes de cobro anual",
@@ -2328,6 +2352,27 @@ const en: Record<MessageKey, string> = {
   "pages.tenants.colStatus": "Status",
   "pages.tenants.actionReceipt": "Receipt",
   "pages.tenants.actionEdit": "Edit",
+  "pages.tenants.actionAdjustRent": "Adjust rent",
+  "pages.tenants.actionsMenu": "Actions",
+  "pages.tenants.adjustRentTitle": "Adjust rent",
+  "pages.tenants.adjustRentDesc":
+    "The past is not rewritten. Only charges from the chosen date change.",
+  "pages.tenants.adjustCurrent": "Current",
+  "pages.tenants.adjustNew": "New",
+  "pages.tenants.adjustNewAmount": "New amount (RD$)",
+  "pages.tenants.adjustEffectiveDate": "Effective date",
+  "pages.tenants.adjustEffectiveHint":
+    "Only months with collection date ≥ this date use the new amount.",
+  "pages.tenants.adjustImpactTitle": "Accounting impact",
+  "pages.tenants.adjustImpactPast": "Closed months",
+  "pages.tenants.adjustImpactBefore": "Before effective date",
+  "pages.tenants.adjustImpactFrom": "From effective date",
+  "pages.tenants.adjustPassword": "Password *",
+  "pages.tenants.adjustPasswordPlaceholder": "Enter your password to save",
+  "pages.tenants.adjustPasswordRequired": "Password required",
+  "pages.tenants.adjustSave": "Save adjustment",
+  "pages.tenants.adjustSaving": "Saving…",
+  "pages.tenants.toastAdjusted": "Rent for {name} adjusted from {date}",
   "pages.tenants.actionDeactivate": "Deactivate",
   "pages.tenants.actionReactivate": "Reactivate",
   "pages.tenants.reactivateHint":
@@ -2362,6 +2407,8 @@ const en: Record<MessageKey, string> = {
   "pages.tenants.fieldRentStartsOnHint":
     "Expected rent (dashboard, late fees, earnings) counts from this month.",
   "pages.tenants.fieldRentAmount": "Rent amount",
+  "pages.tenants.rentLockedHint":
+    "To change the amount use Actions → Adjust rent (with effective date).",
   "pages.tenants.fieldPayDay": "Payment day (1–30)",
   "pages.tenants.fieldRecurrence": "Recurrence",
   "pages.tenants.fieldBillingMonth": "Annual billing month",

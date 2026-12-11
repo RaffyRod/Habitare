@@ -49,6 +49,7 @@ import type { ListReceipts } from "../application/receipts/ListReceipts.js";
 import type { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
 import type { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import type { VoidReceipt } from "../application/receipts/VoidReceipt.js";
+import type { AdjustTenantRent } from "../application/tenants/AdjustTenantRent.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
 import type { CreateTenant } from "../application/tenants/CreateTenant.js";
 import type { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
@@ -90,6 +91,7 @@ import {
   updateMoraPercentBodySchema,
   updateMoraStatusBodySchema,
   createReceiptBodySchema,
+  adjustTenantRentBodySchema,
   createTenantBodySchema,
   createUnitBodySchema,
   createUserBodySchema,
@@ -123,6 +125,7 @@ export type AppServices = {
   listTenants: ListTenants;
   createTenant: CreateTenant;
   updateTenant: UpdateTenant;
+  adjustTenantRent: AdjustTenantRent;
   deactivateTenant: DeactivateTenant;
   reactivateTenant: ReactivateTenant;
   getNextReceiptNumber: GetNextReceiptNumber;
@@ -446,6 +449,35 @@ export async function createServer(
       updatedAt: tenant.updatedAt.toISOString(),
     };
   });
+
+  app.post(
+    "/api/tenants/:tenantId/adjust-rent",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.update");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const body = adjustTenantRentBodySchema.parse(request.body);
+      const result = await services.adjustTenantRent.execute({
+        tenantId,
+        newRentAmount: body.newRentAmount,
+        effectiveDate: body.effectiveDate,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.send({
+        ...result.tenant,
+        createdAt: result.tenant.createdAt.toISOString(),
+        updatedAt: result.tenant.updatedAt.toISOString(),
+        previousAmount: result.previousAmount,
+        newAmount: result.newAmount,
+        effectiveDate: result.effectiveDate,
+      });
+    },
+  );
 
   app.post(
     "/api/tenants/:tenantId/deactivate",

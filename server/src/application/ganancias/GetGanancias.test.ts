@@ -35,6 +35,11 @@ import type {
   GananciasSnapshotRepository,
   UpsertGananciasPeriodInput,
 } from "../../domain/gananciasSnapshot.js";
+import type {
+  CreateTenantRentRateInput,
+  TenantRentRate,
+  TenantRentRateRepository,
+} from "../../domain/tenantRentRate.js";
 import { toCents } from "../../domain/gananciasMath.js";
 import { GetGanancias } from "./GetGanancias.js";
 
@@ -690,5 +695,62 @@ describe("GetGanancias", () => {
     expect(yearSnap).toBeTruthy();
     expect(toCents(monthSnap!.income)).toBe(toCents(10_000.1 + 12_000.2));
     expect(monthSnap!.income).toBeGreaterThan(0);
+  });
+
+  it("uses versioned rent rates so past months keep the prior amount", async () => {
+    const tenant = {
+      ...tenantA,
+      rentAmount: 15_000,
+      rentStartsOn: "2026-06-01",
+      paymentDay: 5,
+    };
+    const rates: TenantRentRate[] = [
+      {
+        id: "r1",
+        tenantId: tenant.id,
+        amount: 10_000,
+        effectiveFrom: "2025-01-01",
+        createdAt: new Date(),
+        createdByUserId: null,
+      },
+      {
+        id: "r2",
+        tenantId: tenant.id,
+        amount: 15_000,
+        effectiveFrom: "2026-06-01",
+        createdAt: new Date(),
+        createdByUserId: "admin-1",
+      },
+    ];
+    const rentRates: TenantRentRateRepository = {
+      async listByTenantId(id) {
+        return rates.filter((r) => r.tenantId === id);
+      },
+      async listByTenantIds(ids) {
+        return rates.filter((r) => ids.includes(r.tenantId));
+      },
+      async create(_input: CreateTenantRentRateInput) {
+        throw new Error("not used");
+      },
+    };
+    const uc = new GetGanancias(
+      new MemoryTenants([tenant]),
+      new MemoryReceipts([]),
+      new MemoryMaintenance([]),
+      new MemoryLegal([]),
+      new MemoryEmployees(),
+      null,
+      rentRates,
+    );
+
+    const march = await uc.execute("admin", [], { year: 2026, month: 3 });
+    const aptMar = march.apartments.find((r) => r.key === "A|1A");
+    expect(aptMar).toBeTruthy();
+    expect(toCents(aptMar!.faltante)).toBe(toCents(10_000));
+
+    const june = await uc.execute("admin", [], { year: 2026, month: 6 });
+    const aptJun = june.apartments.find((r) => r.key === "A|1A");
+    expect(aptJun).toBeTruthy();
+    expect(toCents(aptJun!.faltante)).toBe(toCents(15_000));
   });
 });

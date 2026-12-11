@@ -19,14 +19,24 @@ export function isE2eTenantName(fullName: string): boolean {
 
 /**
  * Admin JWT for API cleanup/seeding.
+ * Retries on 429 so dense persona matrices do not flake cleanup.
  */
 export async function loginApi(request: APIRequestContext): Promise<string> {
-  const login = await request.post(`${API}/api/auth/login`, {
-    data: { username: ADMIN_USER, password: ADMIN_PASS },
-  });
-  expect(login.ok()).toBeTruthy();
-  const body = (await login.json()) as { token: string };
-  return body.token;
+  for (let i = 0; i < 8; i += 1) {
+    const login = await request.post(`${API}/api/auth/login`, {
+      data: { username: ADMIN_USER, password: ADMIN_PASS },
+    });
+    if (login.ok()) {
+      const body = (await login.json()) as { token: string };
+      return body.token;
+    }
+    if (login.status() === 429) {
+      await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+      continue;
+    }
+    expect(login.ok(), `admin login ${login.status()}`).toBeTruthy();
+  }
+  throw new Error("admin login rate-limited");
 }
 
 /**

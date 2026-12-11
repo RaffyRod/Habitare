@@ -255,6 +255,12 @@ export const reactivateTenantBodySchema = z.object({
   adminPassword: z.string().min(1).max(128),
 });
 
+export const adjustTenantRentBodySchema = z.object({
+  newRentAmount: z.number().positive().finite(),
+  effectiveDate: z.string().date(),
+  adminPassword: z.string().min(1).max(128),
+});
+
 export const createUnitBodySchema = z.object({
   section: z.string().min(1).max(8),
   apartment: z.string().min(1).max(16),

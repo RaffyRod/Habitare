@@ -61,15 +61,28 @@ class MemoryTenants implements TenantRepository {
 }
 
 describe("UpdateTenant", () => {
-  it("updates rent and payment day", async () => {
+  it("updates payment day without touching rent", async () => {
     const useCase = new UpdateTenant(new MemoryTenants({ ...base }));
     const tenant = await useCase.execute({
       id: "t1",
-      rentAmount: 11000,
       paymentDay: 10,
     });
-    expect(tenant.rentAmount).toBe(11000);
+    expect(tenant.rentAmount).toBe(10_000);
     expect(tenant.paymentDay).toBe(10);
+  });
+
+  it("rejects rent amount changes (use adjust-rent)", async () => {
+    const useCase = new UpdateTenant(new MemoryTenants({ ...base }));
+    await expect(
+      useCase.execute({ id: "t1", rentAmount: 11_000 }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("rejects rentStartsOn changes (use adjust-rent)", async () => {
+    const useCase = new UpdateTenant(new MemoryTenants({ ...base }));
+    await expect(
+      useCase.execute({ id: "t1", rentStartsOn: "2026-06-01" }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it("rejects empty name", async () => {
@@ -82,7 +95,7 @@ describe("UpdateTenant", () => {
   it("rejects missing tenant", async () => {
     const useCase = new UpdateTenant(new MemoryTenants(null));
     await expect(
-      useCase.execute({ id: "missing", rentAmount: 1 }),
+      useCase.execute({ id: "missing", paymentDay: 1 }),
     ).rejects.toBeInstanceOf(NotFoundError);
   });
 });

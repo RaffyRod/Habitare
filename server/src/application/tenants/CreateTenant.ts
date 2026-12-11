@@ -4,6 +4,7 @@ import type {
   Tenant,
   TenantRepository,
 } from "../../domain/tenant.js";
+import type { TenantRentRateRepository } from "../../domain/tenantRentRate.js";
 import type { UnitRepository } from "../../domain/unit.js";
 import { syncUnitOccupancyNotes } from "../units/syncUnitOccupancyNotes.js";
 
@@ -14,6 +15,7 @@ export class CreateTenant {
   constructor(
     private readonly tenants: TenantRepository,
     private readonly units?: UnitRepository,
+    private readonly rentRates?: TenantRentRateRepository,
   ) {}
 
   async execute(input: CreateTenantInput): Promise<Tenant> {
@@ -69,6 +71,14 @@ export class CreateTenant {
       section: input.section.trim().toUpperCase(),
       phone: input.phone?.trim() || null,
     });
+    if (this.rentRates) {
+      await this.rentRates.create({
+        tenantId: created.id,
+        amount: created.rentAmount,
+        effectiveFrom: created.rentStartsOn ?? rentStartsOn,
+        createdByUserId: null,
+      });
+    }
     if (this.units) {
       await syncUnitOccupancyNotes(
         this.units,

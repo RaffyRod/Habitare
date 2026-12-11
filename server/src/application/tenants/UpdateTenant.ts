@@ -34,8 +34,15 @@ export class UpdateTenant {
         throw new ValidationError("Día de pago debe estar entre 1 y 30");
       }
     }
-    if (input.rentAmount !== undefined && input.rentAmount < 0) {
-      throw new ValidationError("Alquiler no puede ser negativo");
+    if (input.rentAmount !== undefined) {
+      throw new ValidationError(
+        "Para cambiar el monto use el ajuste de alquiler con fecha de efectividad",
+      );
+    }
+    if (input.rentStartsOn !== undefined) {
+      throw new ValidationError(
+        "Para cambiar el inicio de tarifa use el ajuste de alquiler",
+      );
     }
     if (
       input.rentRecurrence !== undefined &&
@@ -69,10 +76,7 @@ export class UpdateTenant {
       }
     }
 
-    const nextStart =
-      input.rentStartsOn !== undefined
-        ? input.rentStartsOn?.trim() || new Date().toISOString().slice(0, 10)
-        : existing.rentStartsOn;
+    const nextStart = existing.rentStartsOn;
     const nextEnds =
       input.contractExpiresOn !== undefined
         ? input.contractExpiresOn
@@ -96,9 +100,6 @@ export class UpdateTenant {
       ...(input.phone !== undefined
         ? { phone: input.phone?.trim() || null }
         : {}),
-      ...(input.rentAmount !== undefined
-        ? { rentAmount: input.rentAmount }
-        : {}),
       ...(input.paymentDay !== undefined
         ? { paymentDay: input.paymentDay }
         : {}),
@@ -108,7 +109,6 @@ export class UpdateTenant {
       ...(input.billingMonth !== undefined
         ? { billingMonth: input.billingMonth }
         : {}),
-      ...(input.rentStartsOn !== undefined ? { rentStartsOn: nextStart } : {}),
       ...(input.contractExpiresOn !== undefined
         ? { contractExpiresOn: input.contractExpiresOn }
         : {}),

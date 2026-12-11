@@ -17,9 +17,12 @@ export type RowActionItem = {
 };
 
 type Props = {
+  /** Accessible name; shown as button text unless iconOnly. */
   label: string;
   items: RowActionItem[];
   align?: "left" | "right";
+  /** Compact ⋯ trigger; header already names the column. */
+  iconOnly?: boolean;
 };
 
 type MenuPos = {
@@ -31,7 +34,12 @@ type MenuPos = {
  * Compact table row actions trigger with a portal dropdown
  * so overflow scroll containers do not clip or stretch the cell.
  */
-export function RowActionsMenu({ label, items, align = "right" }: Props) {
+export function RowActionsMenu({
+  label,
+  items,
+  align = "right",
+  iconOnly = false,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<MenuPos>({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -100,16 +108,27 @@ export function RowActionsMenu({ label, items, align = "right" }: Props) {
       <button
         ref={triggerRef}
         type="button"
-        className="btn-table inline-flex items-center gap-1.5"
+        className={`btn-table inline-flex items-center justify-center gap-1.5 ${
+          iconOnly ? "h-8 w-8 min-w-8 px-0" : ""
+        }`}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((v) => !v)}
       >
-        {label}
-        <span aria-hidden className="text-[0.7rem] opacity-70">
-          ▾
-        </span>
+        {iconOnly ? (
+          <span aria-hidden className="text-base leading-none">
+            ⋯
+          </span>
+        ) : (
+          <>
+            {label}
+            <span aria-hidden className="text-[0.7rem] opacity-70">
+              ▾
+            </span>
+          </>
+        )}
       </button>
       {open
         ? createPortal(
