@@ -233,6 +233,7 @@ test.describe("Ganancias", () => {
           rentAmount: extraIncome,
           paymentDay: 5,
           contractExpiresOn: null,
+          rentStartsOn: `${seeded.year}-${String(seeded.month).padStart(2, "0")}-01`,
         },
       },
     );

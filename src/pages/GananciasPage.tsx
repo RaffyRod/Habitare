@@ -102,6 +102,8 @@ type GananciasReport = {
   formulaLead: string;
   formula: string;
   structure: StructureMoney;
+  /** SSOT pending rent (active apt shortfalls). */
+  rentPending?: number;
   apartments: AptRow[];
   bestApt: AptRow | null;
   worstApt: AptRow | null;
@@ -405,11 +407,20 @@ export function GananciasPage() {
     );
   }, [aptFilterActive, report, scopeApts]);
 
-  /** Hero pending rent = sum of active apt shortfalls (not expense-gap faltante). */
-  const rentPending = useMemo(
-    () => scopeApts.reduce((sum, row) => sum + row.faltante, 0),
-    [scopeApts],
-  );
+  /**
+   * Hero pending rent = API rentPending when unfiltered; otherwise sum of
+   * scoped active apt shortfalls (not expense-gap structure.faltante).
+   */
+  const rentPending = useMemo(() => {
+    if (
+      !aptFilterActive &&
+      report &&
+      Number.isFinite(Number(report.rentPending))
+    ) {
+      return Math.max(0, Number(report.rentPending));
+    }
+    return scopeApts.reduce((sum, row) => sum + row.faltante, 0);
+  }, [aptFilterActive, report, scopeApts]);
 
   const periodLabel =
     mode === "year"

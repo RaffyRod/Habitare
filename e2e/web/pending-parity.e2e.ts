@@ -13,12 +13,6 @@ type AptRow = {
   isActive?: boolean;
 };
 
-type TenantRow = {
-  section: string;
-  apartment: string;
-  isActive: boolean;
-};
-
 /**
  * Opens the dashboard/contabilidad period picker and selects year/month.
  */
@@ -77,32 +71,24 @@ test.describe("Paridad Falta por cobrar · Tablero vs Contabilidad", () => {
       const { token } = (await login.json()) as { token: string };
       const headers = { Authorization: `Bearer ${token}` };
 
-      const [gananciasRes, tenantsRes] = await Promise.all([
-        request.get(`${API}/api/ganancias?year=${YEAR}&month=${MONTH}`, {
-          headers,
-        }),
-        request.get(`${API}/api/tenants`, { headers }),
-      ]);
+      const gananciasRes = await request.get(
+        `${API}/api/ganancias?year=${YEAR}&month=${MONTH}`,
+        { headers },
+      );
       expect(gananciasRes.ok()).toBeTruthy();
-      expect(tenantsRes.ok()).toBeTruthy();
 
       const ganancias = (await gananciasRes.json()) as {
+        rentPending?: number;
         apartments: AptRow[];
       };
-      const tenants = (await tenantsRes.json()) as { items: TenantRow[] };
 
-      const activeKeys = new Set(
-        tenants.items
-          .filter((t) => t.isActive)
-          .map(
-            (t) =>
-              `${t.section.trim().toUpperCase()}|${t.apartment.trim().toUpperCase()}`,
-          ),
-      );
-
-      const apiPending = ganancias.apartments
-        .filter((a) => a.isActive !== false && activeKeys.has(a.key))
+      const fromApts = ganancias.apartments
+        .filter((a) => a.isActive !== false)
         .reduce((s, a) => s + Math.max(0, Number(a.faltante) || 0), 0);
+      const apiPending = Number.isFinite(Number(ganancias.rentPending))
+        ? Math.max(0, Number(ganancias.rentPending))
+        : fromApts;
+      expect(apiPending).toBeCloseTo(fromApts, 2);
 
       await allure.parameter("apiPending", apiPending.toFixed(2));
 

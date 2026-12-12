@@ -4,7 +4,7 @@ import {
   NotFoundError,
 } from "../../domain/errors.js";
 import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
-import type { TenantRepository } from "../../domain/tenant.js";
+import type { Tenant, TenantRepository } from "../../domain/tenant.js";
 import {
   notifyMoneyMove,
   type AfterMoneyMove,
@@ -36,8 +36,33 @@ function isHistoricPeriod(
 
 const HISTORIC_LOOKBACK_YEARS = 5;
 
+function parseStartYearMonth(
+  rentStartsOn: string | null | undefined,
+  createdAt: Date,
+): { year: number; month: number } {
+  if (rentStartsOn) {
+    const m = /^(\d{4})-(\d{2})/.exec(rentStartsOn);
+    if (m) {
+      const year = Number(m[1]);
+      const month = Number(m[2]);
+      if (
+        Number.isInteger(year) &&
+        Number.isInteger(month) &&
+        month >= 1 &&
+        month <= 12
+      ) {
+        return { year, month };
+      }
+    }
+  }
+  return {
+    year: createdAt.getUTCFullYear(),
+    month: createdAt.getUTCMonth() + 1,
+  };
+}
+
 function assertPeriodAllowed(
-  _startedAt: Date,
+  tenant: Pick<Tenant, "rentStartsOn" | "createdAt">,
   periodYear: number,
   periodMonth: number,
   now = new Date(),
@@ -63,10 +88,21 @@ function assertPeriodAllowed(
       400,
     );
   }
+  const start = parseStartYearMonth(tenant.rentStartsOn, tenant.createdAt);
+  if (
+    periodYear < start.year ||
+    (periodYear === start.year && periodMonth < start.month)
+  ) {
+    throw new DomainError(
+      "PERIOD_BEFORE_TENANT_START",
+      `No se puede generar recibo antes del inicio de alquiler (${String(start.month).padStart(2, "0")}/${start.year})`,
+      400,
+    );
+  }
 }
 
 /**
- * Create receipt for current or past month/year (from tenant alta through today).
+ * Create receipt for current or past month/year (from rentStartsOn/alta through today).
  */
 export class CreateReceipt {
   constructor(
@@ -88,7 +124,7 @@ export class CreateReceipt {
       throw new DomainError("INVALID_AMOUNT", "Monto inválido", 400);
     }
 
-    assertPeriodAllowed(tenant.createdAt, input.periodYear, input.periodMonth);
+    assertPeriodAllowed(tenant, input.periodYear, input.periodMonth);
 
     if (tenant.inactiveFrom) {
       const stop = new Date(`${tenant.inactiveFrom}T00:00:00`);

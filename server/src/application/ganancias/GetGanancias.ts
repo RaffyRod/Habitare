@@ -255,6 +255,11 @@ export type GananciasReport = {
   formulaLead: string;
   formula: string;
   structure: StructureMoney;
+  /**
+   * SSOT for Tablero «Falta por cobrar» and Contabilidad «Alquiler pendiente»:
+   * sum of active apt rent shortfalls (expected − cobrado), not expense-gap.
+   */
+  rentPending: number;
   apartments: GananciasApartmentRow[];
   bestApt: GananciasApartmentRow | null;
   worstApt: GananciasApartmentRow | null;
@@ -365,6 +370,8 @@ export class GetGanancias {
       ]);
 
     const tenantsById = new Map(tenantList.map((t) => [t.id, t]));
+    /** Collected rent keyed by tenant — avoids unit-reuse pollution. */
+    const incomeByTenant = new Map<string, number>();
     const incomeByApt = new Map<string, number>();
     const maintByApt = new Map<string, number>();
     const legalByApt = new Map<string, number>();
@@ -378,6 +385,10 @@ export class GetGanancias {
       const tenant = tenantsById.get(r.tenantId);
       if (!tenant) continue;
       const key = aptKey(tenant.section, tenant.apartment);
+      incomeByTenant.set(
+        tenant.id,
+        (incomeByTenant.get(tenant.id) ?? 0) + collected,
+      );
       incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + collected);
     }
 
@@ -462,7 +473,11 @@ export class GetGanancias {
       .map((key) => {
         const tenant = tenantByApt.get(key);
         const [section, apartment] = key.split("|");
-        const incomeCents = incomeByApt.get(key) ?? 0;
+        // Prefer the displayed tenant's own cobrado so a prior occupant on the
+        // same unit cannot zero the successor's faltante or inflate heroes.
+        const incomeCents = tenant
+          ? (incomeByTenant.get(tenant.id) ?? 0)
+          : (incomeByApt.get(key) ?? 0);
         const money = buildAptMoney({
           incomeCents,
           maintCents: maintByApt.get(key) ?? 0,
@@ -532,6 +547,13 @@ export class GetGanancias {
       salariesCents,
     });
 
+    let rentPendingCents = 0;
+    for (const row of apartments) {
+      if (!row.isActive) continue;
+      rentPendingCents += toCents(row.faltante);
+    }
+    const rentPending = fromCents(rentPendingCents);
+
     const rankPool = apartments.filter((row) => row.isActive);
     const bestApt = pickBestApt(rankPool.length > 0 ? rankPool : apartments);
     const worstApt = pickWorstApt(rankPool.length > 0 ? rankPool : apartments);
@@ -596,6 +618,7 @@ export class GetGanancias {
       formula:
         "Alquiler cobrado de activos (pagado + abonos) − mant. aptos − mant. áreas − legales − salarios",
       structure,
+      rentPending,
       apartments,
       bestApt,
       worstApt,

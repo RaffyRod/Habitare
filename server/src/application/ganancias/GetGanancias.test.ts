@@ -613,6 +613,44 @@ describe("GetGanancias", () => {
     expect(toCents(rowB?.income ?? 0)).toBe(toCents(12_000));
   });
 
+  it("does not credit successor tenant with prior occupant cobrado on same unit", async () => {
+    const prior: Tenant = {
+      ...tenantA,
+      id: "t-prior",
+      isActive: false,
+      inactiveFrom: "2026-02-01",
+      rentAmount: 9_000,
+    };
+    const successor: Tenant = {
+      ...tenantA,
+      id: "t-new",
+      rentAmount: 10_000,
+      rentStartsOn: "2026-03-01",
+    };
+    const report = await new GetGanancias(
+      new MemoryTenants([prior, successor]),
+      new MemoryReceipts([
+        receipt({
+          tenantId: prior.id,
+          amount: 9_000,
+          periodMonth: 3,
+          status: "pagado",
+        }),
+      ]),
+      new MemoryMaintenance([]),
+      new MemoryLegal([]),
+      new MemoryEmployees(),
+    ).execute("admin", [], { year: 2026, month: 3 });
+
+    const row = report.apartments.find((r) => r.key === "A|1A");
+    expect(row?.tenantId).toBe(successor.id);
+    expect(row?.isActive).toBe(true);
+    expect(toCents(row?.income ?? -1)).toBe(0);
+    expect(toCents(row?.faltante ?? 0)).toBe(toCents(10_000));
+    expect(toCents(report.structure.income)).toBe(0);
+    expect(toCents(report.rentPending)).toBe(toCents(10_000));
+  });
+
   it("keeps year structure net equal to sum of monthly nets", async () => {
     const withYearMaint: MaintenanceReport[] = [
       ...maintenance,
@@ -747,10 +785,12 @@ describe("GetGanancias", () => {
     const aptMar = march.apartments.find((r) => r.key === "A|1A");
     expect(aptMar).toBeTruthy();
     expect(toCents(aptMar!.faltante)).toBe(toCents(10_000));
+    expect(toCents(march.rentPending)).toBe(toCents(10_000));
 
     const june = await uc.execute("admin", [], { year: 2026, month: 6 });
     const aptJun = june.apartments.find((r) => r.key === "A|1A");
     expect(aptJun).toBeTruthy();
     expect(toCents(aptJun!.faltante)).toBe(toCents(15_000));
+    expect(toCents(june.rentPending)).toBe(toCents(15_000));
   });
 });

@@ -63,18 +63,6 @@ type MonthCollected = {
   income: number;
 };
 
-type AptIncomeRow = {
-  key: string;
-  income: number;
-  /** Rent shortfall (expected − cobrado) from Contabilidad — SSOT for Falta. */
-  faltante: number;
-  isActive: boolean;
-};
-
-function aptKey(section: string, apartment: string): string {
-  return `${section.trim().toUpperCase()}|${apartment.trim().toUpperCase()}`;
-}
-
 function daysUntil(isoDate: string, now = new Date()): number {
   const end = new Date(`${isoDate}T12:00:00`);
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -105,8 +93,8 @@ export function DashboardPage() {
   const month = period.month;
 
   const [collectedMonth, setCollectedMonth] = useState<number | null>(null);
-  /** Per-unit cobrado from Contabilidad — used so Falta ignores inactive tenants. */
-  const [aptIncomes, setAptIncomes] = useState<AptIncomeRow[]>([]);
+  /** SSOT pending rent from Contabilidad API (active apt shortfalls). */
+  const [rentPendingMonth, setRentPendingMonth] = useState<number | null>(null);
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
   const [availablePeriods, setAvailablePeriods] = useState<DashboardPeriod[]>(
@@ -177,30 +165,33 @@ export function DashboardPage() {
       tasks.push(
         apiRequest<{
           structure: MonthCollected;
-          apartments: AptIncomeRow[];
+          rentPending?: number;
+          apartments?: Array<{
+            faltante?: number;
+            isActive?: boolean;
+          }>;
         }>(`/api/ganancias?${params.toString()}`, { token }).then((data) => {
           if (cancelled) return;
           setCollectedMonth(data.structure.income);
-          setAptIncomes(
-            (data.apartments ?? []).map(
-              (a: {
-                key: string;
-                income: number;
-                faltante?: number;
-                isActive?: boolean;
-              }) => ({
-                key: a.key,
-                income: Number(a.income) || 0,
-                faltante: Math.max(0, Number(a.faltante) || 0),
-                isActive: a.isActive !== false,
-              }),
-            ),
-          );
+          const fromApi = Number(data.rentPending);
+          if (Number.isFinite(fromApi)) {
+            setRentPendingMonth(Math.max(0, fromApi));
+          } else {
+            // Legacy servers: sum active apt shortfalls.
+            setRentPendingMonth(
+              (data.apartments ?? [])
+                .filter((a) => a.isActive !== false)
+                .reduce(
+                  (sum, a) => sum + Math.max(0, Number(a.faltante) || 0),
+                  0,
+                ),
+            );
+          }
         }),
       );
     } else {
       setCollectedMonth(null);
-      setAptIncomes([]);
+      setRentPendingMonth(null);
     }
 
     if (canViewTenants) {
@@ -394,16 +385,14 @@ export function DashboardPage() {
     return sum;
   }, [receipts]);
 
+  /**
+   * Same figure as Contabilidad → Cobrado (API structure.income SSOT).
+   * Do not re-sum apt rows client-side — that diverges when tenant lists lag.
+   */
   const activeCollectedMonth = useMemo(() => {
     if (canReadGanancias) {
       if (collectedMonth == null) return null;
-      const activeKeys = new Set(
-        activeTenants.map((t) => aptKey(t.section, t.apartment)),
-      );
-      if (activeKeys.size === 0) return 0;
-      return aptIncomes
-        .filter((row) => row.isActive && activeKeys.has(row.key))
-        .reduce((sum, row) => sum + row.income, 0);
+      return Math.max(0, collectedMonth);
     }
     if (canViewReceipts) return receiptsCollectedMonth;
     return null;
@@ -411,34 +400,24 @@ export function DashboardPage() {
     canReadGanancias,
     canViewReceipts,
     collectedMonth,
-    activeTenants,
-    aptIncomes,
     receiptsCollectedMonth,
   ]);
 
   /**
-   * Same figure as Contabilidad → Alquiler pendiente (sum of active apt faltante).
-   * Avoids drift from client-side rentAmount / rentStartsOn after rate adjusts.
+   * Same figure as Contabilidad → Alquiler pendiente (API rentPending SSOT).
    */
   const pendingCollect = useMemo(() => {
     if (!canViewTenants) return null;
     if (canReadGanancias) {
-      if (collectedMonth == null) return null;
-      const activeKeys = new Set(
-        activeTenants.map((t) => aptKey(t.section, t.apartment)),
-      );
-      return aptIncomes
-        .filter((row) => row.isActive && activeKeys.has(row.key))
-        .reduce((sum, row) => sum + row.faltante, 0);
+      if (rentPendingMonth == null) return null;
+      return rentPendingMonth;
     }
     if (activeCollectedMonth == null) return null;
     return Math.max(0, expectedMonthRentFallback - activeCollectedMonth);
   }, [
     canViewTenants,
     canReadGanancias,
-    collectedMonth,
-    activeTenants,
-    aptIncomes,
+    rentPendingMonth,
     activeCollectedMonth,
     expectedMonthRentFallback,
   ]);
