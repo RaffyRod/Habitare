@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { choiceFilter, DataTable } from "../components/DataTable";
 import { RowActionsMenu } from "../components/RowActionsMenu";
 import { StatusPill } from "../components/StatusPill";
-import { TablePagination } from "../components/TablePagination";
 import {
   AptBadge,
   BtnGhost,
@@ -16,6 +16,7 @@ import {
   PageHeader,
   Panel,
   PanelBody,
+  SearchField,
   selectClassName,
 } from "../components/ui";
 import { UnitsAdminSection } from "../components/UnitsAdminSection";
@@ -35,12 +36,24 @@ import {
   loadReminderStartHour,
 } from "../lib/collectionReminders";
 import { paginateItems } from "../lib/tablePagination";
+import { useSortState } from "../lib/tableSort";
 import {
   parseRentRecurrence,
   type RentRecurrence,
 } from "../lib/rentRecurrence";
 import { parseTenantCsv } from "../lib/tenantCsv";
 import type { TenantDto } from "../types/tenant";
+
+type TenantSortKey =
+  | "section"
+  | "apt"
+  | "name"
+  | "phone"
+  | "email"
+  | "amount"
+  | "payDay"
+  | "expiry"
+  | "status";
 
 type TenantForm = {
   section: string;
@@ -110,19 +123,8 @@ export function InquilinosPage() {
   const [statusFilter, setStatusFilter] = useState<
     "all" | "active" | "inactive"
   >("active");
-  type SortKey =
-    | "section"
-    | "apt"
-    | "name"
-    | "phone"
-    | "email"
-    | "amount"
-    | "payDay"
-    | "expiry"
-    | "status";
-  type SortDir = "asc" | "desc";
-  const [sortKey, setSortKey] = useState<SortKey>("apt");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const { sortKey, sortDir, toggleSort, setSortKey, setSortDir } =
+    useSortState<TenantSortKey>("apt", "asc", ["amount", "expiry"]);
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -155,6 +157,16 @@ export function InquilinosPage() {
     const [y, m, d] = iso.split("-").map(Number);
     const dt = new Date(Date.UTC(y, m - 1, d + days));
     return dt.toISOString().slice(0, 10);
+  }
+
+  /** Compact list date e.g. 8 mar 25 — keeps Día pago on one line. */
+  function formatCompactListDate(iso: string): string {
+    const [y, m, d] = iso.split("-").map(Number);
+    if (!y || !m || !d) return iso;
+    return new Date(y, m - 1, d).toLocaleDateString(
+      locale === "en" ? "en-GB" : "es-DO",
+      { day: "numeric", month: "short", year: "2-digit" },
+    );
   }
 
   function openAdjustRent(tenant: TenantDto) {
@@ -264,15 +276,6 @@ export function InquilinosPage() {
     sortDir,
   ]);
 
-  function toggleSort(key: SortKey) {
-    if (sortKey === key) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-      return;
-    }
-    setSortKey(key);
-    setSortDir(key === "amount" || key === "expiry" ? "desc" : "asc");
-  }
-
   useEffect(() => {
     setPage(1);
   }, [query, section, contract, expiry, sortKey, sortDir]);
@@ -283,6 +286,132 @@ export function InquilinosPage() {
   );
 
   const sections = [...new Set(tenants.map((t) => t.section))].sort();
+
+  const tenantColumns = useMemo(
+    () => [
+      {
+        id: "section" as const,
+        label: t("pages.tenants.colSection"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colSection"),
+        }),
+        filter: choiceFilter({
+          label: t("pages.tenants.fieldSection"),
+          options: [
+            { value: "all", label: t("common.all") },
+            ...sections.map((s) => ({ value: s, label: s })),
+          ],
+          value: section,
+          clearValue: "all",
+          onChange: setSection,
+          testId: "tenants-section-filter",
+        }),
+      },
+      {
+        id: "apt" as const,
+        label: t("pages.tenants.colApt"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colApt"),
+        }),
+      },
+      {
+        id: "name" as const,
+        label: t("pages.tenants.colName"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colName"),
+        }),
+      },
+      {
+        id: "phone" as const,
+        label: t("pages.tenants.colPhone"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colPhone"),
+        }),
+      },
+      {
+        id: "email" as const,
+        label: t("pages.tenants.colEmail"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colEmail"),
+        }),
+      },
+      {
+        id: "amount" as const,
+        label: t("pages.tenants.colRent"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colRent"),
+        }),
+      },
+      {
+        id: "payDay" as const,
+        label: t("pages.tenants.colPayDay"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colPayDay"),
+        }),
+      },
+      {
+        id: "expiry" as const,
+        label: t("pages.tenants.colExpiry"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colExpiry"),
+        }),
+        filter: (
+          <>
+            {choiceFilter({
+              label: t("pages.tenants.fieldContract"),
+              options: [
+                { value: "all", label: t("common.all") },
+                { value: "with", label: t("pages.tenants.withDate") },
+                { value: "without", label: t("pages.tenants.withoutDate") },
+              ],
+              value: contract,
+              clearValue: "all",
+              onChange: setContract,
+              testId: "tenants-contract-filter",
+            })}
+            {choiceFilter({
+              label: t("pages.tenants.fieldExpiry"),
+              options: [
+                { value: "all", label: t("common.all") },
+                { value: "30", label: t("pages.tenants.expiry30") },
+                { value: "90", label: t("pages.tenants.expiry90") },
+                { value: "overdue", label: t("pages.tenants.overdueExpiry") },
+              ],
+              value: expiry,
+              clearValue: "all",
+              onChange: setExpiry,
+              testId: "tenants-expiry-filter",
+            })}
+          </>
+        ),
+      },
+      {
+        id: "status" as const,
+        label: t("pages.tenants.colStatus"),
+        sortLabel: t("pages.tenants.sortLabel", {
+          label: t("pages.tenants.colStatus"),
+        }),
+        align: "center" as const,
+        filter: choiceFilter({
+          label: t("pages.tenants.filterStatus"),
+          options: [
+            { value: "active", label: t("pages.tenants.filterStatusActive") },
+            {
+              value: "inactive",
+              label: t("pages.tenants.filterStatusInactive"),
+            },
+            { value: "all", label: t("pages.tenants.filterStatusAll") },
+          ],
+          value: statusFilter,
+          clearValue: "active",
+          onChange: (v) => setStatusFilter(v as "all" | "active" | "inactive"),
+          testId: "tenants-status-filter",
+          align: "right",
+        }),
+      },
+    ],
+    [t, sections, section, contract, expiry, statusFilter],
+  );
   const activeFilters =
     (query ? 1 : 0) +
     (section !== "all" ? 1 : 0) +
@@ -442,76 +571,15 @@ export function InquilinosPage() {
 
       <Panel>
         <PanelBody>
-          <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(10rem,1fr))]">
+          <div className="mb-4">
             <Field label={t("common.search")}>
-              <input
-                className={inputClassName()}
+              <SearchField
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("pages.tenants.searchPlaceholder")}
+                aria-label={t("common.search")}
+                className="w-full max-w-xl"
               />
-            </Field>
-            <Field label={t("pages.tenants.fieldSection")}>
-              <select
-                className={selectClassName()}
-                value={section}
-                onChange={(e) => setSection(e.target.value)}
-              >
-                <option value="all">{t("common.all")}</option>
-                {sections.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={t("pages.tenants.fieldContract")}>
-              <select
-                className={selectClassName()}
-                value={contract}
-                onChange={(e) => setContract(e.target.value)}
-              >
-                <option value="all">{t("common.all")}</option>
-                <option value="with">{t("pages.tenants.withDate")}</option>
-                <option value="without">
-                  {t("pages.tenants.withoutDate")}
-                </option>
-              </select>
-            </Field>
-            <Field label={t("pages.tenants.fieldExpiry")}>
-              <select
-                className={selectClassName()}
-                value={expiry}
-                onChange={(e) => setExpiry(e.target.value)}
-              >
-                <option value="all">{t("common.all")}</option>
-                <option value="30">{t("pages.tenants.expiry30")}</option>
-                <option value="90">{t("pages.tenants.expiry90")}</option>
-                <option value="overdue">
-                  {t("pages.tenants.overdueExpiry")}
-                </option>
-              </select>
-            </Field>
-            <Field label={t("pages.tenants.filterStatus")}>
-              <select
-                className={selectClassName()}
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(
-                    e.target.value as "all" | "active" | "inactive",
-                  )
-                }
-              >
-                <option value="active">
-                  {t("pages.tenants.filterStatusActive")}
-                </option>
-                <option value="inactive">
-                  {t("pages.tenants.filterStatusInactive")}
-                </option>
-                <option value="all">
-                  {t("pages.tenants.filterStatusAll")}
-                </option>
-              </select>
             </Field>
           </div>
 
@@ -571,207 +639,183 @@ export function InquilinosPage() {
             </span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm">
-              <thead className="bg-black/[0.03] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
-                <tr>
-                  {(
-                    [
-                      ["section", t("pages.tenants.colSection"), "left"],
-                      ["apt", t("pages.tenants.colApt"), "left"],
-                      ["name", t("pages.tenants.colName"), "left"],
-                      ["phone", t("pages.tenants.colPhone"), "left"],
-                      ["email", t("pages.tenants.colEmail"), "left"],
-                      ["amount", t("pages.tenants.colRent"), "left"],
-                      ["payDay", t("pages.tenants.colPayDay"), "left"],
-                      ["expiry", t("pages.tenants.colExpiry"), "left"],
-                      ["status", t("pages.tenants.colStatus"), "center"],
-                    ] as const
-                  ).map(([key, label, align]) => {
-                    const active = sortKey === key;
-                    return (
-                      <th
-                        key={key}
-                        className={`px-3 py-3 ${align === "center" ? "text-center" : "text-left"}`}
-                      >
-                        <button
-                          type="button"
-                          className={`inline-flex items-center gap-1.5 font-extrabold tracking-wide uppercase hover:text-[var(--ink)] ${
-                            align === "center" ? "justify-center" : ""
-                          }`}
-                          aria-label={t("pages.tenants.sortLabel", { label })}
-                          aria-pressed={active}
-                          onClick={() => toggleSort(key)}
-                        >
-                          {label}
-                          <span
-                            aria-hidden
-                            className={`text-[0.85rem] normal-case ${active ? "text-[var(--green-700)]" : "opacity-40"}`}
-                          >
-                            {active ? (sortDir === "desc" ? "↓" : "↑") : "↕"}
-                          </span>
-                        </button>
-                      </th>
-                    );
-                  })}
-                  <th className="px-3 py-3 text-right">
-                    {t("common.actions")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedTenants.map((tenant) => (
-                  <tr key={tenant.id} className="border-t border-[var(--line)]">
-                    <td className="px-3 py-3">{tenant.section}</td>
-                    <td className="px-3 py-3">
-                      <AptBadge>{tenant.apartment}</AptBadge>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      {tenant.fullName}
-                    </td>
-                    <td className="px-3 py-3 text-left tabular-nums">
-                      {tenant.phone ?? "—"}
-                    </td>
-                    <td className="px-3 py-3 text-left">
-                      {tenant.email ?? "—"}
-                    </td>
-                    <td className="px-3 py-3 text-left font-semibold tabular-nums">
-                      {tenant.rentAmount.toLocaleString("es-DO")}
-                    </td>
-                    <td className="px-3 py-3 text-left tabular-nums">
-                      <span className="block">{tenant.paymentDay}</span>
-                      <span className="block text-[0.7rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                        {parseRentRecurrence(tenant.rentRecurrence) === "annual"
-                          ? t("pages.tenants.recurrenceAnnual")
-                          : t("pages.tenants.recurrenceMonthly")}
-                      </span>
-                      {parseRentRecurrence(tenant.rentRecurrence) ===
-                        "annual" && tenant.billingMonth != null ? (
-                        <span className="block text-[0.68rem] font-medium text-[var(--muted)]">
-                          {t("pages.tenants.listBillingMonth", {
-                            month: t(
-                              `common.month.${tenant.billingMonth}` as MessageKey,
-                            ),
-                          })}
-                        </span>
-                      ) : null}
-                      {tenant.rentStartsOn ? (
-                        <span className="block text-[0.68rem] font-medium text-[var(--muted)]">
-                          {t("pages.tenants.listRentStartsOn", {
-                            date: tenant.rentStartsOn,
-                          })}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
-                      {tenant.contractExpiresOn
-                        ? new Date(tenant.contractExpiresOn).toLocaleDateString(
-                            "es-DO",
-                          )
-                        : "—"}
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <StatusPill
-                        tone={
-                          !tenant.isActive
-                            ? "warn"
-                            : !tenant.contractExpiresOn
-                              ? "warn"
-                              : "ok"
-                        }
-                      >
-                        {!tenant.isActive
-                          ? tenant.inactiveFrom
-                            ? t("pages.tenants.badgeInactiveFrom", {
-                                date: tenant.inactiveFrom,
-                              })
-                            : t("pages.tenants.inactive")
-                          : !tenant.contractExpiresOn
-                            ? t("pages.tenants.withoutContract")
-                            : t("common.active")}
-                      </StatusPill>
-                    </td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap">
-                      <RowActionsMenu
-                        label={t("pages.tenants.actionsMenu")}
-                        iconOnly
-                        items={[
-                          ...(canAdjustRent && canEdit && tenant.isActive
-                            ? [
-                                {
-                                  id: "adjust",
-                                  label: t("pages.tenants.actionAdjustRent"),
-                                  onSelect: () => openAdjustRent(tenant),
-                                  testId: "tenants-adjust-rent",
-                                },
-                              ]
-                            : []),
-                          ...(canEdit && tenant.isActive
-                            ? [
-                                {
-                                  id: "edit",
-                                  label: t("pages.tenants.actionEdit"),
-                                  onSelect: () => openEdit(tenant),
-                                },
-                              ]
-                            : []),
-                          ...(canReceipt && tenant.isActive
-                            ? [
-                                {
-                                  id: "receipt",
-                                  label: t("pages.tenants.actionReceipt"),
-                                  onSelect: () =>
-                                    void navigate(
-                                      `/recibo?tenantId=${tenant.id}`,
-                                    ),
-                                },
-                              ]
-                            : []),
-                          ...(isAdmin && tenant.isActive
-                            ? [
-                                {
-                                  id: "deactivate",
-                                  label: t("pages.tenants.actionDeactivate"),
-                                  tone: "danger" as const,
-                                  onSelect: () => {
-                                    setBajaTarget(tenant);
-                                    setBajaPassword("");
-                                    setBajaMarkAvailable(true);
-                                    setBajaDate(
-                                      new Date().toISOString().slice(0, 10),
-                                    );
-                                    setError(null);
-                                  },
-                                },
-                              ]
-                            : []),
-                          ...(isAdmin && !tenant.isActive
-                            ? [
-                                {
-                                  id: "reactivate",
-                                  label: t("pages.tenants.actionReactivate"),
-                                  onSelect: () => {
-                                    setReactivateTarget(tenant);
-                                    setReactivatePassword("");
-                                    setError(null);
-                                  },
-                                },
-                              ]
-                            : []),
-                        ]}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <TablePagination
+          <DataTable
+            columns={tenantColumns}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={toggleSort}
+            minWidth="900px"
             page={safePage}
             totalItems={filtered.length}
             onPageChange={setPage}
             testIdPrefix="tenants"
-          />
+            trailingHeaders={
+              <th className="px-3 py-3 text-right">{t("common.actions")}</th>
+            }
+          >
+            {pagedTenants.map((tenant) => (
+              <tr key={tenant.id} className="border-t border-[var(--line)]">
+                <td className="px-3 py-3">{tenant.section}</td>
+                <td className="px-3 py-3">
+                  <AptBadge>{tenant.apartment}</AptBadge>
+                </td>
+                <td className="px-3 py-3 whitespace-nowrap">
+                  {tenant.fullName}
+                </td>
+                <td className="px-3 py-3 text-left tabular-nums">
+                  {tenant.phone ?? "—"}
+                </td>
+                <td className="px-3 py-3 text-left">{tenant.email ?? "—"}</td>
+                <td className="px-3 py-3 text-left font-semibold tabular-nums whitespace-nowrap">
+                  <span className="text-[var(--muted)] font-bold">$</span>
+                  {tenant.rentAmount.toLocaleString("es-DO")}
+                </td>
+                <td className="px-3 py-3 text-left tabular-nums whitespace-nowrap">
+                  <span className="inline-flex max-w-full items-baseline gap-1.5">
+                    <span className="font-semibold text-[var(--ink)]">
+                      {tenant.paymentDay}
+                    </span>
+                    <span
+                      className="text-[var(--line)] dark:text-white/25"
+                      aria-hidden
+                    >
+                      ·
+                    </span>
+                    <span className="text-[0.72rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                      {parseRentRecurrence(tenant.rentRecurrence) === "annual"
+                        ? t("pages.tenants.recurrenceAnnual")
+                        : t("pages.tenants.recurrenceMonthly")}
+                    </span>
+                    {parseRentRecurrence(tenant.rentRecurrence) === "annual" &&
+                    tenant.billingMonth != null ? (
+                      <>
+                        <span
+                          className="text-[var(--line)] dark:text-white/25"
+                          aria-hidden
+                        >
+                          ·
+                        </span>
+                        <span className="text-[0.72rem] font-medium text-[var(--muted)]">
+                          {t(
+                            `common.month.${tenant.billingMonth}` as MessageKey,
+                          )}
+                        </span>
+                      </>
+                    ) : null}
+                    {tenant.rentStartsOn ? (
+                      <>
+                        <span
+                          className="text-[var(--line)] dark:text-white/25"
+                          aria-hidden
+                        >
+                          ·
+                        </span>
+                        <span className="text-[0.72rem] font-medium text-[var(--muted)]">
+                          {formatCompactListDate(tenant.rentStartsOn)}
+                        </span>
+                      </>
+                    ) : null}
+                  </span>
+                </td>
+                <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
+                  {tenant.contractExpiresOn
+                    ? new Date(tenant.contractExpiresOn).toLocaleDateString(
+                        "es-DO",
+                      )
+                    : "—"}
+                </td>
+                <td className="px-3 py-3 text-center">
+                  <StatusPill
+                    tone={
+                      !tenant.isActive
+                        ? "warn"
+                        : !tenant.contractExpiresOn
+                          ? "warn"
+                          : "ok"
+                    }
+                  >
+                    {!tenant.isActive
+                      ? tenant.inactiveFrom
+                        ? t("pages.tenants.badgeInactiveFrom", {
+                            date: tenant.inactiveFrom,
+                          })
+                        : t("pages.tenants.inactive")
+                      : !tenant.contractExpiresOn
+                        ? t("pages.tenants.withoutContract")
+                        : t("common.active")}
+                  </StatusPill>
+                </td>
+                <td className="px-3 py-3 text-right whitespace-nowrap">
+                  <RowActionsMenu
+                    label={t("pages.tenants.actionsMenu")}
+                    iconOnly
+                    items={[
+                      ...(canAdjustRent && canEdit && tenant.isActive
+                        ? [
+                            {
+                              id: "adjust",
+                              label: t("pages.tenants.actionAdjustRent"),
+                              onSelect: () => openAdjustRent(tenant),
+                              testId: "tenants-adjust-rent",
+                            },
+                          ]
+                        : []),
+                      ...(canEdit && tenant.isActive
+                        ? [
+                            {
+                              id: "edit",
+                              label: t("pages.tenants.actionEdit"),
+                              onSelect: () => openEdit(tenant),
+                            },
+                          ]
+                        : []),
+                      ...(canReceipt && tenant.isActive
+                        ? [
+                            {
+                              id: "receipt",
+                              label: t("pages.tenants.actionReceipt"),
+                              onSelect: () =>
+                                void navigate(`/recibo?tenantId=${tenant.id}`),
+                            },
+                          ]
+                        : []),
+                      ...(isAdmin && tenant.isActive
+                        ? [
+                            {
+                              id: "deactivate",
+                              label: t("pages.tenants.actionDeactivate"),
+                              tone: "danger" as const,
+                              onSelect: () => {
+                                setBajaTarget(tenant);
+                                setBajaPassword("");
+                                setBajaMarkAvailable(true);
+                                setBajaDate(
+                                  new Date().toISOString().slice(0, 10),
+                                );
+                                setError(null);
+                              },
+                            },
+                          ]
+                        : []),
+                      ...(isAdmin && !tenant.isActive
+                        ? [
+                            {
+                              id: "reactivate",
+                              label: t("pages.tenants.actionReactivate"),
+                              onSelect: () => {
+                                setReactivateTarget(tenant);
+                                setReactivatePassword("");
+                                setError(null);
+                              },
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+                </td>
+              </tr>
+            ))}
+          </DataTable>
         </PanelBody>
       </Panel>
 

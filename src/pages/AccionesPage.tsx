@@ -6,8 +6,8 @@ import {
   PageHeader,
   Panel,
   PanelBody,
+  SearchField,
   filterSelectClassName,
-  inputClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -219,13 +219,13 @@ export function AccionesPage() {
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <div className="min-w-[220px] flex-1">
               <Field label={t("audit.search")} htmlFor="audit-q">
-                <input
+                <SearchField
                   id="audit-q"
-                  type="search"
-                  className={inputClassName()}
-                  placeholder={t("audit.searchPlaceholder")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("audit.searchPlaceholder")}
+                  aria-label={t("audit.search")}
+                  className="w-full"
                 />
               </Field>
             </div>

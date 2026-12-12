@@ -103,7 +103,8 @@ test.describe("Recibos · depósito en garantía", () => {
     await page
       .getByRole("tab", { name: copy.t("pages.history.tabReceipts") })
       .click();
-    await page.getByLabel("Tipo", { exact: true }).selectOption("deposito");
+    await page.getByTestId("historial-type-filter").click();
+    await page.getByTestId("historial-type-filter-opt-deposito").click();
     await expect(
       page
         .getByRole("cell", { name: copy.t("pages.history.typeDeposit") })

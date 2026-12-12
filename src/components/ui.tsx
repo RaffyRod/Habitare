@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   type ButtonHTMLAttributes,
+  type ChangeEventHandler,
   type HTMLAttributes,
   type ReactNode,
 } from "react";
@@ -152,6 +153,62 @@ const CONTROL_H = "h-11"; // 44px — shared by input/select/money/locked
 
 export function inputClassName() {
   return `form-control box-border ${CONTROL_H} w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3 text-[0.95rem] font-semibold leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
+}
+
+type SearchFieldProps = {
+  id?: string;
+  value: string;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+  placeholder?: string;
+  "aria-label"?: string;
+  className?: string;
+  "data-testid"?: string;
+  autoFocus?: boolean;
+};
+
+/**
+ * Soft toolbar search with leading icon — use instead of bare search inputs.
+ */
+export function SearchField({
+  id,
+  value,
+  onChange,
+  placeholder,
+  "aria-label": ariaLabel,
+  className = "",
+  "data-testid": testId,
+  autoFocus,
+}: SearchFieldProps) {
+  return (
+    <label className={`search-field ${className}`.trim()}>
+      <svg
+        className="search-field__icon"
+        viewBox="0 0 16 16"
+        width="15"
+        height="15"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="7" cy="7" r="4.25" />
+        <path d="M10.35 10.35 13.5 13.5" />
+      </svg>
+      <input
+        id={id}
+        type="search"
+        className="search-field__input"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        data-testid={testId}
+        autoFocus={autoFocus}
+      />
+    </label>
+  );
 }
 
 /** Multi-line control — no fixed height; padded so text is not flush to the border */

@@ -519,14 +519,15 @@ export class GetGanancias {
           : a.section.localeCompare(b.section, "es"),
       );
 
-    // Hero / structure matches Dashboard Cobrado: active tenants only.
-    // Inactive rows stay in the table when they have activity.
+    // Cobrado: active tenants only (matches Dashboard).
+    // Egresos aptos/legales: all period costs, including vacant/orphan units.
     let incomeCents = 0;
     let maintAptsCents = 0;
     let legalCents = 0;
     for (const row of apartments) {
-      if (!row.isActive) continue;
-      incomeCents += toCents(row.income);
+      if (row.isActive) {
+        incomeCents += toCents(row.income);
+      }
       maintAptsCents += toCents(row.maint);
       legalCents += toCents(row.legal);
     }
@@ -694,10 +695,12 @@ export class GetGanancias {
         ...legalByApt.keys(),
       ]);
       for (const key of keys) {
-        if (!activeKeys.has(key)) continue;
-        incomeCents += incomeByApt.get(key) ?? 0;
+        if (activeKeys.has(key)) {
+          incomeCents += incomeByApt.get(key) ?? 0;
+          legalCents += legalByApt.get(key) ?? 0;
+        }
+        // Orphan/vacant apt maintenance still counts as egreso.
         maintAptsCents += maintByApt.get(key) ?? 0;
-        legalCents += legalByApt.get(key) ?? 0;
       }
 
       const salariesCents = salariesCentsForPeriod(employeeList, year, m, 1);

@@ -40,6 +40,7 @@ import {
   Panel,
   PanelBody,
   PanelHead,
+  SearchField,
   inputClassName,
 } from "../components/ui";
 import defaultLogoUrl from "../../design/mocks/logo.png";
@@ -667,14 +668,15 @@ export function MoraPage() {
           <PanelHead title={t("pages.mora.trackTitle")} />
           <PanelBody className="space-y-3">
             <div className="flex flex-wrap gap-2">
-              <input
-                className={`${inputClassName()} min-w-[200px] flex-1`}
+              <SearchField
+                className="min-w-[200px] flex-1"
                 placeholder={t("pages.mora.searchPh")}
                 value={q}
                 onChange={(e) => {
                   setQ(e.target.value);
                   setPage(1);
                 }}
+                aria-label={t("common.search")}
               />
               <select
                 className={`${inputClassName()} w-[160px]`}

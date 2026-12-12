@@ -94,11 +94,98 @@ html {
   background-color: var(--field);
 }
 [data-theme="dark"] .form-control {
-  border-color: #4a6358;
-  background-color: #1a2620;
+  border-color: #3f5349;
+  background-color: #18241f;
 }
 [data-theme="dark"] .form-control:focus {
   border-color: #34d399;
+}
+
+/* Toolbar search — soft shell + icon, matches segmented filter height. */
+.search-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 12rem;
+  height: 2.25rem;
+  padding: 0 0.9rem 0 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  font-family: var(--font-ui);
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.search-field__icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+.search-field__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  outline: none;
+  box-shadow: none;
+}
+.search-field__input::placeholder {
+  color: var(--muted);
+  -webkit-text-fill-color: var(--muted);
+  opacity: 0.72;
+  font-family: var(--font-ui);
+  font-weight: 500;
+}
+.search-field__input::-webkit-search-decoration,
+.search-field__input::-webkit-search-cancel-button,
+.search-field__input::-webkit-search-results-button,
+.search-field__input::-webkit-search-results-decoration {
+  display: none;
+}
+.search-field:hover {
+  border-color: color-mix(in srgb, var(--green-700) 40%, var(--line));
+}
+.search-field:focus-within {
+  border-color: var(--green-700);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green-700) 18%, transparent);
+}
+.search-field:focus-within .search-field__icon {
+  color: var(--green-700);
+}
+[data-theme="dark"] .search-field {
+  border-color: #3f5349;
+  background: #18241f;
+}
+[data-theme="dark"] .search-field:hover {
+  border-color: #5a7368;
+}
+[data-theme="dark"] .search-field:focus-within {
+  border-color: #34d399;
+  background: #1a2e26;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+}
+[data-theme="dark"] .search-field:focus-within .search-field__icon {
+  color: #34d399;
+}
+[data-theme="dark"] .search-field__input::placeholder {
+  color: #9eb3a8;
+  -webkit-text-fill-color: #9eb3a8;
+  opacity: 1;
 }
 
 /* Primary CTA — higher contrast on dark panels. */
@@ -361,6 +448,26 @@ input[type="range"]::-moz-range-thumb,
 /* Dashboard · quiet period meta (month + calendar day icon) */
 .dashboard-period-meta {
   position: relative;
+}
+
+/* Historial filter toolbar: dense one-row controls, no stray chrome. */
+.historial-filters__period.dashboard-period-meta {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+.historial-filters__period .dashboard-period-meta__link {
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+.historial-filters__period .dashboard-period-meta__cal {
+  width: 28px;
+  height: 28px;
+}
+.historial-filters__period > span[aria-hidden="true"] {
+  display: none;
+}
+.historial-filters .search-field {
+  flex: 1 1 12rem;
 }
 .dashboard-period-meta__link {
   position: relative;

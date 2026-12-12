@@ -13,8 +13,8 @@ import {
   Panel,
   PanelBody,
   PanelHead,
+  SearchField,
   filterSelectClassName,
-  inputClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -1027,12 +1027,12 @@ export function GananciasPage() {
               className="fixed z-[80] w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 shadow-[0_16px_40px_rgba(6,38,28,0.22)]"
               style={{ top: aptFilterPos.top, left: aptFilterPos.left }}
             >
-              <input
-                type="search"
-                className={`${inputClassName()} mb-2 h-9 text-sm`}
+              <SearchField
+                className="mb-2"
                 value={aptFilterQuery}
                 onChange={(e) => setAptFilterQuery(e.target.value)}
                 placeholder={t("pages.earnings.filterSearch")}
+                aria-label={t("pages.earnings.filterSearch")}
                 data-testid="ganancias-apt-filter-search"
                 autoFocus
               />

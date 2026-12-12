@@ -688,7 +688,7 @@ export function DashboardPage() {
                 <th className="px-4 py-3 w-full">
                   {t("pages.dashboard.colTenant")}
                 </th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">
+                <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colDayAgreed")}
                 </th>
                 <th className="px-4 py-3 text-right whitespace-nowrap">
@@ -709,16 +709,16 @@ export function DashboardPage() {
                   <td className="px-4 py-3 whitespace-nowrap">
                     {row.fullName}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="px-4 py-3 text-left tabular-nums whitespace-nowrap">
                     {t("pages.dashboard.dayN", { n: row.paymentDay })}
                   </td>
                   <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
                     {formatRd(row.rentAmount)}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
                     <Link
                       to={`/recibo?tenantId=${row.id}`}
-                      className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
+                      className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                     >
                       {t("nav.receipts_new")}
                     </Link>
@@ -761,10 +761,10 @@ export function DashboardPage() {
                 <th className="px-4 py-3 w-full">
                   {t("pages.dashboard.colTenant")}
                 </th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">
+                <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colDueDate")}
                 </th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">
+                <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colDayAgreed")}
                 </th>
                 <th className="px-4 py-3 text-right whitespace-nowrap">
@@ -785,22 +785,22 @@ export function DashboardPage() {
                   <td className="px-4 py-3 whitespace-nowrap">
                     {row.fullName}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="px-4 py-3 text-left tabular-nums whitespace-nowrap">
                     {row.dueOn.toLocaleDateString(dateLocale, {
                       day: "2-digit",
                       month: "short",
                     })}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="px-4 py-3 text-left tabular-nums whitespace-nowrap">
                     {t("pages.dashboard.dayN", { n: row.paymentDay })}
                   </td>
                   <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
                     {formatRd(row.rentAmount)}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
                     <Link
                       to={`/recibo?tenantId=${row.id}`}
-                      className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
+                      className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                     >
                       {t("nav.receipts_new")}
                     </Link>
@@ -947,7 +947,7 @@ export function DashboardPage() {
                     {canGenerateReceipt && row.cobroStatus === "pending" ? (
                       <Link
                         to={`/recibo?tenantId=${row.id}&year=${year}&month=${month}`}
-                        className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
+                        className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                         data-testid={`dashboard-generate-receipt-${row.section}${row.apartment}`}
                       >
                         {t("pages.dashboard.newReceipt")}

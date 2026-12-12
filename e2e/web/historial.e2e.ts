@@ -50,6 +50,55 @@ test.describe("Historial", () => {
     ).toBeVisible();
   });
 
+  test("positivo: columnas Inquilino y Detalle permiten ordenar", async ({
+    page,
+  }) => {
+    await allure.story("Orden tabla");
+    await allure.severity("normal");
+
+    const tenantSort = page.getByRole("button", {
+      name: "Inquilino. Ordenar",
+    });
+    const amountSort = page.getByRole("button", { name: "Monto. Ordenar" });
+    await expect(tenantSort).toBeVisible();
+    await expect(amountSort).toBeVisible();
+    await expect(tenantSort).toHaveAttribute("aria-pressed", "true");
+    await amountSort.click();
+    await expect(amountSort).toHaveAttribute("aria-pressed", "true");
+    await expect(tenantSort).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("positivo: tabla tiene paginación compartida", async ({ page }) => {
+    await allure.story("Paginación");
+    await allure.severity("normal");
+
+    await expect(page.getByTestId("historial-pagination")).toBeVisible();
+    await expect(page.getByTestId("historial-results")).toBeVisible();
+    await expect(page.getByTestId("historial-prev")).toBeVisible();
+    await expect(page.getByTestId("historial-next")).toBeVisible();
+  });
+
+  test("positivo: tipo y estado usan filtro embudo en columnas", async ({
+    page,
+  }) => {
+    await allure.story("Column filters");
+    await allure.severity("critical");
+
+    const typeFilter = page.getByTestId("historial-type-filter");
+    const statusFilter = page.getByTestId("historial-status-filter");
+    await expect(typeFilter).toBeVisible();
+    await expect(statusFilter).toBeVisible();
+    await typeFilter.click();
+    await expect(page.getByTestId("historial-type-filter-menu")).toBeVisible();
+    await page.getByTestId("historial-type-filter-opt-deposito").click();
+    await expect(page.getByText("Depósito").first()).toBeVisible();
+    await statusFilter.click();
+    await page.getByTestId("historial-status-filter-opt-pagado").click();
+    await expect(
+      page.getByRole("heading", { name: "Historial" }),
+    ).toBeVisible();
+  });
+
   test("positivo: buscar por texto no rompe la página", async ({ page }) => {
     await allure.story("Búsqueda");
     await allure.severity("normal");
