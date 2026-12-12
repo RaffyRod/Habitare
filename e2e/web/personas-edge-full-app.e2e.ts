@@ -21,7 +21,7 @@ async function assertDenied(
 ): Promise<void> {
   await page.goto(path);
   await expect(page).not.toHaveURL(
-    new RegExp(`${path.replace("/", "\\/")}(\\?|$)`),
+    new RegExp(`${path.replace(/\//g, "\\/")}(\\?|$)`),
   );
 }
 
@@ -50,7 +50,7 @@ async function visitWithAction(
     }
   }
 
-  if (path === "/mora") {
+  if (path === "/notificaciones/mora") {
     const pct = page.locator("#mora-pct");
     await expect(pct).toBeVisible();
     const filter = page.locator("select").first();
@@ -212,7 +212,7 @@ test.describe("Panel 15+5 · edge app completa (no humo)", () => {
     await loginAs(page, carlos.username, carlos.password);
     await visitWithAction(page, "/recibo");
     await visitWithAction(page, "/pagos");
-    await visitWithAction(page, "/mora");
+    await visitWithAction(page, "/notificaciones/mora");
     await expect(page.locator("#mora-pct")).toBeDisabled();
     await assertDenied(page, "/usuarios");
     await assertDenied(page, "/ganancias");
@@ -253,7 +253,7 @@ test.describe("Panel 15+5 · edge app completa (no humo)", () => {
       "/acciones",
       "/configuracion",
       "/personal",
-      "/mora",
+      "/notificaciones/mora",
     ] as AppPath[]) {
       await visitWithAction(page, path);
     }
@@ -269,7 +269,7 @@ test.describe("Panel 15+5 · edge app completa (no humo)", () => {
     await en.click();
     await goTo(page, "/dashboard");
     await expect(page.getByText(/Dashboard|Hello,/i).first()).toBeVisible();
-    await goTo(page, "/mora");
+    await goTo(page, "/notificaciones/mora");
     await expect(
       page.getByRole("heading", { name: /Late-fee queue|Cola de mora/i }),
     ).toBeVisible();
@@ -326,7 +326,7 @@ test.describe("Panel 15+5 · edge app completa (no humo)", () => {
 
     await loginAs(page, "qa_money", "qa_money123");
     await visitWithAction(page, "/ganancias");
-    await visitWithAction(page, "/mora");
+    await visitWithAction(page, "/notificaciones/mora");
     await visitWithAction(page, "/recibo");
   });
 

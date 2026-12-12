@@ -35,7 +35,7 @@ export type AppPath =
   | "/contratos"
   | "/recibo"
   | "/notificaciones"
-  | "/mora"
+  | "/notificaciones/mora"
   | "/historial"
   | "/pagos"
   | "/mantenimientos"
@@ -156,6 +156,15 @@ export async function goTo(page: Page, path: AppPath): Promise<void> {
   if (accountLabel) {
     await openAccountMenu(page);
     await page.getByRole("menuitem", { name: accountLabel }).click();
+  } else if (path === "/notificaciones/mora") {
+    await page
+      .getByRole("navigation", { name: /Secciones|Sections/i })
+      .locator('a[href="/notificaciones"]')
+      .click();
+    await page
+      .getByTestId("notificaciones-section-tabs")
+      .locator('a[href="/notificaciones/mora"]')
+      .click();
   } else {
     await page
       .getByRole("navigation", { name: /Secciones|Sections/i })
@@ -163,6 +172,6 @@ export async function goTo(page: Page, path: AppPath): Promise<void> {
       .click();
   }
   await expect(page).toHaveURL(
-    new RegExp(`${path.replace("/", "\\/")}(\\?|$)`),
+    new RegExp(`${path.replace(/\//g, "\\/")}(\\?|$)`),
   );
 }

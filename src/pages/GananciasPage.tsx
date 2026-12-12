@@ -547,7 +547,8 @@ export function GananciasPage() {
             >
               <span className="field-label min-h-[1.4rem]" aria-hidden="true" />
               <DashboardPeriodMeta
-                className="!mt-0 h-10"
+                className="!mt-0 h-10 flex-nowrap"
+                showInlineToday={false}
                 period={period}
                 onChange={(next) => {
                   setPeriod(next);

@@ -153,12 +153,13 @@ h3,
   letter-spacing: 0.01em;
 }
 
-/* Table / column headers — UI font + ink (readable, not muted) */
+/* Table / column headers — UI font; color inherits from thead/page
+   (forced --ink broke inverse headers e.g. Mora green thead + cream). */
 thead,
 thead th {
   font-family: var(--font-ui);
   font-weight: 800;
-  color: var(--ink);
+  color: inherit;
 }
 
 /* Labels and bold field captions — same brand font app-wide */

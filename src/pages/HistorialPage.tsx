@@ -18,6 +18,7 @@ import {
   Panel,
   PanelBody,
   selectClassName,
+  textareaClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -66,6 +67,9 @@ type NotificationDto = {
   effectiveDate: string;
   contractDate: string | null;
   letterCity: string | null;
+  subject: string | null;
+  bodyText: string | null;
+  chargeAmount: number | null;
   status: "emitida" | "anulada" | "cobrada" | "desestimada";
   createdAt: string;
 };
@@ -105,6 +109,9 @@ type EditNotifForm = {
   effectiveDate: string;
   contractDate: string;
   letterCity: string;
+  subject: string;
+  bodyText: string;
+  chargeAmount: string;
   status: NotificationDto["status"];
   adminPassword: string;
 };
@@ -131,6 +138,12 @@ function emptyEditNotif(row: NotificationRow): EditNotifForm {
       row.currentRentAmount !== null ? String(row.currentRentAmount) : "",
     newRentAmount: row.newRentAmount !== null ? String(row.newRentAmount) : "",
     percent: row.percent !== null ? String(row.percent) : "",
+    subject: row.subject ?? "",
+    bodyText: row.bodyText ?? "",
+    chargeAmount:
+      row.chargeAmount !== null && row.chargeAmount !== undefined
+        ? String(row.chargeAmount)
+        : "",
     effectiveDate: row.effectiveDate,
     contractDate: row.contractDate ?? "",
     letterCity: row.letterCity ?? "",
@@ -180,6 +193,15 @@ function notifDetail(
         ? ` · ${formatRd(row.currentRentAmount)}`
         : "";
     return `${translate("pages.history.moraDetail").replace("{percent}", pct)}${amount}`;
+  }
+  if (row.kind === "personalizada") {
+    const subject =
+      row.subject?.trim() || translate("pages.history.kindCustom");
+    const charge =
+      row.chargeAmount !== null && row.chargeAmount > 0
+        ? ` · ${formatRd(row.chargeAmount)}`
+        : "";
+    return `${subject}${charge}`;
   }
   return translate("pages.history.formalRequest");
 }
@@ -261,7 +283,12 @@ export function HistorialPage() {
     }
 
     const notifParams = new URLSearchParams(params);
-    if (type === "aumento" || type === "desalojo" || type === "mora") {
+    if (
+      type === "aumento" ||
+      type === "desalojo" ||
+      type === "mora" ||
+      type === "personalizada"
+    ) {
       notifParams.set("kind", type);
     }
     if (
@@ -398,7 +425,10 @@ export function HistorialPage() {
   const notifCount = rows.filter((r) => r.doc === "notif").length;
 
   const typeChipLabel =
-    type === "aumento" || type === "desalojo" || type === "mora"
+    type === "aumento" ||
+    type === "desalojo" ||
+    type === "mora" ||
+    type === "personalizada"
       ? NOTIFICATION_KIND_LABEL[type]
       : type && type in TYPE_LABEL
         ? TYPE_LABEL[type as ReceiptDto["type"]]
@@ -538,6 +568,9 @@ export function HistorialPage() {
       ? Number(editNotifForm.newRentAmount)
       : null;
     const pct = editNotifForm.percent ? Number(editNotifForm.percent) : null;
+    const charge = editNotifForm.chargeAmount
+      ? Number(editNotifForm.chargeAmount)
+      : null;
     void apiRequest<{ id: string; number: string }>(
       `/api/notifications/${editingNotif.id}`,
       {
@@ -554,6 +587,20 @@ export function HistorialPage() {
           effectiveDate: editNotifForm.effectiveDate,
           contractDate: editNotifForm.contractDate || null,
           letterCity: editNotifForm.letterCity || null,
+          subject:
+            editNotifForm.kind === "personalizada"
+              ? editNotifForm.subject.trim() || null
+              : null,
+          bodyText:
+            editNotifForm.kind === "personalizada"
+              ? editNotifForm.bodyText.trim() || null
+              : null,
+          chargeAmount:
+            editNotifForm.kind === "personalizada" &&
+            Number.isFinite(charge) &&
+            charge !== null
+              ? charge
+              : null,
           status: editNotifForm.status,
           adminPassword: editNotifForm.adminPassword,
         },
@@ -735,6 +782,9 @@ export function HistorialPage() {
                     {t("pages.history.kindEviction")}
                   </option>
                   <option value="mora">{t("pages.history.kindMora")}</option>
+                  <option value="personalizada">
+                    {t("pages.history.kindCustom")}
+                  </option>
                 </>
               ) : null}
             </select>
@@ -1273,6 +1323,9 @@ export function HistorialPage() {
                   <option value="mora">
                     {t("pages.history.kindMoraOption")}
                   </option>
+                  <option value="personalizada">
+                    {t("pages.history.kindCustomOption")}
+                  </option>
                 </select>
               </Field>
               <Field
@@ -1373,6 +1426,58 @@ export function HistorialPage() {
                   required
                 />
               </Field>
+              {editNotifForm.kind === "personalizada" ? (
+                <>
+                  <Field
+                    label={t("pages.notifications.fieldSubject")}
+                    htmlFor="edit-n-subject"
+                    className="sm:col-span-2"
+                  >
+                    <input
+                      id="edit-n-subject"
+                      className={inputClassName()}
+                      value={editNotifForm.subject}
+                      onChange={(e) =>
+                        setEditNotifForm((p) =>
+                          p ? { ...p, subject: e.target.value } : p,
+                        )
+                      }
+                      required
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.notifications.fieldBody")}
+                    htmlFor="edit-n-body"
+                    className="sm:col-span-2"
+                  >
+                    <textarea
+                      id="edit-n-body"
+                      className={textareaClassName()}
+                      value={editNotifForm.bodyText}
+                      onChange={(e) =>
+                        setEditNotifForm((p) =>
+                          p ? { ...p, bodyText: e.target.value } : p,
+                        )
+                      }
+                      required
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.notifications.fieldCharge")}
+                    htmlFor="edit-n-charge"
+                  >
+                    <MoneyInput
+                      id="edit-n-charge"
+                      value={editNotifForm.chargeAmount}
+                      onChange={(v) =>
+                        setEditNotifForm((p) =>
+                          p ? { ...p, chargeAmount: v } : p,
+                        )
+                      }
+                    />
+                  </Field>
+                </>
+              ) : null}
               <Field
                 label={t("pages.history.fieldCurrentRent")}
                 htmlFor="edit-n-cur"

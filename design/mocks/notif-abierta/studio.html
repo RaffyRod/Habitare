@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Studio · Notificación personalizada</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .doc-switch {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 20px;
+        padding: 18px 18px 16px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+      .doc-switch__eyebrow {
+        margin: 0;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .doc-switch__title {
+        margin: 4px 0 0;
+        font-family: var(--font-brand);
+        font-size: 1.35rem;
+        font-weight: 600;
+      }
+      .doc-switch__hint {
+        margin: 4px 0 0;
+        max-width: 42ch;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .seg {
+        display: inline-flex;
+        height: 52px;
+        align-items: stretch;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--muted) 10%, transparent);
+        flex-wrap: wrap;
+        height: auto;
+        min-height: 52px;
+      }
+      .seg button {
+        border: 0;
+        cursor: pointer;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.92rem;
+        font-weight: 800;
+        padding: 10px 14px;
+        border-radius: 12px;
+        white-space: nowrap;
+      }
+      .seg button.on {
+        background: #fff;
+        color: var(--green-800);
+        box-shadow: 0 8px 18px rgba(6, 38, 28, 0.14);
+      }
+      /* Dark: inactive labels bright white; active pill green + cream text */
+      [data-theme="dark"] .seg button {
+        color: #ffffff;
+      }
+      [data-theme="dark"] .seg button.on {
+        background: var(--green-700);
+        color: #ffffff;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+      }
+      .layout {
+        display: grid;
+        gap: 18px;
+        /* Form + full US Letter sheet (8.5in) when viewport allows */
+        grid-template-columns: minmax(300px, 400px) minmax(8.5in, 1fr);
+        margin-top: 18px;
+        align-items: start;
+      }
+      @media (max-width: 1280px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 960px) {
+        .seg {
+          width: 100%;
+        }
+        .seg button {
+          flex: 1 1 auto;
+          text-align: center;
+        }
+      }
+      .panel-form {
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .panel-form__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface-muted);
+      }
+      .panel-form__head h2 {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .panel-form__head h2 {
+        color: var(--cream-100);
+      }
+      .panel-form__body {
+        display: grid;
+        gap: 16px;
+        padding: 16px;
+      }
+      .form-section {
+        display: grid;
+        gap: 14px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+      .form-section:first-child {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .form-section h3 {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .form-section h3 {
+        color: var(--cream-100);
+      }
+      .field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 14px;
+        align-items: start;
+      }
+      @media (max-width: 560px) {
+        .field-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+        min-width: 0;
+      }
+      .field--full {
+        grid-column: 1 / -1;
+      }
+      .field-label {
+        display: flex;
+        align-items: flex-end;
+        min-height: 1.4rem;
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.05rem;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .field-label {
+        color: var(--cream-100);
+      }
+      .form-control {
+        width: 100%;
+        box-sizing: border-box;
+        height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0 12px;
+        background: var(--field);
+        color: var(--ink);
+        font: inherit;
+        font-weight: 600;
+        outline: none;
+      }
+      .form-control:focus {
+        border-color: var(--green-700);
+      }
+      textarea.form-control {
+        height: auto;
+        min-height: 7rem;
+        padding: 12px 14px;
+        resize: vertical;
+        line-height: 1.45;
+        font-weight: 500;
+      }
+      .locked {
+        display: flex;
+        align-items: center;
+        height: 44px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px dashed var(--line);
+        background: color-mix(in srgb, var(--muted) 8%, var(--surface));
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+      .kind-hint {
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--surface-muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .kind-hint[data-kind="personalizada"] {
+        border-color: color-mix(in srgb, var(--green-700) 35%, var(--line));
+        background: color-mix(in srgb, var(--green-700) 10%, var(--surface));
+        color: var(--ink);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        background: color-mix(in srgb, var(--green-700) 14%, transparent);
+        color: var(--green-800);
+      }
+      [data-theme="dark"] .pill {
+        color: var(--cream-100);
+      }
+      .preview-wrap {
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: #cfdad3;
+        padding: 18px;
+        box-shadow: var(--shadow);
+        overflow: auto;
+      }
+      [data-theme="dark"] .preview-wrap {
+        background: #1a2822;
+      }
+      .preview-meta {
+        margin: 0 0 10px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      /* US Letter 8.5 × 11 — same sheet as recibos / notificaciones */
+      .letter {
+        box-sizing: border-box;
+        width: 8.5in;
+        min-height: 11in;
+        margin: 0 auto;
+        background: #fff;
+        color: #141414;
+        padding: 0.55in 0.6in;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+        font-family: "Times New Roman", Times, serif;
+        font-size: 10.75pt;
+        line-height: 1.55;
+        text-align: justify;
+      }
+      .letter .letterhead {
+        display: grid;
+        grid-template-columns: 16mm 1fr;
+        align-items: center;
+        gap: 3mm;
+        margin: 0 0 2.5mm;
+        text-align: left;
+      }
+      .letter .letterhead img {
+        width: 16mm;
+        height: 16mm;
+        border-radius: 50%;
+        border: 1px solid #d6cbb8;
+        object-fit: contain;
+        background: #fff;
+        padding: 2px;
+      }
+      .letter .letterhead .site {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 13.5pt;
+        font-weight: 700;
+        line-height: 1.15;
+        color: #141414;
+      }
+      .letter .letterhead .tag {
+        margin-top: 2px;
+        font-size: 8pt;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #5c6b64;
+      }
+      .letter h3 {
+        margin: 2mm 0 3.5mm;
+        text-align: center;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 12.5pt;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: 0.02em;
+      }
+      .letter .meta {
+        margin: 0 0 3mm;
+        color: #333;
+        text-align: left;
+      }
+      .letter .body {
+        text-align: justify;
+        white-space: pre-wrap;
+        margin: 0 0 3mm;
+      }
+      .letter .charge {
+        margin-top: 3mm;
+        padding: 2mm 3mm;
+        border: 1px dashed #999;
+        border-radius: 4px;
+        background: #fbf8f1;
+        font-size: 9pt;
+        font-weight: 700;
+      }
+      .letter .sign {
+        margin-top: 6mm;
+        text-align: left;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      @page {
+        size: letter; /* 8.5in × 11in */
+        margin: 11mm 13mm;
+      }
+      @media print {
+        html,
+        body {
+          background: #fff !important;
+          height: auto !important;
+          overflow: visible !important;
+        }
+        .no-print {
+          display: none !important;
+        }
+        .shell {
+          max-width: none !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        .layout {
+          display: block !important;
+          margin: 0 !important;
+        }
+        .preview-wrap {
+          border: 0 !important;
+          border-radius: 0 !important;
+          background: #fff !important;
+          box-shadow: none !important;
+          padding: 0 !important;
+          overflow: visible !important;
+        }
+        .letter {
+          width: auto !important;
+          min-height: 0 !important;
+          max-width: none !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          box-shadow: none !important;
+          font-size: 10.75pt;
+          line-height: 1.55;
+          color: #000;
+        }
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 4px;
+      }
+      .block-kind {
+        display: none;
+      }
+      .block-kind.is-on {
+        display: grid;
+        gap: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar no-print">
+      <a class="btn btn-ghost" href="index.html">← Galería</a>
+      <span class="chip">Studio · segmentado · carta 8.5×11</span>
+      <button type="button" class="btn btn-soft" id="theme-toggle">
+        Tema: claro
+      </button>
+    </div>
+
+    <main class="shell">
+      <div
+        class="no-print"
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          gap: 12px;
+          align-items: flex-start;
+        "
+      >
+        <div>
+          <h1 class="font-brand" style="font-size: 1.85rem; margin: 0">
+            Notificaciones
+          </h1>
+          <p class="muted" style="margin: 6px 0 0; max-width: 52ch">
+            Misma pantalla de hoy: form a la izquierda, carta a la derecha. El
+            tipo se elige con el segmentado (sin dropdown). Impresión en carta
+            US Letter 8.5×11, igual que recibos y las otras notificaciones.
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-print-top">
+          Imprimir / PDF
+        </button>
+      </div>
+
+      <section class="doc-switch no-print" aria-label="Tipo de notificación">
+        <div>
+          <p class="doc-switch__eyebrow">Tipo de notificación</p>
+          <h2 class="doc-switch__title">¿Qué vas a emitir?</h2>
+          <p class="doc-switch__hint">
+            Al cambiar el segmento, el formulario y la vista previa se
+            actualizan al instante.
+          </p>
+        </div>
+        <div
+          class="seg"
+          role="tablist"
+          aria-label="Tipo de notificación"
+          id="kind-seg"
+        >
+          <button type="button" role="tab" data-kind="aumento">Aumento</button>
+          <button type="button" role="tab" data-kind="desalojo">
+            Desalojo
+          </button>
+          <button type="button" role="tab" data-kind="mora">Mora</button>
+          <button
+            type="button"
+            role="tab"
+            class="on"
+            data-kind="personalizada"
+            aria-selected="true"
+          >
+            Personalizada
+          </button>
+        </div>
+      </section>
+
+      <div class="layout">
+        <section class="panel-form no-print">
+          <div class="panel-form__head">
+            <h2>Datos</h2>
+            <span class="pill" id="kind-pill">Personalizada</span>
+          </div>
+
+          <div class="panel-form__body">
+            <div class="kind-hint" id="kind-hint" data-kind="personalizada">
+              Libre: asunto + cuerpo. Opcional: monto a cobrar (daño, llave,
+              reparaciones…).
+            </div>
+
+            <div class="form-section">
+              <h3>Inquilino</h3>
+              <div class="field-grid">
+                <div class="field field--full">
+                  <label class="field-label" for="n-tenant">Inquilino</label>
+                  <select id="n-tenant" class="form-control">
+                    <option value="frank">
+                      Frank Encarnacion Pérez · A-1A
+                    </option>
+                    <option value="karla">
+                      Karla Noely Mateo Herrera · B-4B
+                    </option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="n-id"
+                    >ID de notificación</label
+                  >
+                  <div class="locked" id="n-id" aria-live="polite">
+                    NTF-20261211-A3F9
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="n-letter"
+                    >Fecha de la carta</label
+                  >
+                  <input
+                    id="n-letter"
+                    class="form-control"
+                    type="date"
+                    value="2026-12-11"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <h3>Al imprimir se guarda en</h3>
+              <div
+                class="kind-hint"
+                style="
+                  font-family: ui-monospace, monospace;
+                  font-size: 0.78rem;
+                  word-break: break-all;
+                "
+                id="save-path"
+              ></div>
+              <p
+                class="muted"
+                style="margin: 0; font-size: 0.78rem; font-weight: 600"
+              >
+                BD: fila única por <code>number</code> (NTF-…) · PDF en
+                <code>Notificaciones\{Inquilino}\</code> con slug del tipo en el
+                nombre (aumento / desalojo / mora / personalizada).
+              </p>
+            </div>
+
+            <div class="block-kind" data-for="aumento">
+              <div class="form-section">
+                <h3>Ajuste de alquiler</h3>
+                <div class="field-grid">
+                  <div class="field">
+                    <label class="field-label" for="n-rent-cur"
+                      >Alquiler actual</label
+                    >
+                    <input id="n-rent-cur" class="form-control" value="10000" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="n-rent-new"
+                      >Nuevo alquiler</label
+                    >
+                    <input id="n-rent-new" class="form-control" value="11000" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="n-pct">% ajuste</label>
+                    <input
+                      id="n-pct"
+                      class="form-control"
+                      type="number"
+                      value="10"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="n-eff"
+                      >Efectivo desde</label
+                    >
+                    <input
+                      id="n-eff"
+                      class="form-control"
+                      type="date"
+                      value="2027-01-01"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="block-kind" data-for="desalojo">
+              <div class="form-section">
+                <h3>Desalojo</h3>
+                <p class="kind-hint">
+                  Borrador formal de petición de desalojo (fechas de contrato /
+                  entrega).
+                </p>
+                <div class="field-grid">
+                  <div class="field field--full">
+                    <label class="field-label" for="n-evac"
+                      >Fecha de desalojo</label
+                    >
+                    <input
+                      id="n-evac"
+                      class="form-control"
+                      type="date"
+                      value="2027-02-15"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="block-kind" data-for="mora">
+              <div class="form-section">
+                <h3>Mora</h3>
+                <div class="field-grid">
+                  <div class="field">
+                    <label class="field-label">Periodo de renta</label>
+                    <div class="locked">Noviembre 2026</div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">Días de atraso</label>
+                    <div class="locked">8 (elegible ≥ 5)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="block-kind is-on" data-for="personalizada">
+              <div class="form-section">
+                <h3>Contenido</h3>
+                <div class="field-grid">
+                  <div class="field field--full">
+                    <label class="field-label" for="n-subject">Asunto</label>
+                    <input
+                      id="n-subject"
+                      class="form-control"
+                      value="Cobro por daño en la unidad"
+                    />
+                  </div>
+                  <div class="field field--full">
+                    <label class="field-label" for="n-body"
+                      >Cuerpo de la carta</label
+                    >
+                    <textarea id="n-body" class="form-control">
+Por medio de la presente le notificamos que, tras inspección realizada el 8 de diciembre de 2026, se constató daño en la puerta principal del apartamento A-1A (cristal roto / cerradura forzada).
+
+En virtud del contrato de alquiler, el costo de reposición y mano de obra será cargado a su cuenta. Le solicitamos coordinar el pago o aclaración dentro de cinco (5) días laborables.</textarea>
+                  </div>
+                </div>
+              </div>
+              <div class="form-section">
+                <h3>Cobro (opcional)</h3>
+                <div class="field-grid">
+                  <div class="field field--full">
+                    <label class="field-label" for="n-charge"
+                      >Monto a cobrar</label
+                    >
+                    <input
+                      id="n-charge"
+                      class="form-control"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value="4500"
+                      placeholder="0 = solo aviso"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="btn-print">
+                Imprimir / firmar
+              </button>
+              <button type="button" class="btn btn-ghost" id="btn-refresh">
+                Actualizar vista
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="preview-wrap">
+          <p class="preview-meta no-print">
+            Vista previa · carta US Letter 8.5 × 11 · 1 página
+          </p>
+          <article class="letter" id="letter"></article>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const root = document.documentElement;
+      let kind = "personalizada";
+
+      const tenants = {
+        frank: {
+          name: "Frank Encarnacion Pérez",
+          unit: "Sección A · Apto 1A",
+          address:
+            "Calle Principal, Moreta Reyes Residencial, Sección A, Apto 1A",
+          idSlug: "A1A",
+        },
+        karla: {
+          name: "Karla Noely Mateo Herrera",
+          unit: "Sección B · Apto 4B",
+          address:
+            "Calle Principal, Moreta Reyes Residencial, Sección B, Apto 4B",
+          idSlug: "B4B",
+        },
+      };
+
+      const hints = {
+        aumento:
+          "Plantilla fija de aumento: %, alquiler actual/nuevo y fecha de efectividad.",
+        desalojo:
+          "Plantilla de petición de desalojo. Fechas de contrato / entrega.",
+        mora: "Atraso de pago. Elegible tras ≥ 5 días desde el día pactado.",
+        personalizada:
+          "Libre: asunto + cuerpo. Opcional: monto a cobrar (daño, llave, reparaciones…).",
+      };
+
+      const titles = {
+        aumento: "NOTIFICACIÓN DE AUMENTO DE ALQUILER",
+        desalojo: "PETICIÓN FORMAL DE DESALOJO",
+        mora: "NOTIFICACIÓN FORMAL DE ATRASO DE PAGO (MORA)",
+        personalizada: "NOTIFICACIÓN FORMAL",
+      };
+
+      const kindLabels = {
+        aumento: "Aumento",
+        desalojo: "Desalojo",
+        mora: "Mora",
+        personalizada: "Personalizada",
+      };
+
+      /** Same slug map as src/lib/notificationTypes.ts (file name, not ID). */
+      const kindSlug = {
+        aumento: "aumento",
+        desalojo: "desalojo",
+        mora: "mora",
+        personalizada: "personalizada",
+      };
+
+      const monthNames = [
+        "Enero",
+        "Febrero",
+        "Marzo",
+        "Abril",
+        "Mayo",
+        "Junio",
+        "Julio",
+        "Agosto",
+        "Septiembre",
+        "Octubre",
+        "Noviembre",
+        "Diciembre",
+      ];
+
+      const hintEl = document.getElementById("kind-hint");
+      const letterEl = document.getElementById("letter");
+      const tenantEl = document.getElementById("n-tenant");
+      const idEl = document.getElementById("n-id");
+      const pillEl = document.getElementById("kind-pill");
+      const savePathEl = document.getElementById("save-path");
+
+      /**
+       * Unique filterable id — same as createNotificationId():
+       * NTF-YYYYMMDD-XXXX (4 hex). Kind stays out of the id.
+       */
+      function createNotificationId(now = new Date()) {
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        const bytes = new Uint8Array(2);
+        crypto.getRandomValues(bytes);
+        const rand = Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
+          .join("")
+          .toUpperCase();
+        return `NTF-${y}${m}${d}-${rand}`;
+      }
+
+      let notificationId = createNotificationId(
+        new Date("2026-12-11T12:00:00"),
+      );
+
+      function money(n) {
+        return Number(n || 0).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return "—";
+        const [y, m, d] = iso.split("-").map(Number);
+        const months = [
+          "enero",
+          "febrero",
+          "marzo",
+          "abril",
+          "mayo",
+          "junio",
+          "julio",
+          "agosto",
+          "septiembre",
+          "octubre",
+          "noviembre",
+          "diciembre",
+        ];
+        return `${d} de ${months[m - 1]} de ${y}`;
+      }
+
+      /** Same layout as buildNotificationSavePath(). */
+      function buildSavePath() {
+        const t = tenants[tenantEl.value];
+        const letterDate =
+          document.getElementById("n-letter")?.value || "2026-12-11";
+        const [y, m] = letterDate.split("-").map(Number);
+        const month = monthNames[(m || 1) - 1];
+        const year = y || 2026;
+        const fileBase = `${t.name} - ${kindSlug[kind]} - ${month} ${year} - ${notificationId}`;
+        return {
+          fileBase,
+          fileName: `${fileBase}.pdf`,
+          fullPath: `Mis Documentos\\Habitare\\Notificaciones\\${t.name}\\${fileBase}.pdf`,
+        };
+      }
+
+      function refreshSavePath() {
+        const path = buildSavePath();
+        if (savePathEl) savePathEl.textContent = path.fullPath;
+        return path;
+      }
+
+      function setKind(next) {
+        kind = next;
+        document.querySelectorAll("#kind-seg button").forEach((btn) => {
+          const on = btn.dataset.kind === kind;
+          btn.classList.toggle("on", on);
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        hintEl.dataset.kind = kind;
+        hintEl.textContent = hints[kind];
+        if (pillEl) pillEl.textContent = kindLabels[kind];
+        document.querySelectorAll(".block-kind").forEach((el) => {
+          el.classList.toggle("is-on", el.dataset.for === kind);
+        });
+        idEl.textContent = notificationId;
+        refreshSavePath();
+        renderLetter();
+      }
+
+      const letterheadHtml = `
+        <header class="letterhead">
+          <img src="../logo.png" alt="Logo" />
+          <div>
+            <p class="site">Moreta Reyes Residencial</p>
+            <div class="tag">Tu espacio, tu hogar</div>
+          </div>
+        </header>`;
+
+      function renderLetter() {
+        const t = tenants[tenantEl.value];
+        const subject =
+          document.getElementById("n-subject")?.value?.trim() ||
+          "Comunicación oficial";
+        const body = document.getElementById("n-body")?.value?.trim() || "—";
+        const charge = Number(document.getElementById("n-charge")?.value || 0);
+        const letterDate =
+          document.getElementById("n-letter")?.value || "2026-12-11";
+        const refLine = `<p class="meta"><strong>Ref.</strong> ${notificationId}</p>`;
+
+        let bodyBlock = "";
+        if (kind === "personalizada") {
+          bodyBlock = `
+            <h3>${titles.personalizada}</h3>
+            <p class="meta"><strong>Santiago de los Caballeros,</strong> ${fmtDate(letterDate)}</p>
+            ${refLine}
+            <p class="meta"><strong>Señor(a):</strong> ${t.name}<br/>
+            <strong>Unidad:</strong> ${t.unit}<br/>
+            <strong>Dirección:</strong> ${t.address}</p>
+            <p class="meta"><strong>Asunto:</strong> ${subject}</p>
+            <div class="body">${body.replace(/</g, "&lt;")}</div>
+            ${
+              charge > 0
+                ? `<div class="charge">Monto a cobrar: RD$ ${money(charge)}</div>`
+                : ""
+            }
+            <div class="sign">
+              <p>Sin otro particular,</p>
+              <p style="margin-top:36px"><strong>____________________________</strong><br/>
+              Mariel Moreta<br/>Administración · Moreta Reyes Residencial</p>
+            </div>`;
+        } else if (kind === "aumento") {
+          bodyBlock = `
+            <h3>${titles.aumento}</h3>
+            ${refLine}
+            <p class="meta"><strong>Señor(a):</strong> ${t.name}</p>
+            <p class="body">Se notifica un ajuste del <strong>10%</strong> sobre el alquiler actual de RD$ 10,000.00, quedando el nuevo monto en <strong>RD$ 11,000.00</strong>, efectivo desde el 1 de enero de 2027.</p>
+            <div class="sign"><p>Administración · Moreta Reyes Residencial</p></div>`;
+        } else if (kind === "desalojo") {
+          bodyBlock = `
+            <h3>${titles.desalojo}</h3>
+            ${refLine}
+            <p class="meta"><strong>Señor(a):</strong> ${t.name}</p>
+            <p class="body">Se formaliza la petición de desalojo de la unidad ${t.unit}, con fecha de entrega el 15 de febrero de 2027. Conserve este documento como constancia.</p>
+            <div class="sign"><p>Administración · Moreta Reyes Residencial</p></div>`;
+        } else {
+          bodyBlock = `
+            <h3>${titles.mora}</h3>
+            ${refLine}
+            <p class="meta"><strong>Señor(a):</strong> ${t.name}</p>
+            <p class="body">Aviso de mora por alquiler vencido del periodo noviembre 2026. Han transcurrido 8 días desde la fecha pactada de pago. Se exhorta a regularizar de inmediato.</p>
+            <div class="sign"><p>Administración · Moreta Reyes Residencial</p></div>`;
+        }
+        letterEl.innerHTML = letterheadHtml + bodyBlock;
+      }
+
+      document.querySelectorAll("#kind-seg button").forEach((btn) => {
+        btn.addEventListener("click", () => setKind(btn.dataset.kind));
+      });
+      tenantEl.addEventListener("change", () => {
+        refreshSavePath();
+        renderLetter();
+      });
+      ["n-subject", "n-body", "n-charge"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("input", renderLetter);
+      });
+      document.getElementById("n-letter")?.addEventListener("input", () => {
+        refreshSavePath();
+        renderLetter();
+      });
+      function printMock() {
+        const path = refreshSavePath();
+        window.alert(
+          `Mock · al imprimir:\n` +
+            `1) Guarda en BD con number único: ${notificationId}\n` +
+            `   kind: ${kind}\n` +
+            `2) PDF en carpeta Notificaciones (mismo formato que aumento/desalojo/mora):\n` +
+            `${path.fullPath}`,
+        );
+        window.print();
+      }
+      document
+        .getElementById("btn-refresh")
+        ?.addEventListener("click", renderLetter);
+      document
+        .getElementById("btn-print")
+        ?.addEventListener("click", printMock);
+      document
+        .getElementById("btn-print-top")
+        ?.addEventListener("click", printMock);
+
+      document.getElementById("theme-toggle")?.addEventListener("click", () => {
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        document.getElementById("theme-toggle").textContent =
+          next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+
+      setKind("personalizada");
+    </script>
+  </body>
+</html>

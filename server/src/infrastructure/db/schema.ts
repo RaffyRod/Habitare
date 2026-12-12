@@ -38,6 +38,7 @@ export const notificationKindEnum = pgEnum("notification_kind", [
   "aumento",
   "desalojo",
   "mora",
+  "personalizada",
 ]);
 export const notificationStatusEnum = pgEnum("notification_status", [
   "emitida",
@@ -400,6 +401,9 @@ export const notifications = pgTable(
     effectiveDate: date("effective_date").notNull(),
     contractDate: date("contract_date"),
     letterCity: varchar("letter_city", { length: 120 }),
+    subject: varchar("subject", { length: 240 }),
+    bodyText: text("body_text"),
+    chargeAmount: numeric("charge_amount", { precision: 12, scale: 2 }),
     status: notificationStatusEnum("status").notNull().default("emitida"),
     filePath: text("file_path"),
     statusChangedByUserId: uuid("status_changed_by_user_id").references(
@@ -421,7 +425,9 @@ export const notifications = pgTable(
     uniqueIndex("notifications_number_uidx").on(table.number),
     uniqueIndex("notifications_tenant_kind_period_active_uidx")
       .on(table.tenantId, table.kind, table.periodYear, table.periodMonth)
-      .where(sql`${table.status} <> 'anulada'`),
+      .where(
+        sql`${table.status} <> 'anulada' AND ${table.kind} IN ('aumento', 'desalojo', 'mora')`,
+      ),
   ],
 );
 

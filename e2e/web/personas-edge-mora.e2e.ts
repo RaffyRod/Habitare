@@ -76,6 +76,51 @@ function moraPeriod(now = new Date()): { year: number; month: number } {
 }
 
 /**
+ * Far unique period so API edge seeds never collide with polluted local DB.
+ */
+function uniqueMoraPeriod(): { year: number; month: number } {
+  const bytes = new Uint8Array(2);
+  crypto.getRandomValues(bytes);
+  return {
+    year: 2070 + (bytes[0]! % 25),
+    month: 1 + (bytes[1]! % 12),
+  };
+}
+
+/**
+ * First active tenant without a non-anulada mora for the period.
+ */
+async function findTenantFreeOfMora(
+  request: import("@playwright/test").APIRequestContext,
+  token: string,
+  period: { year: number; month: number },
+): Promise<TenantItem> {
+  const tenantsRes = await request.get(`${API}/api/tenants`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(tenantsRes.ok()).toBeTruthy();
+  const tenants = (await tenantsRes.json()) as { items: TenantItem[] };
+  const allMoras = await request.get(`${API}/api/notifications?kind=mora`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(allMoras.ok()).toBeTruthy();
+  const moras = (await allMoras.json()) as { items: NotifItem[] };
+  const tenant = tenants.items.find(
+    (t) =>
+      t.isActive &&
+      !moras.items.some(
+        (n) =>
+          n.tenantId === t.id &&
+          n.periodYear === period.year &&
+          n.periodMonth === period.month &&
+          n.status !== "anulada",
+      ),
+  );
+  expect(tenant, "need free tenant for period").toBeTruthy();
+  return tenant!;
+}
+
+/**
  * Create a mora notification for edge attacks; returns created row.
  */
 async function seedMora(
@@ -187,33 +232,8 @@ test.describe("Panel personas · edge cases Cola de mora", () => {
     const qa = ALL_CHAT_PERSONAS.find((p) => p.username === "qa_api")!;
     const session = await loginPersona(request, qa.username, qa.password);
 
-    const tenantsRes = await request.get(`${API}/api/tenants`, {
-      headers: { Authorization: `Bearer ${session.token}` },
-    });
-    const tenants = (await tenantsRes.json()) as { items: TenantItem[] };
-    const period = moraPeriod();
-    const free = tenants.items.find((t) => t.isActive);
-    expect(free).toBeTruthy();
-
-    // Prefer a fresh tenant without active mora this period.
-    let tenant = free!;
-    for (const t of tenants.items.filter((x) => x.isActive)) {
-      const check = await request.get(`${API}/api/notifications?kind=mora`, {
-        headers: { Authorization: `Bearer ${session.token}` },
-      });
-      const body = (await check.json()) as { items: NotifItem[] };
-      const clash = body.items.some(
-        (n) =>
-          n.tenantId === t.id &&
-          n.periodYear === period.year &&
-          n.periodMonth === period.month &&
-          n.status !== "anulada",
-      );
-      if (!clash) {
-        tenant = t;
-        break;
-      }
-    }
+    const period = uniqueMoraPeriod();
+    const tenant = await findTenantFreeOfMora(request, session.token, period);
 
     const mora = await seedMora(
       request,
@@ -326,36 +346,13 @@ test.describe("Panel personas · edge cases Cola de mora", () => {
     await allure.severity("critical");
     const qa = ALL_CHAT_PERSONAS.find((p) => p.username === "qa_api")!;
     const session = await loginPersona(request, qa.username, qa.password);
-    const tenantsRes = await request.get(`${API}/api/tenants`, {
-      headers: { Authorization: `Bearer ${session.token}` },
-    });
-    const tenants = (await tenantsRes.json()) as { items: TenantItem[] };
-    const period = moraPeriod();
-
-    let tenant: TenantItem | undefined;
-    const allMoras = await request.get(`${API}/api/notifications?kind=mora`, {
-      headers: { Authorization: `Bearer ${session.token}` },
-    });
-    const moras = (await allMoras.json()) as { items: NotifItem[] };
-    for (const t of tenants.items.filter((x) => x.isActive)) {
-      const clash = moras.items.some(
-        (n) =>
-          n.tenantId === t.id &&
-          n.periodYear === period.year &&
-          n.periodMonth === period.month &&
-          n.status !== "anulada",
-      );
-      if (!clash) {
-        tenant = t;
-        break;
-      }
-    }
-    expect(tenant, "need free tenant for period").toBeTruthy();
+    const period = uniqueMoraPeriod();
+    const tenant = await findTenantFreeOfMora(request, session.token, period);
 
     const first = await seedMora(
       request,
       session.token,
-      tenant!.id,
+      tenant.id,
       period,
       10000,
       5,

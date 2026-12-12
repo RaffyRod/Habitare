@@ -689,7 +689,8 @@ export async function createServer(
       kind:
         query.kind === "aumento" ||
         query.kind === "desalojo" ||
-        query.kind === "mora"
+        query.kind === "mora" ||
+        query.kind === "personalizada"
           ? query.kind
           : undefined,
       status:
@@ -861,6 +862,9 @@ export async function createServer(
       effectiveDate: body.effectiveDate,
       contractDate: body.contractDate,
       letterCity: body.letterCity,
+      subject: body.subject,
+      bodyText: body.bodyText,
+      chargeAmount: body.chargeAmount,
       status: body.status,
       adminPassword: body.adminPassword,
       actorRole: request.user.role,

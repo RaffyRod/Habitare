@@ -204,6 +204,20 @@
       "when": 1796859000000,
       "tag": "0028_restore_rent_starts_on",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796860000000,
+      "tag": "0029_notification_personalizada",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796861000000,
+      "tag": "0030_notification_personalizada_uidx",
+      "breakpoints": true
     }
   ]
 }

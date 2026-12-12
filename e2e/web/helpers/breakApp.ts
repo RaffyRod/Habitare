@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import type { AppPath } from "./auth";
 import { goTo } from "./auth";
 import { PATH_LANDMARK } from "./personas";
+import { attackPersonalizadaUi } from "./personaAttacks";
 
 /**
  * True when a locator is visible without throwing.
@@ -26,7 +27,7 @@ export async function attackPathAsUser(
 ): Promise<void> {
   await goTo(page, path);
   await expect(page).toHaveURL(
-    new RegExp(`${path.replace("/", "\\/")}(\\?|$)`),
+    new RegExp(`${path.replace(/\//g, "\\/")}(\\?|$)`),
   );
   await expect(page.getByText(PATH_LANDMARK[path]).first()).toBeVisible({
     timeout: 20_000,
@@ -65,7 +66,7 @@ export async function attackPathAsUser(
     case "/notificaciones":
       await attackNotificaciones(page);
       break;
-    case "/mora":
+    case "/notificaciones/mora":
       await attackMora(page);
       break;
     case "/historial":
@@ -162,35 +163,39 @@ async function attackRecibo(page: Page): Promise<void> {
 }
 
 async function attackNotificaciones(page: Page): Promise<void> {
-  const id = page.getByLabel(/ID de notificación|Notification ID/i);
-  if (await visible(id)) {
-    // Product: ID is server-generated and readonly — user cannot forge NTF-BAD.
-    await expect(id).toHaveAttribute("readonly", "");
-    await expect(id).toHaveValue(/^NTF-\d{8}-[0-9A-F]{4}$/i);
-  }
-  const kind = page
-    .getByLabel(/Tipo|Kind|Type/i)
-    .or(page.locator("select").first());
-  if (await visible(kind)) {
-    await kind
-      .first()
-      .selectOption({ index: 0 })
-      .catch(async () => {
-        await kind.first().click();
-        await page.keyboard.press("Escape");
-      });
-  }
+  await attackPersonalizadaUi(page);
 }
 
 async function attackMora(page: Page): Promise<void> {
   const pct = page.locator("#mora-pct");
   await expect(pct).toBeVisible();
-  await expect(page.getByTestId("mora-period-meta")).toBeVisible();
+  const periodMeta = page.getByTestId("mora-period-meta");
+  await expect(periodMeta).toBeVisible();
+
+  // Form row must not orphan an inline "Hoy" chip under Periodo de renta.
+  const inlineHoy = periodMeta.getByRole("button", { name: /^Hoy$|^Today$/i });
+  await expect(inlineHoy).toHaveCount(0);
+
+  const cal = periodMeta.getByRole("button", {
+    name: /Elegir periodo|Pick period|periodo|period/i,
+  });
+  if (await visible(cal)) {
+    await cal.click();
+    const dialog = page.getByRole("dialog");
+    if (await visible(dialog)) {
+      const hoyInPop = dialog.getByRole("button", { name: /^Hoy$|^Today$/i });
+      if (await visible(hoyInPop)) {
+        await hoyInPop.click();
+      } else {
+        await page.keyboard.press("Escape");
+      }
+    }
+  }
+
   const filter = page.locator("select").first();
   if (await visible(filter)) {
     await filter.selectOption({ index: 0 });
   }
-  // Toggle filter chips / tabs if present without committing money moves.
   const chip = page.getByRole("button", {
     name: /Emitida|Issued|Cobrada|Paid|Todas|All/i,
   });
@@ -200,17 +205,26 @@ async function attackMora(page: Page): Promise<void> {
 }
 
 async function attackHistorial(page: Page): Promise<void> {
-  const kind = page
-    .getByLabel(/Tipo|Kind|Type/i)
-    .or(page.locator("select").first());
-  if (await visible(kind)) {
-    await kind
-      .first()
-      .selectOption({ index: 0 })
-      .catch(async () => {
-        await kind.first().click();
-        await page.keyboard.press("Escape");
-      });
+  const notifsTab = page.getByRole("tab", {
+    name: /Notificaciones|Notifications/i,
+  });
+  if (await visible(notifsTab)) {
+    await notifsTab.first().click();
+  }
+  const typeFilter = page.getByRole("combobox", { name: /^Tipo$|^Type$/i });
+  if (await visible(typeFilter)) {
+    await typeFilter.selectOption("personalizada").catch(async () => {
+      await typeFilter.selectOption({ index: 0 });
+    });
+    await page.keyboard.press("Escape");
+  }
+  const search = page
+    .getByRole("searchbox")
+    .or(page.getByPlaceholder(/Buscar|Search/i));
+  if (await visible(search)) {
+    await search.first().fill("<script>alert(1)</script>");
+    await search.first().fill("NTF-");
+    await search.first().clear();
   }
 }
 
@@ -318,6 +332,6 @@ export async function assertPathDenied(
 ): Promise<void> {
   await page.goto(path);
   await expect(page).not.toHaveURL(
-    new RegExp(`${path.replace("/", "\\/")}(\\?|$)`),
+    new RegExp(`${path.replace(/\//g, "\\/")}(\\?|$)`),
   );
 }

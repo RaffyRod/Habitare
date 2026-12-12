@@ -47,7 +47,11 @@ export default function App() {
                       path="/notificaciones"
                       element={<NotificacionesPage />}
                     />
-                    <Route path="/mora" element={<MoraPage />} />
+                    <Route path="/notificaciones/mora" element={<MoraPage />} />
+                    <Route
+                      path="/mora"
+                      element={<Navigate to="/notificaciones/mora" replace />}
+                    />
                     <Route path="/historial" element={<HistorialPage />} />
                     <Route
                       path="/mantenimientos"

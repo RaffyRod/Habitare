@@ -79,6 +79,9 @@ class MemoryNotifications implements NotificationRepository {
       effectiveDate: input.effectiveDate,
       contractDate: input.contractDate ?? null,
       letterCity: input.letterCity ?? null,
+      subject: input.subject ?? null,
+      bodyText: input.bodyText ?? null,
+      chargeAmount: input.chargeAmount ?? null,
       status: input.status ?? "emitida",
       filePath: input.filePath ?? null,
       statusChangedByUserId: null,
@@ -221,5 +224,91 @@ describe("CreateNotification", () => {
         effectiveDate: "2026-12-09",
       }),
     ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("persists personalizada with subject/body/charge", async () => {
+    const { notifications, useCase } = setup();
+    const row = await useCase.execute({
+      number: "NTF-20261211-C001",
+      tenantId: tenant.id,
+      kind: "personalizada",
+      issueDate: "2026-12-11",
+      effectiveDate: "2026-12-11",
+      subject: "Cobro por daño",
+      bodyText: "Se constató daño en la puerta.",
+      chargeAmount: 4500,
+    });
+    expect(row.kind).toBe("personalizada");
+    expect(row.subject).toBe("Cobro por daño");
+    expect(row.bodyText).toBe("Se constató daño en la puerta.");
+    expect(row.chargeAmount).toBe(4500);
+    expect(row.currentRentAmount).toBeNull();
+    expect(notifications.rows).toHaveLength(1);
+  });
+
+  it("allows multiple personalizada for same tenant and period", async () => {
+    const { useCase } = setup();
+    await useCase.execute({
+      number: "NTF-20261211-C001",
+      tenantId: tenant.id,
+      kind: "personalizada",
+      issueDate: "2026-12-11",
+      effectiveDate: "2026-12-11",
+      subject: "Aviso 1",
+      bodyText: "Cuerpo 1",
+    });
+    const second = await useCase.execute({
+      number: "NTF-20261211-C002",
+      tenantId: tenant.id,
+      kind: "personalizada",
+      issueDate: "2026-12-11",
+      effectiveDate: "2026-12-11",
+      subject: "Aviso 2",
+      bodyText: "Cuerpo 2",
+      chargeAmount: 100,
+    });
+    expect(second.number).toBe("NTF-20261211-C002");
+  });
+
+  it("rejects personalizada without subject or body", async () => {
+    const { useCase } = setup();
+    await expect(
+      useCase.execute({
+        number: "NTF-20261211-C003",
+        tenantId: tenant.id,
+        kind: "personalizada",
+        issueDate: "2026-12-11",
+        effectiveDate: "2026-12-11",
+        subject: "   ",
+        bodyText: "ok",
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      useCase.execute({
+        number: "NTF-20261211-C004",
+        tenantId: tenant.id,
+        kind: "personalizada",
+        issueDate: "2026-12-11",
+        effectiveDate: "2026-12-11",
+        subject: "ok",
+        bodyText: "",
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("strips NUL bytes from personalizada subject/body instead of 500", async () => {
+    const { useCase } = setup();
+    const row = await useCase.execute({
+      number: "NTF-20261211-C005",
+      tenantId: tenant.id,
+      kind: "personalizada",
+      issueDate: "2026-12-11",
+      effectiveDate: "2026-12-11",
+      subject: "Cobro\u0000 llave",
+      bodyText: "Línea 1\u0000\nLínea 2",
+      chargeAmount: 0,
+    });
+    expect(row.subject).toBe("Cobro llave");
+    expect(row.bodyText).toBe("Línea 1\nLínea 2");
   });
 });

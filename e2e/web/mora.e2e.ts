@@ -30,7 +30,7 @@ const TRACK_TITLE = /Moras · seguimiento|Late fees · tracking/i;
  * Opens Cola de mora and asserts core chrome is visible.
  */
 async function openMora(page: import("@playwright/test").Page): Promise<void> {
-  await goTo(page, "/mora");
+  await goTo(page, "/notificaciones/mora");
   await expect(page.getByRole("heading", { name: MORA_HEADING })).toBeVisible();
   await expect(page.getByText(CONFIG_PCT)).toBeVisible();
   await expect(page.getByText(TRACK_TITLE)).toBeVisible();

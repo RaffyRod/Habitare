@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flujo · Notificación personalizada</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      .steps {
+        display: grid;
+        gap: 14px;
+        margin-top: 22px;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        gap: 14px;
+        padding: 16px 18px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+      .step-num {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        background: color-mix(in srgb, var(--green-700) 14%, var(--surface));
+        color: var(--green-800);
+      }
+      [data-theme="dark"] .step-num {
+        color: var(--cream-100);
+      }
+      .step h3 {
+        margin: 0 0 6px;
+        font-size: 1.05rem;
+      }
+      .step p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+        line-height: 1.5;
+        font-weight: 600;
+      }
+      .wire {
+        margin-top: 28px;
+        padding: 18px;
+        border-radius: 16px;
+        border: 1px dashed var(--line);
+        background: var(--surface-muted);
+        font-family: ui-monospace, monospace;
+        font-size: 0.8rem;
+        line-height: 1.55;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <a class="btn btn-ghost" href="index.html">← Galería</a>
+      <span class="chip">Flujo · caso daño / cobro</span>
+      <a class="btn btn-primary" href="studio.html">Abrir studio →</a>
+    </div>
+    <main class="shell">
+      <h1 class="font-brand" style="font-size: 1.9rem; margin: 0">
+        Flujo propuesto
+      </h1>
+      <p class="muted" style="margin: 8px 0 0; max-width: 60ch">
+        Ejemplo: el inquilino rompió algo y se le va a cobrar. Misma página de
+        Notificaciones; el select de Tipo controla form + preview.
+      </p>
+
+      <div class="steps">
+        <article class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h3>Abrir Notificaciones</h3>
+            <p>
+              Admin elige inquilino en el select. El ID se genera solo
+              (<code>NTF-YYYYMMDD-XXXX</code>, sin el tipo en el id).
+            </p>
+          </div>
+        </article>
+        <article class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h3>Segmentado → Notificación personalizada</h3>
+            <p>
+              Al tocar el segmento, se ocultan campos de aumento/mora/desalojo y
+              aparecen: asunto, cuerpo, monto opcional, fecha. Form + preview
+              quedan en su sitio.
+            </p>
+          </div>
+        </article>
+        <article class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h3>Redactar</h3>
+            <p>
+              Asunto: “Cobro por daño en la unidad”. Cuerpo: hechos + plazo.
+              Monto: RD$ 4,500 (opcional; 0 = solo aviso).
+            </p>
+          </div>
+        </article>
+        <article class="step">
+          <div class="step-num">4</div>
+          <div>
+            <h3>Vista previa en vivo</h3>
+            <p>
+              La carta a la derecha refleja asunto, cuerpo y caja de monto. Sin
+              salir de la pantalla.
+            </p>
+          </div>
+        </article>
+        <article class="step">
+          <div class="step-num">5</div>
+          <div>
+            <h3>Imprimir / PDF + historial</h3>
+            <p>
+              Guarda fila en BD (<code>number</code> único) + PDF en
+              <code>Mis Documentos\Habitare\Notificaciones\{Inquilino}\</code>
+              con slug <code>personalizada</code> en el nombre de archivo (mismo
+              formato que aumento / desalojo / mora).
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <div class="wire">
+        UI<br />
+        └─ segmentado (Aumento | Desalojo | Mora | personalizada)<br />
+        &nbsp;&nbsp;&nbsp;├─ aumento → % / rentas / efectivo<br />
+        &nbsp;&nbsp;&nbsp;├─ desalojo → fecha desalojo<br />
+        &nbsp;&nbsp;&nbsp;├─ mora → periodo + días atraso<br />
+        &nbsp;&nbsp;&nbsp;└─ <strong>personalizada</strong> → asunto + cuerpo +
+        monto?<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ preview derecha (igual que hoy)<br />
+        <br />
+        API (propuesto)<br />
+        POST /api/notifications<br />
+        { kind: "personalizada", subject, body, chargeAmount?, issueDate,
+        tenantId }
+      </div>
+    </main>
+    <script>
+      // no theme toggle needed beyond bar link
+    </script>
+  </body>
+</html>

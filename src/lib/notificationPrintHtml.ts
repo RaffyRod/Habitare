@@ -29,6 +29,10 @@ export type NotificationPrintInput = {
   daysLateText?: string;
   moraAmountText?: string;
   totalDueText?: string;
+  /** personalizada */
+  customSubject?: string;
+  customBody?: string;
+  chargeAmountText?: string;
 };
 
 function esc(value: string): string {
@@ -195,6 +199,23 @@ function letterShell(
 export function buildNotificationPrintHtml(
   input: NotificationPrintInput,
 ): string {
+  if (input.kind === "personalizada") {
+    const title = "NOTIFICACIÓN FORMAL";
+    const subject = input.customSubject?.trim() || "Comunicación oficial";
+    const bodyText = input.customBody?.trim() || "—";
+    const charge = input.chargeAmountText?.trim();
+    const body = `
+  <p><strong>Asunto:</strong> ${esc(subject)}</p>
+  <p>Distinguido(a) señor(a):</p>
+  <p style="white-space:pre-wrap">${esc(bodyText)}</p>
+  ${
+    charge
+      ? `<p class="note"><strong>Monto a cobrar:</strong> RD$${esc(charge)}</p>`
+      : ""
+  }`;
+    return letterShell(input, title, body);
+  }
+
   if (input.kind === "desalojo") {
     const vacate = input.vacateByDateText || input.effectiveDateText || "—";
     const title = "NOTIFICACIÓN FORMAL DE PETICIÓN DE DESALOJO";

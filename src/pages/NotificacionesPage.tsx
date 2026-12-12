@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { NotificacionesSectionTabs } from "../components/NotificacionesSectionTabs";
+import { StatusPill } from "../components/StatusPill";
 import {
   BtnPrimary,
   Field,
+  FormSection,
   PageHeader,
   Panel,
   PanelBody,
   PanelHead,
   inputClassName,
   selectClassName,
+  textareaClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -22,7 +26,6 @@ import { buildNotificationPrintHtml } from "../lib/notificationPrintHtml";
 import {
   NOTIFICATION_KIND_LABEL,
   createNotificationId,
-  isNotificationKind,
   type NotificationKind,
 } from "../lib/notificationTypes";
 import { printReceiptHtml } from "../lib/print";
@@ -95,7 +98,16 @@ type NotificationDto = {
   effectiveDate: string;
   contractDate: string | null;
   letterCity: string | null;
+  subject: string | null;
+  bodyText: string | null;
+  chargeAmount: number | null;
 };
+
+const KIND_TABS: Exclude<NotificationKind, "mora">[] = [
+  "aumento",
+  "desalojo",
+  "personalizada",
+];
 
 export function NotificacionesPage() {
   const { token } = useAuth();
@@ -118,6 +130,13 @@ export function NotificacionesPage() {
   const [letterDate, setLetterDate] = useState(isoToday());
   const [contractDate, setContractDate] = useState("");
   const [effectiveDate, setEffectiveDate] = useState("2027-01-01");
+  const [customSubject, setCustomSubject] = useState(
+    "Cobro por daño en la unidad",
+  );
+  const [customBody, setCustomBody] = useState(
+    "Por medio de la presente le notificamos el cargo correspondiente. Le solicitamos coordinar el pago o aclaración dentro de cinco (5) días laborables.",
+  );
+  const [chargeAmount, setChargeAmount] = useState("4500");
   const [busy, setBusy] = useState(false);
   const [logoSrc, setLogoSrc] = useState(
     () => loadStoredLogoDataUrl() ?? defaultLogoUrl,
@@ -155,6 +174,13 @@ export function NotificacionesPage() {
           n.currentRentAmount !== null ? String(n.currentRentAmount) : "",
         );
         setNewRent(n.newRentAmount !== null ? String(n.newRentAmount) : "");
+        setCustomSubject(n.subject ?? "");
+        setCustomBody(n.bodyText ?? "");
+        setChargeAmount(
+          n.chargeAmount !== null && n.chargeAmount !== undefined
+            ? String(n.chargeAmount)
+            : "",
+        );
         setAutoNew(false);
         if (searchParams.get("print") === "1") {
           window.setTimeout(() => {
@@ -225,6 +251,24 @@ export function NotificacionesPage() {
       toast.error(t("pages.notifications.invalidAmounts"));
       return;
     }
+    const subjectTrim = customSubject.trim();
+    const bodyTrim = customBody.trim();
+    const chargeNum = Number(chargeAmount);
+    const chargeOk =
+      chargeAmount.trim() === "" ||
+      (Number.isFinite(chargeNum) && chargeNum >= 0);
+    if (kind === "personalizada") {
+      if (!subjectTrim || !bodyTrim) {
+        toast.error(t("pages.notifications.customRequired"));
+        return;
+      }
+      if (!chargeOk) {
+        toast.error(t("pages.notifications.invalidCharge"));
+        return;
+      }
+    }
+
+    const effDate = kind === "personalizada" ? letterDate : effectiveDate;
 
     setBusy(true);
     const resolvedLogo = await resolveReceiptLogoDataUrl(logoSrc);
@@ -250,8 +294,17 @@ export function NotificacionesPage() {
       percent: pct,
       currentAmountText: moneyPlain(Number.isFinite(cur) ? cur : 0),
       newAmountText: moneyPlain(Number.isFinite(nxt) ? nxt : 0),
-      effectiveDateText: fmtEsDate(effectiveDate),
+      effectiveDateText: fmtEsDate(effDate),
       vacateByDateText: fmtEsDate(effectiveDate),
+      customSubject: subjectTrim,
+      customBody: bodyTrim,
+      chargeAmountText:
+        kind === "personalizada" &&
+        chargeAmount.trim() !== "" &&
+        Number.isFinite(chargeNum) &&
+        chargeNum > 0
+          ? moneyPlain(chargeNum)
+          : undefined,
     });
 
     const result = await printReceiptHtml(html, {
@@ -287,12 +340,22 @@ export function NotificacionesPage() {
           tenantId: selected.id,
           kind,
           issueDate: letterDate,
-          currentRentAmount: Number.isFinite(cur) ? cur : null,
-          newRentAmount: Number.isFinite(nxt) ? nxt : null,
+          currentRentAmount:
+            kind === "personalizada" ? null : Number.isFinite(cur) ? cur : null,
+          newRentAmount:
+            kind === "personalizada" ? null : Number.isFinite(nxt) ? nxt : null,
           percent: kind === "aumento" ? pct : null,
-          effectiveDate,
+          effectiveDate: effDate,
           contractDate: contractDate || null,
           letterCity: city || landlord.city,
+          subject: kind === "personalizada" ? subjectTrim : null,
+          bodyText: kind === "personalizada" ? bodyTrim : null,
+          chargeAmount:
+            kind === "personalizada" &&
+            chargeAmount.trim() !== "" &&
+            Number.isFinite(chargeNum)
+              ? chargeNum
+              : null,
           filePath: result.savedPath ?? null,
         },
       }).catch((err: Error) => {
@@ -329,93 +392,133 @@ export function NotificacionesPage() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
+      <NotificacionesSectionTabs />
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(300px,1.05fr)_minmax(280px,0.95fr)]">
         <Panel>
-          <PanelHead title={t("pages.notifications.panelDynamic")} />
-          <PanelBody className="grid gap-3">
-            <Field label={t("pages.notifications.fieldKind")} htmlFor="n-kind">
-              <select
-                id="n-kind"
-                className={selectClassName()}
-                value={kind}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (isNotificationKind(v)) {
-                    setKind(v);
-                    setNotificationId(createNotificationId());
-                  }
-                }}
+          <PanelHead
+            title={t("pages.receipt.panelData")}
+            meta={
+              <StatusPill tone="info">
+                {NOTIFICATION_KIND_LABEL[kind]}
+              </StatusPill>
+            }
+          />
+          <PanelBody className="grid gap-4">
+            <div className="grid gap-2.5">
+              <p className="font-brand text-[1.08rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                {t("pages.notifications.fieldKind")}
+              </p>
+              <div
+                className="flex flex-wrap gap-1 rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--muted)_10%,transparent)] p-1"
+                role="tablist"
+                aria-label={t("pages.notifications.fieldKind")}
               >
-                <option value="aumento">
-                  {NOTIFICATION_KIND_LABEL.aumento}
-                </option>
-                <option value="desalojo">
-                  {NOTIFICATION_KIND_LABEL.desalojo}
-                </option>
-              </select>
-            </Field>
+                {KIND_TABS.map((tab) => {
+                  const on = kind === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      className={`rounded-xl px-3.5 py-2.5 text-sm font-extrabold transition-colors ${
+                        on
+                          ? "bg-[var(--green-700)] text-white shadow-[0_8px_18px_rgba(6,38,28,0.18)]"
+                          : "bg-transparent text-[var(--muted)] dark:text-white"
+                      }`}
+                      onClick={() => {
+                        setKind(tab);
+                        setNotificationId(createNotificationId());
+                      }}
+                    >
+                      {tab === "aumento"
+                        ? t("pages.notifications.tabAumento")
+                        : tab === "desalojo"
+                          ? t("pages.notifications.tabDesalojo")
+                          : t("pages.notifications.tabPersonalizada")}
+                    </button>
+                  );
+                })}
+              </div>
+              {kind === "personalizada" ? (
+                <p className="text-xs text-[var(--muted)]">
+                  {t("pages.notifications.customHint")}
+                </p>
+              ) : null}
+            </div>
 
-            <Field label={t("common.tenant")} htmlFor="n-tenant" hint="DB">
-              <select
-                id="n-tenant"
-                className={selectClassName()}
-                value={tenantId}
-                onChange={(e) => {
-                  setTenantId(e.target.value);
-                  setNotificationId(createNotificationId());
-                }}
-              >
-                {tenants.length === 0 ? (
-                  <option value="">
-                    {t("pages.notifications.noActiveTenants")}
-                  </option>
-                ) : null}
-                {tenants.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.fullName} · {t.section}-{t.apartment}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <FormSection title={t("common.tenant")}>
+              <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
+                <Field
+                  label={t("common.tenant")}
+                  htmlFor="n-tenant"
+                  hint="DB"
+                  className="sm:col-span-2"
+                >
+                  <select
+                    id="n-tenant"
+                    className={selectClassName()}
+                    value={tenantId}
+                    onChange={(e) => {
+                      setTenantId(e.target.value);
+                      setNotificationId(createNotificationId());
+                    }}
+                  >
+                    {tenants.length === 0 ? (
+                      <option value="">
+                        {t("pages.notifications.noActiveTenants")}
+                      </option>
+                    ) : null}
+                    {tenants.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.fullName} · {t.section}-{t.apartment}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
 
-            <Field
-              label={t("pages.notifications.fieldId")}
-              htmlFor="n-id"
-              hint={t("pages.notifications.fieldIdHint")}
-            >
-              <input
-                id="n-id"
-                className={inputClassName()}
-                readOnly
-                value={notificationId}
-              />
-            </Field>
+                <Field
+                  label={t("pages.notifications.fieldId")}
+                  htmlFor="n-id"
+                  hint={t("pages.notifications.fieldIdHint")}
+                >
+                  <input
+                    id="n-id"
+                    className={inputClassName()}
+                    readOnly
+                    value={notificationId}
+                  />
+                </Field>
 
-            <Field
-              label={t("pages.notifications.fieldUnit")}
-              htmlFor="n-unit"
-              hint={t("pages.notifications.syncTenantHint")}
-            >
-              <input
-                id="n-unit"
-                className={inputClassName()}
-                readOnly
-                value={selected ? unitLabel(selected) : ""}
-              />
-            </Field>
+                <Field
+                  label={t("pages.notifications.fieldUnit")}
+                  htmlFor="n-unit"
+                  hint={t("pages.notifications.syncTenantHint")}
+                >
+                  <input
+                    id="n-unit"
+                    className={inputClassName()}
+                    readOnly
+                    value={selected ? unitLabel(selected) : ""}
+                  />
+                </Field>
 
-            <Field
-              label={t("pages.notifications.fieldLandlord")}
-              htmlFor="n-landlord"
-              hint={t("pages.notifications.fieldLandlordHint")}
-            >
-              <input
-                id="n-landlord"
-                className={inputClassName()}
-                readOnly
-                value={landlord.name}
-              />
-            </Field>
+                <Field
+                  label={t("pages.notifications.fieldLandlord")}
+                  htmlFor="n-landlord"
+                  hint={t("pages.notifications.fieldLandlordHint")}
+                  className="sm:col-span-2"
+                >
+                  <input
+                    id="n-landlord"
+                    className={inputClassName()}
+                    readOnly
+                    value={landlord.name}
+                  />
+                </Field>
+              </div>
+            </FormSection>
 
             <label className="flex cursor-pointer items-start gap-2.5 text-sm">
               <input
@@ -461,7 +564,7 @@ export function NotificacionesPage() {
             ) : null}
 
             {kind === "aumento" ? (
-              <>
+              <FormSection title={t("pages.notifications.sectionAdjust")}>
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                   <div className="rounded-xl border border-[var(--line)] bg-[var(--cream-50)] p-2 text-center dark:bg-black/20">
                     <div className="text-[0.72rem] text-[var(--muted)]">
@@ -486,122 +589,186 @@ export function NotificacionesPage() {
                   </div>
                 </div>
 
-                <Field
-                  label={t("pages.notifications.fieldAdjustPct")}
-                  htmlFor="n-pct"
-                  hint={t("pages.notifications.fieldAdjustPctHint")}
-                >
-                  <div className="grid grid-cols-[1fr_5.5rem] items-center gap-2.5">
+                <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
+                  <Field
+                    label={t("pages.notifications.fieldAdjustPct")}
+                    htmlFor="n-pct"
+                    hint={t("pages.notifications.fieldAdjustPctHint")}
+                    className="sm:col-span-2"
+                  >
+                    <div className="grid grid-cols-[1fr_5.5rem] items-center gap-2.5">
+                      <input
+                        id="n-pct"
+                        type="range"
+                        className="range-input"
+                        min={1}
+                        max={20}
+                        value={Math.min(20, Math.max(1, Math.round(pct)))}
+                        onChange={(e) => {
+                          setPct(Number(e.target.value));
+                          setAutoNew(true);
+                        }}
+                      />
+                      <input
+                        type="number"
+                        className={inputClassName()}
+                        min={0}
+                        max={100}
+                        step={0.1}
+                        value={pct}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setPct(Number.isFinite(v) ? v : 10);
+                          setAutoNew(true);
+                        }}
+                      />
+                    </div>
+                  </Field>
+
+                  <Field
+                    label={t("pages.notifications.labelCurrentRent")}
+                    htmlFor="n-cur"
+                  >
                     <input
-                      id="n-pct"
-                      type="range"
-                      className="range-input"
-                      min={1}
-                      max={20}
-                      value={Math.min(20, Math.max(1, Math.round(pct)))}
-                      onChange={(e) => {
-                        setPct(Number(e.target.value));
-                        setAutoNew(true);
-                      }}
-                    />
-                    <input
+                      id="n-cur"
                       type="number"
                       className={inputClassName()}
-                      min={0}
-                      max={100}
-                      step={0.1}
-                      value={pct}
+                      value={currentRent}
                       onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setPct(Number.isFinite(v) ? v : 10);
+                        setCurrentRent(e.target.value);
                         setAutoNew(true);
                       }}
                     />
+                  </Field>
+
+                  <Field
+                    label={t("pages.notifications.labelNewRent")}
+                    htmlFor="n-new"
+                    hint={t("pages.notifications.fieldNewRentHint")}
+                  >
+                    <input
+                      id="n-new"
+                      type="number"
+                      className={inputClassName()}
+                      value={newRent}
+                      onChange={(e) => {
+                        setNewRent(e.target.value);
+                        setAutoNew(false);
+                      }}
+                    />
+                  </Field>
+                </div>
+              </FormSection>
+            ) : null}
+
+            {kind === "desalojo" ? (
+              <FormSection title={t("pages.notifications.tabDesalojo")}>
+                <p className="rounded-xl border border-dashed border-[var(--line)] bg-[#fff4e5] px-3 py-2 text-xs text-[#7a4d00]">
+                  {t("pages.notifications.evictionDraftNote")}
+                </p>
+              </FormSection>
+            ) : null}
+
+            {kind === "personalizada" ? (
+              <>
+                <FormSection title={t("pages.notifications.sectionContent")}>
+                  <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4">
+                    <Field
+                      label={t("pages.notifications.fieldSubject")}
+                      htmlFor="n-subject"
+                    >
+                      <input
+                        id="n-subject"
+                        className={inputClassName()}
+                        value={customSubject}
+                        onChange={(e) => setCustomSubject(e.target.value)}
+                      />
+                    </Field>
+                    <Field
+                      label={t("pages.notifications.fieldBody")}
+                      htmlFor="n-body"
+                    >
+                      <textarea
+                        id="n-body"
+                        className={textareaClassName()}
+                        value={customBody}
+                        onChange={(e) => setCustomBody(e.target.value)}
+                      />
+                    </Field>
                   </div>
-                </Field>
-
-                <Field
-                  label={t("pages.notifications.labelCurrentRent")}
-                  htmlFor="n-cur"
-                >
-                  <input
-                    id="n-cur"
-                    type="number"
-                    className={inputClassName()}
-                    value={currentRent}
-                    onChange={(e) => {
-                      setCurrentRent(e.target.value);
-                      setAutoNew(true);
-                    }}
-                  />
-                </Field>
-
-                <Field
-                  label={t("pages.notifications.labelNewRent")}
-                  htmlFor="n-new"
-                  hint={t("pages.notifications.fieldNewRentHint")}
-                >
-                  <input
-                    id="n-new"
-                    type="number"
-                    className={inputClassName()}
-                    value={newRent}
-                    onChange={(e) => {
-                      setNewRent(e.target.value);
-                      setAutoNew(false);
-                    }}
-                  />
-                </Field>
+                </FormSection>
+                <FormSection title={t("pages.notifications.sectionCharge")}>
+                  <Field
+                    label={t("pages.notifications.fieldCharge")}
+                    htmlFor="n-charge"
+                    hint={t("pages.notifications.fieldChargeHint")}
+                  >
+                    <input
+                      id="n-charge"
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      className={inputClassName()}
+                      value={chargeAmount}
+                      onChange={(e) => setChargeAmount(e.target.value)}
+                      placeholder="0"
+                    />
+                  </Field>
+                </FormSection>
               </>
-            ) : (
-              <p className="rounded-xl border border-dashed border-[var(--line)] bg-[#fff4e5] px-3 py-2 text-xs text-[#7a4d00]">
-                {t("pages.notifications.evictionDraftNote")}
-              </p>
-            )}
+            ) : null}
 
-            <Field
-              label={t("pages.notifications.fieldLetterDate")}
-              htmlFor="n-letter"
-            >
-              <input
-                id="n-letter"
-                type="date"
-                className={inputClassName()}
-                value={letterDate}
-                onChange={(e) => setLetterDate(e.target.value)}
-              />
-            </Field>
+            <FormSection title={t("pages.notifications.sectionDates")}>
+              <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
+                <Field
+                  label={t("pages.notifications.fieldLetterDate")}
+                  htmlFor="n-letter"
+                >
+                  <input
+                    id="n-letter"
+                    type="date"
+                    className={inputClassName()}
+                    value={letterDate}
+                    onChange={(e) => setLetterDate(e.target.value)}
+                  />
+                </Field>
 
-            <Field
-              label={t("pages.notifications.fieldContractDate")}
-              htmlFor="n-contract"
-              hint={t("pages.notifications.fieldContractDateHint")}
-            >
-              <input
-                id="n-contract"
-                type="date"
-                className={inputClassName()}
-                value={contractDate}
-                onChange={(e) => setContractDate(e.target.value)}
-              />
-            </Field>
+                {kind !== "personalizada" ? (
+                  <Field
+                    label={t("pages.notifications.fieldContractDate")}
+                    htmlFor="n-contract"
+                    hint={t("pages.notifications.fieldContractDateHint")}
+                  >
+                    <input
+                      id="n-contract"
+                      type="date"
+                      className={inputClassName()}
+                      value={contractDate}
+                      onChange={(e) => setContractDate(e.target.value)}
+                    />
+                  </Field>
+                ) : null}
 
-            <Field
-              label={
-                kind === "desalojo"
-                  ? t("pages.notifications.fieldEvictionDate")
-                  : t("pages.notifications.fieldEffectiveDate")
-              }
-              htmlFor="n-eff"
-            >
-              <input
-                id="n-eff"
-                type="date"
-                className={inputClassName()}
-                value={effectiveDate}
-                onChange={(e) => setEffectiveDate(e.target.value)}
-              />
-            </Field>
+                {kind !== "personalizada" ? (
+                  <Field
+                    label={
+                      kind === "desalojo"
+                        ? t("pages.notifications.fieldEvictionDate")
+                        : t("pages.notifications.fieldEffectiveDate")
+                    }
+                    htmlFor="n-eff"
+                  >
+                    <input
+                      id="n-eff"
+                      type="date"
+                      className={inputClassName()}
+                      value={effectiveDate}
+                      onChange={(e) => setEffectiveDate(e.target.value)}
+                    />
+                  </Field>
+                ) : null}
+              </div>
+            </FormSection>
 
             {savePath ? (
               <div className="rounded-xl border border-dashed border-[var(--line)] p-3">
@@ -669,7 +836,9 @@ export function NotificacionesPage() {
               <h2 className="font-brand mb-3 mt-1 text-center text-[1.1rem] font-semibold leading-tight">
                 {kind === "desalojo"
                   ? t("pages.notifications.evictionHeading")
-                  : `NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL ${pct}% DE ALQUILER`}
+                  : kind === "personalizada"
+                    ? t("pages.notifications.customHeading")
+                    : `NOTIFICACIÓN FORMAL DE AJUSTE ANUAL DEL ${pct}% DE ALQUILER`}
               </h2>
 
               <p className="mb-3.5">
@@ -702,7 +871,26 @@ export function NotificacionesPage() {
                 Domicilio en el inmueble arrendado: {previewUnit}
               </p>
 
-              {kind === "desalojo" ? (
+              {kind === "personalizada" ? (
+                <>
+                  <p className="mb-3.5">
+                    <strong>Asunto:</strong>{" "}
+                    {customSubject.trim() || "Comunicación oficial"}
+                  </p>
+                  <p className="mb-3.5">Distinguido(a) señor(a):</p>
+                  <p className="mb-3.5 whitespace-pre-wrap">
+                    {customBody.trim() || "—"}
+                  </p>
+                  {chargeAmount.trim() !== "" &&
+                  Number(chargeAmount) > 0 &&
+                  Number.isFinite(Number(chargeAmount)) ? (
+                    <p className="mb-3.5 rounded-lg border border-dashed border-[#cfc6b6] bg-[#fbf8f1] px-3 py-2 text-[11px]">
+                      <strong>Monto a cobrar:</strong> RD$
+                      {moneyPlain(Number(chargeAmount))}
+                    </p>
+                  ) : null}
+                </>
+              ) : kind === "desalojo" ? (
                 <>
                   <p className="mb-4">
                     <strong>Asunto:</strong> Petición de desalojo del inmueble

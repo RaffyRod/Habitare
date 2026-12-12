@@ -3,6 +3,7 @@ import {
   DashboardPeriodMeta,
   type DashboardPeriod,
 } from "../components/DashboardPeriodMeta";
+import { NotificacionesSectionTabs } from "../components/NotificacionesSectionTabs";
 import { RowActionsMenu } from "../components/RowActionsMenu";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -35,6 +36,7 @@ import {
   BtnPrimary,
   Field,
   Modal,
+  PageHeader,
   Panel,
   PanelBody,
   PanelHead,
@@ -462,391 +464,419 @@ export function MoraPage() {
   );
 
   const kpis = {
-    elegibles: elegibles.filter((e) => !e.existingNotificationId).length,
+    // Match "Elegibles · generar" rows (incl. desestimada → Emitir).
+    elegibles: elegibles.length,
     emitidas: periodMoras.filter((m) => m.status === "emitida").length,
     cobradas: periodMoras.filter((m) => m.status === "cobrada").length,
     desestimadas: periodMoras.filter((m) => m.status === "desestimada").length,
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-6">
-      <div>
-        <h1 className="font-brand text-3xl font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+    <div>
+      <PageHeader
+        title={t("pages.notifications.title")}
+        description={t("pages.notifications.description")}
+      />
+
+      <NotificacionesSectionTabs />
+
+      <div className="mb-4">
+        <h2 className="font-brand text-2xl font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
           {t("pages.mora.title")}
-        </h1>
+        </h2>
         <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
           {t("pages.mora.subtitle")}
         </p>
       </div>
 
-      <Panel>
-        <PanelHead title={t("pages.mora.configTitle")} />
-        <PanelBody className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_140px_1fr_auto] sm:items-end">
-          <div
-            className="grid min-w-0 content-start gap-1.5"
-            data-testid="mora-period-meta"
-          >
-            <span className="field-label min-h-[1.4rem]">
-              {t("pages.mora.periodLabel")}
-            </span>
-            <DashboardPeriodMeta
-              className="!mt-0 h-10"
-              period={period}
-              onChange={(next) => {
-                setPeriod(next);
-                setPage(1);
-              }}
-              availablePeriods={availablePeriods}
-            />
-          </div>
-          <Field label={t("pages.mora.percentLabel")} htmlFor="mora-pct">
-            <input
-              id="mora-pct"
-              type="number"
-              min={0}
-              max={100}
-              step={0.5}
-              className={inputClassName()}
-              value={pctDraft}
-              disabled={!canAdmin}
-              onChange={(e) => setPctDraft(e.target.value)}
-            />
-          </Field>
-          {canAdmin ? (
-            <Field label={t("pages.mora.passwordLabel")} htmlFor="mora-pct-pwd">
+      <div className="space-y-6">
+        <Panel>
+          <PanelHead title={t("pages.mora.configTitle")} />
+          <PanelBody className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_140px_1fr_auto] sm:items-end">
+            <div
+              className="grid min-w-0 content-start gap-1.5"
+              data-testid="mora-period-meta"
+            >
+              <span className="field-label min-h-[1.4rem]">
+                {t("pages.mora.periodLabel")}
+              </span>
+              <DashboardPeriodMeta
+                className="!mt-0 h-10 flex-nowrap"
+                showInlineToday={false}
+                period={period}
+                onChange={(next) => {
+                  setPeriod(next);
+                  setPage(1);
+                }}
+                availablePeriods={availablePeriods}
+              />
+            </div>
+            <Field label={t("pages.mora.percentLabel")} htmlFor="mora-pct">
               <input
-                id="mora-pct-pwd"
-                type="password"
+                id="mora-pct"
+                type="number"
+                min={0}
+                max={100}
+                step={0.5}
                 className={inputClassName()}
-                value={pctPwd}
-                onChange={(e) => setPctPwd(e.target.value)}
-                placeholder={t("pages.mora.passwordPlaceholder")}
+                value={pctDraft}
+                disabled={!canAdmin}
+                onChange={(e) => setPctDraft(e.target.value)}
               />
             </Field>
-          ) : (
-            <p className="text-sm text-[var(--muted)]">
-              {t("pages.mora.readOnlyActive", { percent: moraPercent })}
-            </p>
-          )}
-          {canAdmin ? (
-            <BtnPrimary
-              type="button"
-              disabled={busy}
-              onClick={() => void savePercent()}
+            {canAdmin ? (
+              <Field
+                label={t("pages.mora.passwordLabel")}
+                htmlFor="mora-pct-pwd"
+              >
+                <input
+                  id="mora-pct-pwd"
+                  type="password"
+                  className={inputClassName()}
+                  value={pctPwd}
+                  onChange={(e) => setPctPwd(e.target.value)}
+                  placeholder={t("pages.mora.passwordPlaceholder")}
+                />
+              </Field>
+            ) : (
+              <p className="text-sm text-[var(--muted)]">
+                {t("pages.mora.readOnlyActive", { percent: moraPercent })}
+              </p>
+            )}
+            {canAdmin ? (
+              <BtnPrimary
+                type="button"
+                disabled={busy}
+                onClick={() => void savePercent()}
+              >
+                {t("pages.mora.savePercent")}
+              </BtnPrimary>
+            ) : null}
+          </PanelBody>
+        </Panel>
+
+        <div className="grid gap-3 sm:grid-cols-4">
+          {(
+            [
+              [t("pages.mora.kpiEligible"), kpis.elegibles],
+              [t("pages.mora.kpiIssued"), kpis.emitidas],
+              [t("pages.mora.kpiCollected"), kpis.cobradas],
+              [t("pages.mora.kpiDismissed"), kpis.desestimadas],
+            ] as const
+          ).map(([label, value]) => (
+            <div
+              key={label}
+              className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
             >
-              {t("pages.mora.savePercent")}
-            </BtnPrimary>
-          ) : null}
-        </PanelBody>
-      </Panel>
-
-      <div className="grid gap-3 sm:grid-cols-4">
-        {(
-          [
-            [t("pages.mora.kpiEligible"), kpis.elegibles],
-            [t("pages.mora.kpiIssued"), kpis.emitidas],
-            [t("pages.mora.kpiCollected"), kpis.cobradas],
-            [t("pages.mora.kpiDismissed"), kpis.desestimadas],
-          ] as const
-        ).map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
-          >
-            <div className="text-[0.7rem] font-extrabold uppercase tracking-wide text-[var(--muted)]">
-              {label}
+              <div className="text-[0.7rem] font-extrabold uppercase tracking-wide text-[var(--muted)]">
+                {label}
+              </div>
+              <div className="font-brand text-3xl font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                {value}
+              </div>
             </div>
-            <div className="font-brand text-3xl font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-              {value}
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      <Panel>
-        <PanelHead title={t("pages.mora.queueTitle")} />
-        <PanelBody className="overflow-x-auto p-0">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-[var(--green-900)] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--cream-100)]">
-              <tr>
-                <th className="px-3 py-2.5">{t("pages.mora.colTenant")}</th>
-                <th className="px-3 py-2.5">{t("pages.mora.colDue")}</th>
-                <th className="px-3 py-2.5">{t("pages.mora.colDaysLate")}</th>
-                <th className="px-3 py-2.5">{t("pages.mora.colMora")}</th>
-                <th className="px-3 py-2.5" />
-              </tr>
-            </thead>
-            <tbody>
-              {elegibles.map((row) => (
-                <tr
-                  key={`${row.tenantId}-${row.periodYear}-${row.periodMonth}`}
-                  className="border-t border-[var(--line)]"
-                >
-                  <td className="whitespace-nowrap px-3 py-2.5">
-                    <strong>{row.tenantName}</strong>
-                    <span className="text-[var(--muted)]">
-                      {" "}
-                      · {row.unit} · RD${" "}
-                      {row.rentAmount.toLocaleString("es-DO")}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5">
-                    {row.dueLabel}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <span className="inline-flex rounded-full bg-[#b91c1c] px-2.5 py-0.5 text-[0.72rem] font-extrabold text-white">
-                      {t("pages.mora.daysLate", { days: row.daysLate })}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5">
-                    {moraPercent}% · RD${" "}
-                    {row.moraAmount.toLocaleString("es-DO")}
-                  </td>
-                  <td className="px-3 py-2.5 text-right">
-                    {row.existingNotificationId ? (
-                      <span className="text-xs text-[var(--muted)]">
-                        {row.existingStatus === "desestimada"
-                          ? t("pages.mora.dismissedUseEmit")
-                          : t("pages.mora.alreadyIssued")}
-                      </span>
-                    ) : (
-                      <BtnPrimary
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void printMoraLetter(row)}
-                      >
-                        {t("pages.mora.generate")}
-                      </BtnPrimary>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {elegibles.length === 0 ? (
+        <Panel>
+          <PanelHead title={t("pages.mora.queueTitle")} />
+          <PanelBody className="overflow-x-auto p-0">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead className="bg-[var(--green-900)] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--cream-100)] [&_th]:text-[var(--cream-100)]">
                 <tr>
-                  <td
-                    colSpan={5}
-                    className="px-3 py-6 text-center text-[var(--muted)]"
-                  >
-                    {t("pages.mora.noEligible")}
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </PanelBody>
-      </Panel>
-
-      <Panel>
-        <PanelHead title={t("pages.mora.trackTitle")} />
-        <PanelBody className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <input
-              className={`${inputClassName()} min-w-[200px] flex-1`}
-              placeholder={t("pages.mora.searchPh")}
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setPage(1);
-              }}
-            />
-            <select
-              className={`${inputClassName()} w-[160px]`}
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">{t("pages.mora.filterAll")}</option>
-              <option value="emitida">{t("pages.mora.statusEmitida")}</option>
-              <option value="cobrada">{t("pages.mora.statusCobrada")}</option>
-              <option value="desestimada">
-                {t("pages.mora.statusDesestimada")}
-              </option>
-            </select>
-          </div>
-          <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
-            <table className="w-full min-w-[860px] text-sm">
-              <thead className="bg-[var(--green-900)] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--cream-100)]">
-                <tr>
-                  <th className="px-3 py-2.5">
-                    {t("pages.mora.colRefTenant")}
-                  </th>
-                  <th className="px-3 py-2.5">{t("pages.mora.colPeriod")}</th>
-                  <th className="px-3 py-2.5">{t("pages.mora.colStatus")}</th>
-                  <th className="px-3 py-2.5">
-                    {t("pages.mora.colReference")}
-                  </th>
-                  <th className="px-3 py-2.5">{t("common.actions")}</th>
+                  <th className="px-3 py-2.5">{t("pages.mora.colTenant")}</th>
+                  <th className="px-3 py-2.5">{t("pages.mora.colDue")}</th>
+                  <th className="px-3 py-2.5">{t("pages.mora.colDaysLate")}</th>
+                  <th className="px-3 py-2.5">{t("pages.mora.colMora")}</th>
+                  <th className="px-3 py-2.5" />
                 </tr>
               </thead>
               <tbody>
-                {pageRows.map((n) => {
-                  const tenant = tenantById.get(n.tenantId);
-                  let referencia = "—";
-                  if (n.status === "emitida") {
-                    referencia = t("pages.mora.refPending");
-                  }
-                  if (n.status === "cobrada") {
-                    referencia = n.statusChangedAt
-                      ? t("pages.mora.refPaid", {
-                          date: fmtLocaleDate(
-                            n.statusChangedAt.slice(0, 10),
-                            intlLocale,
-                          ),
-                        })
-                      : t("pages.mora.refCollected");
-                  }
-                  if (n.status === "desestimada") {
-                    const who = n.statusChangedByUsername ?? "admin";
-                    const when = n.statusChangedAt
-                      ? ` · ${fmtLocaleDate(n.statusChangedAt.slice(0, 10), intlLocale)}`
-                      : "";
-                    referencia = `${t("pages.mora.refDismissed", { user: who })}${when}`;
-                  }
-                  const status =
-                    n.status === "emitida" ||
-                    n.status === "cobrada" ||
-                    n.status === "desestimada"
-                      ? n.status
-                      : "emitida";
-                  return (
-                    <tr key={n.id} className="border-t border-[var(--line)]">
-                      <td className="whitespace-nowrap px-3 py-2.5">
-                        <strong>{n.number}</strong>
-                        <span className="text-[var(--muted)]">
-                          {" "}
-                          · {tenant?.fullName ?? "—"} · {tenant?.section}
-                          {tenant?.apartment}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2.5">
-                        {monthLabel(n.periodYear, n.periodMonth, intlLocale)}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[0.72rem] font-extrabold text-white ${
-                            status === "emitida"
-                              ? "bg-[#b45309]"
-                              : status === "cobrada"
-                                ? "bg-[#047857]"
-                                : "bg-[#4b5563]"
-                          }`}
+                {elegibles.map((row) => (
+                  <tr
+                    key={`${row.tenantId}-${row.periodYear}-${row.periodMonth}`}
+                    className="border-t border-[var(--line)]"
+                  >
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      <strong>{row.tenantName}</strong>
+                      <span className="text-[var(--muted)]">
+                        {" "}
+                        · {row.unit} · RD${" "}
+                        {row.rentAmount.toLocaleString("es-DO")}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      {row.dueLabel}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#b91c1c] px-2.5 py-0.5 text-[0.72rem] font-extrabold text-white">
+                        {t("pages.mora.daysLate", { days: row.daysLate })}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      {moraPercent}% · RD${" "}
+                      {row.moraAmount.toLocaleString("es-DO")}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                      {!row.existingNotificationId ? (
+                        <BtnPrimary
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void printMoraLetter(row)}
                         >
-                          {status === "emitida"
-                            ? t("pages.mora.statusEmitida")
-                            : status === "cobrada"
-                              ? t("pages.mora.statusCobrada")
-                              : t("pages.mora.statusDesestimada")}
+                          {t("pages.mora.generate")}
+                        </BtnPrimary>
+                      ) : row.existingStatus === "desestimada" &&
+                        row.existingNotificationId &&
+                        canAdmin ? (
+                        <BtnPrimary
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            openAuth("emit", row.existingNotificationId!)
+                          }
+                        >
+                          {t("pages.mora.emit")}
+                        </BtnPrimary>
+                      ) : (
+                        <span className="whitespace-nowrap text-xs text-[var(--muted)]">
+                          {row.existingStatus === "desestimada"
+                            ? t("pages.mora.dismissedUseEmit")
+                            : t("pages.mora.alreadyIssued")}
                         </span>
-                      </td>
-                      <td className="px-3 py-2.5">{referencia}</td>
-                      <td className="px-3 py-2.5">
-                        {status === "emitida" ? (
-                          <RowActionsMenu
-                            label={t("common.actions")}
-                            items={[
-                              {
-                                id: "cobrada",
-                                label: t("pages.mora.markCollected"),
-                                onSelect: () => setCollectConfirmId(n.id),
-                              },
-                              ...(canAdmin
-                                ? [
-                                    {
-                                      id: "dismiss",
-                                      label: t("pages.mora.dismiss"),
-                                      tone: "danger" as const,
-                                      onSelect: () => openAuth("dismiss", n.id),
-                                    },
-                                  ]
-                                : []),
-                            ]}
-                          />
-                        ) : null}
-                        {status === "desestimada" && canAdmin ? (
-                          <RowActionsMenu
-                            label={t("common.actions")}
-                            items={[
-                              {
-                                id: "emit",
-                                label: t("pages.mora.emit"),
-                                onSelect: () => openAuth("emit", n.id),
-                              },
-                            ]}
-                          />
-                        ) : null}
-                        {status === "cobrada" ? (
-                          <RowActionsMenu
-                            label={t("common.actions")}
-                            items={[
-                              {
-                                id: "reprint",
-                                label: t("pages.mora.reprint"),
-                                onSelect: () => void reprint(n),
-                              },
-                              ...(canAdmin
-                                ? [
-                                    {
-                                      id: "reopen",
-                                      label: t("pages.mora.reopenCollected"),
-                                      onSelect: () => openAuth("reopen", n.id),
-                                    },
-                                  ]
-                                : []),
-                            ]}
-                          />
-                        ) : null}
-                        {status === "desestimada" && !canAdmin ? "—" : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {pageRows.length === 0 ? (
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {elegibles.length === 0 ? (
                   <tr>
                     <td
                       colSpan={5}
                       className="px-3 py-6 text-center text-[var(--muted)]"
                     >
-                      {t("pages.mora.emptyTrack")}
+                      {t("pages.mora.noEligible")}
                     </td>
                   </tr>
                 ) : null}
               </tbody>
             </table>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--muted)]">
-            <span>
-              {t("pages.mora.showing", {
-                range: filteredMoras.length
-                  ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, filteredMoras.length)}`
-                  : "0–0",
-                total: filteredMoras.length,
-              })}
-            </span>
-            <div className="flex items-center gap-2">
-              <span>{t("pages.mora.perPage")}</span>
-              <BtnGhost
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
+          </PanelBody>
+        </Panel>
+
+        <Panel>
+          <PanelHead title={t("pages.mora.trackTitle")} />
+          <PanelBody className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <input
+                className={`${inputClassName()} min-w-[200px] flex-1`}
+                placeholder={t("pages.mora.searchPh")}
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setPage(1);
+                }}
+              />
+              <select
+                className={`${inputClassName()} w-[160px]`}
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
               >
-                {t("common.tablePrev")}
-              </BtnGhost>
-              <span>
-                {page} / {pages}
-              </span>
-              <BtnGhost
-                type="button"
-                disabled={page >= pages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                {t("common.tableNext")}
-              </BtnGhost>
+                <option value="">{t("pages.mora.filterAll")}</option>
+                <option value="emitida">{t("pages.mora.statusEmitida")}</option>
+                <option value="cobrada">{t("pages.mora.statusCobrada")}</option>
+                <option value="desestimada">
+                  {t("pages.mora.statusDesestimada")}
+                </option>
+              </select>
             </div>
-          </div>
-        </PanelBody>
-      </Panel>
+            <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
+              <table className="w-full min-w-[860px] text-sm">
+                <thead className="bg-[var(--green-900)] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--cream-100)] [&_th]:text-[var(--cream-100)]">
+                  <tr>
+                    <th className="px-3 py-2.5">
+                      {t("pages.mora.colRefTenant")}
+                    </th>
+                    <th className="px-3 py-2.5">{t("pages.mora.colPeriod")}</th>
+                    <th className="px-3 py-2.5">{t("pages.mora.colStatus")}</th>
+                    <th className="px-3 py-2.5">
+                      {t("pages.mora.colReference")}
+                    </th>
+                    <th className="px-3 py-2.5">{t("common.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageRows.map((n) => {
+                    const tenant = tenantById.get(n.tenantId);
+                    let referencia = "—";
+                    if (n.status === "emitida") {
+                      referencia = t("pages.mora.refPending");
+                    }
+                    if (n.status === "cobrada") {
+                      referencia = n.statusChangedAt
+                        ? t("pages.mora.refPaid", {
+                            date: fmtLocaleDate(
+                              n.statusChangedAt.slice(0, 10),
+                              intlLocale,
+                            ),
+                          })
+                        : t("pages.mora.refCollected");
+                    }
+                    if (n.status === "desestimada") {
+                      const who = n.statusChangedByUsername ?? "admin";
+                      const when = n.statusChangedAt
+                        ? ` · ${fmtLocaleDate(n.statusChangedAt.slice(0, 10), intlLocale)}`
+                        : "";
+                      referencia = `${t("pages.mora.refDismissed", { user: who })}${when}`;
+                    }
+                    const status =
+                      n.status === "emitida" ||
+                      n.status === "cobrada" ||
+                      n.status === "desestimada"
+                        ? n.status
+                        : "emitida";
+                    return (
+                      <tr key={n.id} className="border-t border-[var(--line)]">
+                        <td className="whitespace-nowrap px-3 py-2.5">
+                          <strong>{n.number}</strong>
+                          <span className="text-[var(--muted)]">
+                            {" "}
+                            · {tenant?.fullName ?? "—"} · {tenant?.section}
+                            {tenant?.apartment}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5">
+                          {monthLabel(n.periodYear, n.periodMonth, intlLocale)}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[0.72rem] font-extrabold text-white ${
+                              status === "emitida"
+                                ? "bg-[#b45309]"
+                                : status === "cobrada"
+                                  ? "bg-[#047857]"
+                                  : "bg-[#4b5563]"
+                            }`}
+                          >
+                            {status === "emitida"
+                              ? t("pages.mora.statusEmitida")
+                              : status === "cobrada"
+                                ? t("pages.mora.statusCobrada")
+                                : t("pages.mora.statusDesestimada")}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5">{referencia}</td>
+                        <td className="px-3 py-2.5">
+                          {status === "emitida" ? (
+                            <RowActionsMenu
+                              label={t("common.actions")}
+                              items={[
+                                {
+                                  id: "cobrada",
+                                  label: t("pages.mora.markCollected"),
+                                  onSelect: () => setCollectConfirmId(n.id),
+                                },
+                                ...(canAdmin
+                                  ? [
+                                      {
+                                        id: "dismiss",
+                                        label: t("pages.mora.dismiss"),
+                                        tone: "danger" as const,
+                                        onSelect: () =>
+                                          openAuth("dismiss", n.id),
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                            />
+                          ) : null}
+                          {status === "desestimada" && canAdmin ? (
+                            <RowActionsMenu
+                              label={t("common.actions")}
+                              items={[
+                                {
+                                  id: "emit",
+                                  label: t("pages.mora.emit"),
+                                  onSelect: () => openAuth("emit", n.id),
+                                },
+                              ]}
+                            />
+                          ) : null}
+                          {status === "cobrada" ? (
+                            <RowActionsMenu
+                              label={t("common.actions")}
+                              items={[
+                                {
+                                  id: "reprint",
+                                  label: t("pages.mora.reprint"),
+                                  onSelect: () => void reprint(n),
+                                },
+                                ...(canAdmin
+                                  ? [
+                                      {
+                                        id: "reopen",
+                                        label: t("pages.mora.reopenCollected"),
+                                        onSelect: () =>
+                                          openAuth("reopen", n.id),
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                            />
+                          ) : null}
+                          {status === "desestimada" && !canAdmin ? "—" : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {pageRows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="px-3 py-6 text-center text-[var(--muted)]"
+                      >
+                        {t("pages.mora.emptyTrack")}
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--muted)]">
+              <span>
+                {t("pages.mora.showing", {
+                  range: filteredMoras.length
+                    ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, filteredMoras.length)}`
+                    : "0–0",
+                  total: filteredMoras.length,
+                })}
+              </span>
+              <div className="flex items-center gap-2">
+                <span>{t("pages.mora.perPage")}</span>
+                <BtnGhost
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  {t("common.tablePrev")}
+                </BtnGhost>
+                <span>
+                  {page} / {pages}
+                </span>
+                <BtnGhost
+                  type="button"
+                  disabled={page >= pages}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  {t("common.tableNext")}
+                </BtnGhost>
+              </div>
+            </div>
+          </PanelBody>
+        </Panel>
+      </div>
 
       <Modal
         open={authOpen}

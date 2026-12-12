@@ -25,12 +25,20 @@ export type UpdateNotificationCommand = {
   effectiveDate: string;
   contractDate: string | null;
   letterCity: string | null;
+  subject?: string | null;
+  bodyText?: string | null;
+  chargeAmount?: number | null;
   status: Notification["status"];
   adminPassword: string;
   actorRole: UserRole;
   actorUserId: string;
   actorUsername: string;
 };
+
+/** Strip NULs that make Postgres/text drivers throw 500s. */
+function sanitizeLetterText(value: string): string {
+  return value.replace(/\u0000/g, "").trim();
+}
 
 /**
  * Admin-only notification edit with password confirmation.
@@ -75,8 +83,19 @@ export class UpdateNotification {
     const existing = await this.notifications.findById(input.notificationId);
     if (!existing) throw new NotFoundError("Notificación no encontrada");
 
+    // Sticky kinds: once mora / personalizada, kind cannot leave that letter type.
+    // Mora still wins when converting aumento/desalojo → mora; personalizada is not
+    // swallowed by a mora payload (that previously wiped subject/body/charge).
     const kind =
-      existing.kind === "mora" || input.kind === "mora" ? "mora" : input.kind;
+      existing.kind === "mora"
+        ? "mora"
+        : existing.kind === "personalizada"
+          ? "personalizada"
+          : input.kind === "mora"
+            ? "mora"
+            : input.kind === "personalizada"
+              ? "personalizada"
+              : input.kind;
     let nextStatus = input.status;
     let statusMeta: {
       statusChangedByUserId?: string | null;
@@ -107,11 +126,54 @@ export class UpdateNotification {
       nextStatus = to;
     }
 
+    let subject =
+      input.subject !== undefined
+        ? input.subject
+          ? sanitizeLetterText(input.subject) || null
+          : null
+        : existing.subject;
+    let bodyText =
+      input.bodyText !== undefined
+        ? input.bodyText
+          ? sanitizeLetterText(input.bodyText) || null
+          : null
+        : existing.bodyText;
+    let chargeAmount =
+      input.chargeAmount !== undefined
+        ? input.chargeAmount
+        : existing.chargeAmount;
+
+    if (kind === "personalizada") {
+      if (!subject) {
+        throw new ValidationError(
+          "Asunto requerido para notificación personalizada",
+        );
+      }
+      if (!bodyText) {
+        throw new ValidationError(
+          "Cuerpo requerido para notificación personalizada",
+        );
+      }
+      if (subject.length > 240) {
+        throw new ValidationError("Asunto demasiado largo");
+      }
+      if (
+        chargeAmount !== null &&
+        (!Number.isFinite(chargeAmount) || chargeAmount < 0)
+      ) {
+        throw new ValidationError("Monto a cobrar inválido");
+      }
+    } else {
+      subject = null;
+      bodyText = null;
+      chargeAmount = null;
+    }
+
     const periodChanged =
       input.periodYear !== existing.periodYear ||
       input.periodMonth !== existing.periodMonth ||
       kind !== existing.kind;
-    if (periodChanged && nextStatus !== "anulada") {
+    if (periodChanged && nextStatus !== "anulada" && kind !== "personalizada") {
       const clash = await this.notifications.findActiveByTenantKindPeriod(
         existing.tenantId,
         kind,
@@ -132,12 +194,16 @@ export class UpdateNotification {
       issueDate: input.issueDate,
       periodYear: input.periodYear,
       periodMonth: input.periodMonth,
-      currentRentAmount: input.currentRentAmount,
-      newRentAmount: input.newRentAmount,
-      percent: input.percent,
+      currentRentAmount:
+        kind === "personalizada" ? null : input.currentRentAmount,
+      newRentAmount: kind === "personalizada" ? null : input.newRentAmount,
+      percent: kind === "personalizada" ? null : input.percent,
       effectiveDate: input.effectiveDate,
       contractDate: input.contractDate,
       letterCity: input.letterCity,
+      subject,
+      bodyText,
+      chargeAmount,
       status: nextStatus,
       ...statusMeta,
     });

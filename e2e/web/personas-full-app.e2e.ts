@@ -33,7 +33,7 @@ async function assertDenied(
 ): Promise<void> {
   await page.goto(path);
   await expect(page).not.toHaveURL(
-    new RegExp(`${path.replace("/", "\\/")}(\\?|$)`),
+    new RegExp(`${path.replace(/\//g, "\\/")}(\\?|$)`),
   );
 }
 
@@ -92,7 +92,7 @@ test.describe("Panel 15+5 · app completa inicio→fin", () => {
       page.getByLabel(/ID de notificación|Notification ID/i),
     ).toBeVisible();
 
-    await goTo(page, "/mora");
+    await goTo(page, "/notificaciones/mora");
     await expect(page.locator("#mora-pct")).toBeEnabled();
     await expect(
       page.getByRole("button", { name: /Guardar %|Save %/i }),
@@ -152,7 +152,7 @@ test.describe("Panel 15+5 · app completa inicio→fin", () => {
     await allure.story("Andrés mora operator");
     await allure.severity("critical");
     await loginAs(page, "andres", "andres123");
-    await goTo(page, "/mora");
+    await goTo(page, "/notificaciones/mora");
     await expect(page.locator("#mora-pct")).toBeDisabled();
     await expect(
       page.getByRole("button", { name: /Guardar %|Save %/i }),
@@ -169,7 +169,7 @@ test.describe("Panel 15+5 · app completa inicio→fin", () => {
     await loginAs(page, "carlos", "carlos123");
     await goTo(page, "/recibo");
     await goTo(page, "/pagos");
-    await goTo(page, "/mora");
+    await goTo(page, "/notificaciones/mora");
     await expect(page.locator("#mora-pct")).toBeDisabled();
     await assertDenied(page, "/ganancias");
     await assertDenied(page, "/usuarios");
@@ -190,9 +190,9 @@ test.describe("Panel 15+5 · app completa inicio→fin", () => {
       await expect(
         page
           .getByRole("navigation", { name: /Secciones|Sections/i })
-          .locator('a[href="/mora"]'),
+          .locator('a[href="/notificaciones/mora"]'),
       ).toHaveCount(0);
-      await assertDenied(page, "/mora");
+      await assertDenied(page, "/notificaciones/mora");
     }
   });
 });

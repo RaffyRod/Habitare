@@ -25,7 +25,11 @@ import {
   loadReminderStartHour,
 } from "../lib/collectionReminders";
 import { receiptListedAmount } from "../lib/paymentHistory";
-import { shouldSendReminderToday } from "../lib/paymentDay";
+import {
+  isPaymentDueWithinUpcomingDays,
+  nextPaymentDateAfterToday,
+  shouldSendReminderToday,
+} from "../lib/paymentDay";
 import { isRentDueInMonth } from "../lib/rentRecurrence";
 import { paginateItems, TABLE_PAGE_SIZE } from "../lib/tablePagination";
 import type { TenantDto } from "../types/tenant";
@@ -281,6 +285,34 @@ export function DashboardPage() {
         ),
     [activeTenants, now],
   );
+
+  const UPCOMING_COBRO_DAYS = 15;
+
+  const upcomingCobros = useMemo(() => {
+    const rows: Array<TenantDto & { dueOn: Date }> = [];
+    for (const t of activeTenants) {
+      const day = Number(t.paymentDay);
+      if (!Number.isFinite(day)) continue;
+      if (!isPaymentDueWithinUpcomingDays(day, UPCOMING_COBRO_DAYS, now)) {
+        continue;
+      }
+      const dueOn = nextPaymentDateAfterToday(day, now);
+      if (!dueOn) continue;
+      if (!isRentDueInMonth(t, dueOn.getMonth() + 1, dueOn.getFullYear())) {
+        continue;
+      }
+      rows.push({ ...t, dueOn });
+    }
+    rows.sort(
+      (a, b) =>
+        a.dueOn.getTime() - b.dueOn.getTime() ||
+        `${a.section}${a.apartment}`.localeCompare(
+          `${b.section}${b.apartment}`,
+          "es",
+        ),
+    );
+    return rows;
+  }, [activeTenants, now]);
 
   const monthCobros = useMemo<CobroRow[]>(() => {
     return activeTenants
@@ -721,6 +753,90 @@ export function DashboardPage() {
                     className="px-4 py-8 text-center text-[var(--muted)]"
                   >
                     {t("pages.dashboard.emptyReminders")}
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Panel className="mb-4" data-testid="dashboard-upcoming-cobros">
+        <PanelHead
+          title={t("pages.dashboard.upcomingCobros", {
+            days: UPCOMING_COBRO_DAYS,
+          })}
+          meta={
+            <StatusPill tone={upcomingCobros.length ? "warn" : "info"}>
+              {t("pages.dashboard.upcomingCobrosDue", {
+                n: upcomingCobros.length,
+              })}
+            </StatusPill>
+          }
+        />
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="bg-black/[0.03] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
+              <tr>
+                <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
+                <th className="px-4 py-3 w-full">
+                  {t("pages.dashboard.colTenant")}
+                </th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">
+                  {t("pages.dashboard.colDueDate")}
+                </th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">
+                  {t("pages.dashboard.colDayAgreed")}
+                </th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">
+                  {t("pages.dashboard.colAmount")}
+                </th>
+                <th className="px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {upcomingCobros.map((row) => (
+                <tr key={row.id} className="border-t border-[var(--line)]">
+                  <td className="px-4 py-3">
+                    <AptBadge>
+                      {row.section}
+                      {row.apartment}
+                    </AptBadge>
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {row.fullName}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                    {row.dueOn.toLocaleDateString(dateLocale, {
+                      day: "2-digit",
+                      month: "short",
+                    })}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                    {t("pages.dashboard.dayN", { n: row.paymentDay })}
+                  </td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
+                    {formatRd(row.rentAmount)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Link
+                      to={`/recibo?tenantId=${row.id}`}
+                      className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
+                    >
+                      {t("nav.receipts_new")}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+              {!loading && upcomingCobros.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-[var(--muted)]"
+                  >
+                    {t("pages.dashboard.emptyUpcomingCobros", {
+                      days: UPCOMING_COBRO_DAYS,
+                    })}
                   </td>
                 </tr>
               ) : null}
