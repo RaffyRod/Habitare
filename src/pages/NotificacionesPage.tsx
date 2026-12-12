@@ -448,12 +448,11 @@ export function NotificacionesPage() {
               ) : null}
             </div>
 
-            <FormSection title={t("common.tenant")}>
+            <FormSection title={t("pages.notifications.sectionRecipient")}>
               <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
                 <Field
                   label={t("common.tenant")}
                   htmlFor="n-tenant"
-                  hint="DB"
                   className="sm:col-span-2"
                 >
                   <select
@@ -556,7 +555,7 @@ export function NotificacionesPage() {
                 </div>
                 <div>
                   <div className="font-brand text-[0.72rem] font-semibold uppercase tracking-wide text-[var(--ink)]">
-                    {t("pages.notifications.labelUnitDb")}
+                    {t("pages.notifications.fieldUnit")}
                   </div>
                   <div className="font-semibold">{unitLabel(selected)}</div>
                 </div>
@@ -663,7 +662,7 @@ export function NotificacionesPage() {
 
             {kind === "desalojo" ? (
               <FormSection title={t("pages.notifications.tabDesalojo")}>
-                <p className="rounded-xl border border-dashed border-[var(--line)] bg-[#fff4e5] px-3 py-2 text-xs text-[#7a4d00]">
+                <p className="rounded-xl border border-dashed border-[var(--line)] bg-[#e7f6ee] px-3 py-2 text-xs text-[var(--green-800)]">
                   {t("pages.notifications.evictionDraftNote")}
                 </p>
               </FormSection>
@@ -892,26 +891,63 @@ export function NotificacionesPage() {
                 </>
               ) : kind === "desalojo" ? (
                 <>
-                  <p className="mb-4">
+                  <p className="mb-3">
                     <strong>Asunto:</strong> Petición de desalojo del inmueble
-                    arrendado
+                    arrendado — Plazo de gracia para mudanza
                   </p>
-                  <p className="mb-4">Distinguido(a) señor(a):</p>
-                  <p className="mb-4">
+                  <p className="mb-3">Distinguido(a) señor(a):</p>
+                  <p className="mb-3">
                     Por medio de la presente, quien suscribe, {landlord.name},
                     en su calidad de propietario(a) y arrendador(a) del inmueble
-                    ubicado en {previewUnit}, le notifica formalmente la
-                    petición de desalojo, en relación con el Contrato de
-                    Alquiler de fecha <strong>{fmtEsDate(contractDate)}</strong>
+                    ubicado en {previewUnit}
+                    {city || landlord.city
+                      ? `, ${city || landlord.city}, República Dominicana`
+                      : ""}
+                    , le notifica formalmente la petición de desalojo del
+                    referido inmueble, en relación con el Contrato de Alquiler
+                    suscrito en fecha <strong>{fmtEsDate(contractDate)}</strong>
                     .
                   </p>
-                  <p className="mb-4">
-                    Se solicita desalojar y entregar el inmueble a más tardar el
-                    día <strong>{fmtEsDate(effectiveDate)}</strong>.
+                  <p className="mb-3">
+                    La presente notificación se realiza de conformidad con lo
+                    establecido en el Código Civil de la República Dominicana,
+                    particularmente los artículos 1736 y siguientes, la Ley No.
+                    4314 de fecha 22 de octubre de 1955, que regula la
+                    prestación y el pago de los valores de los alquileres,
+                    modificada por la Ley No. 17-88 de fecha 5 de febrero de
+                    1988, y demás disposiciones legales vigentes en materia de
+                    inquilinato.
                   </p>
-                  <p className="mb-4 rounded-lg border border-dashed border-[#cfc6b6] bg-[#fbf8f1] px-3 py-2 text-[11px] text-[#5c6b64]">
-                    Texto modelo provisional — el contenido legal definitivo se
-                    cargará después.
+                  <p className="mb-3">
+                    La fecha del <strong>{fmtEsDate(effectiveDate)}</strong> se
+                    otorga como <strong>PLAZO DE GRACIA Y CORTESÍA</strong>, con
+                    el único fin de concederle tiempo suficiente para organizar
+                    su mudanza de manera ordenada, sin perjuicio de los derechos
+                    del arrendador(a).
+                  </p>
+                  <p className="mb-3">
+                    Se le solicita desocupar, desalojar y entregar el inmueble,
+                    libre de personas y efectos personales, a más tardar el día{" "}
+                    <strong>{fmtEsDate(effectiveDate)}</strong>, en las mismas
+                    condiciones en que le fue entregado, salvo el deterioro por
+                    uso normal, y con el pago total de las mensualidades
+                    adeudadas, servicios y cualquier otra suma pendiente,
+                    conforme a la normativa y al contrato aplicable.
+                  </p>
+                  <p className="mb-3">
+                    Se le advierte que, de no producirse la entrega voluntaria
+                    en el plazo indicado, el arrendador(a) se verá en la
+                    necesidad de iniciar el procedimiento judicial de desalojo
+                    por ante el Juzgado de Paz competente, mediante acto de
+                    alguacil, conforme a lo establecido en la Ley No. 4314 y el
+                    Código de Procedimiento Civil, sin necesidad de ulterior
+                    requerimiento.
+                  </p>
+                  <p className="mb-3">
+                    La presente comunicación tiene carácter de puesta en mora y
+                    requerimiento formal de entrega, a todos los fines legales
+                    correspondientes. Se conserva copia de esta notificación
+                    para fines de prueba.
                   </p>
                 </>
               ) : (
@@ -980,7 +1016,9 @@ export function NotificacionesPage() {
                   <div className="mt-2 text-[12px] leading-snug">
                     {landlord.name}
                     <br />
-                    Arrendador(a)
+                    {kind === "desalojo"
+                      ? "Arrendador(a) / Propietario(a)"
+                      : "Arrendador(a)"}
                   </div>
                 </div>
               </div>

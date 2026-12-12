@@ -94,7 +94,7 @@ const es = {
   "pages.receipt.titleView": "Ver recibo",
   "pages.receipt.description": "Emite recibo y guarda PDF en Documentos",
   "pages.notifications.title": "Notificaciones",
-  "pages.notifications.description": "datos desde DB · PDF en Documentos",
+  "pages.notifications.description": "cartas formales · PDF en Documentos",
   "pages.history.title": "Historial",
   "pages.history.description": "Documentos emitidos del residencial",
   "pages.payments.title": "Historial de pagos",
@@ -214,7 +214,7 @@ const es = {
   "login.pending": "Entrando…",
   "config.title": "Configuración",
   "config.description":
-    "Importar BD, branding, usuarios, recordatorios, backup e inicio con Windows",
+    "Importar respaldo, branding, usuarios, recordatorios, backup e inicio con Windows",
   "config.appearance": "Apariencia",
   "config.themeTitle": "Tema de la app",
   "config.themeHint": "Por defecto: claro · sol = light · luna = dark",
@@ -327,7 +327,7 @@ const es = {
   "config.backupTitle": "Backup de la base de datos",
   "config.backupMeta": "Documentos / Mis documentos",
   "config.backupBody":
-    "El dump real de la DB se guarda en la carpeta de documentos del sistema (Documents o Mis documentos, según el idioma de Windows): Habitare\\backups.",
+    "El respaldo se guarda en la carpeta de documentos del sistema (Documents o Mis documentos, según el idioma de Windows): Habitare\\backups.",
   "config.backupFolder": "Carpeta: {path}",
   "config.backupDay": "Día automático",
   "config.backupTime": "Hora",
@@ -1050,7 +1050,7 @@ const es = {
   "pages.setup.databaseHint":
     "Excel, CSV o JSON de inquilinos (mismo formato que Configuración → Importar).",
   "pages.setup.importing": "Importando…",
-  "pages.setup.loadDb": "Cargar archivo DB…",
+  "pages.setup.loadDb": "Cargar archivo de respaldo…",
   "pages.setup.saveAndContinue": "Guardar y continuar",
   "pages.payments.exportCsv": "Exportar CSV",
   "pages.payments.printReport": "Imprimir reporte",
@@ -1167,10 +1167,11 @@ const es = {
   "pages.notifications.tabDesalojo": "Desalojo",
   "pages.notifications.tabPersonalizada": "Personalizada",
   "pages.notifications.customHint":
-    "Libre: asunto + cuerpo. Opcional: monto a cobrar (daño, llave, reparaciones…). Se guarda en BD con ID único NTF-… y PDF en Notificaciones.",
+    "Libre: asunto + cuerpo. Opcional: monto a cobrar (daño, llave, reparaciones…). Se guarda con ID único NTF-… y PDF en Notificaciones.",
   "pages.notifications.customHeading": "NOTIFICACIÓN FORMAL",
   "pages.notifications.customRequired": "Asunto y cuerpo son obligatorios",
   "pages.notifications.invalidCharge": "Monto a cobrar inválido",
+  "pages.notifications.sectionRecipient": "Destinatario",
   "pages.notifications.sectionAdjust": "Ajuste de alquiler",
   "pages.notifications.sectionContent": "Contenido",
   "pages.notifications.sectionCharge": "Cobro (opcional)",
@@ -1303,7 +1304,6 @@ const es = {
     "Opcional · si lo desmarcas no sale en la carta",
   "pages.notifications.fieldCity": "Ciudad",
   "pages.notifications.labelPhone": "Teléfono",
-  "pages.notifications.labelUnitDb": "Unidad DB",
   "pages.notifications.labelCurrentRent": "Monto alquiler actual",
   "pages.notifications.labelNewRent": "Nuevo monto alquiler",
   "pages.notifications.fieldAdjustPct": "% ajuste",
@@ -1311,10 +1311,11 @@ const es = {
     "Slider o escribe el % · default 10",
   "pages.notifications.fieldNewRentHint": "Calculado · editable",
   "pages.notifications.evictionDraftNote":
-    'Desalojo: texto modelo provisional. El contenido legal definitivo se cargará después. Usa "Efectivo desde" como fecha límite de entrega.',
+    'Modelo legal completo (Código Civil arts. 1736+, Ley 4314 / 17-88). "Desalojar a más tardar" es el plazo de gracia y cortesía en la carta.',
   "pages.notifications.fieldLetterDate": "Fecha de la carta",
   "pages.notifications.fieldContractDate": "Fecha del contrato",
-  "pages.notifications.fieldContractDateHint": "DB (alta)",
+  "pages.notifications.fieldContractDateHint":
+    "Se precarga con la fecha de alta del inquilino (editable)",
   "pages.notifications.fieldEffectiveDate": "Efectivo desde",
   "pages.notifications.savePathTitle": "Al imprimir se guarda en",
   "pages.notifications.savePathFileMeta":
@@ -1596,7 +1597,7 @@ const en: Record<MessageKey, string> = {
   "pages.receipt.description":
     "Issue a receipt and save the PDF under Documents",
   "pages.notifications.title": "Notifications",
-  "pages.notifications.description": "data from DB · PDF in Documents",
+  "pages.notifications.description": "formal letters · PDF in Documents",
   "pages.history.title": "History",
   "pages.history.description": "Documents issued by the residential",
   "pages.payments.title": "Payment history",
@@ -1716,7 +1717,7 @@ const en: Record<MessageKey, string> = {
   "login.pending": "Signing in…",
   "config.title": "Settings",
   "config.description":
-    "Restore DB, branding, users, reminders, backup and Windows startup",
+    "Restore backup, branding, users, reminders, backup and Windows startup",
   "config.appearance": "Appearance",
   "config.themeTitle": "App theme",
   "config.themeHint": "Default: light · sun = light · moon = dark",
@@ -1829,7 +1830,7 @@ const en: Record<MessageKey, string> = {
   "config.backupTitle": "Database backup",
   "config.backupMeta": "Documents / Mis documentos",
   "config.backupBody":
-    "The real DB dump is saved in the system documents folder (Documents or Mis documentos, depending on Windows language): Habitare\\backups.",
+    "The backup file is saved in the system documents folder (Documents or Mis documentos, depending on Windows language): Habitare\\backups.",
   "config.backupFolder": "Folder: {path}",
   "config.backupDay": "Automatic day",
   "config.backupTime": "Time",
@@ -2544,7 +2545,7 @@ const en: Record<MessageKey, string> = {
   "pages.setup.databaseHint":
     "Excel, CSV or JSON of tenants (same format as Settings → Import).",
   "pages.setup.importing": "Importing…",
-  "pages.setup.loadDb": "Load DB file…",
+  "pages.setup.loadDb": "Load backup file…",
   "pages.setup.saveAndContinue": "Save and continue",
   "pages.payments.exportCsv": "Export CSV",
   "pages.payments.printReport": "Print report",
@@ -2658,10 +2659,11 @@ const en: Record<MessageKey, string> = {
   "pages.notifications.tabDesalojo": "Eviction",
   "pages.notifications.tabPersonalizada": "Custom",
   "pages.notifications.customHint":
-    "Free-form: subject + body. Optional charge amount (damage, key, repairs…). Saved to DB with unique NTF-… ID and PDF under Notifications.",
+    "Free-form: subject + body. Optional charge amount (damage, key, repairs…). Saved with unique NTF-… ID and PDF under Notifications.",
   "pages.notifications.customHeading": "FORMAL NOTICE",
   "pages.notifications.customRequired": "Subject and body are required",
   "pages.notifications.invalidCharge": "Invalid charge amount",
+  "pages.notifications.sectionRecipient": "Recipient",
   "pages.notifications.sectionAdjust": "Rent adjustment",
   "pages.notifications.sectionContent": "Content",
   "pages.notifications.sectionCharge": "Charge (optional)",
@@ -2792,17 +2794,17 @@ const en: Record<MessageKey, string> = {
     "Optional · uncheck to omit from the letter",
   "pages.notifications.fieldCity": "City",
   "pages.notifications.labelPhone": "Phone",
-  "pages.notifications.labelUnitDb": "Unit (DB)",
   "pages.notifications.labelCurrentRent": "Current rent amount",
   "pages.notifications.labelNewRent": "New rent amount",
   "pages.notifications.fieldAdjustPct": "% adjustment",
   "pages.notifications.fieldAdjustPctHint": "Slider or enter % · default 10",
   "pages.notifications.fieldNewRentHint": "Calculated · editable",
   "pages.notifications.evictionDraftNote":
-    'Eviction: provisional template text. Final legal content will be added later. Use "Effective from" as the delivery deadline.',
+    'Full legal model (Civil Code arts. 1736+, Law 4314 / 17-88). "Evict no later than" is the grace deadline printed on the letter.',
   "pages.notifications.fieldLetterDate": "Letter date",
   "pages.notifications.fieldContractDate": "Contract date",
-  "pages.notifications.fieldContractDateHint": "DB (enrollment)",
+  "pages.notifications.fieldContractDateHint":
+    "Prefilled from the tenant enrollment date (editable)",
   "pages.notifications.fieldEffectiveDate": "Effective from",
   "pages.notifications.savePathTitle": "On print, saved to",
   "pages.notifications.savePathFileMeta":

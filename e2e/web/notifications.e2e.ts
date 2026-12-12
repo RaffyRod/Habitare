@@ -48,6 +48,10 @@ test.describe("Notificaciones", () => {
     await expect(
       page.getByText(/Petición de desalojo del inmueble/i).first(),
     ).toBeVisible();
+    await expect(
+      page.getByText(/PLAZO DE GRACIA Y CORTESÍA/i).first(),
+    ).toBeVisible();
+    await expect(page.getByText(/Ley No\. 4314/i).first()).toBeVisible();
   });
 
   test("positivo: recalcula nuevo monto al cambiar el porcentaje", async ({

@@ -21,7 +21,7 @@ export type NotificationPrintInput = {
   currentAmountText: string;
   newAmountText: string;
   effectiveDateText: string;
-  /** Optional vacate-by date for desalojo (placeholder template). */
+  /** Vacate-by / grace deadline for desalojo. */
   vacateByDateText?: string;
   /** Mora-specific fields */
   periodLabelText?: string;
@@ -43,17 +43,24 @@ function esc(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function sharedStyles(): string {
+type LetterShellOptions = {
+  /** Tighter typography so long legal bodies fit on one letter page. */
+  dense?: boolean;
+  signRole?: string;
+};
+
+function sharedStyles(opts?: LetterShellOptions): string {
+  const dense = Boolean(opts?.dense);
   return `
-    @page { size: letter; margin: 11mm 13mm; }
+    @page { size: letter; margin: ${dense ? "10mm 12mm" : "11mm 13mm"}; }
     * { box-sizing: border-box; }
     html, body { height: auto; }
     body {
       margin: 0;
       color: #141414;
       font-family: "Times New Roman", Times, serif;
-      font-size: 10.75pt;
-      line-height: 1.55;
+      font-size: ${dense ? "10.25pt" : "10.75pt"};
+      line-height: ${dense ? "1.45" : "1.55"};
       text-align: justify;
     }
     .letterhead {
@@ -92,21 +99,21 @@ function sharedStyles(): string {
       line-height: 1.25;
       font-weight: 700;
     }
-    p { margin: 0 0 3mm; }
+    p { margin: 0 0 ${dense ? "2.2mm" : "3mm"}; }
     .sign-block {
-      margin-top: 4mm;
+      margin-top: ${dense ? "3.5mm" : "4mm"};
       page-break-inside: avoid;
       break-inside: avoid;
     }
     .sign {
-      margin-top: 6mm;
+      margin-top: ${dense ? "5mm" : "6mm"};
       width: 62mm;
       text-align: center;
       page-break-inside: avoid;
       break-inside: avoid;
     }
     .sign-space {
-      height: 14mm;
+      height: ${dense ? "11mm" : "14mm"};
       border-bottom: 1px solid #222;
     }
     .sign-caption {
@@ -135,17 +142,19 @@ function letterShell(
   input: NotificationPrintInput,
   title: string,
   bodyHtml: string,
+  opts?: LetterShellOptions,
 ): string {
   const idBlock = input.landlordIdLine
     ? `${esc(input.landlordIdLine)}<br />`
     : "";
+  const signRole = opts?.signRole?.trim() || "Arrendador(a)";
 
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
   <title>${esc(title)}</title>
-  <style>${sharedStyles()}</style>
+  <style>${sharedStyles(opts)}</style>
 </head>
 <body>
   <header class="letterhead">
@@ -185,7 +194,7 @@ function letterShell(
     <div class="sign">
       <div class="sign-space"></div>
       <div class="sign-caption">
-        ${esc(input.landlordName)}<br />Arrendador(a)
+        ${esc(input.landlordName)}<br />${esc(signRole)}
       </div>
     </div>
   </div>
@@ -219,26 +228,60 @@ export function buildNotificationPrintHtml(
   if (input.kind === "desalojo") {
     const vacate = input.vacateByDateText || input.effectiveDateText || "—";
     const title = "NOTIFICACIÓN FORMAL DE PETICIÓN DE DESALOJO";
+    const propertyAt = input.city.trim()
+      ? `${input.unitAddress}, ${input.city}, República Dominicana`
+      : `${input.unitAddress}, República Dominicana`;
     const body = `
-  <p><strong>Asunto:</strong> Petición de desalojo del inmueble arrendado</p>
+  <p>
+    <strong>Asunto:</strong> Petición de desalojo del inmueble arrendado —
+    Plazo de gracia para mudanza
+  </p>
   <p>Distinguido(a) señor(a):</p>
   <p>
     Por medio de la presente, quien suscribe, ${esc(input.landlordName)},
     en su calidad de propietario(a) y arrendador(a) del inmueble ubicado en
-    ${esc(input.unitAddress)}, le notifica formalmente la petición de desalojo
-    del referido inmueble, en relación con el Contrato de Alquiler suscrito
-    en fecha <strong>${esc(input.contractDateText)}</strong>.
+    ${esc(propertyAt)}, le notifica formalmente la petición de desalojo del
+    referido inmueble, en relación con el Contrato de Alquiler suscrito en
+    fecha <strong>${esc(input.contractDateText)}</strong>.
   </p>
   <p>
-    Se solicita desalojar y entregar el inmueble a más tardar el día
-    <strong>${esc(vacate)}</strong>, en las condiciones que se indiquen conforme
-    a la normativa y al contrato aplicable.
+    La presente notificación se realiza de conformidad con lo establecido en
+    el Código Civil de la República Dominicana, particularmente los artículos
+    1736 y siguientes, la Ley No. 4314 de fecha 22 de octubre de 1955, que
+    regula la prestación y el pago de los valores de los alquileres,
+    modificada por la Ley No. 17-88 de fecha 5 de febrero de 1988, y demás
+    disposiciones legales vigentes en materia de inquilinato.
   </p>
-  <p class="note">
-    Texto modelo provisional — el contenido legal definitivo de desalojo se
-    cargará en una versión posterior.
+  <p>
+    La fecha del <strong>${esc(vacate)}</strong> se otorga como
+    <strong>PLAZO DE GRACIA Y CORTESÍA</strong>, con el único fin de
+    concederle tiempo suficiente para organizar su mudanza de manera
+    ordenada, sin perjuicio de los derechos del arrendador(a).
+  </p>
+  <p>
+    Se le solicita desocupar, desalojar y entregar el inmueble, libre de
+    personas y efectos personales, a más tardar el día
+    <strong>${esc(vacate)}</strong>, en las mismas condiciones en que le fue
+    entregado, salvo el deterioro por uso normal, y con el pago total de las
+    mensualidades adeudadas, servicios y cualquier otra suma pendiente,
+    conforme a la normativa y al contrato aplicable.
+  </p>
+  <p>
+    Se le advierte que, de no producirse la entrega voluntaria en el plazo
+    indicado, el arrendador(a) se verá en la necesidad de iniciar el
+    procedimiento judicial de desalojo por ante el Juzgado de Paz competente,
+    mediante acto de alguacil, conforme a lo establecido en la Ley No. 4314 y
+    el Código de Procedimiento Civil, sin necesidad de ulterior requerimiento.
+  </p>
+  <p>
+    La presente comunicación tiene carácter de puesta en mora y requerimiento
+    formal de entrega, a todos los fines legales correspondientes. Se
+    conserva copia de esta notificación para fines de prueba.
   </p>`;
-    return letterShell(input, title, body);
+    return letterShell(input, title, body, {
+      dense: true,
+      signRole: "Arrendador(a) / Propietario(a)",
+    });
   }
 
   if (input.kind === "mora") {

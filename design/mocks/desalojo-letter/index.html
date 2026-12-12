@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock · Notificación de desalojo (carta 8.5×11)</title>
+    <style>
+      :root {
+        --paper: #fff;
+        --ink: #141414;
+        --muted: #5c6b64;
+        --frame: #e8e4dc;
+        --desk: #f3f0ea;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--desk);
+        color: #222;
+        font-family:
+          system-ui,
+          Segoe UI,
+          sans-serif;
+      }
+
+      .demo-bar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        background: #1f2a24;
+        color: #f5f2eb;
+        font-size: 13px;
+      }
+
+      .demo-bar strong {
+        font-weight: 700;
+      }
+
+      .chip {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        font-size: 11px;
+        letter-spacing: 0.02em;
+      }
+
+      .stage {
+        padding: 24px 16px 48px;
+        display: grid;
+        justify-content: center;
+      }
+
+      .meta {
+        max-width: 8.5in;
+        margin: 0 auto 14px;
+        font-size: 12.5px;
+        color: #4a554f;
+        line-height: 1.45;
+      }
+
+      /* Physical letter sheet: 8.5 × 11 in */
+      .sheet {
+        width: 8.5in;
+        min-height: 11in;
+        height: 11in;
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow:
+          0 1px 0 rgba(0, 0, 0, 0.04),
+          0 18px 40px rgba(30, 40, 35, 0.14);
+        border: 1px solid var(--frame);
+        overflow: hidden;
+        position: relative;
+      }
+
+      .sheet.overflow {
+        height: auto;
+        min-height: 11in;
+      }
+
+      .sheet-inner {
+        /* Proposed print density for full legal desalojo body */
+        padding: 10mm 12mm;
+        font-family: "Times New Roman", Times, serif;
+        font-size: 10.25pt;
+        line-height: 1.45;
+        text-align: justify;
+      }
+
+      .letterhead {
+        display: grid;
+        grid-template-columns: 16mm 1fr;
+        gap: 3mm;
+        align-items: center;
+        margin-bottom: 2.5mm;
+        text-align: left;
+      }
+
+      .letterhead img {
+        width: 16mm;
+        height: 16mm;
+        object-fit: contain;
+        border-radius: 50%;
+        background: #f6f3ec;
+      }
+
+      .site {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 13.5pt;
+        font-weight: 700;
+        margin: 0;
+        line-height: 1.15;
+      }
+
+      .tag {
+        margin-top: 2px;
+        font-size: 8pt;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 12.5pt;
+        text-align: center;
+        margin: 2mm 0 3.5mm;
+        line-height: 1.25;
+        font-weight: 700;
+      }
+
+      p {
+        margin: 0 0 2.2mm;
+      }
+
+      .ref {
+        margin: 0 0 3mm;
+        font-size: 9pt;
+        color: #444;
+        text-align: left;
+      }
+
+      .sign-block {
+        margin-top: 3.5mm;
+        page-break-inside: avoid;
+      }
+
+      .sign {
+        margin-top: 5mm;
+        width: 62mm;
+        text-align: center;
+      }
+
+      .sign-space {
+        height: 11mm;
+        border-bottom: 1px solid #222;
+      }
+
+      .sign-caption {
+        margin-top: 2mm;
+        font-size: 10pt;
+        line-height: 1.3;
+      }
+
+      .closing {
+        text-align: left;
+        margin: 0;
+      }
+
+      .page-mark {
+        position: absolute;
+        right: 8px;
+        bottom: 6px;
+        font:
+          10px/1 system-ui,
+          sans-serif;
+        color: #9aa39c;
+        pointer-events: none;
+      }
+
+      .fit-ok {
+        color: #1f7a4c;
+        font-weight: 700;
+      }
+
+      .fit-warn {
+        color: #a15c12;
+        font-weight: 700;
+      }
+
+      @media print {
+        .demo-bar,
+        .meta,
+        .page-mark {
+          display: none !important;
+        }
+
+        body {
+          background: #fff;
+        }
+
+        .stage {
+          padding: 0;
+        }
+
+        .sheet {
+          box-shadow: none;
+          border: none;
+          width: auto;
+          height: auto;
+          min-height: 0;
+        }
+
+        @page {
+          size: letter;
+          margin: 11mm 13mm;
+        }
+
+        .sheet-inner {
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <div>
+        <strong>Mock desalojo</strong>
+        · modelo legal real · preview carta
+        <span class="chip" id="fit-chip">Midiendo…</span>
+      </div>
+      <div style="opacity: 0.85">
+        Propuesta 1 pág · 10.25pt · lh 1.45 · márgenes 10×12 mm
+      </div>
+    </div>
+
+    <div class="stage">
+      <p class="meta" id="fit-msg">
+        Vista previa del PDF/impresión. La hoja fija mide exactamente una carta;
+        si el texto desborda, el chip avisa.
+      </p>
+
+      <div class="sheet" id="sheet">
+        <div class="sheet-inner" id="letter">
+          <header class="letterhead">
+            <img src="../logo.png" alt="" />
+            <div>
+              <p class="site">Moreta Reyes Residencial</p>
+              <div class="tag">Tu espacio, tu hogar</div>
+            </div>
+          </header>
+
+          <h1>NOTIFICACIÓN FORMAL DE PETICIÓN DE DESALOJO</h1>
+
+          <p>
+            Mariel Moreta<br />
+            Domicilio: Calle Penetración No. 65<br />
+            Teléfono: 8495815572
+          </p>
+
+          <p>
+            <strong>ACTO DE NOTIFICACIÓN</strong><br />
+            Santo Domingo Norte, República Dominicana ·
+            <strong>9 de diciembre de 2026</strong>
+          </p>
+          <p class="ref"><strong>Ref.</strong> NTF-20261209-27F6</p>
+
+          <p>
+            Señor(a): <strong>Frank Encarnación Pérez</strong><br />
+            Domicilio en el inmueble arrendado: Calle Penetración No. 65, Moreta
+            Reyes Residencial, Sección A, Apto 1A
+          </p>
+
+          <p>
+            <strong>Asunto:</strong> Petición de desalojo del inmueble arrendado
+            — Plazo de gracia para mudanza
+          </p>
+
+          <p>Distinguido(a) señor(a):</p>
+
+          <p>
+            Por medio de la presente, quien suscribe, Mariel Moreta, en su
+            calidad de propietaria y arrendadora del inmueble ubicado en Calle
+            Penetración No. 65, Moreta Reyes Residencial, Sección A, Apto 1A,
+            Santo Domingo Norte, República Dominicana, le notifica formalmente
+            la petición de desalojo del referido inmueble, en relación con el
+            Contrato de Alquiler suscrito en fecha
+            <strong>6 de diciembre de 2026</strong>.
+          </p>
+
+          <p>
+            La presente notificación se realiza de conformidad con lo
+            establecido en el Código Civil de la República Dominicana,
+            particularmente los artículos 1736 y siguientes, la Ley No. 4314 de
+            fecha 22 de octubre de 1955, que regula la prestación y el pago de
+            los valores de los alquileres, modificada por la Ley No. 17-88 de
+            fecha 5 de febrero de 1988, y demás disposiciones legales vigentes
+            en materia de inquilinato.
+          </p>
+
+          <p>
+            La fecha del <strong>1 de enero de 2027</strong> se otorga como
+            <strong>PLAZO DE GRACIA Y CORTESÍA</strong>, con el único fin de
+            concederle tiempo suficiente para organizar su mudanza de manera
+            ordenada, sin perjuicio de los derechos de la arrendadora.
+          </p>
+
+          <p>
+            Se le solicita desocupar, desalojar y entregar el inmueble, libre de
+            personas y efectos personales, a más tardar el día
+            <strong>1 de enero de 2027</strong>, en las mismas condiciones en
+            que le fue entregado, salvo el deterioro por uso normal, y con el
+            pago total de las mensualidades adeudadas, servicios y cualquier
+            otra suma pendiente, conforme a la normativa y al contrato
+            aplicable.
+          </p>
+
+          <p>
+            Se le advierte que, de no producirse la entrega voluntaria en el
+            plazo indicado, la arrendadora se verá en la necesidad de iniciar el
+            procedimiento judicial de desalojo por ante el Juzgado de Paz
+            competente, mediante acto de alguacil, conforme a lo establecido en
+            la Ley No. 4314 y el Código de Procedimiento Civil, sin necesidad de
+            ulterior requerimiento.
+          </p>
+
+          <p>
+            La presente comunicación tiene carácter de puesta en mora y
+            requerimiento formal de entrega, a todos los fines legales
+            correspondientes. Se conserva copia de esta notificación para fines
+            de prueba.
+          </p>
+
+          <div class="sign-block">
+            <p>
+              Sin otro particular, reitero mis sentimientos de consideración y
+              estima.
+            </p>
+            <p class="closing">Atentamente,</p>
+            <div class="sign">
+              <div class="sign-space"></div>
+              <div class="sign-caption">
+                Mariel Moreta<br />Arrendador(a) / Propietaria
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="page-mark">1 · letter</div>
+      </div>
+    </div>
+
+    <script>
+      function measureFit() {
+        const sheet = document.getElementById("sheet");
+        const letter = document.getElementById("letter");
+        const chip = document.getElementById("fit-chip");
+        const msg = document.getElementById("fit-msg");
+        const limit = sheet.clientHeight;
+        const used = letter.scrollHeight;
+        const spare = limit - used;
+        const ok = spare >= 0;
+        chip.textContent = ok
+          ? `Cabe en 1 página · sobran ~${Math.round(spare)}px`
+          : `Desborda ~${Math.round(-spare)}px · ajustar tipografía/márgenes`;
+        chip.className = "chip " + (ok ? "fit-ok" : "fit-warn");
+        msg.innerHTML = ok
+          ? `<span class="fit-ok">OK:</span> el contenido cabe en una sola carta 8.5×11 con los estilos de impresión actuales.`
+          : `<span class="fit-warn">Ajuste:</span> el contenido supera la altura de una carta por ~${Math.round(-spare)}px. Convendría bajar 0.5–1pt el cuerpo o el espacio entre párrafos.`;
+      }
+
+      window.addEventListener("load", measureFit);
+      window.addEventListener("resize", measureFit);
+    </script>
+  </body>
+</html>
