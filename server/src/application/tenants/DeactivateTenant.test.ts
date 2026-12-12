@@ -26,6 +26,7 @@ const activeTenant: Tenant = {
   apartment: "1A",
   fullName: "Frank Encarnacion Pérez",
   phone: null,
+  email: null,
   rentAmount: 10000,
   paymentDay: 5,
   rentRecurrence: "monthly",

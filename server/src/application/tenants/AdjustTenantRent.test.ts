@@ -31,6 +31,7 @@ const baseTenant: Tenant = {
   apartment: "3C",
   fullName: "Emily Zamora",
   phone: null,
+  email: null,
   rentAmount: 10000,
   paymentDay: 5,
   rentRecurrence: "monthly",

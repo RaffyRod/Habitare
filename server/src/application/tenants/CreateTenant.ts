@@ -70,6 +70,7 @@ export class CreateTenant {
       apartment: input.apartment.trim().toUpperCase(),
       section: input.section.trim().toUpperCase(),
       phone: input.phone?.trim() || null,
+      email: input.email?.trim().toLowerCase() || null,
     });
     if (this.rentRates) {
       await this.rentRates.create({

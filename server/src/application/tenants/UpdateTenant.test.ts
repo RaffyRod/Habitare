@@ -14,6 +14,7 @@ const base: Tenant = {
   apartment: "1A",
   fullName: "Frank Encarnacion Pérez",
   phone: "8297084228",
+  email: null,
   rentAmount: 10000,
   paymentDay: 5,
   rentRecurrence: "monthly",

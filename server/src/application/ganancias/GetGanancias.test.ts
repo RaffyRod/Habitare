@@ -49,6 +49,7 @@ const tenantA: Tenant = {
   apartment: "1A",
   fullName: "Ana Pérez",
   phone: null,
+  email: null,
   rentAmount: 10_000,
   paymentDay: 5,
   rentRecurrence: "monthly",

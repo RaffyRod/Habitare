@@ -21,6 +21,7 @@ function tenant(
     apartment: "1A",
     fullName: "Test",
     phone: null,
+    email: null,
     rentAmount: 10000,
     rentRecurrence: "monthly",
     billingMonth: null,

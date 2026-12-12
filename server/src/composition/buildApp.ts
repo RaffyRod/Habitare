@@ -27,6 +27,10 @@ import { UpdateMoraStatus } from "../application/notifications/UpdateMoraStatus.
 import { UpdateNotification } from "../application/notifications/UpdateNotification.js";
 import { GetMoraPercent } from "../application/settings/GetMoraPercent.js";
 import { UpdateMoraPercent } from "../application/settings/UpdateMoraPercent.js";
+import { GetMailSettings } from "../application/settings/GetMailSettings.js";
+import { UpdateMailSettings } from "../application/settings/UpdateMailSettings.js";
+import { RunPaymentEmailJobs } from "../application/mail/RunPaymentEmailJobs.js";
+import { PostgresEmailDispatchRepository } from "../infrastructure/db/PostgresEmailDispatchRepository.js";
 import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -92,7 +96,14 @@ export async function buildApp(env: Env) {
   const gananciasSnapshotRepo = new PostgresGananciasSnapshotRepository(db);
   const unitRepo = new PostgresUnitRepository(db);
   const userPermissionRepo = new PostgresUserPermissionRepository(db);
+  const emailDispatchRepo = new PostgresEmailDispatchRepository(db);
   const passwords = new Argon2PasswordHasher();
+  const runPaymentEmailJobs = new RunPaymentEmailJobs(
+    db,
+    tenantRepo,
+    receiptRepo,
+    emailDispatchRepo,
+  );
 
   // Temporary token signer until Fastify JWT is registered; replaced below.
   const deferred: { sign: (p: unknown) => Promise<string> } = {
@@ -177,6 +188,14 @@ export async function buildApp(env: Env) {
       passwords,
       auditRepo,
     ),
+    getMailSettings: new GetMailSettings(db),
+    updateMailSettings: new UpdateMailSettings(
+      db,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
+    runPaymentEmailJobs,
     listUsers: new ListUsers(userRepo),
     createUser: new CreateUser(
       userRepo,
@@ -309,6 +328,7 @@ export async function buildApp(env: Env) {
   return {
     app,
     client,
+    runPaymentEmailJobs,
     async close() {
       await app.close();
       await client.end();

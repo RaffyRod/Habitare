@@ -42,6 +42,9 @@ import type { UpdateMoraStatus } from "../application/notifications/UpdateMoraSt
 import type { UpdateNotification } from "../application/notifications/UpdateNotification.js";
 import type { GetMoraPercent } from "../application/settings/GetMoraPercent.js";
 import type { UpdateMoraPercent } from "../application/settings/UpdateMoraPercent.js";
+import type { GetMailSettings } from "../application/settings/GetMailSettings.js";
+import type { UpdateMailSettings } from "../application/settings/UpdateMailSettings.js";
+import type { RunPaymentEmailJobs } from "../application/mail/RunPaymentEmailJobs.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -89,6 +92,7 @@ import {
   createMaintenanceBodySchema,
   createNotificationBodySchema,
   updateMoraPercentBodySchema,
+  updateMailSettingsBodySchema,
   updateMoraStatusBodySchema,
   createReceiptBodySchema,
   adjustTenantRentBodySchema,
@@ -140,6 +144,9 @@ export type AppServices = {
   updateMoraStatus: UpdateMoraStatus;
   getMoraPercent: GetMoraPercent;
   updateMoraPercent: UpdateMoraPercent;
+  getMailSettings: GetMailSettings;
+  updateMailSettings: UpdateMailSettings;
+  runPaymentEmailJobs: RunPaymentEmailJobs;
   getNotification: GetNotification;
   listNotifications: ListNotifications;
   listUsers: ListUsers;
@@ -778,6 +785,41 @@ export async function createServer(
       return { moraPercent };
     },
   );
+
+  app.get("/api/settings/mail", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "pages.config");
+    return services.getMailSettings.execute();
+  });
+
+  app.put("/api/settings/mail", { preHandler: auth }, async (request) => {
+    if (request.user.role !== "admin" && request.user.role !== "super_admin") {
+      throw new ForbiddenError(
+        "Solo admin o superadmin puede configurar el correo",
+      );
+    }
+    assertHasPermission(holder(request), "pages.config");
+    const body = updateMailSettingsBodySchema.parse(request.body);
+    return services.updateMailSettings.execute({
+      adminEmail: body.adminEmail,
+      gmailAppPassword: body.gmailAppPassword,
+      emailRemindersEnabled: body.emailRemindersEnabled,
+      adminPassword: body.adminPassword,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+  });
+
+  app.post("/api/settings/mail/run", { preHandler: auth }, async (request) => {
+    if (request.user.role !== "admin" && request.user.role !== "super_admin") {
+      throw new ForbiddenError(
+        "Solo admin o superadmin puede disparar el envío",
+      );
+    }
+    assertHasPermission(holder(request), "pages.config");
+    const result = await services.runPaymentEmailJobs.execute();
+    return result;
+  });
 
   app.patch(
     "/api/notifications/:id/mora-status",

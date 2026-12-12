@@ -27,6 +27,14 @@ const tenantBodyObjectSchema = z.object({
   apartment: z.string().min(1).max(16),
   fullName: z.string().min(1).max(200),
   phone: z.string().max(40).nullable().optional(),
+  email: z
+    .union([
+      z.string().email({ message: "Correo del inquilino inválido" }).max(255),
+      z.literal(""),
+      z.null(),
+    ])
+    .optional()
+    .transform((v) => (v == null || v === "" ? null : v)),
   rentAmount: z
     .number({ invalid_type_error: "Monto de renta inválido" })
     .nonnegative({ message: "El monto de renta no puede ser negativo" }),
@@ -220,6 +228,23 @@ export const updateMoraPercentBodySchema = z.object({
     .number({ invalid_type_error: "Porcentaje de mora inválido" })
     .min(0, { message: "El % de mora debe estar entre 0 y 100" })
     .max(100, { message: "El % de mora debe estar entre 0 y 100" }),
+  adminPassword: z
+    .string()
+    .min(1, { message: "Contraseña obligatoria" })
+    .max(128),
+});
+
+export const updateMailSettingsBodySchema = z.object({
+  adminEmail: z
+    .union([
+      z.string().email({ message: "Gmail inválido" }).max(255),
+      z.literal(""),
+      z.null(),
+    ])
+    .optional()
+    .transform((v) => (v == null || v === "" ? null : v)),
+  gmailAppPassword: z.string().max(128).nullable().optional(),
+  emailRemindersEnabled: z.boolean().optional(),
   adminPassword: z
     .string()
     .min(1, { message: "Contraseña obligatoria" })

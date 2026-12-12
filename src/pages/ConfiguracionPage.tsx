@@ -124,6 +124,12 @@ export function ConfiguracionPage() {
   const [reminderStartHour, setReminderStartHour] = useState(() =>
     loadReminderStartHour(),
   );
+  const [adminGmail, setAdminGmail] = useState("");
+  const [gmailAppPassword, setGmailAppPassword] = useState("");
+  const [emailRemindersOn, setEmailRemindersOn] = useState(true);
+  const [gmailConfigured, setGmailConfigured] = useState(false);
+  const [mailAdminPassword, setMailAdminPassword] = useState("");
+  const [mailBusy, setMailBusy] = useState(false);
   const [billingMode, setBillingMode] = useState<BillingCollectionMode>(() =>
     loadBillingCollectionMode(),
   );
@@ -173,6 +179,86 @@ export function ConfiguracionPage() {
         setHabitareDir(paths.habitareDir ?? null);
       });
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    void apiRequest<{
+      adminEmail: string | null;
+      emailRemindersEnabled: boolean;
+      gmailConfigured: boolean;
+    }>("/api/settings/mail", { token }).then((data) => {
+      if (cancelled) return;
+      setAdminGmail(data.adminEmail ?? "");
+      setEmailRemindersOn(data.emailRemindersEnabled);
+      setGmailConfigured(data.gmailConfigured);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  async function saveMailSettings() {
+    if (!token) {
+      toast.error(t("common.sessionUnavailable"));
+      return;
+    }
+    if (!mailAdminPassword.trim()) {
+      toast.error(t("config.gmailPasswordConfirm"));
+      return;
+    }
+    setMailBusy(true);
+    const body: {
+      adminEmail: string | null;
+      emailRemindersEnabled: boolean;
+      adminPassword: string;
+      gmailAppPassword?: string;
+    } = {
+      adminEmail: adminGmail.trim() || null,
+      emailRemindersEnabled: emailRemindersOn,
+      adminPassword: mailAdminPassword,
+    };
+    if (gmailAppPassword.trim()) {
+      body.gmailAppPassword = gmailAppPassword.trim();
+    }
+    await apiRequest<{
+      adminEmail: string | null;
+      emailRemindersEnabled: boolean;
+      gmailConfigured: boolean;
+    }>("/api/settings/mail", { method: "PUT", token, body })
+      .then((data) => {
+        setAdminGmail(data.adminEmail ?? "");
+        setEmailRemindersOn(data.emailRemindersEnabled);
+        setGmailConfigured(data.gmailConfigured);
+        setGmailAppPassword("");
+        setMailAdminPassword("");
+        toast.success(t("config.gmailSaved"));
+      })
+      .finally(() => setMailBusy(false));
+  }
+
+  async function runMailJobsNow() {
+    if (!token) {
+      toast.error(t("common.sessionUnavailable"));
+      return;
+    }
+    setMailBusy(true);
+    await apiRequest<{
+      sent: number;
+      failed: number;
+      skipped: number;
+    }>("/api/settings/mail/run", { method: "POST", token })
+      .then((result) => {
+        toast.success(
+          t("config.gmailRunDone", {
+            sent: result.sent,
+            failed: result.failed,
+            skipped: result.skipped,
+          }),
+        );
+      })
+      .finally(() => setMailBusy(false));
+  }
 
   function persistBackupSettings(next: BackupSettings) {
     setBackupSettings(next);
@@ -923,9 +1009,59 @@ export function ConfiguracionPage() {
               <input
                 type="email"
                 className={inputClassName()}
-                defaultValue="admin@moretareyes.com"
+                value={adminGmail}
+                onChange={(e) => setAdminGmail(e.target.value)}
+                autoComplete="username"
               />
             </Field>
+            <Field
+              label={t("config.gmailAppPassword")}
+              hint={t("config.gmailAppPasswordHint")}
+            >
+              <input
+                type="password"
+                className={inputClassName()}
+                value={gmailAppPassword}
+                onChange={(e) => setGmailAppPassword(e.target.value)}
+                autoComplete="new-password"
+                placeholder={
+                  gmailConfigured
+                    ? t("config.gmailConfigured")
+                    : t("config.gmailNotConfigured")
+                }
+              />
+            </Field>
+            <ToggleRow
+              title={t("config.emailRemindersTitle")}
+              hint={t("config.emailRemindersHint")}
+              on={emailRemindersOn}
+              onToggle={() => setEmailRemindersOn((v) => !v)}
+            />
+            <Field label={t("config.gmailPasswordConfirm")}>
+              <input
+                type="password"
+                className={inputClassName()}
+                value={mailAdminPassword}
+                onChange={(e) => setMailAdminPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <BtnPrimary
+                type="button"
+                disabled={mailBusy}
+                onClick={() => void saveMailSettings()}
+              >
+                {t("config.gmailSave")}
+              </BtnPrimary>
+              <BtnGhost
+                type="button"
+                disabled={mailBusy || !gmailConfigured}
+                onClick={() => void runMailJobsNow()}
+              >
+                {t("config.gmailRunNow")}
+              </BtnGhost>
+            </div>
             <ToggleRow
               title={t("config.reminderTitle")}
               hint={t("config.reminderHint")}

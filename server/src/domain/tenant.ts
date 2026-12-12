@@ -7,6 +7,7 @@ export type Tenant = {
   apartment: string;
   fullName: string;
   phone: string | null;
+  email: string | null;
   rentAmount: number;
   paymentDay: number;
   /** monthly (default) or annual. */
@@ -28,6 +29,7 @@ export type CreateTenantInput = {
   apartment: string;
   fullName: string;
   phone?: string | null;
+  email?: string | null;
   rentAmount: number;
   paymentDay: number;
   rentRecurrence?: RentRecurrence;

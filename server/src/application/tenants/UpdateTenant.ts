@@ -100,6 +100,9 @@ export class UpdateTenant {
       ...(input.phone !== undefined
         ? { phone: input.phone?.trim() || null }
         : {}),
+      ...(input.email !== undefined
+        ? { email: input.email?.trim().toLowerCase() || null }
+        : {}),
       ...(input.paymentDay !== undefined
         ? { paymentDay: input.paymentDay }
         : {}),

@@ -15,6 +15,7 @@ function toTenant(row: typeof tenants.$inferSelect): Tenant {
     apartment: row.apartment,
     fullName: row.fullName,
     phone: row.phone,
+    email: row.email ?? null,
     rentAmount: Number(row.rentAmount),
     paymentDay: row.paymentDay,
     rentRecurrence: row.rentRecurrence === "annual" ? "annual" : "monthly",
@@ -82,6 +83,7 @@ export class PostgresTenantRepository implements TenantRepository {
         apartment: input.apartment,
         fullName: input.fullName,
         phone: input.phone ?? null,
+        email: input.email ?? null,
         rentAmount: String(input.rentAmount),
         paymentDay: input.paymentDay,
         rentRecurrence,
@@ -123,6 +125,7 @@ export class PostgresTenantRepository implements TenantRepository {
           : {}),
         ...(input.fullName !== undefined ? { fullName: input.fullName } : {}),
         ...(input.phone !== undefined ? { phone: input.phone } : {}),
+        ...(input.email !== undefined ? { email: input.email } : {}),
         ...(input.rentAmount !== undefined
           ? { rentAmount: String(input.rentAmount) }
           : {}),

@@ -265,6 +265,11 @@ export const appSettings = pgTable("app_settings", {
     .notNull()
     .default("Moreta Reyes"),
   adminEmail: varchar("admin_email", { length: 255 }),
+  /** Gmail app password for SMTP (local install; never returned in full). */
+  gmailAppPassword: text("gmail_app_password"),
+  emailRemindersEnabled: boolean("email_reminders_enabled")
+    .notNull()
+    .default(true),
   landlordName: varchar("landlord_name", { length: 160 }),
   landlordId: varchar("landlord_id", { length: 64 }),
   landlordPhone: varchar("landlord_phone", { length: 40 }),
@@ -311,6 +316,7 @@ export const tenants = pgTable("tenants", {
   apartment: varchar("apartment", { length: 16 }).notNull(),
   fullName: varchar("full_name", { length: 200 }).notNull(),
   phone: varchar("phone", { length: 40 }),
+  email: varchar("email", { length: 255 }),
   rentAmount: numeric("rent_amount", { precision: 12, scale: 2 })
     .notNull()
     .default("0"),
@@ -330,6 +336,30 @@ export const tenants = pgTable("tenants", {
     .notNull()
     .defaultNow(),
 });
+
+/** Idempotent outbound mail log (reminder / mora), one per tenant+kind+period. */
+export const emailDispatches = pgTable(
+  "email_dispatches",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 32 }).notNull(),
+    periodYear: integer("period_year").notNull(),
+    periodMonth: integer("period_month").notNull(),
+    toEmail: varchar("to_email", { length: 255 }).notNull(),
+    subject: varchar("subject", { length: 240 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("sent"),
+    errorMessage: text("error_message"),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("email_dispatches_tenant_kind_period_sent_uidx")
+      .on(table.tenantId, table.kind, table.periodYear, table.periodMonth)
+      .where(sql`${table.status} = 'sent'`),
+  ],
+);
 
 /** Versioned rent amounts: past cobros keep prior rates after an adjustment. */
 export const tenantRentRates = pgTable(

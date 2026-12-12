@@ -47,6 +47,7 @@ type TenantForm = {
   apartment: string;
   fullName: string;
   phone: string;
+  email: string;
   rentAmount: string;
   paymentDay: string;
   rentRecurrence: RentRecurrence;
@@ -60,6 +61,7 @@ const emptyForm = (): TenantForm => ({
   apartment: "",
   fullName: "",
   phone: "",
+  email: "",
   rentAmount: "0",
   paymentDay: "5",
   rentRecurrence: "monthly",
@@ -74,6 +76,7 @@ function fromTenant(t: TenantDto): TenantForm {
     apartment: t.apartment,
     fullName: t.fullName,
     phone: t.phone ?? "",
+    email: t.email ?? "",
     rentAmount: String(t.rentAmount),
     paymentDay: String(t.paymentDay),
     rentRecurrence: parseRentRecurrence(t.rentRecurrence),
@@ -112,6 +115,7 @@ export function InquilinosPage() {
     | "apt"
     | "name"
     | "phone"
+    | "email"
     | "amount"
     | "payDay"
     | "expiry"
@@ -218,7 +222,8 @@ export function InquilinosPage() {
       return (
         t.fullName.toLowerCase().includes(q) ||
         t.apartment.toLowerCase().includes(q) ||
-        (t.phone ?? "").includes(q)
+        (t.phone ?? "").includes(q) ||
+        (t.email ?? "").toLowerCase().includes(q)
       );
     });
 
@@ -231,6 +236,8 @@ export function InquilinosPage() {
         cmp = a.fullName.localeCompare(b.fullName, "es");
       } else if (sortKey === "phone") {
         cmp = (a.phone ?? "").localeCompare(b.phone ?? "", "es");
+      } else if (sortKey === "email") {
+        cmp = (a.email ?? "").localeCompare(b.email ?? "", "es");
       } else if (sortKey === "amount") {
         cmp = a.rentAmount - b.rentAmount;
       } else if (sortKey === "payDay") {
@@ -328,6 +335,7 @@ export function InquilinosPage() {
       apartment: form.apartment,
       fullName: form.fullName,
       phone: form.phone || null,
+      email: form.email.trim() || null,
       paymentDay: Number(form.paymentDay),
       rentRecurrence,
       billingMonth:
@@ -573,6 +581,7 @@ export function InquilinosPage() {
                       ["apt", t("pages.tenants.colApt"), "left"],
                       ["name", t("pages.tenants.colName"), "left"],
                       ["phone", t("pages.tenants.colPhone"), "left"],
+                      ["email", t("pages.tenants.colEmail"), "left"],
                       ["amount", t("pages.tenants.colRent"), "left"],
                       ["payDay", t("pages.tenants.colPayDay"), "left"],
                       ["expiry", t("pages.tenants.colExpiry"), "left"],
@@ -622,6 +631,9 @@ export function InquilinosPage() {
                     </td>
                     <td className="px-3 py-3 text-left tabular-nums">
                       {tenant.phone ?? "—"}
+                    </td>
+                    <td className="px-3 py-3 text-left">
+                      {tenant.email ?? "—"}
                     </td>
                     <td className="px-3 py-3 text-left font-semibold tabular-nums">
                       {tenant.rentAmount.toLocaleString("es-DO")}
@@ -1325,6 +1337,22 @@ export function InquilinosPage() {
                 onChange={(e) =>
                   setForm((p) => ({ ...p, phone: e.target.value }))
                 }
+              />
+            </Field>
+            <Field
+              label={t("pages.tenants.colEmail")}
+              htmlFor="t-email"
+              hint={t("pages.tenants.emailHint")}
+            >
+              <input
+                id="t-email"
+                type="email"
+                className={inputClassName()}
+                value={form.email}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, email: e.target.value }))
+                }
+                autoComplete="email"
               />
             </Field>
           </FormSection>

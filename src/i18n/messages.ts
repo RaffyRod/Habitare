@@ -281,7 +281,21 @@ const es = {
   "config.gmailTitle": "Gmail, recordatorios y carpeta",
   "config.gmailLabel": "Gmail del admin",
   "config.gmailHint":
-    "Backup semanal + recordatorios de cobro desde {time} · día {min}–{max}",
+    "Desde este Gmail se envían recordatorios (5 días antes) y avisos de mora · tray desde {time} · día {min}–{max}",
+  "config.gmailAppPassword": "Contraseña de aplicación",
+  "config.gmailAppPasswordHint":
+    "Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones. Déjala vacía para no cambiarla.",
+  "config.gmailConfigured": "SMTP listo",
+  "config.gmailNotConfigured": "Falta contraseña de aplicación",
+  "config.emailRemindersTitle": "Correos a inquilinos",
+  "config.emailRemindersHint":
+    "Recordatorio 5 días antes del vencimiento + aviso de mora a los 5+ días de atraso",
+  "config.gmailSave": "Guardar correo",
+  "config.gmailRunNow": "Enviar pendientes ahora",
+  "config.gmailPasswordConfirm": "Confirmar con tu contraseña",
+  "config.gmailSaved": "Correo Gmail actualizado",
+  "config.gmailRunDone":
+    "Envío: {sent} ok · {failed} fallidos · {skipped} ya enviados",
   "config.reminderTitle": "Recordatorio de cobro",
   "config.reminderHint":
     "Tray en app cada 2 h desde la hora de inicio + sonido leve; Luego deja elegir hora",
@@ -903,6 +917,9 @@ const es = {
   "pages.tenants.colApt": "Apt",
   "pages.tenants.colName": "Nombre",
   "pages.tenants.colPhone": "Teléfono",
+  "pages.tenants.colEmail": "Correo",
+  "pages.tenants.emailHint":
+    "Para recordatorios 5 días antes del pago y avisos de mora",
   "pages.tenants.colRent": "Monto alquiler (RD$)",
   "pages.tenants.colPayDay": "Día pago",
   "pages.tenants.colExpiry": "Vence",
@@ -1764,7 +1781,21 @@ const en: Record<MessageKey, string> = {
   "config.gmailTitle": "Gmail, reminders and folder",
   "config.gmailLabel": "Admin Gmail",
   "config.gmailHint":
-    "Weekly backup + collection reminders from {time} · day {min}–{max}",
+    "This Gmail sends due reminders (5 days before) and late notices · tray from {time} · day {min}–{max}",
+  "config.gmailAppPassword": "App password",
+  "config.gmailAppPasswordHint":
+    "Google → Security → 2-Step Verification → App passwords. Leave blank to keep the current one.",
+  "config.gmailConfigured": "SMTP ready",
+  "config.gmailNotConfigured": "App password missing",
+  "config.emailRemindersTitle": "Emails to tenants",
+  "config.emailRemindersHint":
+    "Reminder 5 days before due + late-fee notice after 5+ days overdue",
+  "config.gmailSave": "Save mail settings",
+  "config.gmailRunNow": "Send pending now",
+  "config.gmailPasswordConfirm": "Confirm with your password",
+  "config.gmailSaved": "Gmail settings updated",
+  "config.gmailRunDone":
+    "Send: {sent} ok · {failed} failed · {skipped} already sent",
   "config.reminderTitle": "Collection reminder",
   "config.reminderHint":
     "In-app tray every 2 h from the start hour + soft sound; Later lets you pick a time",
@@ -2379,6 +2410,9 @@ const en: Record<MessageKey, string> = {
   "pages.tenants.colApt": "Apt",
   "pages.tenants.colName": "Name",
   "pages.tenants.colPhone": "Phone",
+  "pages.tenants.colEmail": "Email",
+  "pages.tenants.emailHint":
+    "For reminders 5 days before due date and late-fee notices",
   "pages.tenants.colRent": "Rent amount (RD$)",
   "pages.tenants.colPayDay": "Pay day",
   "pages.tenants.colExpiry": "Expires",
