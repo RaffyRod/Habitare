@@ -330,7 +330,13 @@ export async function buildApp(env: Env) {
       passwords,
       auditRepo,
     ),
-    importTenants: new ImportTenants(tenantRepo, unitRepo, auditRepo),
+    importTenants: new ImportTenants(
+      tenantRepo,
+      unitRepo,
+      auditRepo,
+      tenantRentRateRepo,
+      afterMoneyMove,
+    ),
     exportDatabaseBackup: new ExportDatabaseBackup(
       db,
       auditRepo,

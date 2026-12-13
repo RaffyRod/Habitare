@@ -66,4 +66,13 @@ describe("pickSessionUser", () => {
     );
     expect(session.role).toBe("admin");
   });
+
+  it("never demotes the restoring admin to operator", () => {
+    const session = pickSessionUser(
+      [{ id: "1", username: "mariel", role: "operator" }],
+      "mariel",
+      "admin",
+    );
+    expect(session.role).toBe("admin");
+  });
 });

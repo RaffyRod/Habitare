@@ -50,4 +50,11 @@ describe("ExpedienteFileStore", () => {
     store.clearAll();
     expect(store.read("t1/doc__a.pdf")).toBeNull();
   });
+
+  it("rejects oversize restore writes", () => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "habitare-exp-"));
+    const store = new ExpedienteFileStore(root);
+    const huge = Buffer.alloc(ExpedienteFileStore.maxBytes + 1, 1);
+    expect(store.writeAtRelativePath("t1/doc__big.pdf", huge)).toBe(false);
+  });
 });

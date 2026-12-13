@@ -2,6 +2,13 @@ import type { PermissionKey } from "./permissionCatalog.js";
 
 export type UserRole = "super_admin" | "admin" | "subadmin" | "operator";
 
+const ROLE_RANK: Record<UserRole, number> = {
+  operator: 0,
+  subadmin: 1,
+  admin: 2,
+  super_admin: 3,
+};
+
 /** Full app access (bypasses page grants). */
 export function isPrivilegedAdmin(role: UserRole | null | undefined): boolean {
   return role === "super_admin" || role === "admin";
@@ -9,6 +16,20 @@ export function isPrivilegedAdmin(role: UserRole | null | undefined): boolean {
 
 export function isSuperAdmin(role: UserRole | null | undefined): boolean {
   return role === "super_admin";
+}
+
+/** Higher privilege wins (used to avoid restore demoting the actor). */
+export function maxUserRole(a: UserRole, b: UserRole): UserRole {
+  return ROLE_RANK[a] >= ROLE_RANK[b] ? a : b;
+}
+
+export function isUserRole(value: unknown): value is UserRole {
+  return (
+    value === "super_admin" ||
+    value === "admin" ||
+    value === "subadmin" ||
+    value === "operator"
+  );
 }
 
 export type User = {

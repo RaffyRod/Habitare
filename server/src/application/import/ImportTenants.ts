@@ -1,8 +1,14 @@
 import type { AuditLogRepository } from "../../domain/audit.js";
+import { ValidationError } from "../../domain/errors.js";
 import type { TenantRepository } from "../../domain/tenant.js";
+import type { TenantRentRateRepository } from "../../domain/tenantRentRate.js";
 import type { UnitRepository } from "../../domain/unit.js";
 import type { UserRole } from "../../domain/user.js";
-import { ValidationError } from "../../domain/errors.js";
+import {
+  earliestPeriodFromIsoDates,
+  notifyMoneyMoveRange,
+  type AfterMoneyMove,
+} from "../ganancias/afterMoneyMove.js";
 import { syncUnitOccupancyNotes } from "../units/syncUnitOccupancyNotes.js";
 import {
   parseTenantImportFile,
@@ -26,11 +32,22 @@ export type ImportTenantsResult = {
   errors: { row: number; message: string }[];
 };
 
+function todayIso(): string {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Bulk tenant create/update from CSV/XLSX.
+ * Rent changes go through versioned rates (same invariant as AdjustTenantRent).
+ */
 export class ImportTenants {
   constructor(
     private readonly tenants: TenantRepository,
     private readonly units: UnitRepository,
     private readonly audit: AuditLogRepository,
+    private readonly rentRates?: TenantRentRateRepository | null,
+    private readonly afterMoneyMove?: AfterMoneyMove | null,
   ) {}
 
   async execute(input: ImportTenantsInput): Promise<ImportTenantsResult> {
@@ -56,6 +73,7 @@ export class ImportTenants {
     let updated = 0;
     let unitsCreated = 0;
     const errors: ImportTenantsResult["errors"] = [];
+    const rentTouchIsos: string[] = [];
 
     for (const row of rows) {
       try {
@@ -67,18 +85,27 @@ export class ImportTenants {
           row.apartment,
         );
         if (existing) {
+          const rentChanged = row.rentAmount !== existing.rentAmount;
+          if (rentChanged && this.rentRates) {
+            await this.applyRentChange(existing.id, existing, row.rentAmount);
+            rentTouchIsos.push(
+              existing.rentStartsOn ??
+                existing.createdAt.toISOString().slice(0, 10),
+              todayIso(),
+            );
+          }
           await this.tenants.update(existing.id, {
             section: row.section,
             apartment: row.apartment,
             fullName: row.fullName,
             phone: row.phone,
-            rentAmount: row.rentAmount,
+            ...(rentChanged ? { rentAmount: row.rentAmount } : {}),
             paymentDay: row.paymentDay,
             contractExpiresOn: row.contractExpiresOn,
           });
           updated += 1;
         } else {
-          await this.tenants.create({
+          const createdTenant = await this.tenants.create({
             section: row.section,
             apartment: row.apartment,
             fullName: row.fullName,
@@ -87,6 +114,18 @@ export class ImportTenants {
             paymentDay: row.paymentDay,
             contractExpiresOn: row.contractExpiresOn,
           });
+          if (this.rentRates) {
+            const effectiveFrom =
+              createdTenant.rentStartsOn ??
+              createdTenant.createdAt.toISOString().slice(0, 10);
+            await this.rentRates.create({
+              tenantId: createdTenant.id,
+              amount: createdTenant.rentAmount,
+              effectiveFrom,
+              createdByUserId: null,
+            });
+            rentTouchIsos.push(effectiveFrom);
+          }
           created += 1;
         }
         await syncUnitOccupancyNotes(
@@ -119,6 +158,11 @@ export class ImportTenants {
       },
     });
 
+    if (rentTouchIsos.length > 0) {
+      const start = earliestPeriodFromIsoDates(rentTouchIsos);
+      await notifyMoneyMoveRange(this.afterMoneyMove, start.year, start.month);
+    }
+
     return {
       created,
       updated,
@@ -126,6 +170,47 @@ export class ImportTenants {
       total: rows.length,
       errors,
     };
+  }
+
+  /**
+   * Seed prior rate when missing, then append a new rate from today when possible.
+   */
+  private async applyRentChange(
+    tenantId: string,
+    existing: {
+      rentAmount: number;
+      rentStartsOn: string | null;
+      createdAt: Date;
+    },
+    newAmount: number,
+  ): Promise<void> {
+    if (!this.rentRates) return;
+    const occupancyStart =
+      existing.rentStartsOn ?? existing.createdAt.toISOString().slice(0, 10);
+    const rates = await this.rentRates.listByTenantId(tenantId);
+    if (rates.length === 0) {
+      await this.rentRates.create({
+        tenantId,
+        amount: existing.rentAmount,
+        effectiveFrom: occupancyStart,
+        createdByUserId: null,
+      });
+    }
+    const latestFrom = (
+      rates.length === 0 ? [occupancyStart] : rates.map((r) => r.effectiveFrom)
+    ).reduce((max, d) => (d > max ? d : max), occupancyStart);
+    const effectiveFrom = todayIso();
+    if (effectiveFrom <= latestFrom) {
+      // Same-day re-import: keep a single rate row for today by skipping insert;
+      // tenant.rentAmount still updates for Contabilidad fallback.
+      return;
+    }
+    await this.rentRates.create({
+      tenantId,
+      amount: newAmount,
+      effectiveFrom,
+      createdByUserId: null,
+    });
   }
 
   private async ensureUnit(row: ParsedImportRow): Promise<boolean> {

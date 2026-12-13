@@ -99,9 +99,10 @@ export class ExpedienteFileStore {
 
   /**
    * Writes raw bytes at an existing relative path (backup restore).
-   * Creates parent directories as needed.
+   * Creates parent directories as needed. Rejects oversize payloads.
    */
   writeAtRelativePath(relativePath: string, data: Buffer): boolean {
+    if (data.length > MAX_BYTES) return false;
     const fullPath = this.resolveSafe(relativePath);
     if (!fullPath) return false;
     fs.mkdirSync(path.dirname(fullPath), { recursive: true });

@@ -1,7 +1,12 @@
 import { sql } from "drizzle-orm";
 import type { AuditLogRepository } from "../../domain/audit.js";
 import { ValidationError } from "../../domain/errors.js";
-import { isSuperAdmin, type UserRole } from "../../domain/user.js";
+import {
+  isSuperAdmin,
+  isUserRole,
+  maxUserRole,
+  type UserRole,
+} from "../../domain/user.js";
 import type { Db } from "../../infrastructure/db/client.js";
 import {
   appSettings,
@@ -139,7 +144,8 @@ function sanitizeUserRolesForActor(
 }
 
 /**
- * Session after restore must match the actor username (no identity swap).
+ * Session after restore must match the actor username (no identity swap)
+ * and must not demote the actor below their pre-restore role.
  */
 export function pickSessionUser(
   userRows: Record<string, unknown>[],
@@ -160,23 +166,17 @@ export function pickSessionUser(
       `Backup sin el usuario «${actorUsername}»: no se puede restaurar sin conservar tu sesión`,
     );
   }
-  let role = chosen.role;
-  if (
-    role !== "admin" &&
-    role !== "subadmin" &&
-    role !== "super_admin" &&
-    role !== "operator"
-  ) {
-    role = "admin";
-  }
-  // Never elevate the restoring actor above their pre-restore role.
+  let role: UserRole = isUserRole(chosen.role) ? chosen.role : "admin";
+  // Never invent super_admin for a non-super restorer.
   if (role === "super_admin" && !isSuperAdmin(actorRole)) {
     role = "admin";
   }
+  // Never demote the restoring actor (admin→operator self-lockout).
+  role = maxUserRole(role, actorRole);
   return {
     id: chosen.id,
     username: chosen.username,
-    role: role as UserRole,
+    role,
   };
 }
 
@@ -274,10 +274,21 @@ export class RestoreDatabaseBackup {
       input.actorUsername,
       input.actorRole,
     );
+    // Persist the preserved role so JWT remint + later logins match.
+    sanitized.users = sanitized.users.map((row) =>
+      row.id === sessionUser.id ? { ...row, role: sessionUser.role } : row,
+    );
 
+    const allowedPaths = new Set(
+      sanitized.tenantDocuments
+        .map((row) =>
+          typeof row.relativePath === "string" ? row.relativePath : null,
+        )
+        .filter((p): p is string => Boolean(p)),
+    );
     const expedienteFiles = asExpedienteFiles(
       (payload as { expedienteFiles?: unknown }).expedienteFiles,
-    );
+    ).filter((file) => allowedPaths.has(file.relativePath));
 
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`

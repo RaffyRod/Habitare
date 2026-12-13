@@ -1760,10 +1760,8 @@ export async function createServer(
           const store = services.expedienteFileStore;
           if (!store) return;
           for (const file of files) {
-            store.writeAtRelativePath(
-              file.relativePath,
-              Buffer.from(file.contentBase64, "base64"),
-            );
+            const data = Buffer.from(file.contentBase64, "base64");
+            store.writeAtRelativePath(file.relativePath, data);
           }
         },
       });
