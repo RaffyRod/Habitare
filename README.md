@@ -28,24 +28,26 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 
 ## ✨ Qué puedes hacer
 
-| Área                  | Para qué sirve                                                                |
-| --------------------- | ----------------------------------------------------------------------------- |
-| 📊 **Dashboard**      | Resumen + periodo por mes (datos reales de recibos); contraste light/dark     |
-| 👥 **Inquilinos**     | Alta, edición, baja e importación CSV/Excel                                   |
-| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                 |
-| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                      |
-| ✉️ **Notificaciones** | Aumento, desalojo o **mora** + PDF + historial                                |
-| 🚨 **Cola de mora**   | Elegibles automáticos (≥5 días), % configurable, emitir / cobrar / desestimar |
-| 🔔 **Aviso de cobro** | Tray el día de pago (hora de inicio configurable; cada 2 h; Luego = hora)     |
-| 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)              |
-| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad + **export CSV**                  |
-| 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                   |
-| 💰 **Contabilidad**   | Neto vs egresos, alquiler pendiente vs déficit, **export CSV** (admin)        |
-| 👷 **Empleados**      | **Manejo de empleados**: nómina, horario, vacaciones (admin · menú cuenta)    |
-| 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                     |
-| 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)         |
-| ⚙️ **Configuración**  | Logo, branding, backup/restore, tema, **idioma** (ES/EN) y mes de cobro       |
-| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                            |
+| Área                  | Para qué sirve                                                                   |
+| --------------------- | -------------------------------------------------------------------------------- |
+| 📊 **Dashboard**      | Resumen + periodo por mes (datos reales de recibos); contraste light/dark        |
+| 👥 **Inquilinos**     | Alta, edición, baja, **ajuste de alquiler** con vigencia e importación CSV/Excel |
+| 📁 **Expediente**     | Documentos del inquilino (PDF/imagen) + vencimiento de contrato en UI            |
+| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                    |
+| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                         |
+| ✉️ **Notificaciones** | Aumento, desalojo, **personalizada** o **mora** + PDF + historial                |
+| 🚨 **Cola de mora**   | Anidada en Notificaciones; elegibles (≥5 días); emitir / cobrar / desestimar     |
+| 📧 **Correo**         | Recordatorios y mora por Gmail (configuración + envíos programados)              |
+| 🔔 **Aviso de cobro** | Tray el día de pago (hora de inicio configurable; cada 2 h; Luego = hora)        |
+| 🗂️ **Historial**      | Recibos y notificaciones; el admin puede editar (con contraseña)                 |
+| 💵 **Pagos**          | Seguimiento de pagos por inquilino o unidad + **export CSV**                     |
+| 🔧 **Inversión**      | Mantenimientos (tablero) + **gastos legales** por inquilino                      |
+| 💰 **Contabilidad**   | Neto vs egresos, alquiler pendiente vs déficit, **export CSV** (admin)           |
+| 👷 **Empleados**      | **Manejo de empleados**: nómina, horario, vacaciones (admin · menú cuenta)       |
+| 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                        |
+| 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)            |
+| ⚙️ **Configuración**  | Logo, branding, backup/restore, mail, tema, **idioma** (ES/EN) y mes de cobro    |
+| 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                               |
 
 ---
 
@@ -79,10 +81,11 @@ Solo **admin** (menú del avatar → **Contabilidad**):
 
 ## 🚨 Cola de mora
 
+- Vive bajo **Notificaciones** (pestaña Mora); no satura el menú principal.
 - Elegibles automáticos: atraso ≥ **5 días**, modo de cobro (mismo mes / mes siguiente), periodo **manual**.
 - Solo alquiler **pagado** limpia elegibilidad (`parcial` / depósito / pendiente siguen en cola).
 - Respeta recurrencia **anual**, `rentStartsOn` y bajas.
-- Flujos: emitir PDF, **confirmar** cobrada, desestimar/reabrir con contraseña admin, reimprimir con vencimiento real.
+- Flujos: emitir PDF, **confirmar** cobrada, desestimar/reabrir con contraseña admin (+ motivo), reimprimir con vencimiento real.
 - `%` de mora: solo admin/superadmin; operator en solo lectura.
 
 ---
@@ -202,7 +205,15 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 
 ### 2.0.5
 
-- 🔧 Mora: desestimar / re-emitir / reabrir con contraseña (Enter + autofill + errores visibles).
+- 📁 **Expediente** del inquilino: documentos PDF/imagen, servir/borrar, restore en backup.
+- 📅 UX de **vencimiento** de contrato (Contratos / Inquilinos) + sleep logout de sesión.
+- ✉️ Notificación **personalizada**; cola de **mora** anidada bajo Notificaciones.
+- 💰 **Ajuste de alquiler** versionado (`rent rates`) con fecha de efectividad + password admin.
+- 📧 Correos de cobro/mora vía **Gmail** (settings + jobs de envío).
+- 📊 Contabilidad: egresos de mantenimiento alineados; pending collect parity Tablero/Contabilidad.
+- 🛡️ ACL: techo de grants al crear usuarios; `users.manage` / `groups.manage` / `audit.view` sin 403 falso.
+- 💾 Backup/restore: rates, documentos, emails; sin demote del actor; MIME seguro; historial mant. (`maintenanceId`); rent import solo admin y alquiler > 0.
+- 🧪 E2E: expediente, rent-adjust, personalizada, pending parity, mora reason.
 
 ### 2.0.4
 
