@@ -206,7 +206,29 @@ describe("CreateUser", () => {
         displayName: "Escalado",
         role: "operator",
         password: "secreto1",
-        permissions: ["pages.ganancias", "users.manage"],
+        permissions: ["pages.ganancias"],
+        actorRole: "subadmin",
+        actorUserId: "u-delegated",
+        actorUsername: "delegated",
+        actorPermissions: ["users.manage", "pages.tenants", "tenants.view"],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("blocks delegated manager from granting users.manage", async () => {
+    const useCase = new CreateUser(
+      new MemoryUsers(),
+      hasher,
+      new MemoryAudit(),
+      new MemoryPerms(),
+    );
+    await expect(
+      useCase.execute({
+        username: "peer",
+        displayName: "Peer",
+        role: "operator",
+        password: "secreto1",
+        permissions: ["users.manage", "pages.tenants"],
         actorRole: "subadmin",
         actorUserId: "u-delegated",
         actorUsername: "delegated",

@@ -3,7 +3,8 @@ import type {
   AuditLogRepository,
   ListAuditLogsFilter,
 } from "../../domain/audit.js";
-import { assertCanManageUsers } from "../../domain/permissions.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
+import { assertHasPermission } from "../../domain/permissions.js";
 import type { UserRole } from "../../domain/user.js";
 
 export class ListAuditLogs {
@@ -12,8 +13,12 @@ export class ListAuditLogs {
   async execute(
     actorRole: UserRole,
     filter: ListAuditLogsFilter = {},
+    actorPermissions?: readonly PermissionKey[] | null,
   ): Promise<AuditLogEntry[]> {
-    assertCanManageUsers(actorRole);
+    assertHasPermission(
+      { role: actorRole, permissions: [...(actorPermissions ?? [])] },
+      "audit.view",
+    );
     return this.audit.list(filter);
   }
 }

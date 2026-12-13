@@ -1,5 +1,6 @@
 import { ConflictError, ValidationError } from "../../domain/errors.js";
 import type { AuditLogRepository } from "../../domain/audit.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanManageWorkGroups } from "../../domain/permissions.js";
 import type { UserRole } from "../../domain/user.js";
 import type {
@@ -13,6 +14,7 @@ export type CreateWorkGroupCommand = CreateWorkGroupInput & {
   actorRole: UserRole;
   actorUserId: string;
   actorUsername: string;
+  actorPermissions?: readonly PermissionKey[] | null;
 };
 
 export class CreateWorkGroup {
@@ -22,7 +24,7 @@ export class CreateWorkGroup {
   ) {}
 
   async execute(input: CreateWorkGroupCommand): Promise<WorkGroup> {
-    assertCanManageWorkGroups(input.actorRole);
+    assertCanManageWorkGroups(input.actorRole, input.actorPermissions);
 
     const name = input.name.trim();
     if (!name) {

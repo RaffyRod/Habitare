@@ -1134,7 +1134,10 @@ export async function createServer(
 
   app.get("/api/users", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "users.manage");
-    const items = await services.listUsers.execute(request.user.role);
+    const items = await services.listUsers.execute(
+      request.user.role,
+      request.permissions,
+    );
     return { items: items.map(serializeUser) };
   });
 
@@ -1175,7 +1178,10 @@ export async function createServer(
 
   app.get("/api/work-groups", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "groups.manage");
-    const items = await services.listWorkGroups.execute(request.user.role);
+    const items = await services.listWorkGroups.execute(
+      request.user.role,
+      request.permissions,
+    );
     return {
       items: items.map((g) => ({
         ...g,
@@ -1193,6 +1199,7 @@ export async function createServer(
       actorRole: request.user.role,
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
+      actorPermissions: request.permissions,
     });
     reply.code(201).send({
       ...group,
@@ -1216,6 +1223,7 @@ export async function createServer(
         actorRole: request.user.role,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
+        actorPermissions: request.permissions,
       });
       reply.code(201).send({
         ...membership,
@@ -1255,23 +1263,27 @@ export async function createServer(
       limit?: string;
       entityType?: string;
     };
-    const items = await services.listAuditLogs.execute(request.user.role, {
-      limit: query.limit ? Number(query.limit) : 100,
-      entityType: query.entityType as
-        | "user"
-        | "work_group"
-        | "tenant"
-        | "receipt"
-        | "unit"
-        | "maintenance"
-        | "legal_expense"
-        | "employee"
-        | "employee_vacation"
-        | "settings"
-        | "notification"
-        | "tenant_document"
-        | undefined,
-    });
+    const items = await services.listAuditLogs.execute(
+      request.user.role,
+      {
+        limit: query.limit ? Number(query.limit) : 100,
+        entityType: query.entityType as
+          | "user"
+          | "work_group"
+          | "tenant"
+          | "receipt"
+          | "unit"
+          | "maintenance"
+          | "legal_expense"
+          | "employee"
+          | "employee_vacation"
+          | "settings"
+          | "notification"
+          | "tenant_document"
+          | undefined,
+      },
+      request.permissions,
+    );
     return {
       items: items.map((e) => ({
         ...e,

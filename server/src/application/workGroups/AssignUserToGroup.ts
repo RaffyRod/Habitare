@@ -4,6 +4,7 @@ import {
   ValidationError,
 } from "../../domain/errors.js";
 import type { AuditLogRepository } from "../../domain/audit.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanManageWorkGroups } from "../../domain/permissions.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
 import type {
@@ -17,6 +18,7 @@ export type AssignUserToGroupCommand = {
   actorRole: UserRole;
   actorUserId: string;
   actorUsername: string;
+  actorPermissions?: readonly PermissionKey[] | null;
 };
 
 export class AssignUserToGroup {
@@ -26,10 +28,8 @@ export class AssignUserToGroup {
     private readonly audit: AuditLogRepository,
   ) {}
 
-  async execute(
-    input: AssignUserToGroupCommand,
-  ): Promise<WorkGroupMembership> {
-    assertCanManageWorkGroups(input.actorRole);
+  async execute(input: AssignUserToGroupCommand): Promise<WorkGroupMembership> {
+    assertCanManageWorkGroups(input.actorRole, input.actorPermissions);
 
     if (!input.groupId || !input.userId) {
       throw new ValidationError("Grupo y usuario son obligatorios");

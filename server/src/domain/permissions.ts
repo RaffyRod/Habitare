@@ -158,6 +158,11 @@ export function assertActorCanGrantPermissions(
     expandPermissionsWithPageImplies(actorPermissions ?? []),
   );
   for (const key of granted) {
+    if (key === "users.manage" || key === "groups.manage") {
+      throw new ForbiddenError(
+        "Solo admin o superadmin pueden otorgar gestión de usuarios/grupos",
+      );
+    }
     if (!actorEffective.has(key)) {
       throw new ForbiddenError(
         `No puede otorgar un permiso que no posee: ${key}`,
