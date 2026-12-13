@@ -829,7 +829,7 @@ const es = {
   "pages.dashboard.statActiveHint": "Con contrato o unidad activa",
   "pages.dashboard.statReceiptsHint": "6 pendientes por emitir",
   "pages.dashboard.statReceiptsHintLive": "{n} sin cobro este mes",
-  "pages.dashboard.statContractsHint": "Próximos 90 días",
+  "pages.dashboard.statContractsHint": "Próximos 30 días",
   "pages.dashboard.statCollectedHint": "Pagado + abonos de inquilinos activos",
   "pages.dashboard.statPendingCollect": "Falta por cobrar ({month})",
   "pages.dashboard.statPendingCollectHint":
@@ -848,7 +848,7 @@ const es = {
     "Generar recibos de alquiler pendientes de diciembre",
   "pages.dashboard.historicReceipt": "Recibo histórico",
   "pages.dashboard.historicReceiptText":
-    "Cargar mes o año pasado · se guarda en Mis Documentos",
+    "Ver recibos guardados · filtro por mes, año e inquilino",
   "pages.dashboard.remindersFolder": "Recordatorios y carpeta",
   "pages.dashboard.remindersFolderText":
     "Gmail {time} · Mis Documentos\\Habitare",
@@ -2326,7 +2326,7 @@ const en: Record<MessageKey, string> = {
   "pages.dashboard.statActiveHint": "Active lease or unit",
   "pages.dashboard.statReceiptsHint": "6 pending to issue",
   "pages.dashboard.statReceiptsHintLive": "{n} without collection this month",
-  "pages.dashboard.statContractsHint": "Next 90 days",
+  "pages.dashboard.statContractsHint": "Next 30 days",
   "pages.dashboard.statCollectedHint": "Paid + partials from active tenants",
   "pages.dashboard.statPendingCollect": "Still to collect ({month})",
   "pages.dashboard.statPendingCollectHint":
@@ -2344,7 +2344,7 @@ const en: Record<MessageKey, string> = {
     "Generate pending rent receipts for December",
   "pages.dashboard.historicReceipt": "Historical receipt",
   "pages.dashboard.historicReceiptText":
-    "Load a past month or year · saved in My Documents",
+    "Browse saved receipts · filter by month, year, and tenant",
   "pages.dashboard.remindersFolder": "Reminders and folder",
   "pages.dashboard.remindersFolderText":
     "Gmail {time} · My Documents\\Habitare",

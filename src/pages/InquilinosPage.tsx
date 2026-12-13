@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { choiceFilter, DataTable } from "../components/DataTable";
 import { RowActionsMenu } from "../components/RowActionsMenu";
 import { StatusPill } from "../components/StatusPill";
@@ -115,14 +115,64 @@ export function InquilinosPage() {
   const canReceipt = canPrintReceipts(user);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [query, setQuery] = useState("");
   const [section, setSection] = useState("all");
-  const [contract, setContract] = useState("all");
-  const [expiry, setExpiry] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "active" | "inactive"
-  >("active");
+  /** “Vence” window only: ≤30 (default), ≤90, overdue, or all. */
+  type ExpiryFilter = "30" | "90" | "overdue" | "all";
+  type StatusFilter = "all" | "active" | "inactive";
+  function parseExpiryParam(raw: string | null): ExpiryFilter {
+    return raw === "30" || raw === "90" || raw === "overdue" || raw === "all"
+      ? raw
+      : "30";
+  }
+  function parseStatusParam(raw: string | null): StatusFilter {
+    return raw === "all" || raw === "active" || raw === "inactive"
+      ? raw
+      : "active";
+  }
+  const [expiry, setExpiryState] = useState<ExpiryFilter>(() =>
+    parseExpiryParam(searchParams.get("expiry")),
+  );
+  const [statusFilter, setStatusFilterState] = useState<StatusFilter>(() =>
+    parseStatusParam(searchParams.get("status")),
+  );
+
+  /** Keep list filters aligned when dashboard (or another page) deep-links here. */
+  useEffect(() => {
+    setExpiryState(parseExpiryParam(searchParams.get("expiry")));
+    setStatusFilterState(parseStatusParam(searchParams.get("status")));
+  }, [searchParams]);
+
+  function writeTenantListParams(
+    nextExpiry: ExpiryFilter,
+    nextStatus: StatusFilter,
+  ) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextStatus === "active") next.delete("status");
+        else next.set("status", nextStatus);
+        if (nextExpiry === "30") next.delete("expiry");
+        else next.set("expiry", nextExpiry);
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
+  function setExpiry(value: string) {
+    const next = parseExpiryParam(value);
+    setExpiryState(next);
+    writeTenantListParams(next, statusFilter);
+  }
+
+  function setStatusFilter(value: string) {
+    const next = parseStatusParam(value);
+    setStatusFilterState(next);
+    writeTenantListParams(expiry, next);
+  }
   const { sortKey, sortDir, toggleSort, setSortKey, setSortDir } =
     useSortState<TenantSortKey>("apt", "asc", ["amount", "expiry"]);
   const [page, setPage] = useState(1);
@@ -217,18 +267,13 @@ export function InquilinosPage() {
       if (statusFilter === "active" && !t.isActive) return false;
       if (statusFilter === "inactive" && t.isActive) return false;
       if (section !== "all" && t.section !== section) return false;
-      if (contract === "with" && !t.contractExpiresOn) return false;
-      if (contract === "without" && t.contractExpiresOn) return false;
-      if (expiry !== "all" && t.contractExpiresOn) {
+      if (expiry === "30" || expiry === "90" || expiry === "overdue") {
+        if (!t.contractExpiresOn) return false;
         const exp = new Date(t.contractExpiresOn).getTime();
         const days = (exp - now) / (1000 * 60 * 60 * 24);
         if (expiry === "30" && (days < 0 || days > 30)) return false;
         if (expiry === "90" && (days < 0 || days > 90)) return false;
         if (expiry === "overdue" && days >= 0) return false;
-      } else if (expiry === "overdue" && !t.contractExpiresOn) {
-        return false;
-      } else if ((expiry === "30" || expiry === "90") && !t.contractExpiresOn) {
-        return false;
       }
       if (!q) return true;
       return (
@@ -265,20 +310,11 @@ export function InquilinosPage() {
       }
       return cmp * dir;
     });
-  }, [
-    tenants,
-    query,
-    section,
-    contract,
-    expiry,
-    statusFilter,
-    sortKey,
-    sortDir,
-  ]);
+  }, [tenants, query, section, expiry, statusFilter, sortKey, sortDir]);
 
   useEffect(() => {
     setPage(1);
-  }, [query, section, contract, expiry, sortKey, sortDir]);
+  }, [query, section, expiry, sortKey, sortDir]);
 
   const { slice: pagedTenants, safePage } = useMemo(
     () => paginateItems(filtered, page),
@@ -355,35 +391,19 @@ export function InquilinosPage() {
         sortLabel: t("pages.tenants.sortLabel", {
           label: t("pages.tenants.colExpiry"),
         }),
-        filter: (
-          <>
-            {choiceFilter({
-              label: t("pages.tenants.fieldContract"),
-              options: [
-                { value: "all", label: t("common.all") },
-                { value: "with", label: t("pages.tenants.withDate") },
-                { value: "without", label: t("pages.tenants.withoutDate") },
-              ],
-              value: contract,
-              clearValue: "all",
-              onChange: setContract,
-              testId: "tenants-contract-filter",
-            })}
-            {choiceFilter({
-              label: t("pages.tenants.fieldExpiry"),
-              options: [
-                { value: "all", label: t("common.all") },
-                { value: "30", label: t("pages.tenants.expiry30") },
-                { value: "90", label: t("pages.tenants.expiry90") },
-                { value: "overdue", label: t("pages.tenants.overdueExpiry") },
-              ],
-              value: expiry,
-              clearValue: "all",
-              onChange: setExpiry,
-              testId: "tenants-expiry-filter",
-            })}
-          </>
-        ),
+        filter: choiceFilter({
+          label: t("pages.tenants.fieldExpiry"),
+          options: [
+            { value: "30", label: t("pages.tenants.expiry30") },
+            { value: "90", label: t("pages.tenants.expiry90") },
+            { value: "overdue", label: t("pages.tenants.overdueExpiry") },
+            { value: "all", label: t("common.all") },
+          ],
+          value: expiry,
+          clearValue: "30",
+          onChange: setExpiry,
+          testId: "tenants-expiry-filter",
+        }),
       },
       {
         id: "status" as const,
@@ -404,27 +424,26 @@ export function InquilinosPage() {
           ],
           value: statusFilter,
           clearValue: "active",
-          onChange: (v) => setStatusFilter(v as "all" | "active" | "inactive"),
+          onChange: setStatusFilter,
           testId: "tenants-status-filter",
           align: "right",
         }),
       },
     ],
-    [t, sections, section, contract, expiry, statusFilter],
+    [t, sections, section, expiry, statusFilter],
   );
   const activeFilters =
     (query ? 1 : 0) +
     (section !== "all" ? 1 : 0) +
-    (contract !== "all" ? 1 : 0) +
-    (expiry !== "all" ? 1 : 0) +
+    (expiry !== "30" ? 1 : 0) +
     (statusFilter !== "active" ? 1 : 0);
 
   function clearFilters() {
     setQuery("");
     setSection("all");
-    setContract("all");
-    setExpiry("all");
-    setStatusFilter("active");
+    setExpiryState("30");
+    setStatusFilterState("active");
+    writeTenantListParams("30", "active");
     setSortKey("apt");
     setSortDir("asc");
   }
@@ -608,15 +627,17 @@ export function InquilinosPage() {
                 </button>
               </span>
             ) : null}
-            {contract !== "all" ? (
+            {expiry !== "30" ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1 text-xs font-bold">
-                {contract === "with"
-                  ? t("pages.tenants.withContract")
-                  : t("pages.tenants.withoutContract")}
+                {expiry === "90"
+                  ? t("pages.tenants.expiry90")
+                  : expiry === "overdue"
+                    ? t("pages.tenants.overdueExpiry")
+                    : t("common.all")}
                 <button
                   type="button"
                   aria-label={t("common.remove")}
-                  onClick={() => setContract("all")}
+                  onClick={() => setExpiry("30")}
                 >
                   ×
                 </button>

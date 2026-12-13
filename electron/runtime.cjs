@@ -33,11 +33,12 @@ function resolvePaths(app) {
 function loadOrCreateRuntimeConfig(configPath) {
   if (fs.existsSync(configPath)) {
     const raw = JSON.parse(fs.readFileSync(configPath, "utf8"));
-    return {
-      jwtSecret:
-        typeof raw.jwtSecret === "string" && raw.jwtSecret.length >= 32
-          ? raw.jwtSecret
-          : crypto.randomBytes(48).toString("hex"),
+    const hadValidSecret =
+      typeof raw.jwtSecret === "string" && raw.jwtSecret.length >= 32;
+    const config = {
+      jwtSecret: hadValidSecret
+        ? raw.jwtSecret
+        : crypto.randomBytes(48).toString("hex"),
       preferredApiPort:
         Number(raw.preferredApiPort) > 0
           ? Number(raw.preferredApiPort)
@@ -48,6 +49,11 @@ function loadOrCreateRuntimeConfig(configPath) {
           : DEFAULT_PG_PORT,
       createdAt: raw.createdAt ?? new Date().toISOString(),
     };
+    // Persist regenerated secret so the next wake/restart does not invalidate sessions.
+    if (!hadValidSecret) {
+      saveRuntimeConfig(configPath, config);
+    }
+    return config;
   }
   return {
     jwtSecret: crypto.randomBytes(48).toString("hex"),

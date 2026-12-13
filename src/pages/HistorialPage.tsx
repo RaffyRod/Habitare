@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   DashboardPeriodMeta,
   type DashboardPeriod,
@@ -263,12 +263,27 @@ export function HistorialPage() {
   );
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
+  const [searchParams] = useSearchParams();
   const [docMode, setDocMode] = useState<DocMode>("recibos");
   const [query, setQuery] = useState("");
-  const [period, setPeriod] = useState<DashboardPeriod>(() => ({
-    year: now.getFullYear(),
-    month: now.getMonth() + 1,
-  }));
+  const [period, setPeriod] = useState<DashboardPeriod>(() => {
+    const y = Number(searchParams.get("year"));
+    const m = Number(searchParams.get("month"));
+    if (
+      Number.isInteger(y) &&
+      y >= 2000 &&
+      y <= 2100 &&
+      Number.isInteger(m) &&
+      m >= 1 &&
+      m <= 12
+    ) {
+      return { year: y, month: m };
+    }
+    return {
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+    };
+  });
   const year = period.year;
   const month = period.month;
   const availablePeriods = useMemo(() => recentPeriodOptions(now), [now]);

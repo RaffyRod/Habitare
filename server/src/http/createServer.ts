@@ -198,16 +198,28 @@ declare module "fastify" {
   }
 }
 
+function isJwtExpiredError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = "code" in err ? String(err.code) : "";
+  if (/EXPIRED/i.test(code)) return true;
+  const message = "message" in err ? String(err.message) : "";
+  return /expired|expirado/i.test(message);
+}
+
 async function authenticate(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<void> {
   try {
-    await request.jwtVerify();
-  } catch {
-    await reply
-      .code(401)
-      .send({ error: "UNAUTHORIZED", message: "Token inválido" });
+    // Small skew tolerance: OS clock can jump a few seconds after wake/sleep.
+    await request.jwtVerify({ clockTolerance: 120 });
+  } catch (err) {
+    await reply.code(401).send({
+      error: "UNAUTHORIZED",
+      message: isJwtExpiredError(err)
+        ? "Sesión expirada. Vuelve a iniciar sesión."
+        : "Token inválido",
+    });
   }
 }
 
@@ -271,6 +283,7 @@ export async function createServer(
   await app.register(jwt, {
     secret: env.JWT_SECRET,
     sign: { expiresIn: env.JWT_EXPIRES_IN },
+    verify: { clockTolerance: 120 },
   });
 
   async function attachPermissions(

@@ -253,7 +253,7 @@ export function DashboardPage() {
       activeTenants.filter((t) => {
         if (!t.contractExpiresOn) return false;
         const d = daysUntil(t.contractExpiresOn, now);
-        return d >= 0 && d <= 90;
+        return d >= 0 && d <= 30;
       }).length,
     [activeTenants, now],
   );
@@ -564,59 +564,88 @@ export function DashboardPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <article
-            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
-            style={{ background: "var(--surface)" }}
-          >
-            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
-              {t("pages.dashboard.statTenants")}
-            </div>
-            <div
-              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
-              data-testid="dashboard-stat-tenants"
-            >
-              {loading ? "…" : canViewTenants ? activeTenants.length : "—"}
-            </div>
-            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
-              {t("pages.dashboard.statActiveHint")}
-            </div>
-          </article>
-          <article
-            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
-            style={{ background: "var(--surface)" }}
-          >
-            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
-              {t("pages.dashboard.statReceipts")}
-            </div>
-            <div
-              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
-              data-testid="dashboard-stat-receipts"
-            >
-              {loading ? "…" : canViewReceipts ? receiptsThisMonth : "—"}
-            </div>
-            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
-              {t("pages.dashboard.statReceiptsHintLive", {
-                n: cobroCounts.pending,
-              })}
-            </div>
-          </article>
-          <article
-            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
-            style={{ background: "var(--surface)" }}
-          >
-            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
-              {t("pages.dashboard.statContracts")}
-            </div>
-            <div
-              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
-              data-testid="dashboard-stat-contracts"
-            >
-              {loading ? "…" : canViewTenants ? contractsExpiring : "—"}
-            </div>
-            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
-              {t("pages.dashboard.statContractsHint")}
-            </div>
-          </article>
+          {(
+            [
+              {
+                to: canViewTenants ? "/inquilinos?status=active" : null,
+                title: t("pages.dashboard.statTenants"),
+                value: loading
+                  ? "…"
+                  : canViewTenants
+                    ? String(activeTenants.length)
+                    : "—",
+                hint: t("pages.dashboard.statActiveHint"),
+                testId: "dashboard-stat-tenants",
+              },
+              {
+                to: canViewHistory
+                  ? `/historial?year=${year}&month=${month}`
+                  : null,
+                title: t("pages.dashboard.statReceipts"),
+                value: loading
+                  ? "…"
+                  : canViewReceipts
+                    ? String(receiptsThisMonth)
+                    : "—",
+                hint: t("pages.dashboard.statReceiptsHintLive", {
+                  n: cobroCounts.pending,
+                }),
+                testId: "dashboard-stat-receipts",
+              },
+              {
+                to: canViewTenants
+                  ? "/inquilinos?status=active&expiry=30"
+                  : null,
+                title: t("pages.dashboard.statContracts"),
+                value: loading
+                  ? "…"
+                  : canViewTenants
+                    ? String(contractsExpiring)
+                    : "—",
+                hint: t("pages.dashboard.statContractsHint"),
+                testId: "dashboard-stat-contracts",
+              },
+            ] as const
+          ).map((item) => {
+            const className =
+              "rounded-2xl border border-[var(--line)] p-4 shadow-soft";
+            const body = (
+              <>
+                <div className="font-brand text-sm font-semibold text-[var(--ink)]">
+                  {item.title}
+                </div>
+                <div className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                  {item.value}
+                </div>
+                <div className="mt-2 text-xs font-medium text-[var(--muted)]">
+                  {item.hint}
+                </div>
+              </>
+            );
+            if (item.to) {
+              return (
+                <Link
+                  key={item.testId}
+                  to={item.to}
+                  data-testid={item.testId}
+                  className={`${className} transition hover:border-[var(--gold-500)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`}
+                  style={{ background: "var(--surface)" }}
+                >
+                  {body}
+                </Link>
+              );
+            }
+            return (
+              <article
+                key={item.testId}
+                data-testid={item.testId}
+                className={className}
+                style={{ background: "var(--surface)" }}
+              >
+                {body}
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -629,9 +658,9 @@ export function DashboardPage() {
                 text: t("pages.dashboard.monthlyBatchText"),
               }
             : null,
-          canGenerateReceipt
+          canViewHistory
             ? {
-                to: "/recibo",
+                to: "/historial",
                 title: t("pages.dashboard.historicReceipt"),
                 text: t("pages.dashboard.historicReceiptText"),
               }

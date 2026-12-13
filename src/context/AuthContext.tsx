@@ -2,11 +2,20 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { apiRequest, ApiError } from "../lib/api";
+import { useLocation } from "react-router-dom";
+import {
+  apiRequest,
+  ApiError,
+  resetUnauthorizedGate,
+  setAuthReason,
+  UNAUTHORIZED_EVENT,
+} from "../lib/api";
 import {
   canManageConfig,
   canPrintReceipts,
@@ -19,6 +28,11 @@ import {
   writeAuthSession,
 } from "../lib/authSession";
 import type { PermissionKey } from "../lib/permissions";
+import { rememberPostLoginPath } from "../lib/postLoginReturn";
+import {
+  SLEEP_LOGOUT_MESSAGE,
+  startSleepLogoutWatcher,
+} from "../lib/sessionSleep";
 
 type LoginResult = { ok: true; user: AuthUser } | { ok: false; error: string };
 
@@ -70,12 +84,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const boot = initialSession();
   const [user, setUserState] = useState<AuthUser | null>(boot.user);
   const [token, setToken] = useState<string | null>(boot.token);
+  const location = useLocation();
+  const locationRef = useRef(location);
+  locationRef.current = location;
+
+  const rememberCurrentPath = useCallback(() => {
+    const { pathname, search } = locationRef.current;
+    rememberPostLoginPath(`${pathname}${search}`);
+  }, []);
 
   const logout = useCallback(() => {
     clearAuthSession();
     setUserState(null);
     setToken(null);
   }, []);
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      rememberCurrentPath();
+      clearAuthSession();
+      setUserState(null);
+      setToken(null);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    };
+  }, [rememberCurrentPath]);
+
+  /**
+   * Log out after PC sleep/hibernate (Page Lifecycle resume + clock-gap
+   * fallback). See sessionSleep.ts for thresholds / false-positive rules.
+   */
+  useEffect(() => {
+    if (!token) return;
+
+    const watcher = startSleepLogoutWatcher(() => {
+      rememberCurrentPath();
+      setAuthReason(SLEEP_LOGOUT_MESSAGE);
+      clearAuthSession();
+      setUserState(null);
+      setToken(null);
+    });
+
+    return () => {
+      watcher.dispose();
+    };
+  }, [token, rememberCurrentPath]);
 
   const setUser = useCallback((next: AuthUser) => {
     setUserState(next);
@@ -86,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setSession = useCallback((next: AuthUser, nextToken: string) => {
+    resetUnauthorizedGate();
     writeAuthSession(next, nextToken);
     setUserState(next);
     setToken(nextToken);
@@ -98,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { username, password },
       });
       const nextUser = toAuthUser(session.user);
+      resetUnauthorizedGate();
       writeAuthSession(nextUser, session.token);
       setToken(session.token);
       setUserState(nextUser);
