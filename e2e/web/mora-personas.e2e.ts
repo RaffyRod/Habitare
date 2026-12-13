@@ -23,7 +23,7 @@ test.describe("Panel 15+5 · ataque Cola de mora", () => {
       await allure.story(persona.displayName);
       await allure.severity("critical");
       await loginAs(page, persona.username, persona.password);
-      await goTo(page, "/mora");
+      await goTo(page, "/notificaciones/mora");
       await expect(
         page.getByRole("heading", { name: MORA_HEADING }),
       ).toBeVisible();
@@ -45,7 +45,7 @@ test.describe("Panel 15+5 · ataque Cola de mora", () => {
       await expect(
         page
           .getByRole("navigation", { name: /Secciones|Sections/i })
-          .locator('a[href="/mora"]'),
+          .locator('a[href="/notificaciones/mora"]'),
       ).toHaveCount(0);
     });
   }
@@ -63,7 +63,7 @@ test.describe("Panel 15+5 · ataque Cola de mora", () => {
       if (persona.username === "qa_light") {
         await setAppTheme(page, "light");
       }
-      await goTo(page, "/mora");
+      await goTo(page, "/notificaciones/mora");
       await expect(
         page.getByRole("heading", { name: MORA_HEADING }),
       ).toBeVisible();

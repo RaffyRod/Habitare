@@ -143,4 +143,68 @@ describe("UpdateReceipt", () => {
       }),
     ).rejects.toThrow(/administrador/);
   });
+
+  it("allows super_admin to edit receipts", async () => {
+    const useCase = new UpdateReceipt(makeReceipts(), users, passwords, audit);
+    const updated = await useCase.execute({
+      receiptId: "r1",
+      type: "alquiler",
+      issueDate: "2026-12-06",
+      periodYear: 2026,
+      periodMonth: 12,
+      amount: 11000,
+      status: "pagado",
+      adminPassword: "admin123",
+      actorRole: "super_admin",
+      actorUserId: "u1",
+      actorUsername: "admin",
+    });
+    expect(updated.amount).toBe(11000);
+  });
+
+  it("rejects switching to parcial without partial amount", async () => {
+    const useCase = new UpdateReceipt(makeReceipts(), users, passwords, audit);
+    await expect(
+      useCase.execute({
+        receiptId: "r1",
+        type: "alquiler",
+        issueDate: "2026-12-06",
+        periodYear: 2026,
+        periodMonth: 12,
+        amount: 10000,
+        status: "parcial",
+        adminPassword: "admin123",
+        actorRole: "admin",
+        actorUserId: "u1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toThrow(/parcial/i);
+  });
+
+  it("refreshes ganancias when type changes alquiler→deposito same period", async () => {
+    const moves: Array<{ y: number; m: number }> = [];
+    const useCase = new UpdateReceipt(
+      makeReceipts(),
+      users,
+      passwords,
+      audit,
+      async (year, month) => {
+        moves.push({ y: year, m: month });
+      },
+    );
+    await useCase.execute({
+      receiptId: "r1",
+      type: "deposito",
+      issueDate: "2026-12-06",
+      periodYear: 2026,
+      periodMonth: 12,
+      amount: 10000,
+      status: "pagado",
+      adminPassword: "admin123",
+      actorRole: "admin",
+      actorUserId: "u1",
+      actorUsername: "admin",
+    });
+    expect(moves).toEqual([{ y: 2026, m: 12 }]);
+  });
 });

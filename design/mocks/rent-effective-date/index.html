@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · Alquiler + fecha de efectividad</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      /* Stronger secondary text contrast (esp. dark theme) */
+      [data-theme="dark"] {
+        --muted: #c2d0c8;
+        --line: #3d4f46;
+      }
+      [data-theme="dark"] .ok {
+        color: #6ee7b7;
+      }
+      [data-theme="dark"] .kpi .value[style*="047857"],
+      [data-theme="dark"] .value-new {
+        color: #6ee7b7 !important;
+      }
+      [data-theme="dark"] .tl-item span,
+      [data-theme="dark"] .hint,
+      [data-theme="dark"] .note,
+      [data-theme="dark"] .keep,
+      [data-theme="dark"] .kpi .label,
+      [data-theme="dark"] .preview h3,
+      [data-theme="dark"] .side a {
+        color: #c2d0c8;
+      }
+      [data-theme="dark"] .tl-item.past {
+        opacity: 1;
+      }
+      [data-theme="dark"] .tl-item.future {
+        background: #1a2e26;
+        border-color: #2f6b52;
+      }
+      [data-theme="dark"] .preview {
+        background: #15201b;
+      }
+      [data-theme="dark"] .kpi {
+        background: #15201b;
+      }
+
+      .flow-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 18px 0 22px;
+      }
+      .flow-steps button {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-weight: 700;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+      .flow-steps button[aria-current="step"] {
+        background: var(--green-700);
+        border-color: var(--green-700);
+        color: #fff;
+      }
+      .stage {
+        display: none;
+      }
+      .stage.is-on {
+        display: block;
+      }
+      .app-frame {
+        position: relative;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        overflow: visible;
+      }
+      .app-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--line);
+        background: color-mix(in srgb, var(--green-100) 55%, var(--surface));
+        border-radius: 20px 20px 0 0;
+      }
+      .brand {
+        font-family: var(--font-brand);
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: var(--green-900);
+        margin: 0;
+      }
+      [data-theme="dark"] .brand {
+        color: var(--cream-100);
+      }
+      .app-body {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        min-height: 420px;
+        border-radius: 0 0 20px 20px;
+        overflow: visible;
+      }
+      @media (max-width: 800px) {
+        .app-body {
+          grid-template-columns: 1fr;
+        }
+        .side {
+          display: none;
+        }
+      }
+      .side {
+        border-right: 1px solid var(--line);
+        padding: 14px 12px;
+        background: var(--surface-muted);
+      }
+      .side a {
+        display: block;
+        padding: 9px 11px;
+        border-radius: 10px;
+        color: var(--muted);
+        font-weight: 700;
+        font-size: 0.86rem;
+        text-decoration: none;
+      }
+      .side a.active {
+        background: var(--green-700);
+        color: #fff;
+      }
+      .main {
+        padding: 16px 18px 22px;
+      }
+      .page-title {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.7rem;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .page-title {
+        color: var(--cream-100);
+      }
+      .table-wrap {
+        margin-top: 14px;
+        width: 100%;
+      }
+      .table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      .table th,
+      .table td {
+        text-align: left;
+        padding: 12px 10px;
+        border-top: 1px solid var(--line);
+        vertical-align: middle;
+        white-space: nowrap;
+        line-height: 1.25;
+      }
+      .table thead th {
+        border-top: 0;
+      }
+      .table th {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--ink);
+        font-weight: 800;
+        background: var(--green-100);
+        border-bottom: 1px solid
+          color-mix(in srgb, var(--green-700) 28%, var(--line));
+      }
+      .table .col-tenant {
+        width: 30%;
+      }
+      .table .col-unit {
+        width: 14%;
+      }
+      .table .col-rent {
+        width: 20%;
+      }
+      .table .col-since {
+        width: 18%;
+      }
+      .table .col-actions {
+        width: 18%;
+      }
+      .table th.col-actions,
+      .table td.col-actions {
+        text-align: right;
+        padding-left: 8px;
+        padding-right: 10px;
+      }
+      .table tbody tr:hover td {
+        background: color-mix(in srgb, var(--green-100) 55%, transparent);
+      }
+      [data-theme="dark"] .table th {
+        color: var(--cream-100);
+        background: color-mix(in srgb, var(--green-700) 28%, var(--surface));
+        border-bottom-color: color-mix(
+          in srgb,
+          var(--green-700) 55%,
+          var(--line)
+        );
+      }
+      .money {
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+      }
+      .th-money {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .th-money svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        color: var(--green-700);
+        opacity: 1;
+      }
+      .actions-cell {
+        position: relative;
+        text-align: right;
+      }
+      .row-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        max-width: 100%;
+      }
+      .btn-table {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0 10px;
+        height: 32px;
+        box-sizing: border-box;
+        font-size: 0.76rem;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        background: color-mix(in srgb, var(--ink) 4%, transparent);
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .btn-table:hover {
+        background: color-mix(in srgb, var(--ink) 8%, transparent);
+      }
+      .btn-table:focus-visible,
+      .btn-icon:focus-visible,
+      .btn:focus-visible,
+      .field input:focus-visible {
+        outline: 2px solid var(--green-700);
+        outline-offset: 2px;
+      }
+      .btn-table-primary {
+        background: color-mix(in srgb, var(--green-700) 12%, var(--surface));
+        border-color: color-mix(in srgb, var(--green-700) 40%, var(--line));
+        color: var(--green-800);
+      }
+      .btn-table-primary:hover {
+        background: color-mix(in srgb, var(--green-700) 18%, var(--surface));
+      }
+      [data-theme="dark"] .btn-table {
+        background: rgba(255, 255, 255, 0.06);
+      }
+      [data-theme="dark"] .btn-table-primary {
+        background: color-mix(in srgb, var(--green-700) 28%, var(--surface));
+        color: var(--cream-100);
+        border-color: #2f6b52;
+      }
+      .btn-icon {
+        width: 32px;
+        min-width: 32px;
+        padding: 0;
+      }
+      .row-menu {
+        position: absolute;
+        z-index: 50;
+        top: calc(100% + 4px);
+        right: 0;
+        left: auto;
+        min-width: 12rem;
+        width: max-content;
+        border-radius: 12px;
+        border: 1px solid color-mix(in srgb, var(--green-700) 28%, var(--line));
+        background: #fff;
+        color: var(--ink);
+        box-shadow: 0 16px 40px rgba(6, 38, 28, 0.28);
+        padding: 4px;
+      }
+      [data-theme="dark"] .row-menu {
+        background: var(--surface);
+      }
+      .row-menu[hidden] {
+        display: none;
+      }
+      .row-menu button {
+        display: block;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        padding: 9px 12px;
+        border-radius: 8px;
+        font: inherit;
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--ink);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .row-menu button:hover,
+      .row-menu button:focus-visible {
+        background: color-mix(in srgb, var(--ink) 5%, transparent);
+      }
+      [data-theme="dark"] .row-menu button:hover,
+      [data-theme="dark"] .row-menu button:focus-visible {
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      /* Native dialog — W3C H102 / Chrome dialog guidance */
+      .adjust-dialog {
+        width: min(440px, calc(100vw - 32px));
+        max-height: min(92vh, 720px);
+        margin: auto;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: 0 28px 64px rgba(6, 38, 28, 0.32);
+      }
+      .adjust-dialog::backdrop {
+        background: rgba(6, 38, 28, 0.52);
+        backdrop-filter: blur(2px);
+      }
+      .adjust-dialog[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      .modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .modal-header h2 {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.4rem;
+        color: var(--green-900);
+      }
+      [data-theme="dark"] .modal-header h2 {
+        color: var(--cream-100);
+      }
+      .modal-close {
+        flex-shrink: 0;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+        font-size: 1.2rem;
+        line-height: 1;
+      }
+      .modal-close:hover {
+        background: color-mix(in srgb, var(--ink) 6%, transparent);
+      }
+      .modal-body {
+        padding: 12px 16px 10px;
+        overflow: auto;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      .modal-footer {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--line);
+        background: color-mix(
+          in srgb,
+          var(--surface-muted) 55%,
+          var(--surface)
+        );
+        flex-shrink: 0;
+      }
+      .context-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--green-100);
+        border: 1px solid color-mix(in srgb, var(--green-700) 18%, var(--line));
+        font-size: 0.86rem;
+        font-weight: 700;
+      }
+      .context-strip span {
+        color: var(--ink);
+      }
+      .context-strip .muted-bit {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .delta-card {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--surface-muted);
+      }
+      .delta-side {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+      .delta-side .lbl {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        line-height: 1;
+      }
+      .delta-side .val {
+        font-size: 1.15rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+      }
+      .delta-arrow {
+        font-size: 1.1rem;
+        color: var(--muted);
+        font-weight: 800;
+        line-height: 1;
+        align-self: center;
+        margin-top: 14px;
+      }
+      .delta-meta {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .delta-pill {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        background: color-mix(in srgb, var(--green-700) 14%, var(--surface));
+        color: var(--green-800);
+      }
+      .delta-pill.is-down {
+        background: var(--danger-soft);
+        color: var(--danger-ink);
+      }
+      .delta-pill.is-flat {
+        background: color-mix(in srgb, var(--ink) 8%, var(--surface));
+        color: var(--muted);
+      }
+      [data-theme="dark"] .delta-pill {
+        color: var(--cream-100);
+      }
+      .form-stack {
+        display: grid;
+        gap: 12px;
+        width: 100%;
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+        margin-top: 0;
+        align-content: start;
+      }
+      .field label {
+        display: block;
+        min-height: 1.1rem;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--ink);
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+      .field input {
+        box-sizing: border-box;
+        width: 100%;
+        height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--field);
+        color: var(--ink);
+        padding: 0 12px;
+        font: inherit;
+        line-height: 42px;
+      }
+      .field input[type="date"] {
+        appearance: none;
+        -webkit-appearance: none;
+        line-height: normal;
+        display: flex;
+        align-items: center;
+      }
+      .field input[aria-invalid="true"] {
+        border-color: var(--danger);
+        background: color-mix(in srgb, var(--danger-soft) 35%, var(--field));
+      }
+      .field-error {
+        margin: 0;
+        min-height: 1.1rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--danger);
+      }
+      .field-error[hidden] {
+        display: none;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 0.88rem;
+        font-weight: 600;
+        margin: 0;
+        line-height: 1.45;
+      }
+      .preview {
+        margin-top: 14px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface-muted);
+        padding: 12px;
+      }
+      .preview h3 {
+        margin: 0 0 10px;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+        font-weight: 800;
+      }
+      .preview-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 16px;
+        padding: 9px 10px;
+        font-size: 0.9rem;
+        color: var(--ink);
+        font-weight: 600;
+        border-radius: 10px;
+      }
+      .preview-row + .preview-row {
+        margin-top: 4px;
+      }
+      .preview-row .preview-value {
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .preview-row.is-next {
+        background: color-mix(in srgb, var(--green-700) 12%, transparent);
+      }
+      .modal-footer .btn {
+        min-height: 40px;
+        min-width: 7.5rem;
+        padding: 0 14px;
+      }
+      .auth-confirm {
+        flex-shrink: 0;
+        margin: 0;
+        padding: 12px 16px;
+        border-top: 1px solid var(--line);
+        background: color-mix(in srgb, var(--green-700) 8%, var(--surface));
+      }
+      .auth-confirm .field {
+        margin-top: 0;
+      }
+      .ok {
+        color: #047857;
+        font-weight: 800;
+      }
+      .keep {
+        color: var(--ink);
+        font-weight: 800;
+        opacity: 0.88;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .timeline {
+        display: grid;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .tl-item {
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 12px;
+        align-items: start;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .tl-item strong {
+        display: block;
+        font-size: 1rem;
+        color: var(--ink);
+      }
+      .tl-item span {
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.45;
+      }
+      .tl-item.past {
+        opacity: 1;
+      }
+      .tl-item.future {
+        border-color: color-mix(in srgb, var(--green-700) 45%, var(--line));
+        background: color-mix(in srgb, var(--green-100) 70%, var(--surface));
+      }
+      .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 14px;
+      }
+      @media (max-width: 700px) {
+        .kpi-row {
+          grid-template-columns: 1fr;
+        }
+      }
+      .kpi {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px;
+        background: var(--surface);
+      }
+      .kpi .label {
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .kpi .value {
+        margin-top: 6px;
+        font-size: 1.3rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+      .kpi .value.value-new {
+        color: #047857;
+      }
+      .note {
+        margin-top: 16px;
+        max-width: 62ch;
+        color: var(--muted);
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <span class="chip">Mock UX · Alquiler con fecha de efectividad</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell">
+      <h1 class="font-brand" style="margin: 0; font-size: 2rem">
+        Ajuste de alquiler sin reescribir el pasado
+      </h1>
+      <p class="muted" style="margin: 8px 0 0; max-width: 64ch">
+        Como admin, elijo el <strong>nuevo monto</strong> y la
+        <strong>fecha de efectividad</strong>. Contabilidad y cobros de meses
+        anteriores se quedan con el valor que ya tenían (p. ej. RD$ 10,000). A
+        partir de esa fecha, el sistema cobra y proyecta RD$ 10,500.
+      </p>
+
+      <div class="flow-steps" role="tablist" aria-label="Pasos del flujo">
+        <button type="button" data-step="1" aria-current="step">
+          1 · Inquilinos
+        </button>
+        <button type="button" data-step="2">2 · Ajustar alquiler</button>
+        <button type="button" data-step="3">3 · Contabilidad</button>
+      </div>
+
+      <!-- STEP 1 + 2 (modal sobre la misma tabla) -->
+      <section class="stage is-on" data-stage="1">
+        <div class="app-frame" id="tenants-frame">
+          <div class="app-top">
+            <p class="brand">Habitare</p>
+            <span class="chip" id="tenants-chip">Admin · Mariel</span>
+          </div>
+          <div class="app-body">
+            <nav class="side" aria-label="Secciones">
+              <a href="#">Tablero</a>
+              <a class="active" href="#">Inquilinos</a>
+              <a href="#">Contabilidad</a>
+              <a href="#">Recibo</a>
+            </nav>
+            <div class="main">
+              <h2 class="page-title">Inquilinos</h2>
+              <p class="hint" style="margin-top: 4px">
+                Flujo propuesto: acción dedicada “Ajustar alquiler” (no
+                sobrescribe el historial al editar el monto a secas).
+              </p>
+              <div class="table-wrap">
+                <table class="table">
+                  <colgroup>
+                    <col class="col-tenant" />
+                    <col class="col-unit" />
+                    <col class="col-rent" />
+                    <col class="col-since" />
+                    <col class="col-actions" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-tenant">Inquilino</th>
+                      <th scope="col" class="col-unit">Unidad</th>
+                      <th scope="col" class="col-rent">
+                        <span class="th-money">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v10" />
+                            <path
+                              d="M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2"
+                            />
+                          </svg>
+                          Vigente
+                        </span>
+                      </th>
+                      <th scope="col" class="col-since">Desde</th>
+                      <th scope="col" class="col-actions">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="col-tenant">
+                        <strong>Emily Zamora</strong>
+                      </td>
+                      <td class="col-unit">C3C</td>
+                      <td class="col-rent money">RD$ 10,000</td>
+                      <td class="col-since">1 nov 2025</td>
+                      <td class="col-actions actions-cell">
+                        <div class="row-actions">
+                          <button
+                            type="button"
+                            class="btn-table btn-icon"
+                            id="actions-trigger"
+                            aria-haspopup="menu"
+                            aria-expanded="false"
+                            aria-controls="row-actions-menu"
+                            aria-label="Acciones de Emily Zamora"
+                          >
+                            ⋯
+                          </button>
+                        </div>
+                        <div
+                          class="row-menu"
+                          id="row-actions-menu"
+                          role="menu"
+                          aria-labelledby="actions-trigger"
+                          hidden
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            id="open-adjust"
+                          >
+                            Ajustar alquiler
+                          </button>
+                          <button type="button" role="menuitem">
+                            Editar ficha
+                          </button>
+                          <button type="button" role="menuitem">
+                            Ver contrato
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          Hoy el formulario de editar ya tiene monto + “rent starts on”. Este
+          mock separa el <em>aumento</em> como cambio versionado: el monto
+          anterior queda en el pasado; el nuevo solo aplica desde la fecha
+          elegida.
+        </p>
+      </section>
+
+      <dialog
+        class="adjust-dialog"
+        id="adjust-dialog"
+        aria-labelledby="adjust-title"
+        aria-describedby="adjust-desc"
+      >
+        <div class="modal-header">
+          <div>
+            <h2 id="adjust-title">Ajustar alquiler</h2>
+            <p class="hint" id="adjust-desc" style="margin-top: 4px">
+              El pasado no se reescribe. Solo cambia cobros desde la fecha
+              elegida.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="modal-close"
+            id="close-adjust"
+            aria-label="Cerrar"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="context-strip" aria-hidden="false">
+            <span>Emily Zamora</span>
+            <span class="muted-bit">·</span>
+            <span>Unidad C3C</span>
+            <span class="muted-bit">·</span>
+            <span
+              >Vigente
+              <strong class="money" id="current-rent-label"
+                >RD$ 10,000</strong
+              ></span
+            >
+          </div>
+
+          <div class="delta-card" aria-live="polite">
+            <div class="delta-side">
+              <span class="lbl">Actual</span>
+              <span class="val money" id="delta-from">RD$ 10,000</span>
+            </div>
+            <div class="delta-arrow" aria-hidden="true">→</div>
+            <div class="delta-side">
+              <span class="lbl">Nuevo</span>
+              <span class="val money" id="delta-to">RD$ 10,500</span>
+            </div>
+            <div class="delta-meta">
+              <span class="delta-pill" id="delta-abs">+ RD$ 500</span>
+              <span class="delta-pill" id="delta-pct">+5.0%</span>
+            </div>
+          </div>
+
+          <div class="form-stack">
+            <div class="field">
+              <label for="new-rent">Nuevo monto (RD$)</label>
+              <input
+                id="new-rent"
+                type="text"
+                inputmode="decimal"
+                value="10,500"
+                autocomplete="off"
+                autofocus
+              />
+              <p class="field-error" id="rent-error" hidden>
+                Ingresa un monto mayor que 0.
+              </p>
+            </div>
+            <div class="field">
+              <label for="eff-date">Fecha de efectividad</label>
+              <input
+                id="eff-date"
+                type="date"
+                value="2027-01-01"
+                min="2025-11-02"
+              />
+              <p class="field-error" id="date-error" hidden>
+                Debe ser posterior al inicio de la tarifa actual (1 nov 2025).
+              </p>
+            </div>
+          </div>
+          <p class="hint" style="margin-top: 10px">
+            Solo meses con fecha de cobro ≥ esta fecha usan el nuevo monto.
+          </p>
+
+          <div class="preview" aria-live="polite">
+            <h3>Impacto en Contabilidad</h3>
+            <div class="preview-row">
+              <span>Nov 2026 · cerrado</span>
+              <span class="preview-value keep">RD$ 10,000</span>
+            </div>
+            <div class="preview-row">
+              <span>Dic 2026 · sin cambio</span>
+              <span class="preview-value keep">RD$ 10,000</span>
+            </div>
+            <div class="preview-row is-next">
+              <span>Desde efectividad</span>
+              <span class="preview-value ok" id="preview-new">RD$ 10,500</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-confirm">
+          <div class="field">
+            <label for="admin-pwd">Contraseña *</label>
+            <input
+              id="admin-pwd"
+              type="password"
+              name="adminPassword"
+              autocomplete="current-password"
+              placeholder="Ingresa tu contraseña para guardar"
+            />
+            <p class="field-error" id="pwd-error" hidden>
+              Contraseña obligatoria.
+            </p>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancel-adjust">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-primary" id="save-adjust">
+            Guardar ajuste
+          </button>
+        </div>
+      </dialog>
+
+      <div class="toast" id="save-toast" role="status" aria-live="polite">
+        Ajuste programado · vigente desde la fecha elegida
+      </div>
+
+      <!-- STEP 3 -->
+      <section class="stage" data-stage="3">
+        <div class="app-frame">
+          <div class="app-top">
+            <p class="brand">Habitare</p>
+            <span class="chip">Contabilidad · Emily Zamora</span>
+          </div>
+          <div class="app-body">
+            <nav class="side">
+              <a href="#">Tablero</a>
+              <a href="#">Inquilinos</a>
+              <a class="active" href="#">Contabilidad</a>
+            </nav>
+            <div class="main">
+              <h2 class="page-title">Contabilidad</h2>
+              <p class="hint" style="margin-top: 4px">
+                Tras guardar: el pasado no se reescribe. El nuevo alquiler solo
+                entra desde la efectividad.
+              </p>
+
+              <div class="kpi-row">
+                <div class="kpi">
+                  <div class="label">Nov 2026 · esperado</div>
+                  <div class="value">RD$ 10,000</div>
+                  <p class="hint" style="margin-top: 6px">Sin cambio</p>
+                </div>
+                <div class="kpi">
+                  <div class="label">Dic 2026 · esperado</div>
+                  <div class="value">RD$ 10,000</div>
+                  <p class="hint" style="margin-top: 6px">
+                    Antes del 1 ene 2027
+                  </p>
+                </div>
+                <div class="kpi">
+                  <div class="label">Ene 2027 · esperado</div>
+                  <div class="value value-new">RD$ 10,500</div>
+                  <p class="hint" style="margin-top: 6px">
+                    Efectivo desde 1 ene 2027
+                  </p>
+                </div>
+              </div>
+
+              <div class="timeline">
+                <div class="tl-item past">
+                  <div class="money">RD$ 10,000</div>
+                  <div>
+                    <strong>Historial de tarifa</strong>
+                    <span
+                      >1 nov 2025 → 31 dic 2026 · tarifa anterior (intocable en
+                      meses ya vistos)</span
+                    >
+                  </div>
+                </div>
+                <div class="tl-item future">
+                  <div class="money">RD$ 10,500</div>
+                  <div>
+                    <strong>Nueva tarifa</strong>
+                    <span
+                      >Desde 1 ene 2027 · +5% · aplicada a cobros y proyección
+                      futura</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          Regla de producto: al cambiar el alquiler con efectividad, no se
+          recalculan ingresos/esperado de periodos anteriores a esa fecha. El
+          Tablero y Contabilidad del mes pasado siguen mostrando lo que ya se
+          había acumulado con RD$ 10,000.
+        </p>
+      </section>
+    </main>
+
+    <script>
+      const CURRENT_RENT = 10000;
+      const CURRENT_RENT_START = "2025-11-01";
+
+      const themeBtn = document.getElementById("theme-toggle");
+      const dialog = document.getElementById("adjust-dialog");
+      const tenantsChip = document.getElementById("tenants-chip");
+      const trigger = document.getElementById("actions-trigger");
+      const menu = document.getElementById("row-actions-menu");
+      const openAdjust = document.getElementById("open-adjust");
+      const cancelAdjust = document.getElementById("cancel-adjust");
+      const closeAdjust = document.getElementById("close-adjust");
+      const saveAdjust = document.getElementById("save-adjust");
+      const rentInput = document.getElementById("new-rent");
+      const dateInput = document.getElementById("eff-date");
+      const rentError = document.getElementById("rent-error");
+      const dateError = document.getElementById("date-error");
+      const pwdInput = document.getElementById("admin-pwd");
+      const pwdError = document.getElementById("pwd-error");
+      const toast = document.getElementById("save-toast");
+
+      let lastInvoker = trigger;
+
+      themeBtn.addEventListener("click", () => {
+        const root = document.documentElement;
+        const dark = root.getAttribute("data-theme") === "dark";
+        root.setAttribute("data-theme", dark ? "light" : "dark");
+        themeBtn.textContent = dark ? "Tema: claro" : "Tema: oscuro";
+      });
+
+      function setFlowStep(step) {
+        document.querySelectorAll(".flow-steps button").forEach((btn) => {
+          btn.setAttribute(
+            "aria-current",
+            btn.getAttribute("data-step") === step ? "step" : "false",
+          );
+        });
+      }
+
+      function showStage(stage) {
+        document.querySelectorAll(".stage").forEach((el) => {
+          el.classList.toggle("is-on", el.getAttribute("data-stage") === stage);
+        });
+      }
+
+      function parseMoney(raw) {
+        const n = Number(String(raw).replace(/[^\d.]/g, ""));
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      function formatMoney(n) {
+        return `RD$ ${Math.round(n).toLocaleString("en-US")}`;
+      }
+
+      function updateDelta() {
+        const next = parseMoney(rentInput.value);
+        const valid = Number.isFinite(next) && next > 0;
+        const to = valid ? next : CURRENT_RENT;
+        const diff = to - CURRENT_RENT;
+        const pct = CURRENT_RENT ? (diff / CURRENT_RENT) * 100 : 0;
+
+        document.getElementById("delta-to").textContent = formatMoney(to);
+        document.getElementById("preview-new").textContent = formatMoney(to);
+
+        const absEl = document.getElementById("delta-abs");
+        const pctEl = document.getElementById("delta-pct");
+        const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+        absEl.textContent =
+          diff === 0
+            ? "Sin cambio"
+            : `${sign} RD$ ${Math.abs(Math.round(diff)).toLocaleString("en-US")}`;
+        pctEl.textContent =
+          diff === 0
+            ? "0%"
+            : `${diff > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`;
+
+        absEl.classList.toggle("is-down", diff < 0);
+        pctEl.classList.toggle("is-down", diff < 0);
+        absEl.classList.toggle("is-flat", diff === 0);
+        pctEl.classList.toggle("is-flat", diff === 0);
+
+        rentInput.setAttribute("aria-invalid", valid ? "false" : "true");
+        rentError.hidden = valid;
+        saveAdjust.disabled = !valid || !isDateValid();
+      }
+
+      function isDateValid() {
+        const v = dateInput.value;
+        if (!v) return false;
+        return v > CURRENT_RENT_START;
+      }
+
+      function updateDateValidity() {
+        const ok = isDateValid();
+        dateInput.setAttribute("aria-invalid", ok ? "false" : "true");
+        dateError.hidden = ok;
+        saveAdjust.disabled = !(parseMoney(rentInput.value) > 0 && ok);
+      }
+
+      function isPasswordValid() {
+        return pwdInput.value.trim().length > 0;
+      }
+
+      function updatePasswordValidity() {
+        const ok = isPasswordValid();
+        pwdInput.setAttribute("aria-invalid", ok ? "false" : "true");
+        pwdError.hidden = ok;
+        return ok;
+      }
+
+      function clearPassword() {
+        pwdInput.value = "";
+        pwdInput.setAttribute("aria-invalid", "false");
+        pwdError.hidden = true;
+      }
+
+      function openAdjustModal(invoker) {
+        closeMenu();
+        lastInvoker = invoker || trigger;
+        showStage("1");
+        setFlowStep("2");
+        tenantsChip.textContent = "Ajustando alquiler";
+        clearPassword();
+        updateDelta();
+        updateDateValidity();
+        if (typeof dialog.showModal === "function") {
+          dialog.showModal();
+        } else {
+          dialog.setAttribute("open", "");
+        }
+        rentInput.focus();
+      }
+
+      function closeAdjustModal() {
+        if (dialog.open) dialog.close();
+        clearPassword();
+        tenantsChip.textContent = "Admin · Mariel";
+        setFlowStep("1");
+        queueMicrotask(() => lastInvoker?.focus?.());
+      }
+
+      function go(step) {
+        if (step === "2") {
+          openAdjustModal(document.querySelector('[data-step="2"]'));
+          return;
+        }
+        if (dialog.open) dialog.close();
+        tenantsChip.textContent = "Admin · Mariel";
+        showStage(step === "1" ? "1" : step);
+        setFlowStep(step);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.querySelectorAll(".flow-steps [data-step]").forEach((btn) => {
+        btn.addEventListener("click", () => go(btn.getAttribute("data-step")));
+      });
+
+      function closeMenu() {
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+      }
+
+      function openMenu() {
+        menu.hidden = false;
+        trigger.setAttribute("aria-expanded", "true");
+        const first = menu.querySelector('[role="menuitem"]');
+        first?.focus();
+      }
+
+      trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (menu.hidden) openMenu();
+        else closeMenu();
+      });
+
+      trigger.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown" && menu.hidden) {
+          e.preventDefault();
+          openMenu();
+        }
+      });
+
+      menu.addEventListener("keydown", (e) => {
+        const items = [...menu.querySelectorAll('[role="menuitem"]')];
+        const i = items.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          items[(i + 1) % items.length]?.focus();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          items[(i - 1 + items.length) % items.length]?.focus();
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          items[0]?.focus();
+        } else if (e.key === "End") {
+          e.preventDefault();
+          items[items.length - 1]?.focus();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          closeMenu();
+          trigger.focus();
+        }
+      });
+
+      openAdjust.addEventListener("click", () => openAdjustModal(trigger));
+      cancelAdjust.addEventListener("click", () => closeAdjustModal());
+      closeAdjust.addEventListener("click", () => closeAdjustModal());
+
+      saveAdjust.addEventListener("click", () => {
+        updateDelta();
+        updateDateValidity();
+        const pwdOk = updatePasswordValidity();
+        if (saveAdjust.disabled) {
+          (rentInput.getAttribute("aria-invalid") === "true"
+            ? rentInput
+            : dateInput
+          ).focus();
+          return;
+        }
+        if (!pwdOk) {
+          pwdInput.focus();
+          return;
+        }
+        dialog.close();
+        clearPassword();
+        tenantsChip.textContent = "Admin · Mariel";
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2600);
+        go("3");
+      });
+
+      dialog.addEventListener("close", () => {
+        clearPassword();
+        if (
+          document
+            .querySelector('.flow-steps button[aria-current="step"]')
+            ?.getAttribute("data-step") === "2"
+        ) {
+          setFlowStep("1");
+        }
+        tenantsChip.textContent = "Admin · Mariel";
+      });
+
+      rentInput.addEventListener("input", updateDelta);
+      dateInput.addEventListener("change", updateDateValidity);
+      dateInput.addEventListener("input", updateDateValidity);
+      pwdInput.addEventListener("input", () => {
+        if (!pwdError.hidden) updatePasswordValidity();
+      });
+      pwdInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          saveAdjust.click();
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!menu.hidden && !menu.contains(e.target) && e.target !== trigger) {
+          closeMenu();
+        }
+      });
+    </script>
+  </body>
+</html>

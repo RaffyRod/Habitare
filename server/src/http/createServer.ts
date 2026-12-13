@@ -2,6 +2,7 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
+import fs from "node:fs";
 import Fastify, {
   type FastifyInstance,
   type FastifyReply,
@@ -11,6 +12,7 @@ import {
   ConflictError,
   DomainError,
   ForbiddenError,
+  ValidationError,
 } from "../domain/errors.js";
 import { mapHttpError } from "./mapHttpError.js";
 import type { LoginUser } from "../application/auth/LoginUser.js";
@@ -42,6 +44,9 @@ import type { UpdateMoraStatus } from "../application/notifications/UpdateMoraSt
 import type { UpdateNotification } from "../application/notifications/UpdateNotification.js";
 import type { GetMoraPercent } from "../application/settings/GetMoraPercent.js";
 import type { UpdateMoraPercent } from "../application/settings/UpdateMoraPercent.js";
+import type { GetMailSettings } from "../application/settings/GetMailSettings.js";
+import type { UpdateMailSettings } from "../application/settings/UpdateMailSettings.js";
+import type { RunPaymentEmailJobs } from "../application/mail/RunPaymentEmailJobs.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -49,6 +54,7 @@ import type { ListReceipts } from "../application/receipts/ListReceipts.js";
 import type { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
 import type { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import type { VoidReceipt } from "../application/receipts/VoidReceipt.js";
+import type { AdjustTenantRent } from "../application/tenants/AdjustTenantRent.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
 import type { CreateTenant } from "../application/tenants/CreateTenant.js";
 import type { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
@@ -68,6 +74,11 @@ import type { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js
 import type { ImportTenants } from "../application/import/ImportTenants.js";
 import type { ExportDatabaseBackup } from "../application/backup/ExportDatabaseBackup.js";
 import type { RestoreDatabaseBackup } from "../application/backup/RestoreDatabaseBackup.js";
+import type { ListTenantDocuments } from "../application/tenantDocuments/ListTenantDocuments.js";
+import type { CreateTenantDocument } from "../application/tenantDocuments/CreateTenantDocument.js";
+import type { DeleteTenantDocument } from "../application/tenantDocuments/DeleteTenantDocument.js";
+import type { GetTenantDocumentFile } from "../application/tenantDocuments/GetTenantDocumentFile.js";
+import type { ExpedienteFileStore } from "../infrastructure/files/ExpedienteFileStore.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { PERMISSION_CATALOG } from "../domain/permissionCatalog.js";
 import type { PermissionKey } from "../domain/permissionCatalog.js";
@@ -77,7 +88,7 @@ import {
   effectivePermissions,
 } from "../domain/permissions.js";
 import type { AuthTokenPayload } from "../domain/security.js";
-import type { UserRole } from "../domain/user.js";
+import { isPrivilegedAdmin, type UserRole } from "../domain/user.js";
 import type { UserPermissionRepository } from "../domain/userPermission.js";
 import { z } from "zod";
 import {
@@ -88,8 +99,10 @@ import {
   createMaintenanceBodySchema,
   createNotificationBodySchema,
   updateMoraPercentBodySchema,
+  updateMailSettingsBodySchema,
   updateMoraStatusBodySchema,
   createReceiptBodySchema,
+  adjustTenantRentBodySchema,
   createTenantBodySchema,
   createUnitBodySchema,
   createUserBodySchema,
@@ -113,6 +126,7 @@ import {
   updateTenantBodySchema,
   updateUnitBodySchema,
   deleteUnitBodySchema,
+  createTenantDocumentBodySchema,
   parseUuidParam,
 } from "./schemas.js";
 
@@ -123,6 +137,7 @@ export type AppServices = {
   listTenants: ListTenants;
   createTenant: CreateTenant;
   updateTenant: UpdateTenant;
+  adjustTenantRent: AdjustTenantRent;
   deactivateTenant: DeactivateTenant;
   reactivateTenant: ReactivateTenant;
   getNextReceiptNumber: GetNextReceiptNumber;
@@ -137,6 +152,9 @@ export type AppServices = {
   updateMoraStatus: UpdateMoraStatus;
   getMoraPercent: GetMoraPercent;
   updateMoraPercent: UpdateMoraPercent;
+  getMailSettings: GetMailSettings;
+  updateMailSettings: UpdateMailSettings;
+  runPaymentEmailJobs: RunPaymentEmailJobs;
   getNotification: GetNotification;
   listNotifications: ListNotifications;
   listUsers: ListUsers;
@@ -173,6 +191,11 @@ export type AppServices = {
   exportDatabaseBackup: ExportDatabaseBackup;
   restoreDatabaseBackup: RestoreDatabaseBackup;
   userPermissions: UserPermissionRepository;
+  listTenantDocuments: ListTenantDocuments;
+  createTenantDocument: CreateTenantDocument;
+  deleteTenantDocument: DeleteTenantDocument;
+  getTenantDocumentFile: GetTenantDocumentFile;
+  expedienteFileStore: ExpedienteFileStore;
 };
 
 declare module "@fastify/jwt" {
@@ -188,16 +211,28 @@ declare module "fastify" {
   }
 }
 
+function isJwtExpiredError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = "code" in err ? String(err.code) : "";
+  if (/EXPIRED/i.test(code)) return true;
+  const message = "message" in err ? String(err.message) : "";
+  return /expired|expirado/i.test(message);
+}
+
 async function authenticate(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<void> {
   try {
-    await request.jwtVerify();
-  } catch {
-    await reply
-      .code(401)
-      .send({ error: "UNAUTHORIZED", message: "Token inválido" });
+    // Small skew tolerance: OS clock can jump a few seconds after wake/sleep.
+    await request.jwtVerify({ clockTolerance: 120 });
+  } catch (err) {
+    await reply.code(401).send({
+      error: "UNAUTHORIZED",
+      message: isJwtExpiredError(err)
+        ? "Sesión expirada. Vuelve a iniciar sesión."
+        : "Token inválido",
+    });
   }
 }
 
@@ -261,6 +296,7 @@ export async function createServer(
   await app.register(jwt, {
     secret: env.JWT_SECRET,
     sign: { expiresIn: env.JWT_EXPIRES_IN },
+    verify: { clockTolerance: 120 },
   });
 
   async function attachPermissions(
@@ -362,9 +398,10 @@ export async function createServer(
     },
   );
 
-  app.get("/api/permissions/catalog", { preHandler: auth }, async () => ({
-    items: PERMISSION_CATALOG,
-  }));
+  app.get("/api/permissions/catalog", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
+    return { items: PERMISSION_CATALOG };
+  });
 
   app.get("/api/auth/me", { preHandler: auth }, async (request) => {
     const user = await services.getCurrentUser.execute(request.user.sub);
@@ -448,10 +485,44 @@ export async function createServer(
   });
 
   app.post(
+    "/api/tenants/:tenantId/adjust-rent",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.update");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const body = adjustTenantRentBodySchema.parse(request.body);
+      const result = await services.adjustTenantRent.execute({
+        tenantId,
+        newRentAmount: body.newRentAmount,
+        effectiveDate: body.effectiveDate,
+        adminPassword: body.adminPassword,
+        actorRole: request.user.role,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.send({
+        ...result.tenant,
+        createdAt: result.tenant.createdAt.toISOString(),
+        updatedAt: result.tenant.updatedAt.toISOString(),
+        previousAmount: result.previousAmount,
+        newAmount: result.newAmount,
+        effectiveDate: result.effectiveDate,
+      });
+    },
+  );
+
+  app.post(
     "/api/tenants/:tenantId/deactivate",
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "tenants.deactivate");
+      if (!isPrivilegedAdmin(request.user.role)) {
+        throw new ForbiddenError(
+          "Solo admin o superadmin puede dar de baja inquilinos",
+        );
+      }
       const tenantId = parseUuidParam(
         (request.params as { tenantId: string }).tenantId,
       );
@@ -479,6 +550,11 @@ export async function createServer(
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "tenants.deactivate");
+      if (!isPrivilegedAdmin(request.user.role)) {
+        throw new ForbiddenError(
+          "Solo admin o superadmin puede reactivar inquilinos",
+        );
+      }
       const tenantId = parseUuidParam(
         (request.params as { tenantId: string }).tenantId,
       );
@@ -509,6 +585,136 @@ export async function createServer(
       const query = request.query as { year?: string };
       const year = Number(query.year ?? new Date().getFullYear());
       return services.getNextReceiptNumber.execute({ tenantId, year });
+    },
+  );
+
+  app.get(
+    "/api/tenants/:tenantId/documents",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "tenants.view");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const query = request.query as { category?: string };
+      const categoryRaw = query.category;
+      const category =
+        categoryRaw === "contrato" ||
+        categoryRaw === "carta_trabajo" ||
+        categoryRaw === "identificacion" ||
+        categoryRaw === "garantia" ||
+        categoryRaw === "otro"
+          ? categoryRaw
+          : undefined;
+      const items = await services.listTenantDocuments.execute({
+        tenantId,
+        category,
+      });
+      return {
+        items: items.map((doc) => ({
+          id: doc.id,
+          tenantId: doc.tenantId,
+          category: doc.category,
+          title: doc.title,
+          notes: doc.notes,
+          originalName: doc.originalName,
+          mimeType: doc.mimeType,
+          sizeBytes: doc.sizeBytes,
+          createdByUserId: doc.createdByUserId,
+          createdAt: doc.createdAt.toISOString(),
+        })),
+      };
+    },
+  );
+
+  app.post(
+    "/api/tenants/:tenantId/documents",
+    {
+      preHandler: auth,
+      bodyLimit: 24 * 1024 * 1024,
+    },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.update");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const body = createTenantDocumentBodySchema.parse(request.body);
+      const doc = await services.createTenantDocument.execute({
+        tenantId,
+        category: body.category,
+        title: body.title,
+        notes: body.notes,
+        filename: body.filename,
+        contentBase64: body.contentBase64,
+        mimeType: body.mimeType,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(201).send({
+        id: doc.id,
+        tenantId: doc.tenantId,
+        category: doc.category,
+        title: doc.title,
+        notes: doc.notes,
+        originalName: doc.originalName,
+        mimeType: doc.mimeType,
+        sizeBytes: doc.sizeBytes,
+        createdByUserId: doc.createdByUserId,
+        createdAt: doc.createdAt.toISOString(),
+      });
+    },
+  );
+
+  app.get(
+    "/api/tenants/:tenantId/documents/:docId/content",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.view");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const docId = parseUuidParam((request.params as { docId: string }).docId);
+      const file = await services.getTenantDocumentFile.execute(docId);
+      if (!file || !file.buffer || file.doc.tenantId !== tenantId) {
+        reply.code(404).send({
+          error: "NOT_FOUND",
+          message: "Documento no encontrado",
+        });
+        return;
+      }
+      reply
+        .header(
+          "Content-Disposition",
+          `inline; filename*=UTF-8''${encodeURIComponent(file.doc.originalName)}`,
+        )
+        .type(file.doc.mimeType)
+        .send(file.buffer);
+    },
+  );
+
+  app.delete(
+    "/api/tenants/:tenantId/documents/:docId",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.update");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const docId = parseUuidParam((request.params as { docId: string }).docId);
+      const meta = await services.getTenantDocumentFile.execute(docId);
+      if (!meta || meta.doc.tenantId !== tenantId) {
+        reply.code(404).send({
+          error: "NOT_FOUND",
+          message: "Documento no encontrado",
+        });
+        return;
+      }
+      await services.deleteTenantDocument.execute({
+        docId,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(204).send();
     },
   );
 
@@ -606,6 +812,7 @@ export async function createServer(
       periodMonth: body.periodMonth,
       amount: body.amount,
       status: body.status,
+      details: body.details,
       adminPassword: body.adminPassword,
       actorRole: request.user.role,
       actorUserId: request.user.sub,
@@ -657,7 +864,8 @@ export async function createServer(
       kind:
         query.kind === "aumento" ||
         query.kind === "desalojo" ||
-        query.kind === "mora"
+        query.kind === "mora" ||
+        query.kind === "personalizada"
           ? query.kind
           : undefined,
       status:
@@ -746,6 +954,41 @@ export async function createServer(
     },
   );
 
+  app.get("/api/settings/mail", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "pages.config");
+    return services.getMailSettings.execute();
+  });
+
+  app.put("/api/settings/mail", { preHandler: auth }, async (request) => {
+    if (request.user.role !== "admin" && request.user.role !== "super_admin") {
+      throw new ForbiddenError(
+        "Solo admin o superadmin puede configurar el correo",
+      );
+    }
+    assertHasPermission(holder(request), "pages.config");
+    const body = updateMailSettingsBodySchema.parse(request.body);
+    return services.updateMailSettings.execute({
+      adminEmail: body.adminEmail,
+      gmailAppPassword: body.gmailAppPassword,
+      emailRemindersEnabled: body.emailRemindersEnabled,
+      adminPassword: body.adminPassword,
+      actorRole: request.user.role,
+      actorUserId: request.user.sub,
+      actorUsername: request.user.username,
+    });
+  });
+
+  app.post("/api/settings/mail/run", { preHandler: auth }, async (request) => {
+    if (request.user.role !== "admin" && request.user.role !== "super_admin") {
+      throw new ForbiddenError(
+        "Solo admin o superadmin puede disparar el envío",
+      );
+    }
+    assertHasPermission(holder(request), "pages.config");
+    const result = await services.runPaymentEmailJobs.execute();
+    return result;
+  });
+
   app.patch(
     "/api/notifications/:id/mora-status",
     { preHandler: auth },
@@ -761,6 +1004,7 @@ export async function createServer(
         notificationId: id,
         status: body.status,
         adminPassword: body.adminPassword,
+        reason: body.reason,
         actorRole: request.user.role,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
@@ -829,7 +1073,11 @@ export async function createServer(
       effectiveDate: body.effectiveDate,
       contractDate: body.contractDate,
       letterCity: body.letterCity,
+      subject: body.subject,
+      bodyText: body.bodyText,
+      chargeAmount: body.chargeAmount,
       status: body.status,
+      reason: body.reason,
       adminPassword: body.adminPassword,
       actorRole: request.user.role,
       actorUserId: request.user.sub,
@@ -887,7 +1135,10 @@ export async function createServer(
 
   app.get("/api/users", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "users.manage");
-    const items = await services.listUsers.execute(request.user.role);
+    const items = await services.listUsers.execute(
+      request.user.role,
+      request.permissions,
+    );
     return { items: items.map(serializeUser) };
   });
 
@@ -928,7 +1179,10 @@ export async function createServer(
 
   app.get("/api/work-groups", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "groups.manage");
-    const items = await services.listWorkGroups.execute(request.user.role);
+    const items = await services.listWorkGroups.execute(
+      request.user.role,
+      request.permissions,
+    );
     return {
       items: items.map((g) => ({
         ...g,
@@ -946,6 +1200,7 @@ export async function createServer(
       actorRole: request.user.role,
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
+      actorPermissions: request.permissions,
     });
     reply.code(201).send({
       ...group,
@@ -969,6 +1224,7 @@ export async function createServer(
         actorRole: request.user.role,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
+        actorPermissions: request.permissions,
       });
       reply.code(201).send({
         ...membership,
@@ -1008,22 +1264,27 @@ export async function createServer(
       limit?: string;
       entityType?: string;
     };
-    const items = await services.listAuditLogs.execute(request.user.role, {
-      limit: query.limit ? Number(query.limit) : 100,
-      entityType: query.entityType as
-        | "user"
-        | "work_group"
-        | "tenant"
-        | "receipt"
-        | "unit"
-        | "maintenance"
-        | "legal_expense"
-        | "employee"
-        | "employee_vacation"
-        | "settings"
-        | "notification"
-        | undefined,
-    });
+    const items = await services.listAuditLogs.execute(
+      request.user.role,
+      {
+        limit: query.limit ? Number(query.limit) : 100,
+        entityType: query.entityType as
+          | "user"
+          | "work_group"
+          | "tenant"
+          | "receipt"
+          | "unit"
+          | "maintenance"
+          | "legal_expense"
+          | "employee"
+          | "employee_vacation"
+          | "settings"
+          | "notification"
+          | "tenant_document"
+          | undefined,
+      },
+      request.permissions,
+    );
     return {
       items: items.map((e) => ({
         ...e,
@@ -1033,6 +1294,7 @@ export async function createServer(
   });
 
   app.get("/api/employees", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
     const query = request.query as { activeOnly?: string };
     const items = await services.listEmployees.execute(
       request.user.role,
@@ -1051,6 +1313,7 @@ export async function createServer(
   });
 
   app.post("/api/employees", { preHandler: auth }, async (request, reply) => {
+    assertHasPermission(holder(request), "users.manage");
     const body = createEmployeeBodySchema.parse(request.body);
     const employee = await services.createEmployee.execute({
       ...body,
@@ -1067,6 +1330,7 @@ export async function createServer(
   });
 
   app.patch("/api/employees/:id", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
     const id = parseUuidParam((request.params as { id: string }).id);
     const body = updateEmployeeBodySchema.parse(request.body);
     const employee = await services.updateEmployee.execute({
@@ -1088,6 +1352,7 @@ export async function createServer(
     "/api/employees/:id",
     { preHandler: auth },
     async (request, reply) => {
+      assertHasPermission(holder(request), "users.manage");
       const id = parseUuidParam((request.params as { id: string }).id);
       const body = deleteEmployeeBodySchema.parse(request.body ?? {});
       await services.deleteEmployee.execute({
@@ -1103,6 +1368,7 @@ export async function createServer(
   );
 
   app.get("/api/employee-vacations", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
     const query = request.query as { employeeId?: string; year?: string };
     const items = await services.listEmployeeVacations.execute(
       request.user.role,
@@ -1125,6 +1391,7 @@ export async function createServer(
     "/api/employee-vacations",
     { preHandler: auth },
     async (request, reply) => {
+      assertHasPermission(holder(request), "users.manage");
       const body = createEmployeeVacationBodySchema.parse(request.body);
       const vacation = await services.createEmployeeVacation.execute({
         ...body,
@@ -1145,6 +1412,7 @@ export async function createServer(
     "/api/employee-vacations/:id",
     { preHandler: auth },
     async (request) => {
+      assertHasPermission(holder(request), "users.manage");
       const id = parseUuidParam((request.params as { id: string }).id);
       const body = updateEmployeeVacationBodySchema.parse(request.body);
       const vacation = await services.updateEmployeeVacation.execute({
@@ -1167,6 +1435,7 @@ export async function createServer(
     "/api/employee-vacations/:id",
     { preHandler: auth },
     async (request, reply) => {
+      assertHasPermission(holder(request), "users.manage");
       const id = parseUuidParam((request.params as { id: string }).id);
       await services.deleteEmployeeVacation.execute({
         id,
@@ -1188,15 +1457,19 @@ export async function createServer(
       year?: string;
       month?: string;
     };
-    const items = await services.listLegalExpenses.execute(request.user.role, {
-      tenantId: query.tenantId,
-      status: query.status as
-        "abierto" | "en_proceso" | "pagado" | "cerrado" | undefined,
-      kind: query.kind as
-        "abogado" | "notario" | "demanda" | "alguacil" | "otro" | undefined,
-      year: query.year ? Number(query.year) : undefined,
-      month: query.month ? Number(query.month) : undefined,
-    });
+    const items = await services.listLegalExpenses.execute(
+      request.user.role,
+      {
+        tenantId: query.tenantId,
+        status: query.status as
+          "abierto" | "en_proceso" | "pagado" | "cerrado" | undefined,
+        kind: query.kind as
+          "abogado" | "notario" | "demanda" | "alguacil" | "otro" | undefined,
+        year: query.year ? Number(query.year) : undefined,
+        month: query.month ? Number(query.month) : undefined,
+      },
+      request.permissions,
+    );
     return {
       items: items.map((e) => ({
         ...e,
@@ -1215,6 +1488,7 @@ export async function createServer(
       const expense = await services.createLegalExpense.execute({
         ...body,
         actorRole: request.user.role,
+        actorPermissions: request.permissions,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
       });
@@ -1237,6 +1511,7 @@ export async function createServer(
         id,
         ...body,
         actorRole: request.user.role,
+        actorPermissions: request.permissions,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
       });
@@ -1287,6 +1562,7 @@ export async function createServer(
         periodWeek: query.periodWeek ? Number(query.periodWeek) : undefined,
         tenantId: query.tenantId,
       },
+      request.permissions,
     );
     return {
       items: items.map((r) => ({
@@ -1303,6 +1579,7 @@ export async function createServer(
     const report = await services.createMaintenanceReport.execute({
       ...body,
       actorRole: request.user.role,
+      actorPermissions: request.permissions,
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
     });
@@ -1322,6 +1599,7 @@ export async function createServer(
       id,
       ...body,
       actorRole: request.user.role,
+      actorPermissions: request.permissions,
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
     });
@@ -1341,6 +1619,7 @@ export async function createServer(
       const items = await services.listMaintenanceIssueHistory.execute(
         request.user.role,
         id,
+        request.permissions,
       );
       return {
         items: items.map((e) => ({
@@ -1369,7 +1648,10 @@ export async function createServer(
 
   app.get("/api/units", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "units.view");
-    const items = await services.listUnits.execute(request.user.role);
+    const items = await services.listUnits.execute(
+      request.user.role,
+      request.permissions,
+    );
     return {
       items: items.map((u) => ({
         ...u,
@@ -1451,6 +1733,9 @@ export async function createServer(
 
   app.post("/api/backup", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "config.manage");
+    if (!isPrivilegedAdmin(request.user.role)) {
+      throw new ForbiddenError("Solo admin o superadmin puede exportar backup");
+    }
     return services.exportDatabaseBackup.execute({
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
@@ -1462,16 +1747,41 @@ export async function createServer(
     "/api/backup/restore",
     {
       preHandler: auth,
-      bodyLimit: 48 * 1024 * 1024,
+      bodyLimit: 96 * 1024 * 1024,
     },
     async (request) => {
       assertHasPermission(holder(request), "config.manage");
+      if (!isPrivilegedAdmin(request.user.role)) {
+        throw new ForbiddenError(
+          "Solo admin o superadmin puede restaurar backup",
+        );
+      }
       const body = restoreBackupBodySchema.parse(request.body);
       const restored = await services.restoreDatabaseBackup.execute({
         filename: body.filename,
         contentBase64: body.contentBase64,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
+        actorRole: request.user.role,
+        restoreExpedienteFiles: (files) => {
+          const dir = process.env.HABITARE_EXPEDIENTE_DIR?.trim();
+          if (!dir) return;
+          if (fs.existsSync(dir)) {
+            fs.rmSync(dir, { recursive: true, force: true });
+          }
+          fs.mkdirSync(dir, { recursive: true });
+          const store = services.expedienteFileStore;
+          if (!store) return;
+          for (const file of files) {
+            const data = Buffer.from(file.contentBase64, "base64");
+            const ok = store.writeAtRelativePath(file.relativePath, data);
+            if (!ok) {
+              throw new ValidationError(
+                `No se pudo restaurar el archivo del expediente «${file.relativePath}» (ruta inválida o supera 15 MB)`,
+              );
+            }
+          }
+        },
       });
       // User IDs change on restore — remint JWT so the client session stays valid.
       const sessionUser = await services.getCurrentUser.execute(

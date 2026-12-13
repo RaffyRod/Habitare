@@ -33,6 +33,46 @@ type RequestOptions = {
   token?: string | null;
 };
 
+/** Browser event when an authenticated API call gets 401. */
+export const UNAUTHORIZED_EVENT = "habitare:unauthorized";
+
+const AUTH_REASON_KEY = "habitare-auth-reason";
+
+let unauthorizedNotified = false;
+
+/**
+ * Allow a fresh unauthorized notice after a successful login.
+ */
+export function resetUnauthorizedGate(): void {
+  unauthorizedNotified = false;
+}
+
+/**
+ * Reason shown once on the login screen after a forced logout.
+ */
+export function consumeAuthReason(): string | null {
+  if (typeof sessionStorage === "undefined") return null;
+  const reason = sessionStorage.getItem(AUTH_REASON_KEY);
+  if (reason) sessionStorage.removeItem(AUTH_REASON_KEY);
+  return reason;
+}
+
+/** Persist a one-shot login banner (sleep logout, expired session, …). */
+export function setAuthReason(message: string): void {
+  if (typeof sessionStorage === "undefined") return;
+  sessionStorage.setItem(AUTH_REASON_KEY, message);
+}
+
+function notifyUnauthorized(message: string): void {
+  if (typeof window === "undefined") return;
+  if (unauthorizedNotified) return;
+  unauthorizedNotified = true;
+  setAuthReason(message);
+  window.dispatchEvent(
+    new CustomEvent(UNAUTHORIZED_EVENT, { detail: { message } }),
+  );
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -59,12 +99,16 @@ export async function apiRequest<T>(
       message?: string;
       details?: Record<string, unknown>;
     } | null;
-    throw new ApiError(
-      response.status,
-      payload?.error ?? "HTTP_ERROR",
-      payload?.message ?? "Error de red",
-      payload?.details,
-    );
+    const code = payload?.error ?? "HTTP_ERROR";
+    const message = payload?.message ?? "Error de red";
+    if (
+      response.status === 401 &&
+      options.token &&
+      path !== "/api/auth/login"
+    ) {
+      notifyUnauthorized(message);
+    }
+    throw new ApiError(response.status, code, message, payload?.details);
   }
 
   if (response.status === 204) {
@@ -73,4 +117,39 @@ export async function apiRequest<T>(
   const text = await response.text();
   if (!text) return undefined as T;
   return JSON.parse(text) as T;
+}
+
+/**
+ * Authenticated binary download (expediente preview / download).
+ */
+export async function apiRequestBlob(
+  path: string,
+  token: string,
+): Promise<{ blob: Blob; mimeType: string }> {
+  const response = await fetch(`${resolveApiUrl()}${path}`, {
+    method: "GET",
+    headers: {
+      Accept: "*/*",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+      message?: string;
+    } | null;
+    const message = payload?.message ?? "Error de red";
+    if (response.status === 401) {
+      notifyUnauthorized(message);
+    }
+    throw new ApiError(
+      response.status,
+      payload?.error ?? "HTTP_ERROR",
+      message,
+    );
+  }
+  const mimeType =
+    response.headers.get("content-type")?.split(";")[0]?.trim() ||
+    "application/octet-stream";
+  return { blob: await response.blob(), mimeType };
 }

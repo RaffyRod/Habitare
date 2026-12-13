@@ -5,6 +5,7 @@ import {
   ADMIN_USER,
   goTo,
   loginAs,
+  loginAsAdmin,
   OPERATOR_PASS,
   OPERATOR_USER,
   QA_DARK_PASS,
@@ -29,7 +30,7 @@ const TRACK_TITLE = /Moras · seguimiento|Late fees · tracking/i;
  * Opens Cola de mora and asserts core chrome is visible.
  */
 async function openMora(page: import("@playwright/test").Page): Promise<void> {
-  await goTo(page, "/mora");
+  await goTo(page, "/notificaciones/mora");
   await expect(page.getByRole("heading", { name: MORA_HEADING })).toBeVisible();
   await expect(page.getByText(CONFIG_PCT)).toBeVisible();
   await expect(page.getByText(TRACK_TITLE)).toBeVisible();
@@ -58,7 +59,7 @@ test.describe("Cola de mora · multi-rol", () => {
       await expect(
         page.getByRole("button", { name: /Guardar %|Save %/i }),
       ).toBeVisible();
-      await expect(page.locator("#mora-pct")).toBeEnabled();
+      await expect(page.getByLabel(/Porcentaje|Percentage/i)).toBeEnabled();
     });
   }
 
@@ -79,7 +80,7 @@ test.describe("Cola de mora · multi-rol", () => {
       await expect(
         page.getByRole("button", { name: /Guardar %|Save %/i }),
       ).toHaveCount(0);
-      await expect(page.locator("#mora-pct")).toBeDisabled();
+      await expect(page.getByLabel(/Porcentaje|Percentage/i)).toBeDisabled();
       await expect(page.getByText(/Solo lectura|Read-only/i)).toBeVisible();
     });
   }
@@ -111,10 +112,168 @@ test.describe("Cola de mora · multi-rol", () => {
     await allure.severity("critical");
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto("http://localhost:5173/mora");
+    await page.goto("/notificaciones/mora");
     await expect(
       page.getByRole("button", { name: /Iniciar sesión|Sign in/i }),
     ).toBeVisible();
     await context.close();
+  });
+
+  test("positivo: admin desestima mora emitida con contraseña (Enter)", async ({
+    page,
+    request,
+  }) => {
+    await allure.story("UI dismiss emitida→desestimada");
+    await allure.severity("critical");
+
+    const API = "http://127.0.0.1:8787";
+    const login = await request.post(`${API}/api/auth/login`, {
+      data: { username: ADMIN_USER, password: ADMIN_PASS },
+    });
+    expect(login.ok()).toBeTruthy();
+    const { token } = (await login.json()) as { token: string };
+    const auth = { Authorization: `Bearer ${token}` };
+
+    const now = new Date();
+    // Default billing is next_month → Mora UI opens on previous calendar month.
+    let periodYear = now.getFullYear();
+    let periodMonth = now.getMonth();
+    if (periodMonth === 0) {
+      periodMonth = 12;
+      periodYear -= 1;
+    }
+
+    type NotifRow = {
+      id: string;
+      number: string;
+      tenantId: string;
+      periodYear: number;
+      periodMonth: number;
+      status: string;
+    };
+
+    async function listMoras(): Promise<NotifRow[]> {
+      const res = await request.get(`${API}/api/notifications?kind=mora`, {
+        headers: auth,
+      });
+      expect(res.ok()).toBeTruthy();
+      const body = (await res.json()) as { items: NotifRow[] };
+      return body.items.filter(
+        (n) => n.periodYear === periodYear && n.periodMonth === periodMonth,
+      );
+    }
+
+    let periodMoras = await listMoras();
+    let target =
+      periodMoras.find((n) => n.status === "emitida") ??
+      periodMoras.find(
+        (n) => n.status === "desestimada" || n.status === "cobrada",
+      );
+
+    if (target && target.status !== "emitida") {
+      const reopen = await request.patch(
+        `${API}/api/notifications/${target.id}/mora-status`,
+        {
+          headers: auth,
+          data: { status: "emitida", adminPassword: ADMIN_PASS },
+        },
+      );
+      expect(reopen.ok(), await reopen.text()).toBeTruthy();
+      target = { ...target, status: "emitida" };
+    }
+
+    if (!target) {
+      const tenantsRes = await request.get(`${API}/api/tenants`, {
+        headers: auth,
+      });
+      expect(tenantsRes.ok()).toBeTruthy();
+      const tenants = (await tenantsRes.json()) as {
+        items: Array<{ id: string; isActive: boolean; rentAmount: number }>;
+      };
+      const tenant = tenants.items.find(
+        (t) =>
+          t.isActive &&
+          !periodMoras.some(
+            (n) => n.tenantId === t.id && n.status !== "anulada",
+          ),
+      );
+      expect(tenant, "need a free tenant to seed mora").toBeTruthy();
+      const rent = Number(tenant!.rentAmount) || 8000;
+      const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+      const rand = Math.floor(Math.random() * 0xffff)
+        .toString(16)
+        .toUpperCase()
+        .padStart(4, "0");
+      const number = `NTF-${ymd}-${rand}`;
+      const today = now.toISOString().slice(0, 10);
+      const created = await request.post(`${API}/api/notifications`, {
+        headers: auth,
+        data: {
+          number,
+          tenantId: tenant!.id,
+          kind: "mora",
+          issueDate: today,
+          periodYear,
+          periodMonth,
+          currentRentAmount: rent,
+          newRentAmount: Math.round(rent * 1.05 * 100) / 100,
+          percent: 5,
+          effectiveDate: today,
+          contractDate: null,
+          letterCity: "Santo Domingo",
+          filePath: null,
+        },
+      });
+      expect(created.ok(), await created.text()).toBeTruthy();
+      target = (await created.json()) as NotifRow;
+    }
+
+    const ntf = target.number;
+
+    await loginAsAdmin(page);
+    await openMora(page);
+
+    const search = page.getByPlaceholder(/Buscar|Search/i);
+    await search.fill(ntf);
+    await expect(page.getByText(ntf)).toBeVisible();
+
+    const row = page.getByRole("row").filter({ hasText: ntf });
+    await row.getByRole("button", { name: /Acciones|Actions/i }).click();
+    await page.getByRole("menuitem", { name: /Desestimar|Dismiss/i }).click();
+
+    const reason = page.getByTestId("mora-auth-reason");
+    await expect(reason).toBeVisible();
+    await reason.fill("Acuerdo verbal e2e");
+    const pwd = page.getByTestId("mora-auth-password");
+    await expect(pwd).toBeVisible();
+    await pwd.fill(ADMIN_PASS);
+    await pwd.press("Enter");
+
+    await expect(page.getByTestId("mora-auth-password")).toHaveCount(0);
+    await expect(row.getByText(/Desestimada|Dismissed/i)).toBeVisible();
+    await expect(row.getByText(/Acuerdo verbal e2e/i)).toBeVisible();
+
+    const after = await listMoras();
+    const dismissed = after.find((n) => n.id === target!.id);
+    expect(dismissed?.status).toBe("desestimada");
+    const detail = await request.get(`${API}/api/notifications/${target!.id}`, {
+      headers: auth,
+    });
+    expect(detail.ok()).toBeTruthy();
+    const body = (await detail.json()) as {
+      status: string;
+      statusReason: string | null;
+    };
+    expect(body.statusReason).toBe("Acuerdo verbal e2e");
+
+    // Teardown: reopen so the period is not left stuck dismissed.
+    const reopen = await request.patch(
+      `${API}/api/notifications/${target!.id}/mora-status`,
+      {
+        headers: auth,
+        data: { status: "emitida", adminPassword: ADMIN_PASS },
+      },
+    );
+    expect(reopen.ok(), await reopen.text()).toBeTruthy();
   });
 });

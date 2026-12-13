@@ -30,11 +30,15 @@ function toNotification(row: typeof notifications.$inferSelect): Notification {
     effectiveDate: row.effectiveDate,
     contractDate: row.contractDate,
     letterCity: row.letterCity,
+    subject: row.subject,
+    bodyText: row.bodyText,
+    chargeAmount: toNum(row.chargeAmount),
     status: row.status,
     filePath: row.filePath,
     statusChangedByUserId: row.statusChangedByUserId,
     statusChangedByUsername: row.statusChangedByUsername,
     statusChangedAt: row.statusChangedAt,
+    statusReason: row.statusReason,
     createdByUserId: row.createdByUserId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -111,6 +115,12 @@ export class PostgresNotificationRepository implements NotificationRepository {
         effectiveDate: input.effectiveDate,
         contractDate: input.contractDate ?? null,
         letterCity: input.letterCity ?? null,
+        subject: input.subject ?? null,
+        bodyText: input.bodyText ?? null,
+        chargeAmount:
+          input.chargeAmount === null || input.chargeAmount === undefined
+            ? null
+            : String(input.chargeAmount),
         status: input.status ?? "emitida",
         filePath: input.filePath ?? null,
         createdByUserId: input.createdByUserId ?? null,
@@ -140,6 +150,10 @@ export class PostgresNotificationRepository implements NotificationRepository {
         effectiveDate: input.effectiveDate,
         contractDate: input.contractDate,
         letterCity: input.letterCity,
+        subject: input.subject,
+        bodyText: input.bodyText,
+        chargeAmount:
+          input.chargeAmount === null ? null : String(input.chargeAmount),
         status: input.status,
         ...(input.statusChangedByUserId !== undefined
           ? { statusChangedByUserId: input.statusChangedByUserId }
@@ -149,6 +163,9 @@ export class PostgresNotificationRepository implements NotificationRepository {
           : {}),
         ...(input.statusChangedAt !== undefined
           ? { statusChangedAt: input.statusChangedAt }
+          : {}),
+        ...(input.statusReason !== undefined
+          ? { statusReason: input.statusReason }
           : {}),
         updatedAt: new Date(),
       })
@@ -168,6 +185,7 @@ export class PostgresNotificationRepository implements NotificationRepository {
         statusChangedByUserId: input.statusChangedByUserId,
         statusChangedByUsername: input.statusChangedByUsername,
         statusChangedAt: input.statusChangedAt,
+        statusReason: input.statusReason,
         updatedAt: new Date(),
       })
       .where(

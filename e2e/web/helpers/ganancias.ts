@@ -47,6 +47,7 @@ export type GananciasReport = {
   year: number;
   month: number | null;
   mode: "month" | "year";
+  rentPending?: number;
   structure: GananciasStructure;
   apartments: GananciasAptRow[];
   monthly: GananciasMonthPoint[];
@@ -144,6 +145,7 @@ export async function seedExactLedger(
       rentAmount: income,
       paymentDay: 5,
       contractExpiresOn: null,
+      rentStartsOn: `${year}-${String(month).padStart(2, "0")}-01`,
     },
   });
   expect(created.ok()).toBeTruthy();
@@ -334,18 +336,34 @@ export async function expectStructureOnPage(
   await expect(page.getByTestId("ganancias-legal")).toHaveText(
     formatRd(structure.legal),
   );
-  const rentPending = apartments
-    .filter(
-      (row) =>
-        (row as GananciasAptRow & { isActive?: boolean }).isActive !== false,
-    )
-    .reduce((sum, row) => sum + row.faltante, 0);
+  const rentPending =
+    apartments.length > 0
+      ? apartments
+          .filter(
+            (row) =>
+              (row as GananciasAptRow & { isActive?: boolean }).isActive !==
+              false,
+          )
+          .reduce((sum, row) => sum + row.faltante, 0)
+      : Number(
+          (structure as GananciasStructure & { rentPending?: number })
+            .rentPending ?? NaN,
+        );
+  const pendingValue = Number.isFinite(rentPending)
+    ? rentPending
+    : apartments
+        .filter(
+          (row) =>
+            (row as GananciasAptRow & { isActive?: boolean }).isActive !==
+            false,
+        )
+        .reduce((sum, row) => sum + row.faltante, 0);
   await expect(page.getByTestId("ganancias-faltante")).toHaveAttribute(
     "data-value",
-    money(rentPending),
+    money(pendingValue),
   );
   await expect(page.getByTestId("ganancias-faltante")).toHaveText(
-    formatRd(rentPending),
+    formatRd(pendingValue),
   );
 }
 

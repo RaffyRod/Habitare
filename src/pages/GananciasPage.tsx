@@ -13,8 +13,8 @@ import {
   Panel,
   PanelBody,
   PanelHead,
+  SearchField,
   filterSelectClassName,
-  inputClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -102,6 +102,8 @@ type GananciasReport = {
   formulaLead: string;
   formula: string;
   structure: StructureMoney;
+  /** SSOT pending rent (active apt shortfalls). */
+  rentPending?: number;
   apartments: AptRow[];
   bestApt: AptRow | null;
   worstApt: AptRow | null;
@@ -405,11 +407,20 @@ export function GananciasPage() {
     );
   }, [aptFilterActive, report, scopeApts]);
 
-  /** Hero pending rent = sum of active apt shortfalls (not expense-gap faltante). */
-  const rentPending = useMemo(
-    () => scopeApts.reduce((sum, row) => sum + row.faltante, 0),
-    [scopeApts],
-  );
+  /**
+   * Hero pending rent = API rentPending when unfiltered; otherwise sum of
+   * scoped active apt shortfalls (not expense-gap structure.faltante).
+   */
+  const rentPending = useMemo(() => {
+    if (
+      !aptFilterActive &&
+      report &&
+      Number.isFinite(Number(report.rentPending))
+    ) {
+      return Math.max(0, Number(report.rentPending));
+    }
+    return scopeApts.reduce((sum, row) => sum + row.faltante, 0);
+  }, [aptFilterActive, report, scopeApts]);
 
   const periodLabel =
     mode === "year"
@@ -547,7 +558,8 @@ export function GananciasPage() {
             >
               <span className="field-label min-h-[1.4rem]" aria-hidden="true" />
               <DashboardPeriodMeta
-                className="!mt-0 h-10"
+                className="!mt-0 h-10 flex-nowrap"
+                showInlineToday={false}
                 period={period}
                 onChange={(next) => {
                   setPeriod(next);
@@ -1015,12 +1027,12 @@ export function GananciasPage() {
               className="fixed z-[80] w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 shadow-[0_16px_40px_rgba(6,38,28,0.22)]"
               style={{ top: aptFilterPos.top, left: aptFilterPos.left }}
             >
-              <input
-                type="search"
-                className={`${inputClassName()} mb-2 h-9 text-sm`}
+              <SearchField
+                className="mb-2"
                 value={aptFilterQuery}
                 onChange={(e) => setAptFilterQuery(e.target.value)}
                 placeholder={t("pages.earnings.filterSearch")}
+                aria-label={t("pages.earnings.filterSearch")}
                 data-testid="ganancias-apt-filter-search"
                 autoFocus
               />

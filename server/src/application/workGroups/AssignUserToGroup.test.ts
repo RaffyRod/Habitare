@@ -37,7 +37,9 @@ class MemoryUsers implements UserRepository {
   async list(): Promise<User[]> {
     return this.rows.map(({ passwordHash: _, ...u }) => u);
   }
-  async create(_input: CreateUserInput & { passwordHash: string }): Promise<User> {
+  async create(
+    _input: CreateUserInput & { passwordHash: string },
+  ): Promise<User> {
     throw new Error("not used");
   }
   async updateProfile() {
@@ -190,5 +192,23 @@ describe("AssignUserToGroup", () => {
         actorUsername: subadmin.username,
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("allows subadmin with groups.manage to assign members", async () => {
+    const groups = new MemoryGroups([group]);
+    const useCase = new AssignUserToGroup(
+      groups,
+      new MemoryUsers([subadmin]),
+      new MemoryAudit(),
+    );
+    const membership = await useCase.execute({
+      groupId: group.id,
+      userId: subadmin.id,
+      actorRole: "subadmin",
+      actorUserId: "u-delegated",
+      actorUsername: "delegated",
+      actorPermissions: ["groups.manage"],
+    });
+    expect(membership.userId).toBe(subadmin.id);
   });
 });

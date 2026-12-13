@@ -1,5 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  DashboardPeriodMeta,
+  type DashboardPeriod,
+} from "../components/DashboardPeriodMeta";
+import { choiceFilter, DataTable } from "../components/DataTable";
 import { StatusPill } from "../components/StatusPill";
 import {
   VoidReceiptModal,
@@ -10,14 +21,15 @@ import {
   BtnGhost,
   BtnPrimary,
   Field,
-  filterSelectClassName,
   inputClassName,
   Modal,
   MoneyInput,
   PageHeader,
   Panel,
   PanelBody,
+  SearchField,
   selectClassName,
+  textareaClassName,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
@@ -33,7 +45,21 @@ import {
   type NotificationKind,
   type NotificationStatus,
 } from "../lib/notificationTypes";
+import { paginateItems } from "../lib/tablePagination";
+import { useSortState } from "../lib/tableSort";
 import type { TenantDto } from "../types/tenant";
+
+/** Last N years × 12 months so historial can pick any recent period. */
+function recentPeriodOptions(now: Date, yearsBack = 2): DashboardPeriod[] {
+  const items: DashboardPeriod[] = [];
+  const y0 = now.getFullYear();
+  for (let y = y0; y >= y0 - yearsBack; y -= 1) {
+    for (let m = 12; m >= 1; m -= 1) {
+      items.push({ year: y, month: m });
+    }
+  }
+  return items;
+}
 
 type DocMode = "recibos" | "notificaciones" | "todos";
 
@@ -66,7 +92,11 @@ type NotificationDto = {
   effectiveDate: string;
   contractDate: string | null;
   letterCity: string | null;
+  subject: string | null;
+  bodyText: string | null;
+  chargeAmount: number | null;
   status: "emitida" | "anulada" | "cobrada" | "desestimada";
+  statusReason: string | null;
   createdAt: string;
 };
 
@@ -83,6 +113,7 @@ type NotificationRow = NotificationDto & {
 };
 
 type HistoryRow = ReceiptRow | NotificationRow;
+type HistorySortKey = "tenant" | "detail";
 
 type EditReceiptForm = {
   type: ReceiptDto["type"];
@@ -105,7 +136,11 @@ type EditNotifForm = {
   effectiveDate: string;
   contractDate: string;
   letterCity: string;
+  subject: string;
+  bodyText: string;
+  chargeAmount: string;
   status: NotificationDto["status"];
+  reason: string;
   adminPassword: string;
 };
 
@@ -131,10 +166,17 @@ function emptyEditNotif(row: NotificationRow): EditNotifForm {
       row.currentRentAmount !== null ? String(row.currentRentAmount) : "",
     newRentAmount: row.newRentAmount !== null ? String(row.newRentAmount) : "",
     percent: row.percent !== null ? String(row.percent) : "",
+    subject: row.subject ?? "",
+    bodyText: row.bodyText ?? "",
+    chargeAmount:
+      row.chargeAmount !== null && row.chargeAmount !== undefined
+        ? String(row.chargeAmount)
+        : "",
     effectiveDate: row.effectiveDate,
     contractDate: row.contractDate ?? "",
     letterCity: row.letterCity ?? "",
     status: row.status,
+    reason: row.statusReason?.trim() ? row.statusReason : "",
     adminPassword: "",
   };
 }
@@ -181,6 +223,15 @@ function notifDetail(
         : "";
     return `${translate("pages.history.moraDetail").replace("{percent}", pct)}${amount}`;
   }
+  if (row.kind === "personalizada") {
+    const subject =
+      row.subject?.trim() || translate("pages.history.kindCustom");
+    const charge =
+      row.chargeAmount !== null && row.chargeAmount > 0
+        ? ` · ${formatRd(row.chargeAmount)}`
+        : "";
+    return `${subject}${charge}`;
+  }
   return translate("pages.history.formalRequest");
 }
 
@@ -191,7 +242,7 @@ export function HistorialPage() {
   const { token, user } = useAuth();
   const { t, locale } = useLocale();
   const toast = useToast();
-  const now = new Date();
+  const now = useMemo(() => new Date(), []);
 
   const TYPE_LABEL = useMemo<Record<ReceiptDto["type"], string>>(
     () => ({
@@ -215,12 +266,52 @@ export function HistorialPage() {
   );
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
+  const [searchParams] = useSearchParams();
   const [docMode, setDocMode] = useState<DocMode>("recibos");
   const [query, setQuery] = useState("");
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState<number | "">(now.getMonth() + 1);
+  const [period, setPeriod] = useState<DashboardPeriod>(() => {
+    const y = Number(searchParams.get("year"));
+    const m = Number(searchParams.get("month"));
+    if (
+      Number.isInteger(y) &&
+      y >= 2000 &&
+      y <= 2100 &&
+      Number.isInteger(m) &&
+      m >= 1 &&
+      m <= 12
+    ) {
+      return { year: y, month: m };
+    }
+    return {
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+    };
+  });
+  const year = period.year;
+  const month = period.month;
+  const availablePeriods = useMemo(() => recentPeriodOptions(now), [now]);
   const [type, setType] = useState<string>("");
   const [status, setStatus] = useState<string>("");
+  const {
+    sortKey,
+    sortDir,
+    toggleSort: toggleHistorySort,
+  } = useSortState<HistorySortKey>("tenant", "asc", ["detail"]);
+  const [page, setPage] = useState(1);
+
+  function detailSortValue(row: HistoryRow): number | string {
+    if (row.doc === "recibo") return receiptListedAmount(row);
+    if (row.kind === "aumento") {
+      return row.newRentAmount ?? row.percent ?? 0;
+    }
+    if (row.kind === "mora") {
+      return row.currentRentAmount ?? row.percent ?? 0;
+    }
+    if (row.kind === "personalizada") {
+      return row.chargeAmount ?? 0;
+    }
+    return notifDetail(row, t);
+  }
   const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
   const [tenants, setTenants] = useState<TenantDto[]>([]);
@@ -247,7 +338,7 @@ export function HistorialPage() {
     setLoading(true);
     const params = new URLSearchParams();
     params.set("periodYear", String(year));
-    if (month !== "") params.set("periodMonth", String(month));
+    params.set("periodMonth", String(month));
 
     const receiptParams = new URLSearchParams(params);
     if (
@@ -261,7 +352,12 @@ export function HistorialPage() {
     }
 
     const notifParams = new URLSearchParams(params);
-    if (type === "aumento" || type === "desalojo" || type === "mora") {
+    if (
+      type === "aumento" ||
+      type === "desalojo" ||
+      type === "mora" ||
+      type === "personalizada"
+    ) {
       notifParams.set("kind", type);
     }
     if (
@@ -350,10 +446,22 @@ export function HistorialPage() {
           status &&
           (status === "pagado" ||
             status === "parcial" ||
-            status === "pendiente") &&
+            status === "pendiente" ||
+            status === "anulado") &&
           docMode === "todos"
         ) {
           // receipt-only status while viewing todos → skip notifs
+          continue;
+        }
+        if (
+          status &&
+          (status === "emitida" ||
+            status === "cobrada" ||
+            status === "desestimada" ||
+            status === "anulada") &&
+          docMode === "todos" &&
+          row.status !== status
+        ) {
           continue;
         }
         if (
@@ -380,6 +488,7 @@ export function HistorialPage() {
       list.push(row);
       map.set(key, list);
     }
+    const dir = sortDir === "asc" ? 1 : -1;
     return [...map.entries()]
       .sort((a, b) => b[0].localeCompare(a[0]))
       .map(([key, items]) => {
@@ -387,18 +496,50 @@ export function HistorialPage() {
         return {
           key,
           label: `${monthName((m ?? 1) - 1, locale)} ${y}`,
-          items: items.sort((a, b) =>
-            a.apartment.localeCompare(b.apartment, "es"),
-          ),
+          items: [...items].sort((a, b) => {
+            if (sortKey === "detail") {
+              const av = detailSortValue(a);
+              const bv = detailSortValue(b);
+              if (typeof av === "number" && typeof bv === "number") {
+                return (av - bv) * dir;
+              }
+              return (
+                String(av).localeCompare(String(bv), "es", {
+                  numeric: true,
+                }) * dir
+              );
+            }
+            const byTenant =
+              a.tenantName.localeCompare(b.tenantName, "es") * dir;
+            if (byTenant !== 0) return byTenant;
+            return a.apartment.localeCompare(b.apartment, "es") * dir;
+          }),
         };
       });
-  }, [rows]);
+  }, [rows, locale, sortKey, sortDir, t]);
+
+  const flatRows = useMemo(
+    () => grouped.flatMap((group) => group.items),
+    [grouped],
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, type, status, docMode, year, month, sortKey, sortDir]);
+
+  const { slice: pagedRows, safePage } = useMemo(
+    () => paginateItems(flatRows, page),
+    [flatRows, page],
+  );
 
   const receiptCount = rows.filter((r) => r.doc === "recibo").length;
   const notifCount = rows.filter((r) => r.doc === "notif").length;
 
   const typeChipLabel =
-    type === "aumento" || type === "desalojo" || type === "mora"
+    type === "aumento" ||
+    type === "desalojo" ||
+    type === "mora" ||
+    type === "personalizada"
       ? NOTIFICATION_KIND_LABEL[type]
       : type && type in TYPE_LABEL
         ? TYPE_LABEL[type as ReceiptDto["type"]]
@@ -413,6 +554,117 @@ export function HistorialPage() {
       : status && status in STATUS_LABEL
         ? STATUS_LABEL[status as ReceiptDto["status"]]
         : status;
+
+  const typeFilterOptions = useMemo(() => {
+    const opts = [{ value: "", label: t("pages.history.allTypes") }];
+    if (docMode !== "notificaciones") {
+      opts.push(
+        { value: "alquiler", label: t("pages.history.typeRent") },
+        { value: "mantenimiento", label: t("pages.history.typeMaint") },
+        { value: "servicios", label: t("pages.history.typeServices") },
+        { value: "otro", label: t("pages.history.typeOther") },
+        { value: "deposito", label: t("pages.history.typeDeposit") },
+      );
+    }
+    if (docMode !== "recibos") {
+      opts.push(
+        { value: "aumento", label: t("pages.history.kindRaise") },
+        { value: "desalojo", label: t("pages.history.kindEviction") },
+        { value: "mora", label: t("pages.history.kindMora") },
+        { value: "personalizada", label: t("pages.history.kindCustom") },
+      );
+    }
+    return opts;
+  }, [docMode, t]);
+
+  const statusFilterOptions = useMemo(() => {
+    const opts = [{ value: "", label: t("pages.history.allStatus") }];
+    if (docMode !== "notificaciones") {
+      opts.push(
+        { value: "pagado", label: t("pages.history.statusPaid") },
+        { value: "parcial", label: t("pages.history.statusPartial") },
+        { value: "pendiente", label: t("pages.history.statusPending") },
+        {
+          value: "anulado",
+          label:
+            docMode === "todos"
+              ? t("pages.history.statusVoidedReceipt")
+              : t("pages.history.statusVoided"),
+        },
+      );
+    }
+    if (docMode !== "recibos") {
+      opts.push(
+        { value: "emitida", label: t("pages.history.statusIssued") },
+        { value: "cobrada", label: t("pages.history.statusCollected") },
+        { value: "desestimada", label: t("pages.history.statusDismissed") },
+        {
+          value: "anulada",
+          label:
+            docMode === "todos"
+              ? t("pages.history.statusAnnulledNotif")
+              : t("pages.history.statusAnnulled"),
+        },
+      );
+    }
+    return opts;
+  }, [docMode, t]);
+
+  const historyColumns = useMemo(() => {
+    const amountLabel =
+      docMode === "recibos"
+        ? t("pages.history.colAmount")
+        : t("pages.history.colAmountDetail");
+    const cols: {
+      id: string;
+      label: string;
+      sortLabel?: string;
+      filter?: ReactNode;
+    }[] = [{ id: "num", label: t("pages.history.colNum") }];
+    if (docMode === "todos") {
+      cols.push({ id: "doc", label: t("pages.history.colDoc") });
+    }
+    cols.push(
+      { id: "apt", label: t("pages.history.colApt") },
+      {
+        id: "tenant",
+        label: t("pages.history.colTenant"),
+        sortLabel: t("pages.history.sortLabel", {
+          label: t("pages.history.colTenant"),
+        }),
+      },
+      {
+        id: "type",
+        label: t("pages.history.colType"),
+        filter: choiceFilter({
+          label: t("pages.history.filterType"),
+          options: typeFilterOptions,
+          value: type,
+          clearValue: "",
+          onChange: setType,
+          testId: "historial-type-filter",
+        }),
+      },
+      {
+        id: "detail",
+        label: amountLabel,
+        sortLabel: t("pages.history.sortLabel", { label: amountLabel }),
+      },
+      {
+        id: "status",
+        label: t("pages.history.colStatus"),
+        filter: choiceFilter({
+          label: t("pages.history.filterStatus"),
+          options: statusFilterOptions,
+          value: status,
+          clearValue: "",
+          onChange: setStatus,
+          testId: "historial-status-filter",
+        }),
+      },
+    );
+    return cols;
+  }, [docMode, t, type, status, typeFilterOptions, statusFilterOptions]);
 
   function openEditReceipt(row: ReceiptRow) {
     setEditingReceipt(row);
@@ -538,6 +790,9 @@ export function HistorialPage() {
       ? Number(editNotifForm.newRentAmount)
       : null;
     const pct = editNotifForm.percent ? Number(editNotifForm.percent) : null;
+    const charge = editNotifForm.chargeAmount
+      ? Number(editNotifForm.chargeAmount)
+      : null;
     void apiRequest<{ id: string; number: string }>(
       `/api/notifications/${editingNotif.id}`,
       {
@@ -554,7 +809,24 @@ export function HistorialPage() {
           effectiveDate: editNotifForm.effectiveDate,
           contractDate: editNotifForm.contractDate || null,
           letterCity: editNotifForm.letterCity || null,
+          subject:
+            editNotifForm.kind === "personalizada"
+              ? editNotifForm.subject.trim() || null
+              : null,
+          bodyText:
+            editNotifForm.kind === "personalizada"
+              ? editNotifForm.bodyText.trim() || null
+              : null,
+          chargeAmount:
+            editNotifForm.kind === "personalizada" &&
+            Number.isFinite(charge) &&
+            charge !== null
+              ? charge
+              : null,
           status: editNotifForm.status,
+          ...(editNotifForm.status === "desestimada"
+            ? { reason: editNotifForm.reason.trim() }
+            : {}),
           adminPassword: editNotifForm.adminPassword,
         },
       },
@@ -600,184 +872,60 @@ export function HistorialPage() {
         actions={cta}
       />
 
-      <section
-        className="mb-3 rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[var(--shadow)]"
-        aria-label={t("pages.history.docTypeLabel")}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-[180px]">
-            <p className="m-0 text-[0.72rem] font-extrabold uppercase tracking-wider text-[var(--gold-600)]">
-              {t("pages.history.viewMain")}
-            </p>
-            <h2 className="font-brand m-0 text-[1.35rem] font-semibold leading-tight">
-              {t("pages.history.reviewPrompt")}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              {t("pages.history.reviewHint")}
-            </p>
-          </div>
-          <div
-            className="inline-flex h-[52px] items-stretch gap-1 rounded-2xl border border-[var(--line)] p-1"
-            style={{
-              background: "color-mix(in srgb, var(--muted) 10%, transparent)",
-            }}
-            role="tablist"
-            aria-label={t("pages.history.docTypeLabel")}
-          >
-            {(
-              [
-                ["recibos", t("pages.history.tabReceipts")],
-                ["notificaciones", t("pages.history.tabNotifs")],
-                ["todos", t("pages.history.tabAll")],
-              ] as const
-            ).map(([mode, label]) => {
-              const on = docMode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  className={`inline-flex items-center rounded-xl px-4 text-[0.95rem] font-extrabold whitespace-nowrap ${
-                    on
-                      ? "bg-white text-[var(--green-800)] shadow-[0_8px_18px_rgba(6,38,28,0.14)] dark:bg-[var(--green-700)] dark:text-[var(--gold-100)]"
-                      : "text-[var(--muted)]"
-                  }`}
-                  onClick={() => {
-                    setDocMode(mode);
-                    setType("");
-                    setStatus("");
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
       <Panel>
         <PanelBody>
-          <div className="mb-4 flex flex-nowrap items-end gap-3 overflow-x-auto">
-            <div className="shrink-0 self-center border-r border-[var(--line)] pr-3 font-brand text-[0.72rem] font-semibold tracking-wide text-[var(--ink)] uppercase">
-              {t("pages.history.filters")}
+          <div className="historial-filters mb-4 flex w-full flex-wrap items-center gap-2">
+            <div
+              className="inline-flex h-9 shrink-0 items-stretch gap-0.5 rounded-xl border border-[var(--line)] p-0.5"
+              style={{
+                background: "color-mix(in srgb, var(--muted) 10%, transparent)",
+              }}
+              role="tablist"
+              aria-label={t("pages.history.docTypeLabel")}
+            >
+              {(
+                [
+                  ["recibos", t("pages.history.tabReceipts")],
+                  ["notificaciones", t("pages.history.tabNotifs")],
+                  ["todos", t("pages.history.tabAll")],
+                ] as const
+              ).map(([mode, label]) => {
+                const on = docMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    className={`inline-flex items-center rounded-lg px-2.5 text-[0.78rem] font-extrabold whitespace-nowrap ${
+                      on
+                        ? "bg-white text-[var(--green-800)] shadow-[0_4px_12px_rgba(6,38,28,0.12)] dark:bg-[var(--green-700)] dark:text-[var(--gold-100)]"
+                        : "text-[var(--muted)]"
+                    }`}
+                    onClick={() => {
+                      setDocMode(mode);
+                      setType("");
+                      setStatus("");
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
-            <input
-              type="search"
-              className={`${inputClassName()} min-w-[220px] flex-1`}
-              placeholder={t("pages.history.placeholder")}
-              aria-label={t("common.search")}
+            <DashboardPeriodMeta
+              period={period}
+              onChange={setPeriod}
+              availablePeriods={availablePeriods}
+              showInlineToday={false}
+              className="historial-filters__period !mt-0 shrink-0"
+            />
+            <SearchField
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("pages.history.placeholder")}
+              aria-label={t("common.search")}
             />
-            <select
-              className={filterSelectClassName()}
-              aria-label={t("common.year")}
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-            >
-              {[
-                now.getFullYear(),
-                now.getFullYear() - 1,
-                now.getFullYear() - 2,
-              ].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-            <select
-              className={filterSelectClassName()}
-              aria-label={t("pages.history.filterMonth")}
-              value={month === "" ? "" : String(month)}
-              onChange={(e) =>
-                setMonth(e.target.value === "" ? "" : Number(e.target.value))
-              }
-            >
-              <option value="">{t("pages.history.allMonths")}</option>
-              {Array.from({ length: 12 }, (_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {monthName(i, locale)}
-                </option>
-              ))}
-            </select>
-            <select
-              className={filterSelectClassName()}
-              aria-label={t("pages.history.filterType")}
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
-              <option value="">{t("pages.history.allTypes")}</option>
-              {docMode !== "notificaciones" ? (
-                <>
-                  <option value="alquiler">
-                    {t("pages.history.typeRent")}
-                  </option>
-                  <option value="mantenimiento">
-                    {t("pages.history.typeMaint")}
-                  </option>
-                  <option value="servicios">
-                    {t("pages.history.typeServices")}
-                  </option>
-                  <option value="otro">{t("pages.history.typeOther")}</option>
-                  <option value="deposito">
-                    {t("pages.history.typeDeposit")}
-                  </option>
-                </>
-              ) : null}
-              {docMode !== "recibos" ? (
-                <>
-                  <option value="aumento">
-                    {t("pages.history.kindRaise")}
-                  </option>
-                  <option value="desalojo">
-                    {t("pages.history.kindEviction")}
-                  </option>
-                  <option value="mora">{t("pages.history.kindMora")}</option>
-                </>
-              ) : null}
-            </select>
-            <select
-              className={filterSelectClassName()}
-              aria-label={t("pages.history.filterStatus")}
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="">{t("pages.history.allStatus")}</option>
-              {docMode !== "notificaciones" ? (
-                <>
-                  <option value="pagado">
-                    {t("pages.history.statusPaid")}
-                  </option>
-                  <option value="parcial">
-                    {t("pages.history.statusPartial")}
-                  </option>
-                  <option value="pendiente">
-                    {t("pages.history.statusPending")}
-                  </option>
-                  <option value="anulado">
-                    {t("pages.history.statusVoided")}
-                  </option>
-                </>
-              ) : null}
-              {docMode !== "recibos" ? (
-                <>
-                  <option value="emitida">
-                    {t("pages.history.statusIssued")}
-                  </option>
-                  <option value="cobrada">
-                    {t("pages.history.statusCollected")}
-                  </option>
-                  <option value="desestimada">
-                    {t("pages.history.statusDismissed")}
-                  </option>
-                  <option value="anulada">
-                    {t("pages.history.statusAnnulled")}
-                  </option>
-                </>
-              ) : null}
-            </select>
           </div>
 
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -793,22 +941,6 @@ export function HistorialPage() {
                 </button>
               </span>
             ) : null}
-            {month !== "" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
-                {monthName(month - 1, locale)} {year}
-                <button
-                  type="button"
-                  aria-label={t("common.remove")}
-                  onClick={() => setMonth("")}
-                >
-                  ×
-                </button>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
-                Año {year}
-              </span>
-            )}
             {type ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1">
                 {typeChipLabel}
@@ -838,200 +970,173 @@ export function HistorialPage() {
             </span>
           </div>
 
-          {grouped.map((group) => (
-            <details
-              key={group.key}
-              open
-              className="mb-3 rounded-xl border border-[var(--line)]"
-            >
-              <summary className="font-brand flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-lg font-semibold">
-                <span>{group.label}</span>
+          <div className="mb-3 rounded-xl border border-[var(--line)]">
+            {grouped.length > 1 ? (
+              <div className="font-brand flex items-center justify-between gap-3 px-4 py-3 text-lg font-semibold">
+                <span>{grouped.map((g) => g.label).join(" · ")}</span>
                 <span className="text-sm font-semibold text-[var(--muted)]">
-                  {t("pages.history.groupCount", { n: group.items.length })}
+                  {t("pages.history.groupCount", { n: flatRows.length })}
                 </span>
-              </summary>
-              <div className="overflow-x-auto border-t border-[var(--line)] px-2 pb-2">
-                <table className="w-max min-w-full text-sm">
-                  <thead className="text-left text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase">
-                    <tr>
-                      <th className="px-3 py-2 whitespace-nowrap">
-                        {t("pages.history.colNum")}
-                      </th>
-                      {docMode === "todos" ? (
-                        <th className="px-3 py-2 whitespace-nowrap">
-                          {t("pages.history.colDoc")}
-                        </th>
-                      ) : null}
-                      <th className="px-3 py-2 whitespace-nowrap">
-                        {t("pages.history.colApt")}
-                      </th>
-                      <th className="px-3 py-2 whitespace-nowrap">
-                        {t("pages.history.colTenant")}
-                      </th>
-                      <th className="px-3 py-2 whitespace-nowrap">
-                        {t("pages.history.colType")}
-                      </th>
-                      <th className="px-3 py-2 whitespace-nowrap">
-                        {docMode === "notificaciones"
-                          ? t("pages.history.colAmountDetail")
-                          : docMode === "todos"
-                            ? t("pages.history.colAmountDetail")
-                            : t("pages.history.colAmount")}
-                      </th>
-                      <th className="px-3 py-2 whitespace-nowrap text-center">
-                        {t("pages.history.colStatus")}
-                      </th>
-                      <th className="px-3 py-2 whitespace-nowrap">
-                        {t("pages.history.colActions")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.items.map((row) => (
-                      <tr
-                        key={`${row.doc}-${row.id}`}
-                        className="border-t border-[var(--line)]"
-                      >
-                        <td className="px-3 py-2 font-semibold whitespace-nowrap tabular-nums">
-                          {row.number}
-                        </td>
-                        {docMode === "todos" ? (
-                          <td className="px-3 py-2 whitespace-nowrap">
-                            <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-[0.72rem] font-bold ${
-                                row.doc === "recibo"
-                                  ? "bg-[#0284c7] text-white"
-                                  : "bg-[#d97706] text-white"
-                              }`}
-                            >
-                              {row.doc === "recibo"
-                                ? t("pages.history.badgeReceipt")
-                                : t("pages.history.badgeNotif")}
-                            </span>
-                          </td>
-                        ) : null}
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          <AptBadge>{row.apartment}</AptBadge>
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          {row.tenantName}
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          {row.doc === "recibo"
-                            ? TYPE_LABEL[row.type]
-                            : NOTIFICATION_KIND_LABEL[row.kind]}
-                        </td>
-                        <td
-                          className={`px-3 py-2 font-semibold whitespace-nowrap tabular-nums ${
-                            row.doc === "recibo" && row.status === "anulado"
-                              ? "text-[var(--muted)] line-through"
-                              : ""
-                          }`}
-                        >
-                          {row.doc === "recibo"
-                            ? formatRd(receiptListedAmount(row))
-                            : notifDetail(row, t)}
-                        </td>
-                        <td className="px-3 py-2 text-center whitespace-nowrap">
-                          {row.doc === "recibo" ? (
-                            <StatusPill
-                              tone={
-                                row.status === "pagado"
-                                  ? "ok"
-                                  : row.status === "parcial"
-                                    ? "warn"
-                                    : row.status === "anulado"
-                                      ? "bad"
-                                      : "info"
-                              }
-                            >
-                              {STATUS_LABEL[row.status]}
-                            </StatusPill>
-                          ) : (
-                            <StatusPill tone={notifStatusTone(row.status)}>
-                              {notifStatusLabel(row.status, t)}
-                            </StatusPill>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          <div className="inline-flex flex-nowrap items-center gap-1.5">
-                            {isAdmin &&
-                            !(
-                              row.doc === "recibo" && row.status === "anulado"
-                            ) ? (
-                              <button
-                                type="button"
-                                className="rounded-lg border border-[var(--line)] bg-[var(--green-100)] px-2.5 py-1 text-xs font-bold text-[var(--green-800)] dark:text-[var(--cream-100)]"
-                                onClick={() =>
-                                  row.doc === "recibo"
-                                    ? openEditReceipt(row)
-                                    : openEditNotif(row)
-                                }
-                              >
-                                {t("pages.history.actionEdit")}
-                              </button>
-                            ) : null}
-                            {row.doc === "recibo" ? (
-                              <>
-                                <Link
-                                  to={`/recibo?receiptId=${row.id}`}
-                                  className="inline-flex h-[1.625rem] items-center rounded-lg border border-[var(--line)] px-2.5 text-xs font-bold leading-none"
-                                >
-                                  {t("pages.history.actionView")}
-                                </Link>
-                                {row.status !== "anulado" ? (
-                                  <Link
-                                    to={`/recibo?receiptId=${row.id}&print=1`}
-                                    className="inline-flex h-[1.625rem] items-center rounded-lg border border-[var(--line)] px-2.5 text-xs font-bold leading-none"
-                                  >
-                                    {t("pages.history.actionPdf")}
-                                  </Link>
-                                ) : (
-                                  <span className="inline-flex h-[1.625rem] items-center rounded-lg border border-transparent px-2.5 text-xs font-bold leading-none text-[var(--muted)]">
-                                    {t("pages.history.excludedFromTotals")}
-                                  </span>
-                                )}
-                                {isAdmin && row.status !== "anulado" ? (
-                                  <button
-                                    type="button"
-                                    className="rounded-lg border border-red-300 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
-                                    onClick={() => openVoidReceipt(row)}
-                                  >
-                                    {t("pages.history.actionVoid")}
-                                  </button>
-                                ) : null}
-                              </>
-                            ) : (
-                              <>
-                                <Link
-                                  to={`/notificaciones?notificationId=${row.id}`}
-                                  className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
-                                >
-                                  {t("pages.history.actionView")}
-                                </Link>
-                                <Link
-                                  to={`/notificaciones?notificationId=${row.id}&print=1`}
-                                  className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
-                                >
-                                  {t("pages.history.actionPdf")}
-                                </Link>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
               </div>
-            </details>
-          ))}
-
-          {!loading && grouped.length === 0 ? (
-            <p className="px-2 py-8 text-center text-[var(--muted)]">
-              {t("pages.history.empty")}
-            </p>
-          ) : null}
+            ) : null}
+            <DataTable
+              className={`${
+                grouped.length > 1 ? "border-t border-[var(--line)]" : ""
+              } px-2 pb-2 pt-1`}
+              columns={historyColumns}
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={(key) => toggleHistorySort(key as HistorySortKey)}
+              minWidth="720px"
+              page={safePage}
+              totalItems={flatRows.length}
+              onPageChange={setPage}
+              testIdPrefix="historial"
+              empty={
+                !loading && flatRows.length === 0
+                  ? t("pages.history.empty")
+                  : null
+              }
+              trailingHeaders={
+                <th className="px-3 py-3 whitespace-nowrap">
+                  {t("pages.history.colActions")}
+                </th>
+              }
+            >
+              {pagedRows.map((row) => (
+                <tr
+                  key={`${row.doc}-${row.id}`}
+                  className="border-t border-[var(--line)]"
+                >
+                  <td className="px-3 py-2 font-semibold whitespace-nowrap tabular-nums">
+                    {row.number}
+                  </td>
+                  {docMode === "todos" ? (
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[0.72rem] font-bold ${
+                          row.doc === "recibo"
+                            ? "bg-[#0284c7] text-white"
+                            : "bg-[#d97706] text-white"
+                        }`}
+                      >
+                        {row.doc === "recibo"
+                          ? t("pages.history.badgeReceipt")
+                          : t("pages.history.badgeNotif")}
+                      </span>
+                    </td>
+                  ) : null}
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <AptBadge>{row.apartment}</AptBadge>
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    {row.tenantName}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    {row.doc === "recibo"
+                      ? TYPE_LABEL[row.type]
+                      : NOTIFICATION_KIND_LABEL[row.kind]}
+                  </td>
+                  <td
+                    className={`px-3 py-2 font-semibold whitespace-nowrap tabular-nums ${
+                      row.doc === "recibo" && row.status === "anulado"
+                        ? "text-[var(--muted)] line-through"
+                        : ""
+                    }`}
+                  >
+                    {row.doc === "recibo"
+                      ? formatRd(receiptListedAmount(row))
+                      : notifDetail(row, t)}
+                  </td>
+                  <td className="px-3 py-2 text-left whitespace-nowrap">
+                    {row.doc === "recibo" ? (
+                      <StatusPill
+                        tone={
+                          row.status === "pagado"
+                            ? "ok"
+                            : row.status === "parcial"
+                              ? "warn"
+                              : row.status === "anulado"
+                                ? "bad"
+                                : "info"
+                        }
+                      >
+                        {STATUS_LABEL[row.status]}
+                      </StatusPill>
+                    ) : (
+                      <StatusPill tone={notifStatusTone(row.status)}>
+                        {notifStatusLabel(row.status, t)}
+                      </StatusPill>
+                    )}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <div className="inline-flex flex-nowrap items-center gap-1.5">
+                      {isAdmin &&
+                      !(row.doc === "recibo" && row.status === "anulado") ? (
+                        <button
+                          type="button"
+                          className="rounded-lg border border-[var(--line)] bg-[var(--green-100)] px-2.5 py-1 text-xs font-bold text-[var(--green-800)] dark:text-[var(--cream-100)]"
+                          onClick={() =>
+                            row.doc === "recibo"
+                              ? openEditReceipt(row)
+                              : openEditNotif(row)
+                          }
+                        >
+                          {t("pages.history.actionEdit")}
+                        </button>
+                      ) : null}
+                      {row.doc === "recibo" ? (
+                        <>
+                          <Link
+                            to={`/recibo?receiptId=${row.id}`}
+                            className="inline-flex h-[1.625rem] items-center rounded-lg border border-[var(--line)] px-2.5 text-xs font-bold leading-none"
+                          >
+                            {t("pages.history.actionView")}
+                          </Link>
+                          {row.status !== "anulado" ? (
+                            <Link
+                              to={`/recibo?receiptId=${row.id}&print=1`}
+                              className="inline-flex h-[1.625rem] items-center rounded-lg border border-[var(--line)] px-2.5 text-xs font-bold leading-none"
+                            >
+                              {t("pages.history.actionPdf")}
+                            </Link>
+                          ) : (
+                            <span className="inline-flex h-[1.625rem] items-center rounded-lg border border-transparent px-2.5 text-xs font-bold leading-none text-[var(--muted)]">
+                              {t("pages.history.excludedFromTotals")}
+                            </span>
+                          )}
+                          {isAdmin && row.status !== "anulado" ? (
+                            <button
+                              type="button"
+                              className="rounded-lg border border-red-300 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+                              onClick={() => openVoidReceipt(row)}
+                            >
+                              {t("pages.history.actionVoid")}
+                            </button>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            to={`/notificaciones?notificationId=${row.id}`}
+                            className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
+                          >
+                            {t("pages.history.actionView")}
+                          </Link>
+                          <Link
+                            to={`/notificaciones?notificationId=${row.id}&print=1`}
+                            className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-bold"
+                          >
+                            {t("pages.history.actionPdf")}
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
+          </div>
         </PanelBody>
       </Panel>
 
@@ -1116,9 +1221,11 @@ export function HistorialPage() {
                   <option value="pagado">
                     {t("pages.history.statusPaid")}
                   </option>
-                  <option value="parcial">
-                    {t("pages.history.statusPartial")}
-                  </option>
+                  {editReceiptForm.status === "parcial" ? (
+                    <option value="parcial">
+                      {t("pages.history.statusPartial")}
+                    </option>
+                  ) : null}
                   <option value="pendiente">
                     {t("pages.history.statusPending")}
                   </option>
@@ -1273,6 +1380,9 @@ export function HistorialPage() {
                   <option value="mora">
                     {t("pages.history.kindMoraOption")}
                   </option>
+                  <option value="personalizada">
+                    {t("pages.history.kindCustomOption")}
+                  </option>
                 </select>
               </Field>
               <Field
@@ -1373,6 +1483,58 @@ export function HistorialPage() {
                   required
                 />
               </Field>
+              {editNotifForm.kind === "personalizada" ? (
+                <>
+                  <Field
+                    label={t("pages.notifications.fieldSubject")}
+                    htmlFor="edit-n-subject"
+                    className="sm:col-span-2"
+                  >
+                    <input
+                      id="edit-n-subject"
+                      className={inputClassName()}
+                      value={editNotifForm.subject}
+                      onChange={(e) =>
+                        setEditNotifForm((p) =>
+                          p ? { ...p, subject: e.target.value } : p,
+                        )
+                      }
+                      required
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.notifications.fieldBody")}
+                    htmlFor="edit-n-body"
+                    className="sm:col-span-2"
+                  >
+                    <textarea
+                      id="edit-n-body"
+                      className={textareaClassName()}
+                      value={editNotifForm.bodyText}
+                      onChange={(e) =>
+                        setEditNotifForm((p) =>
+                          p ? { ...p, bodyText: e.target.value } : p,
+                        )
+                      }
+                      required
+                    />
+                  </Field>
+                  <Field
+                    label={t("pages.notifications.fieldCharge")}
+                    htmlFor="edit-n-charge"
+                  >
+                    <MoneyInput
+                      id="edit-n-charge"
+                      value={editNotifForm.chargeAmount}
+                      onChange={(v) =>
+                        setEditNotifForm((p) =>
+                          p ? { ...p, chargeAmount: v } : p,
+                        )
+                      }
+                    />
+                  </Field>
+                </>
+              ) : null}
               <Field
                 label={t("pages.history.fieldCurrentRent")}
                 htmlFor="edit-n-cur"
@@ -1414,6 +1576,31 @@ export function HistorialPage() {
                   }
                 />
               </Field>
+              {editNotifForm.kind === "mora" &&
+              editNotifForm.status === "desestimada" ? (
+                <Field
+                  label={t("pages.mora.dismissReason")}
+                  htmlFor="edit-n-reason"
+                  className="sm:col-span-2"
+                >
+                  <textarea
+                    id="edit-n-reason"
+                    className={inputClassName()}
+                    value={editNotifForm.reason}
+                    onChange={(e) =>
+                      setEditNotifForm((p) =>
+                        p ? { ...p, reason: e.target.value } : p,
+                      )
+                    }
+                    rows={3}
+                    minLength={3}
+                    maxLength={500}
+                    placeholder={t("pages.mora.dismissReasonPh")}
+                    required
+                    data-testid="historial-mora-dismiss-reason"
+                  />
+                </Field>
+              ) : null}
               <Field label={t("common.adminPassword")} htmlFor="edit-n-pass">
                 <input
                   id="edit-n-pass"

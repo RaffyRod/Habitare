@@ -9,6 +9,7 @@ const tenant: Tenant = {
   apartment: "1A",
   fullName: "Frank Encarnacion Pérez",
   phone: null,
+  email: null,
   rentAmount: 10000,
   paymentDay: 5,
   rentRecurrence: "monthly",
@@ -126,6 +127,36 @@ describe("CreateReceipt", () => {
         status: "pagado",
       }),
     ).rejects.toMatchObject({ code: "TENANT_INACTIVE_FROM" });
+  });
+
+  it("rejects period before rentStartsOn", async () => {
+    const lateStart: Tenant = {
+      ...tenant,
+      rentStartsOn: "2026-12-06",
+      createdAt: new Date("2026-12-06T12:00:00.000Z"),
+    };
+    const repo: TenantRepository = {
+      list: async () => [lateStart],
+      findById: async () => lateStart,
+      findBySectionApartment: async () => lateStart,
+      create: async () => lateStart,
+      update: async () => lateStart,
+      deactivate: async () => lateStart,
+      reactivate: async () => lateStart,
+    };
+    const useCase = new CreateReceipt(repo, makeRepos());
+    await expect(
+      useCase.execute({
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-12-06",
+        periodYear: 2026,
+        periodMonth: 10,
+        amount: 11000,
+        status: "parcial",
+        details: { cobro: { partialAmount: 5000 } },
+      }),
+    ).rejects.toMatchObject({ code: "PERIOD_BEFORE_TENANT_START" });
   });
 
   it("rejects duplicate period and exposes existing receipt id", async () => {

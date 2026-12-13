@@ -7,6 +7,7 @@ import type {
   LegalExpenseStatus,
   UpdateLegalExpenseInput,
 } from "../../domain/legalExpense.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { TenantRepository } from "../../domain/tenant.js";
 import type { UserRole } from "../../domain/user.js";
@@ -33,6 +34,7 @@ const STATUSES: LegalExpenseStatus[] = [
 export type UpdateLegalExpenseCommand = UpdateLegalExpenseInput & {
   id: string;
   actorRole: UserRole;
+  actorPermissions?: readonly PermissionKey[] | null;
   actorUserId: string;
   actorUsername: string;
 };
@@ -46,7 +48,12 @@ export class UpdateLegalExpense {
   ) {}
 
   async execute(input: UpdateLegalExpenseCommand): Promise<LegalExpense> {
-    assertCanPerform(input.actorRole, "create");
+    assertCanPerform(
+      input.actorRole,
+      "create",
+      undefined,
+      input.actorPermissions,
+    );
 
     const existing = await this.legalExpenses.findById(input.id);
     if (!existing) {

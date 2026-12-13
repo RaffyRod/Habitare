@@ -39,6 +39,13 @@ type PeriodKind = "week" | "month" | "year";
 type ViewMode = "registro" | "board";
 type InversionTab = "maint" | "legal";
 
+type UnitDto = {
+  id: string;
+  section: string;
+  apartment: string;
+  isActive: boolean;
+};
+
 type MaintenanceDto = {
   id: string;
   title: string;
@@ -130,7 +137,7 @@ function emptyForm(now: Date) {
     description: "",
     cost: "0",
     scope: "apartment" as Scope,
-    section: "A",
+    section: "",
     apartment: "",
     areaName: "",
     tenantId: "",
@@ -169,6 +176,7 @@ export function MantenimientosPage() {
   const [items, setItems] = useState<MaintenanceDto[]>([]);
   const [legalCount, setLegalCount] = useState(0);
   const [tenants, setTenants] = useState<TenantDto[]>([]);
+  const [units, setUnits] = useState<UnitDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(true);
@@ -200,7 +208,7 @@ export function MantenimientosPage() {
     const params = new URLSearchParams();
     params.set("periodYear", String(filterYear));
     if (filterKind) params.set("periodKind", filterKind);
-    const [maint, ten, legal] = await Promise.all([
+    const [maint, ten, legal, unitList] = await Promise.all([
       apiRequest<{ items: MaintenanceDto[] }>(
         `/api/maintenance?${params.toString()}`,
         { token },
@@ -209,6 +217,9 @@ export function MantenimientosPage() {
       apiRequest<{ items: { id: string }[] }>("/api/legal-expenses", {
         token,
       }),
+      apiRequest<{ items: UnitDto[] }>("/api/units", { token }).catch(() => ({
+        items: [] as UnitDto[],
+      })),
     ]);
     setItems(
       maint.items.map((r) => ({
@@ -220,6 +231,7 @@ export function MantenimientosPage() {
       })),
     );
     setTenants(ten.items);
+    setUnits(unitList.items);
     setLegalCount(legal.items.length);
   }, [token, filterYear, filterKind]);
 
@@ -256,6 +268,35 @@ export function MantenimientosPage() {
       toast.error(err.message);
     });
   }, [selectedId, view, loadHistory, toast]);
+
+  const unitSections = useMemo(() => {
+    const fromUnits = units
+      .filter((u) => u.isActive)
+      .map((u) => u.section.trim())
+      .filter(Boolean);
+    const fromTenants = tenants
+      .filter((row) => row.isActive)
+      .map((row) => row.section.trim())
+      .filter(Boolean);
+    return [...new Set([...fromUnits, ...fromTenants])].sort((a, b) =>
+      a.localeCompare(b, "es"),
+    );
+  }, [units, tenants]);
+
+  const apartmentsInSection = useMemo(() => {
+    const section = form.section.trim();
+    const fromUnits = units
+      .filter((u) => u.isActive && u.section.trim() === section)
+      .map((u) => u.apartment.trim())
+      .filter(Boolean);
+    const fromTenants = tenants
+      .filter((row) => row.isActive && row.section.trim() === section)
+      .map((row) => row.apartment.trim())
+      .filter(Boolean);
+    return [...new Set([...fromUnits, ...fromTenants])].sort((a, b) =>
+      a.localeCompare(b, "es", { numeric: true }),
+    );
+  }, [units, tenants, form.section]);
 
   const filteredItems = useMemo(() => {
     let list = items;
@@ -627,12 +668,19 @@ export function MantenimientosPage() {
                           id="m-scope"
                           className={selectClassName()}
                           value={form.scope}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const scope = e.target.value as Scope;
                             setForm((p) => ({
                               ...p,
-                              scope: e.target.value as Scope,
-                            }))
-                          }
+                              scope,
+                              section:
+                                scope === "apartment"
+                                  ? p.section || unitSections[0] || ""
+                                  : p.section,
+                              apartment:
+                                scope === "apartment" ? p.apartment : "",
+                            }));
+                          }}
                         >
                           <option value="apartment">
                             {t("pages.investment.scopeApart")}
@@ -654,26 +702,37 @@ export function MantenimientosPage() {
                             label={t("pages.investment.fieldSection")}
                             htmlFor="m-sec"
                           >
-                            <input
+                            <select
                               id="m-sec"
-                              className={inputClassName()}
+                              className={selectClassName()}
                               value={form.section}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                const nextSection = e.target.value;
                                 setForm((p) => ({
                                   ...p,
-                                  section: e.target.value,
-                                }))
-                              }
+                                  section: nextSection,
+                                  apartment: "",
+                                }));
+                              }}
                               required
-                            />
+                            >
+                              <option value="">
+                                {t("pages.investment.selectPlaceholder")}
+                              </option>
+                              {unitSections.map((sec) => (
+                                <option key={sec} value={sec}>
+                                  {sec}
+                                </option>
+                              ))}
+                            </select>
                           </Field>
                           <Field
                             label={t("pages.tenants.fieldApartment")}
                             htmlFor="m-apt"
                           >
-                            <input
+                            <select
                               id="m-apt"
-                              className={inputClassName()}
+                              className={selectClassName()}
                               value={form.apartment}
                               onChange={(e) =>
                                 setForm((p) => ({
@@ -681,9 +740,18 @@ export function MantenimientosPage() {
                                   apartment: e.target.value,
                                 }))
                               }
-                              placeholder="3B"
                               required
-                            />
+                              disabled={!form.section}
+                            >
+                              <option value="">
+                                {t("pages.investment.selectPlaceholder")}
+                              </option>
+                              {apartmentsInSection.map((apt) => (
+                                <option key={apt} value={apt}>
+                                  {apt}
+                                </option>
+                              ))}
+                            </select>
                           </Field>
                         </>
                       ) : null}

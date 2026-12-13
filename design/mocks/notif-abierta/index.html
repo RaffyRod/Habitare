@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · Notificación personalizada</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <span class="chip">Mock · Notificación personalizada</span>
+      <button type="button" class="btn btn-soft" id="theme-toggle">
+        Tema: claro
+      </button>
+    </div>
+    <main class="shell">
+      <h1 class="font-brand" style="font-size: 2.1rem; margin: 0">
+        Notificación personalizada
+      </h1>
+      <p class="muted" style="margin: 8px 0 0; max-width: 62ch">
+        Nuevo tipo libre: el admin redacta asunto y cuerpo (ej. daño en la
+        unidad y cobro). Un
+        <strong>segmentado</strong> (como Historial: Recibos / Notificaciones /
+        Todos) elige el tipo; form + preview siguen en la misma pantalla.
+      </p>
+
+      <div class="picker-grid">
+        <a class="pick-card" href="studio.html">
+          <strong>1 · Studio interactivo</strong>
+          <span class="muted"
+            >Segmentado Tipo → form + preview en vivo (aumento / desalojo / mora
+            / personalizada)</span
+          >
+        </a>
+        <a class="pick-card" href="flujo.html">
+          <strong>2 · Flujo del caso</strong>
+          <span class="muted"
+            >Pasos: elegir tipo → redactar → cobrar opcional → imprimir /
+            historial</span
+          >
+        </a>
+      </div>
+
+      <section
+        class="panel"
+        style="margin-top: 28px; padding: 18px; border-radius: 16px"
+      >
+        <h2 class="font-brand" style="margin: 0 0 10px; font-size: 1.35rem">
+          Propuesta de modelo
+        </h2>
+        <ul
+          class="muted"
+          style="margin: 0; padding-left: 1.2rem; line-height: 1.65"
+        >
+          <li>
+            <code>kind: "personalizada"</code> junto a aumento / desalojo / mora
+          </li>
+          <li>
+            Campos nuevos: <strong>asunto</strong>, <strong>cuerpo</strong>,
+            <strong>monto a cobrar</strong> (opcional), fecha de la carta
+          </li>
+          <li>
+            Vista: <strong>segmentado</strong> cambia el panel izquierdo y la
+            carta derecha
+          </li>
+          <li>
+            ID único: <code>NTF-YYYYMMDD-XXXX</code> (sin el tipo en el id) · se
+            guarda en BD al imprimir
+          </li>
+          <li>
+            PDF:
+            <code>Mis Documentos\Habitare\Notificaciones\{Inquilino}\</code>
+            · archivo
+            <code>{Inquilino} - personalizada - {Mes} {Año} - {NTF-…}.pdf</code>
+          </li>
+        </ul>
+      </section>
+    </main>
+    <script>
+      const root = document.documentElement;
+      const btn = document.getElementById("theme-toggle");
+      btn?.addEventListener("click", () => {
+        const next =
+          root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        btn.textContent = next === "dark" ? "Tema: oscuro" : "Tema: claro";
+      });
+    </script>
+  </body>
+</html>

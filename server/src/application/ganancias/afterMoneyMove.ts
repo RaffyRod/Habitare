@@ -24,6 +24,58 @@ export async function notifyMoneyMove(
   }
 }
 
+/**
+ * Refresh every calendar month from start through now (5-year lookback cap).
+ * Used when hire/leave/salary/rent history can affect past Contabilidad periods.
+ */
+export async function notifyMoneyMoveRange(
+  hook: AfterMoneyMove | null | undefined,
+  startYear: number,
+  startMonth: number,
+  now = new Date(),
+): Promise<void> {
+  if (!hook) return;
+  let y = Math.trunc(startYear);
+  let m = Math.trunc(startMonth);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return;
+
+  const earliestY = now.getFullYear() - 5;
+  if (y < earliestY) {
+    y = earliestY;
+    m = 1;
+  }
+
+  const endY = now.getFullYear();
+  const endM = now.getMonth() + 1;
+  while (y < endY || (y === endY && m <= endM)) {
+    await notifyMoneyMove(hook, y, m);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+}
+
+/** Earliest YYYY-MM among ISO day strings; falls back to current month. */
+export function earliestPeriodFromIsoDates(
+  dates: Array<string | null | undefined>,
+  now = new Date(),
+): { year: number; month: number } {
+  let year = now.getFullYear();
+  let month = now.getMonth() + 1;
+  for (const iso of dates) {
+    if (!iso) continue;
+    const p = periodFromIsoDate(iso);
+    if (!p) continue;
+    if (p.year < year || (p.year === year && p.month < month)) {
+      year = p.year;
+      month = p.month;
+    }
+  }
+  return { year, month };
+}
+
 export function periodFromIsoDate(isoDate: string): {
   year: number;
   month: number;

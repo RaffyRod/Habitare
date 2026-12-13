@@ -6,6 +6,7 @@ export type TenantDto = {
   apartment: string;
   fullName: string;
   phone: string | null;
+  email: string | null;
   rentAmount: number;
   paymentDay: number;
   rentRecurrence: RentRecurrence;

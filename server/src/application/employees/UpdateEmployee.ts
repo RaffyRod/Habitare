@@ -16,7 +16,9 @@ import type { PasswordHasher } from "../../domain/security.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
 import { WORK_SCHEDULES } from "../../domain/workSchedule.js";
 import {
+  earliestPeriodFromIsoDates,
   notifyMoneyMove,
+  notifyMoneyMoveRange,
   type AfterMoneyMove,
 } from "../ganancias/afterMoneyMove.js";
 
@@ -154,11 +156,34 @@ export class UpdateEmployee {
     });
 
     const now = new Date();
-    await notifyMoneyMove(
-      this.afterMoneyMove,
-      now.getFullYear(),
-      now.getMonth() + 1,
-    );
+    const employmentDatesChanged =
+      (patch.hiredOn !== undefined && patch.hiredOn !== existing.hiredOn) ||
+      (patch.leftOn !== undefined && patch.leftOn !== existing.leftOn);
+    const salaryChanged =
+      patch.salaryAmount !== undefined &&
+      patch.salaryAmount !== existing.salaryAmount;
+    const payFrequencyChanged =
+      patch.payFrequency !== undefined &&
+      patch.payFrequency !== existing.payFrequency;
+
+    if (employmentDatesChanged || salaryChanged || payFrequencyChanged) {
+      const start = earliestPeriodFromIsoDates(
+        [existing.hiredOn, employee.hiredOn, existing.leftOn, employee.leftOn],
+        now,
+      );
+      await notifyMoneyMoveRange(
+        this.afterMoneyMove,
+        start.year,
+        start.month,
+        now,
+      );
+    } else {
+      await notifyMoneyMove(
+        this.afterMoneyMove,
+        now.getFullYear(),
+        now.getMonth() + 1,
+      );
+    }
 
     return employee;
   }

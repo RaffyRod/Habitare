@@ -20,6 +20,7 @@ const tenant: Tenant = {
   apartment: "1A",
   fullName: "Frank Encarnacion Pérez",
   phone: null,
+  email: null,
   rentAmount: 10000,
   paymentDay: 5,
   rentRecurrence: "monthly",
@@ -155,6 +156,7 @@ describe("CreateMaintenanceReport", () => {
       periodMonth: 11,
       performedOn: "2025-11-15",
       actorRole: "subadmin",
+      actorPermissions: ["maintenance.create"],
       actorUserId: "u1",
       actorUsername: "lperez",
     });
@@ -275,6 +277,7 @@ describe("CreateMaintenanceReport validation", () => {
         periodYear: 2026,
         performedOn: "2026-01-01",
         actorRole: "subadmin",
+        actorPermissions: ["maintenance.create"],
         actorUserId: "u1",
         actorUsername: "sub",
       }),

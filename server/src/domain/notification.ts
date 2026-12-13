@@ -1,4 +1,5 @@
-export type NotificationKind = "aumento" | "desalojo" | "mora";
+export type NotificationKind =
+  "aumento" | "desalojo" | "mora" | "personalizada";
 
 export type NotificationStatus =
   "emitida" | "anulada" | "cobrada" | "desestimada";
@@ -17,11 +18,15 @@ export type Notification = {
   effectiveDate: string;
   contractDate: string | null;
   letterCity: string | null;
+  subject: string | null;
+  bodyText: string | null;
+  chargeAmount: number | null;
   status: NotificationStatus;
   filePath: string | null;
   statusChangedByUserId: string | null;
   statusChangedByUsername: string | null;
   statusChangedAt: Date | null;
+  statusReason: string | null;
   createdByUserId: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -40,6 +45,9 @@ export type CreateNotificationInput = {
   effectiveDate: string;
   contractDate?: string | null;
   letterCity?: string | null;
+  subject?: string | null;
+  bodyText?: string | null;
+  chargeAmount?: number | null;
   status?: Notification["status"];
   filePath?: string | null;
   createdByUserId?: string | null;
@@ -56,10 +64,14 @@ export type UpdateNotificationInput = {
   effectiveDate: string;
   contractDate: string | null;
   letterCity: string | null;
+  subject: string | null;
+  bodyText: string | null;
+  chargeAmount: number | null;
   status: Notification["status"];
   statusChangedByUserId?: string | null;
   statusChangedByUsername?: string | null;
   statusChangedAt?: Date | null;
+  statusReason?: string | null;
 };
 
 export type UpdateNotificationStatusInput = {
@@ -69,6 +81,8 @@ export type UpdateNotificationStatusInput = {
   statusChangedByUserId: string | null;
   statusChangedByUsername: string | null;
   statusChangedAt: Date;
+  /** Set on dismiss; cleared when returning to emitida. */
+  statusReason: string | null;
 };
 
 export interface NotificationRepository {

@@ -10,7 +10,8 @@ import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
 import {
-  notifyMoneyMove,
+  earliestPeriodFromIsoDates,
+  notifyMoneyMoveRange,
   type AfterMoneyMove,
 } from "../ganancias/afterMoneyMove.js";
 
@@ -78,11 +79,10 @@ export class DeleteEmployee {
       },
     });
 
-    const now = new Date();
-    await notifyMoneyMove(
-      this.afterMoneyMove,
-      now.getFullYear(),
-      now.getMonth() + 1,
-    );
+    const start = earliestPeriodFromIsoDates([
+      existing.hiredOn,
+      existing.leftOn,
+    ]);
+    await notifyMoneyMoveRange(this.afterMoneyMove, start.year, start.month);
   }
 }

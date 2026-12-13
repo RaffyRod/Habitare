@@ -13,6 +13,11 @@ type Props = {
   /** Periods that exist in admin data (receipts). No invented years/months. */
   availablePeriods: DashboardPeriod[];
   className?: string;
+  /**
+   * Inline "Hoy" chip next to the control. Turn off in tight form rows
+   * (Mora / Ganancias) — the popover footer already has the same action.
+   */
+  showInlineToday?: boolean;
 };
 
 const MONTHS_ES = [
@@ -111,6 +116,7 @@ export function DashboardPeriodMeta({
   onChange,
   availablePeriods,
   className = "",
+  showInlineToday = true,
 }: Props) {
   const { locale, t } = useLocale();
   const now = useMemo(() => new Date(), []);
@@ -209,7 +215,7 @@ export function DashboardPeriodMeta({
         <CalendarDayIcon day={todayDay} />
       </button>
 
-      {!isCurrent ? (
+      {showInlineToday && !isCurrent ? (
         <button
           type="button"
           className="dashboard-period-meta__today"

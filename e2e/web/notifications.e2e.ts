@@ -23,9 +23,9 @@ test.describe("Notificaciones", () => {
     await expect(idInput).toBeVisible();
     await expect(idInput).toHaveValue(/^NTF-\d{8}-[0-9A-F]{4}$/);
 
-    await expect(page.getByLabel("Tipo de notificación")).toHaveValue(
-      "aumento",
-    );
+    await expect(
+      page.getByRole("tab", { name: "Aumento", selected: true }),
+    ).toBeVisible();
     await expect(page.getByText(/Contrato de Alquiler/i).first()).toBeVisible();
     await expect(
       page.getByText(/aumento anual del 10% del monto de alquiler/i).first(),
@@ -39,7 +39,7 @@ test.describe("Notificaciones", () => {
     await allure.story("Tipo desalojo");
     await allure.severity("normal");
 
-    await page.getByLabel("Tipo de notificación").selectOption("desalojo");
+    await page.getByRole("tab", { name: "Desalojo" }).click();
     await expect(
       page.getByRole("heading", {
         name: /NOTIFICACIÓN FORMAL DE PETICIÓN DE DESALOJO/i,
@@ -48,6 +48,10 @@ test.describe("Notificaciones", () => {
     await expect(
       page.getByText(/Petición de desalojo del inmueble/i).first(),
     ).toBeVisible();
+    await expect(
+      page.getByText(/PLAZO DE GRACIA Y CORTESÍA/i).first(),
+    ).toBeVisible();
+    await expect(page.getByText(/Ley No\. 4314/i).first()).toBeVisible();
   });
 
   test("positivo: recalcula nuevo monto al cambiar el porcentaje", async ({

@@ -3,6 +3,7 @@ import type {
   MaintenanceIssueEvent,
   MaintenanceRepository,
 } from "../../domain/maintenance.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { UserRole } from "../../domain/user.js";
 
@@ -15,8 +16,9 @@ export class ListMaintenanceIssueHistory {
   async execute(
     actorRole: UserRole,
     maintenanceId: string,
+    actorPermissions?: readonly PermissionKey[] | null,
   ): Promise<MaintenanceIssueEvent[]> {
-    assertCanPerform(actorRole, "read");
+    assertCanPerform(actorRole, "read", undefined, actorPermissions);
     const report = await this.maintenance.findById(maintenanceId);
     if (!report) {
       throw new NotFoundError("Reporte de mantenimiento no encontrado");

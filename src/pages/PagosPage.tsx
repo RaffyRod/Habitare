@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { ColumnChoiceFilter } from "../components/ColumnChoiceFilter";
 import { StatusPill } from "../components/StatusPill";
 import { TablePagination } from "../components/TablePagination";
 import {
@@ -590,22 +591,6 @@ export function PagosPage() {
           <h2 className="font-brand text-xl font-semibold">{cardTitle}</h2>
           <p className="text-sm text-[var(--muted)]">{cardMeta}</p>
         </div>
-        <Field label={t("pages.payments.fieldPunctuality")}>
-          <select
-            className={inputClassName()}
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-            style={{ minWidth: 140 }}
-          >
-            <option value="Todos">{t("pages.payments.statusAll")}</option>
-            <option value="A tiempo">{t("pages.payments.statusOnTime")}</option>
-            <option value="Tarde">{t("pages.payments.statusLate")}</option>
-            <option value="Pendiente">
-              {t("pages.payments.statusPending")}
-            </option>
-            <option value="Parcial">{t("pages.payments.statusPartial")}</option>
-          </select>
-        </Field>
       </div>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -650,7 +635,39 @@ export function PagosPage() {
                     {t("pages.payments.colBalance")}
                   </th>
                   <th className="px-3 py-3 text-center">
-                    {t("pages.payments.colStatus")}
+                    <div className="inline-flex items-center justify-center gap-1">
+                      <span>{t("pages.payments.colStatus")}</span>
+                      <ColumnChoiceFilter
+                        label={t("pages.payments.fieldPunctuality")}
+                        options={[
+                          {
+                            value: "Todos",
+                            label: t("pages.payments.statusAll"),
+                          },
+                          {
+                            value: "A tiempo",
+                            label: t("pages.payments.statusOnTime"),
+                          },
+                          {
+                            value: "Tarde",
+                            label: t("pages.payments.statusLate"),
+                          },
+                          {
+                            value: "Pendiente",
+                            label: t("pages.payments.statusPending"),
+                          },
+                          {
+                            value: "Parcial",
+                            label: t("pages.payments.statusPartial"),
+                          },
+                        ]}
+                        value={statusFilter}
+                        clearValue="Todos"
+                        onChange={(v) => setStatusFilter(v as StatusFilter)}
+                        testId="payments-status-filter"
+                        align="right"
+                      />
+                    </div>
                   </th>
                   <th className="px-3 py-3 text-right">
                     {t("pages.payments.colDelay")}

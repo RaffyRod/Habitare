@@ -136,4 +136,16 @@ describe("CreateWorkGroup", () => {
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
+
+  it("allows subadmin with groups.manage to create groups", async () => {
+    const useCase = new CreateWorkGroup(new MemoryGroups(), new MemoryAudit());
+    const group = await useCase.execute({
+      name: "Limpieza",
+      actorRole: "subadmin",
+      actorUserId: "u1",
+      actorUsername: "sub",
+      actorPermissions: ["groups.manage"],
+    });
+    expect(group.slug).toBe("limpieza");
+  });
 });

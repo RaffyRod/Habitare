@@ -57,10 +57,16 @@ describe("ListAuditLogs", () => {
     expect(items[0]?.summary).toContain("lperez");
   });
 
-  it("forbids subadmin from viewing audit history", async () => {
+  it("allows subadmin with audit.view", async () => {
     const useCase = new ListAuditLogs(new MemoryAudit([sample]));
-    await expect(useCase.execute("subadmin")).rejects.toBeInstanceOf(
-      ForbiddenError,
-    );
+    const items = await useCase.execute("subadmin", {}, ["audit.view"]);
+    expect(items).toHaveLength(1);
+  });
+
+  it("forbids subadmin without audit.view", async () => {
+    const useCase = new ListAuditLogs(new MemoryAudit([sample]));
+    await expect(
+      useCase.execute("subadmin", {}, ["pages.tenants"]),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 });

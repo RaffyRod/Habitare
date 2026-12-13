@@ -6,6 +6,7 @@ import {
   assertPathDenied,
   reloadAndAssertLandmark,
 } from "./helpers/breakApp";
+import { attackPersonalizadaApiAsPersona } from "./helpers/personaAttacks";
 import {
   ALL_APP_PATHS,
   ALL_CHAT_PERSONAS,
@@ -40,13 +41,17 @@ test.describe("Break wave · cada usuario ataca sus módulos", () => {
   });
 
   for (const persona of ALL_CHAT_PERSONAS) {
-    test(`${persona.username} · rompe ${persona.paths.length} rutas (${persona.focus})`, async ({
+    test(`${persona.username} · rompe UI+API (${persona.focus})`, async ({
       page,
+      request,
     }) => {
-      test.setTimeout(240_000);
+      test.setTimeout(300_000);
       await allure.story(persona.displayName);
       await allure.severity("blocker");
       await allure.parameter("focus", persona.focus);
+
+      // 1) Hostile API probes first (ACL + personalizada edges, no 500s)
+      await attackPersonalizadaApiAsPersona(request, persona);
 
       await loginAs(page, persona.username, persona.password);
 
@@ -64,6 +69,7 @@ test.describe("Break wave · cada usuario ataca sus módulos", () => {
         await page.setViewportSize({ width: 390, height: 844 });
       }
 
+      // 2) Hostile UI smash on every allowed screen (Notificaciones = personalizada)
       for (const path of persona.paths) {
         await attackPathAsUser(page, path);
       }
@@ -91,7 +97,7 @@ test.describe("Break wave · ataques focalizados (dueña / cobrador / contadores
       "/dashboard",
       "/inquilinos",
       "/recibo",
-      "/mora",
+      "/notificaciones/mora",
       "/historial",
       "/pagos",
       "/ganancias",
@@ -106,7 +112,7 @@ test.describe("Break wave · ataques focalizados (dueña / cobrador / contadores
 
     await page.goto("/ganancias");
     await expect(page.getByTestId("ganancias-faltante")).toBeVisible();
-    await page.goto("/mora");
+    await page.goto("/notificaciones/mora");
     await expect(page.locator("#mora-pct")).toBeEnabled();
     await page.reload();
     await expect(page.locator("#mora-pct")).toBeEnabled();
@@ -124,12 +130,12 @@ test.describe("Break wave · ataques focalizados (dueña / cobrador / contadores
       "/recibo",
       "/pagos",
       "/notificaciones",
-      "/mora",
+      "/notificaciones/mora",
       "/perfil",
     ] as const) {
       await attackPathAsUser(page, path);
     }
-    await goTo(page, "/mora");
+    await goTo(page, "/notificaciones/mora");
     await expect(page.locator("#mora-pct")).toBeDisabled();
     for (const path of [
       "/ganancias",
@@ -252,7 +258,7 @@ test.describe("Break wave · ataques focalizados (dueña / cobrador / contadores
       await goTo(page, "/configuracion");
       await page.getByRole("button", { name: /^EN$|English/i }).click();
       await attackPathAsUser(page, "/dashboard");
-      await attackPathAsUser(page, "/mora");
+      await attackPathAsUser(page, "/notificaciones/mora");
       await attackPathAsUser(page, "/historial");
       await attackPathAsUser(page, "/ganancias");
       await expect(
@@ -272,7 +278,7 @@ test.describe("Break wave · ataques focalizados (dueña / cobrador / contadores
       await loginAs(page, theme.user, theme.pass);
       await setAppTheme(page, theme.mode);
       await attackPathAsUser(page, "/ganancias");
-      await attackPathAsUser(page, "/mora");
+      await attackPathAsUser(page, "/notificaciones/mora");
       await attackPathAsUser(page, "/dashboard");
     }
   });
@@ -290,7 +296,7 @@ test.describe("Break wave · ataques focalizados (dueña / cobrador / contadores
       await attackPathAsUser(page, "/ganancias");
       await attackPathAsUser(page, "/pagos");
       await attackPathAsUser(page, "/recibo");
-      await attackPathAsUser(page, "/mora");
+      await attackPathAsUser(page, "/notificaciones/mora");
     }
 
     const token = await apiLogin(request, "qa_billing", "qa_billing123");

@@ -6,7 +6,10 @@ import {
   formatPageAccessSummary,
 } from "../../domain/permissionCatalog.js";
 import type { PermissionKey } from "../../domain/permissionCatalog.js";
-import { assertCanManageUsers } from "../../domain/permissions.js";
+import {
+  assertActorCanGrantPermissions,
+  assertCanManageUsers,
+} from "../../domain/permissions.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type {
   CreateUserInput,
@@ -14,7 +17,7 @@ import type {
   UserRepository,
   UserRole,
 } from "../../domain/user.js";
-import { isSuperAdmin } from "../../domain/user.js";
+import { isPrivilegedAdmin, isSuperAdmin } from "../../domain/user.js";
 import type { UserPermissionRepository } from "../../domain/userPermission.js";
 
 /** Creatable via API — super_admin is seed-only. */
@@ -67,6 +70,27 @@ export class CreateUser {
       throw new ConflictError("Ya existe un usuario con ese nombre");
     }
 
+    const requested = expandPermissionsWithPageImplies(
+      input.permissions ?? defaultPermissionsForRole(input.role),
+    );
+    let permissions = requested;
+    if (!isPrivilegedAdmin(input.actorRole)) {
+      if (input.permissions) {
+        // Explicit grants must stay within the actor's own ceiling.
+        assertActorCanGrantPermissions(
+          input.actorRole,
+          input.actorPermissions,
+          requested,
+        );
+      } else {
+        // Role defaults are clamped so delegated managers can still create users.
+        const actorEffective = new Set(
+          expandPermissionsWithPageImplies(input.actorPermissions ?? []),
+        );
+        permissions = requested.filter((key) => actorEffective.has(key));
+      }
+    }
+
     const passwordHash = await this.passwords.hash(input.password);
     const user = await this.users.create({
       username,
@@ -77,9 +101,6 @@ export class CreateUser {
       passwordHash,
     });
 
-    const permissions = expandPermissionsWithPageImplies(
-      input.permissions ?? defaultPermissionsForRole(input.role),
-    );
     const saved = await this.userPermissions.replaceForUser({
       userId: user.id,
       permissions,

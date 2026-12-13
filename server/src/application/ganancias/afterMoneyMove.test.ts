@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  earliestPeriodFromIsoDates,
   maintenanceLedgerMonth,
   notifyMoneyMove,
+  notifyMoneyMoveRange,
   periodFromIsoDate,
 } from "./afterMoneyMove.js";
 
@@ -47,5 +49,22 @@ describe("afterMoneyMove", () => {
     });
     await expect(notifyMoneyMove(hook, 2026, 4)).resolves.toBeUndefined();
     expect(hook).toHaveBeenCalledOnce();
+  });
+
+  it("notifyMoneyMoveRange refreshes from start through now", async () => {
+    const hook = vi.fn(async () => undefined);
+    await notifyMoneyMoveRange(hook, 2026, 11, new Date(2026, 11, 12));
+    expect(hook).toHaveBeenCalledWith(2026, 11);
+    expect(hook).toHaveBeenCalledWith(2026, 12);
+    expect(hook).toHaveBeenCalledTimes(2);
+  });
+
+  it("earliestPeriodFromIsoDates picks the oldest month", () => {
+    expect(
+      earliestPeriodFromIsoDates(
+        ["2026-06-01", null, "2025-12-15"],
+        new Date(2026, 11, 12),
+      ),
+    ).toEqual({ year: 2025, month: 12 });
   });
 });

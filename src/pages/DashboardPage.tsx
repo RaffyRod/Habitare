@@ -25,9 +25,14 @@ import {
   loadReminderStartHour,
 } from "../lib/collectionReminders";
 import { receiptListedAmount } from "../lib/paymentHistory";
-import { shouldSendReminderToday } from "../lib/paymentDay";
+import {
+  isPaymentDueWithinUpcomingDays,
+  nextPaymentDateAfterToday,
+  shouldSendReminderToday,
+} from "../lib/paymentDay";
 import { isRentDueInMonth } from "../lib/rentRecurrence";
 import { paginateItems, TABLE_PAGE_SIZE } from "../lib/tablePagination";
+import { tenantMatchesExpiryFilter } from "../lib/tenantExpiry";
 import type { TenantDto } from "../types/tenant";
 
 type ReceiptDto = {
@@ -59,21 +64,6 @@ type MonthCollected = {
   income: number;
 };
 
-type AptIncomeRow = {
-  key: string;
-  income: number;
-};
-
-function aptKey(section: string, apartment: string): string {
-  return `${section.trim().toUpperCase()}|${apartment.trim().toUpperCase()}`;
-}
-
-function daysUntil(isoDate: string, now = new Date()): number {
-  const end = new Date(`${isoDate}T12:00:00`);
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.ceil((end.getTime() - start.getTime()) / 86_400_000);
-}
-
 /**
  * Home metrics: live Cobrado (stack hero) + real tenant/receipt/contract counts.
  */
@@ -98,8 +88,8 @@ export function DashboardPage() {
   const month = period.month;
 
   const [collectedMonth, setCollectedMonth] = useState<number | null>(null);
-  /** Per-unit cobrado from Contabilidad — used so Falta ignores inactive tenants. */
-  const [aptIncomes, setAptIncomes] = useState<AptIncomeRow[]>([]);
+  /** SSOT pending rent from Contabilidad API (active apt shortfalls). */
+  const [rentPendingMonth, setRentPendingMonth] = useState<number | null>(null);
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
   const [availablePeriods, setAvailablePeriods] = useState<DashboardPeriod[]>(
@@ -170,21 +160,33 @@ export function DashboardPage() {
       tasks.push(
         apiRequest<{
           structure: MonthCollected;
-          apartments: AptIncomeRow[];
+          rentPending?: number;
+          apartments?: Array<{
+            faltante?: number;
+            isActive?: boolean;
+          }>;
         }>(`/api/ganancias?${params.toString()}`, { token }).then((data) => {
           if (cancelled) return;
           setCollectedMonth(data.structure.income);
-          setAptIncomes(
-            (data.apartments ?? []).map((a) => ({
-              key: a.key,
-              income: Number(a.income) || 0,
-            })),
-          );
+          const fromApi = Number(data.rentPending);
+          if (Number.isFinite(fromApi)) {
+            setRentPendingMonth(Math.max(0, fromApi));
+          } else {
+            // Legacy servers: sum active apt shortfalls.
+            setRentPendingMonth(
+              (data.apartments ?? [])
+                .filter((a) => a.isActive !== false)
+                .reduce(
+                  (sum, a) => sum + Math.max(0, Number(a.faltante) || 0),
+                  0,
+                ),
+            );
+          }
         }),
       );
     } else {
       setCollectedMonth(null);
-      setAptIncomes([]);
+      setRentPendingMonth(null);
     }
 
     if (canViewTenants) {
@@ -243,11 +245,9 @@ export function DashboardPage() {
 
   const contractsExpiring = useMemo(
     () =>
-      activeTenants.filter((t) => {
-        if (!t.contractExpiresOn) return false;
-        const d = daysUntil(t.contractExpiresOn, now);
-        return d >= 0 && d <= 90;
-      }).length,
+      activeTenants.filter((t) =>
+        tenantMatchesExpiryFilter(t.contractExpiresOn, "30", now),
+      ).length,
     [activeTenants, now],
   );
 
@@ -269,6 +269,34 @@ export function DashboardPage() {
         ),
     [activeTenants, now],
   );
+
+  const UPCOMING_COBRO_DAYS = 15;
+
+  const upcomingCobros = useMemo(() => {
+    const rows: Array<TenantDto & { dueOn: Date }> = [];
+    for (const t of activeTenants) {
+      const day = Number(t.paymentDay);
+      if (!Number.isFinite(day)) continue;
+      if (!isPaymentDueWithinUpcomingDays(day, UPCOMING_COBRO_DAYS, now)) {
+        continue;
+      }
+      const dueOn = nextPaymentDateAfterToday(day, now);
+      if (!dueOn) continue;
+      if (!isRentDueInMonth(t, dueOn.getMonth() + 1, dueOn.getFullYear())) {
+        continue;
+      }
+      rows.push({ ...t, dueOn });
+    }
+    rows.sort(
+      (a, b) =>
+        a.dueOn.getTime() - b.dueOn.getTime() ||
+        `${a.section}${a.apartment}`.localeCompare(
+          `${b.section}${b.apartment}`,
+          "es",
+        ),
+    );
+    return rows;
+  }, [activeTenants, now]);
 
   const monthCobros = useMemo<CobroRow[]>(() => {
     return activeTenants
@@ -320,7 +348,8 @@ export function DashboardPage() {
     [filteredCobros, cobrosPage],
   );
 
-  const expectedMonthRent = useMemo(
+  /** Fallback when Contabilidad is unavailable (same formula, current rentAmount). */
+  const expectedMonthRentFallback = useMemo(
     () =>
       activeTenants.reduce((sum, t) => {
         if (!isRentDueInMonth(t, month, year)) return sum;
@@ -349,16 +378,14 @@ export function DashboardPage() {
     return sum;
   }, [receipts]);
 
+  /**
+   * Same figure as Contabilidad → Cobrado (API structure.income SSOT).
+   * Do not re-sum apt rows client-side — that diverges when tenant lists lag.
+   */
   const activeCollectedMonth = useMemo(() => {
     if (canReadGanancias) {
       if (collectedMonth == null) return null;
-      const activeKeys = new Set(
-        activeTenants.map((t) => aptKey(t.section, t.apartment)),
-      );
-      if (activeKeys.size === 0) return 0;
-      return aptIncomes
-        .filter((row) => activeKeys.has(row.key))
-        .reduce((sum, row) => sum + row.income, 0);
+      return Math.max(0, collectedMonth);
     }
     if (canViewReceipts) return receiptsCollectedMonth;
     return null;
@@ -366,15 +393,27 @@ export function DashboardPage() {
     canReadGanancias,
     canViewReceipts,
     collectedMonth,
-    activeTenants,
-    aptIncomes,
     receiptsCollectedMonth,
   ]);
 
-  const pendingCollect =
-    canViewTenants && activeCollectedMonth != null
-      ? Math.max(0, expectedMonthRent - activeCollectedMonth)
-      : null;
+  /**
+   * Same figure as Contabilidad → Alquiler pendiente (API rentPending SSOT).
+   */
+  const pendingCollect = useMemo(() => {
+    if (!canViewTenants) return null;
+    if (canReadGanancias) {
+      if (rentPendingMonth == null) return null;
+      return rentPendingMonth;
+    }
+    if (activeCollectedMonth == null) return null;
+    return Math.max(0, expectedMonthRentFallback - activeCollectedMonth);
+  }, [
+    canViewTenants,
+    canReadGanancias,
+    rentPendingMonth,
+    activeCollectedMonth,
+    expectedMonthRentFallback,
+  ]);
 
   const collectedDisplay = activeCollectedMonth;
   const collectedValue = loading
@@ -393,7 +432,7 @@ export function DashboardPage() {
     !loading &&
     activeCollectedMonth != null &&
     activeCollectedMonth === 0 &&
-    expectedMonthRent > 0;
+    (pendingCollect ?? 0) > 0;
 
   const monthName = (() => {
     const raw = new Date(year, month - 1, 1).toLocaleDateString(dateLocale, {
@@ -518,59 +557,90 @@ export function DashboardPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <article
-            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
-            style={{ background: "var(--surface)" }}
-          >
-            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
-              {t("pages.dashboard.statTenants")}
-            </div>
-            <div
-              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
-              data-testid="dashboard-stat-tenants"
-            >
-              {loading ? "…" : canViewTenants ? activeTenants.length : "—"}
-            </div>
-            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
-              {t("pages.dashboard.statActiveHint")}
-            </div>
-          </article>
-          <article
-            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
-            style={{ background: "var(--surface)" }}
-          >
-            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
-              {t("pages.dashboard.statReceipts")}
-            </div>
-            <div
-              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
-              data-testid="dashboard-stat-receipts"
-            >
-              {loading ? "…" : canViewReceipts ? receiptsThisMonth : "—"}
-            </div>
-            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
-              {t("pages.dashboard.statReceiptsHintLive", {
-                n: cobroCounts.pending,
-              })}
-            </div>
-          </article>
-          <article
-            className="rounded-2xl border border-[var(--line)] p-4 shadow-soft"
-            style={{ background: "var(--surface)" }}
-          >
-            <div className="font-brand text-sm font-semibold text-[var(--ink)]">
-              {t("pages.dashboard.statContracts")}
-            </div>
-            <div
-              className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]"
-              data-testid="dashboard-stat-contracts"
-            >
-              {loading ? "…" : canViewTenants ? contractsExpiring : "—"}
-            </div>
-            <div className="mt-2 text-xs font-medium text-[var(--muted)]">
-              {t("pages.dashboard.statContractsHint")}
-            </div>
-          </article>
+          {(
+            [
+              {
+                to: canViewTenants ? "/inquilinos?status=active" : null,
+                title: t("pages.dashboard.statTenants"),
+                value: loading
+                  ? "…"
+                  : canViewTenants
+                    ? String(activeTenants.length)
+                    : "—",
+                hint: t("pages.dashboard.statActiveHint"),
+                testId: "dashboard-stat-tenants",
+              },
+              {
+                to: canViewHistory
+                  ? `/historial?year=${year}&month=${month}`
+                  : null,
+                title: t("pages.dashboard.statReceipts"),
+                value: loading
+                  ? "…"
+                  : canViewReceipts
+                    ? String(receiptsThisMonth)
+                    : "—",
+                hint: t("pages.dashboard.statReceiptsHintLive", {
+                  n: cobroCounts.pending,
+                }),
+                testId: "dashboard-stat-receipts",
+              },
+              {
+                to: canViewTenants
+                  ? contractsExpiring > 0
+                    ? "/inquilinos?status=active&expiry=30"
+                    : "/inquilinos?status=active"
+                  : null,
+                title: t("pages.dashboard.statContracts"),
+                value: loading
+                  ? "…"
+                  : canViewTenants
+                    ? String(contractsExpiring)
+                    : "—",
+                hint: t("pages.dashboard.statContractsHint"),
+                testId: "dashboard-stat-contracts",
+              },
+            ] as const
+          ).map((item) => {
+            const className =
+              "rounded-2xl border border-[var(--line)] p-4 shadow-soft";
+            const body = (
+              <>
+                <div className="font-brand text-sm font-semibold text-[var(--ink)]">
+                  {item.title}
+                </div>
+                <div className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                  {item.value}
+                </div>
+                <div className="mt-2 text-xs font-medium text-[var(--muted)]">
+                  {item.hint}
+                </div>
+              </>
+            );
+            if (item.to) {
+              return (
+                <Link
+                  key={item.testId}
+                  to={item.to}
+                  data-testid={item.testId}
+                  className={`${className} transition hover:border-[var(--gold-500)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`}
+                  style={{ background: "var(--surface)" }}
+                >
+                  {body}
+                </Link>
+              );
+            }
+            return (
+              <article
+                key={item.testId}
+                data-testid={item.testId}
+                className={className}
+                style={{ background: "var(--surface)" }}
+              >
+                {body}
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -583,9 +653,9 @@ export function DashboardPage() {
                 text: t("pages.dashboard.monthlyBatchText"),
               }
             : null,
-          canGenerateReceipt
+          canViewHistory
             ? {
-                to: "/recibo",
+                to: "/historial",
                 title: t("pages.dashboard.historicReceipt"),
                 text: t("pages.dashboard.historicReceiptText"),
               }
@@ -642,7 +712,7 @@ export function DashboardPage() {
                 <th className="px-4 py-3 w-full">
                   {t("pages.dashboard.colTenant")}
                 </th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">
+                <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colDayAgreed")}
                 </th>
                 <th className="px-4 py-3 text-right whitespace-nowrap">
@@ -663,16 +733,16 @@ export function DashboardPage() {
                   <td className="px-4 py-3 whitespace-nowrap">
                     {row.fullName}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="px-4 py-3 text-left tabular-nums whitespace-nowrap">
                     {t("pages.dashboard.dayN", { n: row.paymentDay })}
                   </td>
                   <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
                     {formatRd(row.rentAmount)}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
                     <Link
                       to={`/recibo?tenantId=${row.id}`}
-                      className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
+                      className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                     >
                       {t("nav.receipts_new")}
                     </Link>
@@ -686,6 +756,90 @@ export function DashboardPage() {
                     className="px-4 py-8 text-center text-[var(--muted)]"
                   >
                     {t("pages.dashboard.emptyReminders")}
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Panel className="mb-4" data-testid="dashboard-upcoming-cobros">
+        <PanelHead
+          title={t("pages.dashboard.upcomingCobros", {
+            days: UPCOMING_COBRO_DAYS,
+          })}
+          meta={
+            <StatusPill tone={upcomingCobros.length ? "warn" : "info"}>
+              {t("pages.dashboard.upcomingCobrosDue", {
+                n: upcomingCobros.length,
+              })}
+            </StatusPill>
+          }
+        />
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="bg-black/[0.03] text-left text-xs font-extrabold uppercase tracking-wide text-[var(--ink)] dark:bg-white/[0.04]">
+              <tr>
+                <th className="px-4 py-3">{t("pages.dashboard.colApt")}</th>
+                <th className="px-4 py-3 w-full">
+                  {t("pages.dashboard.colTenant")}
+                </th>
+                <th className="px-4 py-3 text-left whitespace-nowrap">
+                  {t("pages.dashboard.colDueDate")}
+                </th>
+                <th className="px-4 py-3 text-left whitespace-nowrap">
+                  {t("pages.dashboard.colDayAgreed")}
+                </th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">
+                  {t("pages.dashboard.colAmount")}
+                </th>
+                <th className="px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {upcomingCobros.map((row) => (
+                <tr key={row.id} className="border-t border-[var(--line)]">
+                  <td className="px-4 py-3">
+                    <AptBadge>
+                      {row.section}
+                      {row.apartment}
+                    </AptBadge>
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {row.fullName}
+                  </td>
+                  <td className="px-4 py-3 text-left tabular-nums whitespace-nowrap">
+                    {row.dueOn.toLocaleDateString(dateLocale, {
+                      day: "2-digit",
+                      month: "short",
+                    })}
+                  </td>
+                  <td className="px-4 py-3 text-left tabular-nums whitespace-nowrap">
+                    {t("pages.dashboard.dayN", { n: row.paymentDay })}
+                  </td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
+                    {formatRd(row.rentAmount)}
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <Link
+                      to={`/recibo?tenantId=${row.id}`}
+                      className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
+                    >
+                      {t("nav.receipts_new")}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+              {!loading && upcomingCobros.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-[var(--muted)]"
+                  >
+                    {t("pages.dashboard.emptyUpcomingCobros", {
+                      days: UPCOMING_COBRO_DAYS,
+                    })}
                   </td>
                 </tr>
               ) : null}
@@ -817,7 +971,7 @@ export function DashboardPage() {
                     {canGenerateReceipt && row.cobroStatus === "pending" ? (
                       <Link
                         to={`/recibo?tenantId=${row.id}&year=${year}&month=${month}`}
-                        className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
+                        className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                         data-testid={`dashboard-generate-receipt-${row.section}${row.apartment}`}
                       >
                         {t("pages.dashboard.newReceipt")}

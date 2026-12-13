@@ -20,7 +20,10 @@ describe("parseTenantImportFile", () => {
     ]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet, "Inquilinos");
-    const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+    const buffer = XLSX.write(wb, {
+      type: "buffer",
+      bookType: "xlsx",
+    }) as Buffer;
 
     const rows = parseTenantImportFile(buffer, "Base-de-Datos.xlsx", 5);
     expect(rows).toHaveLength(1);
@@ -59,5 +62,22 @@ describe("parseTenantImportFile", () => {
       rentAmount: 8000,
       paymentDay: 10,
     });
+  });
+
+  it("rejects zero or negative rent amounts", () => {
+    const payload = JSON.stringify({
+      tenants: [
+        {
+          section: "A",
+          apartment: "1A",
+          fullName: "Ana Pérez",
+          rentAmount: 0,
+          paymentDay: 10,
+        },
+      ],
+    });
+    expect(() =>
+      parseTenantImportFile(Buffer.from(payload, "utf8"), "tenants.json"),
+    ).toThrow(/alquiler/i);
   });
 });

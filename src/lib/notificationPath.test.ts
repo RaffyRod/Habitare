@@ -52,6 +52,23 @@ describe("buildNotificationSavePath", () => {
       "Frank Encarnacion Pérez - mora - December 2026 - NTF-20261210-AAAA",
     );
   });
+
+  it("uses personalizada slug without putting kind in the id", () => {
+    const path = buildNotificationSavePath({
+      tenantName: "Frank Encarnacion Pérez",
+      kind: "personalizada",
+      monthIndex: 11,
+      year: 2026,
+      notificationId: "NTF-20261211-1EB7",
+    });
+    expect(path.fileBase).toBe(
+      "Frank Encarnacion Pérez - personalizada - Diciembre 2026 - NTF-20261211-1EB7",
+    );
+    expect(path.fullPath).toContain(
+      "Notificaciones\\Frank Encarnacion Pérez\\",
+    );
+    expect(path.fileName).not.toMatch(/PERSONALIZADA/);
+  });
 });
 
 describe("createNotificationId", () => {

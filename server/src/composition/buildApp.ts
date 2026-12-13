@@ -1,3 +1,4 @@
+import path from "path";
 import { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
 import { LoginUser } from "../application/auth/LoginUser.js";
 import { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
@@ -27,6 +28,10 @@ import { UpdateMoraStatus } from "../application/notifications/UpdateMoraStatus.
 import { UpdateNotification } from "../application/notifications/UpdateNotification.js";
 import { GetMoraPercent } from "../application/settings/GetMoraPercent.js";
 import { UpdateMoraPercent } from "../application/settings/UpdateMoraPercent.js";
+import { GetMailSettings } from "../application/settings/GetMailSettings.js";
+import { UpdateMailSettings } from "../application/settings/UpdateMailSettings.js";
+import { RunPaymentEmailJobs } from "../application/mail/RunPaymentEmailJobs.js";
+import { PostgresEmailDispatchRepository } from "../infrastructure/db/PostgresEmailDispatchRepository.js";
 import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -34,6 +39,7 @@ import { ListReceipts } from "../application/receipts/ListReceipts.js";
 import { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import { VoidReceipt } from "../application/receipts/VoidReceipt.js";
 import { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
+import { AdjustTenantRent } from "../application/tenants/AdjustTenantRent.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
 import { ReactivateTenant } from "../application/tenants/ReactivateTenant.js";
@@ -53,6 +59,12 @@ import { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js";
 import { ImportTenants } from "../application/import/ImportTenants.js";
 import { ExportDatabaseBackup } from "../application/backup/ExportDatabaseBackup.js";
 import { RestoreDatabaseBackup } from "../application/backup/RestoreDatabaseBackup.js";
+import { ListTenantDocuments } from "../application/tenantDocuments/ListTenantDocuments.js";
+import { CreateTenantDocument } from "../application/tenantDocuments/CreateTenantDocument.js";
+import { DeleteTenantDocument } from "../application/tenantDocuments/DeleteTenantDocument.js";
+import { GetTenantDocumentFile } from "../application/tenantDocuments/GetTenantDocumentFile.js";
+import { PostgresTenantDocumentRepository } from "../infrastructure/db/PostgresTenantDocumentRepository.js";
+import { ExpedienteFileStore } from "../infrastructure/files/ExpedienteFileStore.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { createDb } from "../infrastructure/db/client.js";
 import { PostgresAuditRepository } from "../infrastructure/db/PostgresAuditRepository.js";
@@ -64,6 +76,7 @@ import { PostgresMaintenanceRepository } from "../infrastructure/db/PostgresMain
 import { PostgresNotificationRepository } from "../infrastructure/db/PostgresNotificationRepository.js";
 import { PostgresReceiptRepository } from "../infrastructure/db/PostgresReceiptRepository.js";
 import { PostgresTenantRepository } from "../infrastructure/db/PostgresTenantRepository.js";
+import { PostgresTenantRentRateRepository } from "../infrastructure/db/PostgresTenantRentRateRepository.js";
 import { PostgresUnitRepository } from "../infrastructure/db/PostgresUnitRepository.js";
 import { PostgresUserPermissionRepository } from "../infrastructure/db/PostgresUserPermissionRepository.js";
 import { PostgresUserRepository } from "../infrastructure/db/PostgresUserRepository.js";
@@ -78,6 +91,13 @@ export async function buildApp(env: Env) {
   const { db, client } = createDb(env.DATABASE_URL);
   const userRepo = new PostgresUserRepository(db);
   const tenantRepo = new PostgresTenantRepository(db);
+
+  const expedienteDir =
+    env.HABITARE_EXPEDIENTE_DIR ??
+    path.join(process.cwd(), ".data", "expedientes");
+  const expedienteFileStore = new ExpedienteFileStore(expedienteDir);
+  const tenantDocumentRepo = new PostgresTenantDocumentRepository(db);
+  const tenantRentRateRepo = new PostgresTenantRentRateRepository(db);
   const receiptRepo = new PostgresReceiptRepository(db);
   const notificationRepo = new PostgresNotificationRepository(db);
   const workGroupRepo = new PostgresWorkGroupRepository(db);
@@ -89,7 +109,14 @@ export async function buildApp(env: Env) {
   const gananciasSnapshotRepo = new PostgresGananciasSnapshotRepository(db);
   const unitRepo = new PostgresUnitRepository(db);
   const userPermissionRepo = new PostgresUserPermissionRepository(db);
+  const emailDispatchRepo = new PostgresEmailDispatchRepository(db);
   const passwords = new Argon2PasswordHasher();
+  const runPaymentEmailJobs = new RunPaymentEmailJobs(
+    db,
+    tenantRepo,
+    receiptRepo,
+    emailDispatchRepo,
+  );
 
   // Temporary token signer until Fastify JWT is registered; replaced below.
   const deferred: { sign: (p: unknown) => Promise<string> } = {
@@ -112,6 +139,7 @@ export async function buildApp(env: Env) {
     legalExpenseRepo,
     employeeRepo,
     gananciasSnapshotRepo,
+    tenantRentRateRepo,
   );
   const afterMoneyMove = (year: number, month: number) =>
     getGanancias.refreshAfterMoneyMove(year, month);
@@ -121,8 +149,16 @@ export async function buildApp(env: Env) {
     getCurrentUser: new GetCurrentUser(userRepo),
     updateOwnProfile: new UpdateOwnProfile(userRepo, passwords, auditRepo),
     listTenants: new ListTenants(tenantRepo),
-    createTenant: new CreateTenant(tenantRepo, unitRepo),
+    createTenant: new CreateTenant(tenantRepo, unitRepo, tenantRentRateRepo),
     updateTenant: new UpdateTenant(tenantRepo),
+    adjustTenantRent: new AdjustTenantRent(
+      tenantRepo,
+      tenantRentRateRepo,
+      userRepo,
+      passwords,
+      auditRepo,
+      afterMoneyMove,
+    ),
     deactivateTenant: new DeactivateTenant(
       tenantRepo,
       userRepo,
@@ -166,6 +202,14 @@ export async function buildApp(env: Env) {
       passwords,
       auditRepo,
     ),
+    getMailSettings: new GetMailSettings(db),
+    updateMailSettings: new UpdateMailSettings(
+      db,
+      userRepo,
+      passwords,
+      auditRepo,
+    ),
+    runPaymentEmailJobs,
     listUsers: new ListUsers(userRepo),
     createUser: new CreateUser(
       userRepo,
@@ -286,10 +330,37 @@ export async function buildApp(env: Env) {
       passwords,
       auditRepo,
     ),
-    importTenants: new ImportTenants(tenantRepo, unitRepo, auditRepo),
-    exportDatabaseBackup: new ExportDatabaseBackup(db, auditRepo),
+    importTenants: new ImportTenants(
+      tenantRepo,
+      unitRepo,
+      auditRepo,
+      tenantRentRateRepo,
+      afterMoneyMove,
+    ),
+    exportDatabaseBackup: new ExportDatabaseBackup(
+      db,
+      auditRepo,
+      expedienteFileStore,
+    ),
     restoreDatabaseBackup: new RestoreDatabaseBackup(db, auditRepo),
+    expedienteFileStore,
     userPermissions: userPermissionRepo,
+    listTenantDocuments: new ListTenantDocuments(tenantDocumentRepo),
+    createTenantDocument: new CreateTenantDocument(
+      tenantDocumentRepo,
+      tenantRepo,
+      expedienteFileStore,
+      auditRepo,
+    ),
+    deleteTenantDocument: new DeleteTenantDocument(
+      tenantDocumentRepo,
+      expedienteFileStore,
+      auditRepo,
+    ),
+    getTenantDocumentFile: new GetTenantDocumentFile(
+      tenantDocumentRepo,
+      expedienteFileStore,
+    ),
   };
 
   const app = await createServer(env, services);
@@ -298,6 +369,7 @@ export async function buildApp(env: Env) {
   return {
     app,
     client,
+    runPaymentEmailJobs,
     async close() {
       await app.close();
       await client.end();

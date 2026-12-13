@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
+  index,
   integer,
   jsonb,
   numeric,
@@ -37,6 +38,7 @@ export const notificationKindEnum = pgEnum("notification_kind", [
   "aumento",
   "desalojo",
   "mora",
+  "personalizada",
 ]);
 export const notificationStatusEnum = pgEnum("notification_status", [
   "emitida",
@@ -66,6 +68,7 @@ export const auditEntityTypeEnum = pgEnum("audit_entity_type", [
   "employee_vacation",
   "settings",
   "notification",
+  "tenant_document",
 ]);
 
 export const rentRecurrenceEnum = pgEnum("rent_recurrence", [
@@ -263,6 +266,11 @@ export const appSettings = pgTable("app_settings", {
     .notNull()
     .default("Moreta Reyes"),
   adminEmail: varchar("admin_email", { length: 255 }),
+  /** Gmail app password for SMTP (local install; never returned in full). */
+  gmailAppPassword: text("gmail_app_password"),
+  emailRemindersEnabled: boolean("email_reminders_enabled")
+    .notNull()
+    .default(true),
   landlordName: varchar("landlord_name", { length: 160 }),
   landlordId: varchar("landlord_id", { length: 64 }),
   landlordPhone: varchar("landlord_phone", { length: 40 }),
@@ -309,6 +317,7 @@ export const tenants = pgTable("tenants", {
   apartment: varchar("apartment", { length: 16 }).notNull(),
   fullName: varchar("full_name", { length: 200 }).notNull(),
   phone: varchar("phone", { length: 40 }),
+  email: varchar("email", { length: 255 }),
   rentAmount: numeric("rent_amount", { precision: 12, scale: 2 })
     .notNull()
     .default("0"),
@@ -328,6 +337,54 @@ export const tenants = pgTable("tenants", {
     .notNull()
     .defaultNow(),
 });
+
+/** Idempotent outbound mail log (reminder / mora), one per tenant+kind+period. */
+export const emailDispatches = pgTable(
+  "email_dispatches",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 32 }).notNull(),
+    periodYear: integer("period_year").notNull(),
+    periodMonth: integer("period_month").notNull(),
+    toEmail: varchar("to_email", { length: 255 }).notNull(),
+    subject: varchar("subject", { length: 240 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("sent"),
+    errorMessage: text("error_message"),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("email_dispatches_tenant_kind_period_sent_uidx")
+      .on(table.tenantId, table.kind, table.periodYear, table.periodMonth)
+      .where(sql`${table.status} = 'sent'`),
+  ],
+);
+
+/** Versioned rent amounts: past cobros keep prior rates after an adjustment. */
+export const tenantRentRates = pgTable(
+  "tenant_rent_rates",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    effectiveFrom: date("effective_from").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdByUserId: uuid("created_by_user_id"),
+  },
+  (table) => [
+    uniqueIndex("tenant_rent_rates_tenant_effective_uidx").on(
+      table.tenantId,
+      table.effectiveFrom,
+    ),
+    index("tenant_rent_rates_tenant_idx").on(table.tenantId),
+  ],
+);
 
 export const receipts = pgTable(
   "receipts",
@@ -375,6 +432,9 @@ export const notifications = pgTable(
     effectiveDate: date("effective_date").notNull(),
     contractDate: date("contract_date"),
     letterCity: varchar("letter_city", { length: 120 }),
+    subject: varchar("subject", { length: 240 }),
+    bodyText: text("body_text"),
+    chargeAmount: numeric("charge_amount", { precision: 12, scale: 2 }),
     status: notificationStatusEnum("status").notNull().default("emitida"),
     filePath: text("file_path"),
     statusChangedByUserId: uuid("status_changed_by_user_id").references(
@@ -384,6 +444,8 @@ export const notifications = pgTable(
       length: 64,
     }),
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
+    /** Motivo al desestimar mora (y futuros cambios de estatus con razón). */
+    statusReason: text("status_reason"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -396,7 +458,9 @@ export const notifications = pgTable(
     uniqueIndex("notifications_number_uidx").on(table.number),
     uniqueIndex("notifications_tenant_kind_period_active_uidx")
       .on(table.tenantId, table.kind, table.periodYear, table.periodMonth)
-      .where(sql`${table.status} <> 'anulada'`),
+      .where(
+        sql`${table.status} <> 'anulada' AND ${table.kind} IN ('aumento', 'desalojo', 'mora')`,
+      ),
   ],
 );
 
@@ -508,6 +572,44 @@ export const gananciasPeriodApts = pgTable(
       table.periodId,
       table.section,
       table.apartment,
+    ),
+  ],
+);
+
+export const tenantDocumentCategoryEnum = pgEnum("tenant_document_category", [
+  "contrato",
+  "carta_trabajo",
+  "identificacion",
+  "garantia",
+  "otro",
+]);
+
+/** Document files attached to a tenant (expediente). Files are stored on disk. */
+export const tenantDocuments = pgTable(
+  "tenant_documents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    category: tenantDocumentCategoryEnum("category").notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    notes: text("notes"),
+    originalName: varchar("original_name", { length: 260 }).notNull(),
+    mimeType: varchar("mime_type", { length: 120 }).notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    /** Posix-style relative path: tenantId/docId__name */
+    relativePath: text("relative_path").notNull(),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("tenant_documents_tenant_idx").on(table.tenantId),
+    index("tenant_documents_tenant_category_idx").on(
+      table.tenantId,
+      table.category,
     ),
   ],
 );

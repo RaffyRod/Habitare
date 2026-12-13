@@ -4,7 +4,11 @@ import type {
   AuditLogRepository,
   CreateAuditLogInput,
 } from "../../domain/audit.js";
-import { UnauthorizedError, ValidationError } from "../../domain/errors.js";
+import {
+  ForbiddenError,
+  UnauthorizedError,
+  ValidationError,
+} from "../../domain/errors.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type {
   CreateTenantInput,
@@ -26,6 +30,7 @@ const activeTenant: Tenant = {
   apartment: "1A",
   fullName: "Frank Encarnacion Pérez",
   phone: null,
+  email: null,
   rentAmount: 10000,
   paymentDay: 5,
   rentRecurrence: "monthly",
@@ -192,6 +197,25 @@ describe("DeactivateTenant", () => {
         actorUsername: "admin",
       }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it("rejects operator even with tenants.deactivate-style password", async () => {
+    const useCase = new DeactivateTenant(
+      new MemoryTenants({ ...activeTenant }),
+      new MemoryUsers([admin]),
+      hasher,
+      new MemoryAudit(),
+    );
+    await expect(
+      useCase.execute({
+        tenantId: "t1",
+        inactiveFrom: "2026-11-01",
+        adminPassword: "admin123",
+        actorRole: "operator",
+        actorUserId: "admin-1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("rejects stop date before alta", async () => {

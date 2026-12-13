@@ -56,4 +56,20 @@ describe("pageAccess", () => {
   it("denies ganancias to operators without the page grant", () => {
     expect(canAccessPath(historyOnly, "/ganancias")).toBe(false);
   });
+
+  it("denies unknown paths even when authenticated", () => {
+    expect(canAccessPath(historyOnly, "/recibo/anything")).toBe(false);
+    expect(canAccessPath(admin, "/setup-unknown")).toBe(false);
+  });
+
+  it("allows expediente under inquilinos with tenants page grant", () => {
+    const tenantsUser: AuthUser = {
+      ...historyOnly,
+      permissions: ["pages.tenants", "tenants.view"],
+    };
+    expect(canAccessPath(tenantsUser, "/inquilinos/abc/expediente")).toBe(true);
+    expect(canAccessPath(historyOnly, "/inquilinos/abc/expediente")).toBe(
+      false,
+    );
+  });
 });

@@ -1,8 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
-import { homePathFor } from "../lib/pageAccess";
+import { consumeAuthReason } from "../lib/api";
+import { canAccessPath, homePathFor } from "../lib/pageAccess";
+import {
+  consumePostLoginPath,
+  pathForAccessCheck,
+} from "../lib/postLoginReturn";
 import {
   detectPriorInstall,
   hasPriorInstall,
@@ -17,9 +22,14 @@ async function postLoginPath(
   const prior = await detectPriorInstall();
   if (hasPriorInstall(prior)) {
     markSetupComplete();
-    return homePathFor(user);
+  } else if (!isSetupComplete()) {
+    return "/setup";
   }
-  if (!isSetupComplete()) return "/setup";
+
+  const remembered = consumePostLoginPath();
+  if (remembered && canAccessPath(user, pathForAccessCheck(remembered))) {
+    return remembered;
+  }
   return homePathFor(user);
 }
 
@@ -30,22 +40,29 @@ export function LoginPage() {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => consumeAuthReason());
   const [pending, setPending] = useState(false);
+  /** Avoid racing home redirect while onSubmit restores the pre-sleep path. */
+  const suppressAuthRedirect = useRef(false);
 
-  if (user) return <Navigate to={homePathFor(user)} replace />;
+  if (user && !suppressAuthRedirect.current) {
+    return <Navigate to={homePathFor(user)} replace />;
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    suppressAuthRedirect.current = true;
     setPending(true);
     setError(null);
     const result = await login(username, password);
-    setPending(false);
     if (!result.ok) {
+      suppressAuthRedirect.current = false;
+      setPending(false);
       setError(result.error);
       return;
     }
     const next = await postLoginPath(result.user);
+    setPending(false);
     navigate(next, { replace: true });
   }
 

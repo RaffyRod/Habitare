@@ -132,12 +132,8 @@ export const PAGE_IMPLIED_PERMISSIONS: Partial<
   "pages.payments": ["receipts.view", "tenants.view"],
   "pages.maintenance": ["maintenance.view", "tenants.view"],
   "pages.ganancias": ["receipts.view", "maintenance.view", "tenants.view"],
-  "pages.config": [
-    "config.manage",
-    "users.manage",
-    "groups.manage",
-    "audit.view",
-  ],
+  /** Config page only — never imply users/groups (escalation vector). */
+  "pages.config": ["config.manage", "audit.view"],
 };
 
 export function isPermissionKey(value: string): value is PermissionKey {

@@ -1,6 +1,9 @@
 import { ForbiddenError } from "./errors.js";
 import type { PermissionKey } from "./permissionCatalog.js";
-import { PERMISSION_KEYS } from "./permissionCatalog.js";
+import {
+  expandPermissionsWithPageImplies,
+  PERMISSION_KEYS,
+} from "./permissionCatalog.js";
 import { isPrivilegedAdmin, type UserRole } from "./user.js";
 
 export type PermissionAction = "read" | "create" | "update" | "delete";
@@ -75,9 +78,7 @@ export function canPerform(
     }
   }
 
-  if (role === "subadmin" || role === "operator") {
-    return action === "read" || action === "create";
-  }
+  // No legacy free-pass: subadmin/operator need an explicit grants list.
   return false;
 }
 
@@ -141,6 +142,32 @@ export function assertCanManageUsers(
 ): void {
   if (!canManageUsers(role, permissions)) {
     throw new ForbiddenError("Solo el administrador gestiona usuarios");
+  }
+}
+
+/**
+ * Non-privileged actors cannot grant (on create or update) rights they lack.
+ */
+export function assertActorCanGrantPermissions(
+  actorRole: UserRole,
+  actorPermissions: readonly PermissionKey[] | null | undefined,
+  granted: readonly PermissionKey[],
+): void {
+  if (isPrivilegedAdmin(actorRole)) return;
+  const actorEffective = new Set(
+    expandPermissionsWithPageImplies(actorPermissions ?? []),
+  );
+  for (const key of granted) {
+    if (key === "users.manage" || key === "groups.manage") {
+      throw new ForbiddenError(
+        "Solo admin o superadmin pueden otorgar gestión de usuarios/grupos",
+      );
+    }
+    if (!actorEffective.has(key)) {
+      throw new ForbiddenError(
+        `No puede otorgar un permiso que no posee: ${key}`,
+      );
+    }
   }
 }
 

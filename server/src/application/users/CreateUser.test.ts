@@ -193,6 +193,50 @@ describe("CreateUser", () => {
     expect(audit.entries[0]?.summary).toContain("pantallas: Todas");
   });
 
+  it("blocks users.manage holder from creating with grants they lack", async () => {
+    const useCase = new CreateUser(
+      new MemoryUsers(),
+      hasher,
+      new MemoryAudit(),
+      new MemoryPerms(),
+    );
+    await expect(
+      useCase.execute({
+        username: "escalado",
+        displayName: "Escalado",
+        role: "operator",
+        password: "secreto1",
+        permissions: ["pages.ganancias"],
+        actorRole: "subadmin",
+        actorUserId: "u-delegated",
+        actorUsername: "delegated",
+        actorPermissions: ["users.manage", "pages.tenants", "tenants.view"],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("blocks delegated manager from granting users.manage", async () => {
+    const useCase = new CreateUser(
+      new MemoryUsers(),
+      hasher,
+      new MemoryAudit(),
+      new MemoryPerms(),
+    );
+    await expect(
+      useCase.execute({
+        username: "peer",
+        displayName: "Peer",
+        role: "operator",
+        password: "secreto1",
+        permissions: ["users.manage", "pages.tenants"],
+        actorRole: "subadmin",
+        actorUserId: "u-delegated",
+        actorUsername: "delegated",
+        actorPermissions: ["users.manage", "pages.tenants", "tenants.view"],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
   it("rejects duplicate username", async () => {
     const users = new MemoryUsers([
       {

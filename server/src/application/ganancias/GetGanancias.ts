@@ -9,6 +9,12 @@ import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
 import type { Tenant, TenantRepository } from "../../domain/tenant.js";
 import type { GananciasSnapshotRepository } from "../../domain/gananciasSnapshot.js";
 import {
+  dueDateForBillingMonth,
+  rentAmountOnDueDate,
+  type TenantRentRate,
+  type TenantRentRateRepository,
+} from "../../domain/tenantRentRate.js";
+import {
   buildAptMoney,
   buildStructureMoney,
   collectedRentCents,
@@ -22,6 +28,35 @@ import {
 import { assertHasPermission } from "../../domain/permissions.js";
 import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import type { UserRole } from "../../domain/user.js";
+
+function expectedRentCentsForTenantPeriod(
+  tenant: Tenant,
+  rates: Pick<TenantRentRate, "amount" | "effectiveFrom">[],
+  year: number,
+  month: number | null,
+): number {
+  const monthsInScope = expectedRentPeriodsForTenant(
+    tenant,
+    year,
+    month,
+    new Date(),
+    rates,
+  );
+  if (monthsInScope <= 0) return 0;
+  if (month != null) {
+    const due = dueDateForBillingMonth(year, month, tenant.paymentDay);
+    return toCents(rentAmountOnDueDate(rates, due, tenant.rentAmount));
+  }
+  let cents = 0;
+  for (let m = 1; m <= 12; m++) {
+    if (expectedRentPeriodsForTenant(tenant, year, m, new Date(), rates) <= 0) {
+      continue;
+    }
+    const due = dueDateForBillingMonth(year, m, tenant.paymentDay);
+    cents += toCents(rentAmountOnDueDate(rates, due, tenant.rentAmount));
+  }
+  return cents;
+}
 
 /** Payroll by hire/leave overlap; vacations do not reduce pay. */
 function salariesCentsForPeriod(
@@ -93,11 +128,11 @@ export function expectedRentMonthCount(
   return Math.min(12, Math.max(1, cm));
 }
 
-function rentStartYearMonth(
-  tenant: Pick<Tenant, "rentStartsOn" | "createdAt">,
+function parseYearMonth(
+  iso: string | null | undefined,
 ): { year: number; month: number } | null {
-  if (!tenant.rentStartsOn) return null;
-  const m = /^(\d{4})-(\d{2})/.exec(tenant.rentStartsOn);
+  if (!iso) return null;
+  const m = /^(\d{4})-(\d{2})/.exec(iso);
   if (!m) return null;
   const year = Number(m[1]);
   const month = Number(m[2]);
@@ -110,6 +145,29 @@ function rentStartYearMonth(
     return null;
   }
   return { year, month };
+}
+
+/**
+ * Occupancy / expected-rent start. When rate history exists, use the earliest
+ * rate so later adjust-rent updates to rentStartsOn do not erase past months.
+ */
+function rentStartYearMonth(
+  tenant: Pick<Tenant, "rentStartsOn" | "createdAt">,
+  rates: Pick<TenantRentRate, "effectiveFrom">[] = [],
+): { year: number; month: number } | null {
+  let earliestIso: string | null = tenant.rentStartsOn;
+  for (const rate of rates) {
+    if (!earliestIso || rate.effectiveFrom < earliestIso) {
+      earliestIso = rate.effectiveFrom;
+    }
+  }
+  const fromIso = parseYearMonth(earliestIso);
+  if (fromIso) return fromIso;
+  if (!tenant.createdAt) return null;
+  return {
+    year: tenant.createdAt.getUTCFullYear(),
+    month: tenant.createdAt.getUTCMonth() + 1,
+  };
 }
 
 function periodOnOrAfterStart(
@@ -138,9 +196,10 @@ export function expectedRentPeriodsForTenant(
   year: number,
   month: number | null,
   now: Date = new Date(),
+  rates: Pick<TenantRentRate, "effectiveFrom">[] = [],
 ): number {
   if (!tenant.isActive) return 0;
-  const start = rentStartYearMonth(tenant);
+  const start = rentStartYearMonth(tenant, rates);
   if (tenant.rentRecurrence === "annual") {
     const billingMonth =
       Number.isInteger(tenant.billingMonth) &&
@@ -196,6 +255,11 @@ export type GananciasReport = {
   formulaLead: string;
   formula: string;
   structure: StructureMoney;
+  /**
+   * SSOT for Tablero «Falta por cobrar» and Contabilidad «Alquiler pendiente»:
+   * sum of active apt rent shortfalls (expected − cobrado), not expense-gap.
+   */
+  rentPending: number;
   apartments: GananciasApartmentRow[];
   bestApt: GananciasApartmentRow | null;
   worstApt: GananciasApartmentRow | null;
@@ -257,6 +321,7 @@ export class GetGanancias {
     private readonly legalExpenses: LegalExpenseRepository,
     private readonly employees: EmployeeRepository,
     private readonly snapshots?: GananciasSnapshotRepository | null,
+    private readonly rentRates?: TenantRentRateRepository | null,
   ) {}
 
   /**
@@ -305,6 +370,8 @@ export class GetGanancias {
       ]);
 
     const tenantsById = new Map(tenantList.map((t) => [t.id, t]));
+    /** Collected rent keyed by tenant — avoids unit-reuse pollution. */
+    const incomeByTenant = new Map<string, number>();
     const incomeByApt = new Map<string, number>();
     const maintByApt = new Map<string, number>();
     const legalByApt = new Map<string, number>();
@@ -318,6 +385,10 @@ export class GetGanancias {
       const tenant = tenantsById.get(r.tenantId);
       if (!tenant) continue;
       const key = aptKey(tenant.section, tenant.apartment);
+      incomeByTenant.set(
+        tenant.id,
+        (incomeByTenant.get(tenant.id) ?? 0) + collected,
+      );
       incomeByApt.set(key, (incomeByApt.get(key) ?? 0) + collected);
     }
 
@@ -361,14 +432,6 @@ export class GetGanancias {
       ...legalByApt.keys(),
     ]);
 
-    // Active tenants with expected rent in this period (avoids empty 0/0/0 rows
-    // for units not yet effective or outside recurrence).
-    for (const t of tenantList) {
-      if (!t.isActive) continue;
-      if (expectedRentPeriodsForTenant(t, year, month ?? null) <= 0) continue;
-      keys.add(aptKey(t.section, t.apartment));
-    }
-
     const tenantByApt = new Map<string, Tenant>();
     for (const t of tenantList) {
       const key = aptKey(t.section, t.apartment);
@@ -376,21 +439,58 @@ export class GetGanancias {
       if (!prev || (t.isActive && !prev.isActive)) tenantByApt.set(key, t);
     }
 
+    const ratesByTenant = new Map<string, TenantRentRate[]>();
+    if (this.rentRates) {
+      const ids = [...new Set(tenantList.map((t) => t.id))];
+      const allRates = await this.rentRates.listByTenantIds(ids);
+      for (const rate of allRates) {
+        const list = ratesByTenant.get(rate.tenantId) ?? [];
+        list.push(rate);
+        ratesByTenant.set(rate.tenantId, list);
+      }
+    }
+
+    // Active tenants with expected rent in this period (avoids empty 0/0/0 rows
+    // for units not yet effective or outside recurrence).
+    for (const t of tenantList) {
+      if (!t.isActive) continue;
+      const rates = ratesByTenant.get(t.id) ?? [];
+      if (
+        expectedRentPeriodsForTenant(
+          t,
+          year,
+          month ?? null,
+          new Date(),
+          rates,
+        ) <= 0
+      ) {
+        continue;
+      }
+      keys.add(aptKey(t.section, t.apartment));
+    }
+
     const apartments: GananciasApartmentRow[] = [...keys]
       .map((key) => {
         const tenant = tenantByApt.get(key);
         const [section, apartment] = key.split("|");
-        const incomeCents = incomeByApt.get(key) ?? 0;
+        // Prefer the displayed tenant's own cobrado so a prior occupant on the
+        // same unit cannot zero the successor's faltante or inflate heroes.
+        const incomeCents = tenant
+          ? (incomeByTenant.get(tenant.id) ?? 0)
+          : (incomeByApt.get(key) ?? 0);
         const money = buildAptMoney({
           incomeCents,
           maintCents: maintByApt.get(key) ?? 0,
           legalCents: legalByApt.get(key) ?? 0,
         });
-        const monthsInScope = tenant
-          ? expectedRentPeriodsForTenant(tenant, year, month ?? null)
+        const expectedRentCents = tenant
+          ? expectedRentCentsForTenantPeriod(
+              tenant,
+              ratesByTenant.get(tenant.id) ?? [],
+              year,
+              month ?? null,
+            )
           : 0;
-        const expectedRentCents =
-          toCents(Number(tenant?.rentAmount) || 0) * monthsInScope;
         return {
           key,
           section: tenant?.section ?? section,
@@ -419,14 +519,15 @@ export class GetGanancias {
           : a.section.localeCompare(b.section, "es"),
       );
 
-    // Hero / structure matches Dashboard Cobrado: active tenants only.
-    // Inactive rows stay in the table when they have activity.
+    // Cobrado: active tenants only (matches Dashboard).
+    // Egresos aptos/legales: all period costs, including vacant/orphan units.
     let incomeCents = 0;
     let maintAptsCents = 0;
     let legalCents = 0;
     for (const row of apartments) {
-      if (!row.isActive) continue;
-      incomeCents += toCents(row.income);
+      if (row.isActive) {
+        incomeCents += toCents(row.income);
+      }
       maintAptsCents += toCents(row.maint);
       legalCents += toCents(row.legal);
     }
@@ -446,6 +547,13 @@ export class GetGanancias {
       legalCents,
       salariesCents,
     });
+
+    let rentPendingCents = 0;
+    for (const row of apartments) {
+      if (!row.isActive) continue;
+      rentPendingCents += toCents(row.faltante);
+    }
+    const rentPending = fromCents(rentPendingCents);
 
     const rankPool = apartments.filter((row) => row.isActive);
     const bestApt = pickBestApt(rankPool.length > 0 ? rankPool : apartments);
@@ -511,6 +619,7 @@ export class GetGanancias {
       formula:
         "Alquiler cobrado de activos (pagado + abonos) − mant. aptos − mant. áreas − legales − salarios",
       structure,
+      rentPending,
       apartments,
       bestApt,
       worstApt,
@@ -586,10 +695,12 @@ export class GetGanancias {
         ...legalByApt.keys(),
       ]);
       for (const key of keys) {
-        if (!activeKeys.has(key)) continue;
-        incomeCents += incomeByApt.get(key) ?? 0;
+        if (activeKeys.has(key)) {
+          incomeCents += incomeByApt.get(key) ?? 0;
+          legalCents += legalByApt.get(key) ?? 0;
+        }
+        // Orphan/vacant apt maintenance still counts as egreso.
         maintAptsCents += maintByApt.get(key) ?? 0;
-        legalCents += legalByApt.get(key) ?? 0;
       }
 
       const salariesCents = salariesCentsForPeriod(employeeList, year, m, 1);

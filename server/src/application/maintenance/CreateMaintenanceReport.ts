@@ -5,6 +5,7 @@ import type {
   MaintenanceReport,
   MaintenanceRepository,
 } from "../../domain/maintenance.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { TenantRepository } from "../../domain/tenant.js";
 import type { UserRole } from "../../domain/user.js";
@@ -16,6 +17,7 @@ import {
 
 export type CreateMaintenanceReportCommand = CreateMaintenanceReportInput & {
   actorRole: UserRole;
+  actorPermissions?: readonly PermissionKey[] | null;
   actorUserId: string;
   actorUsername: string;
 };
@@ -31,7 +33,12 @@ export class CreateMaintenanceReport {
   async execute(
     input: CreateMaintenanceReportCommand,
   ): Promise<MaintenanceReport> {
-    assertCanPerform(input.actorRole, "create");
+    assertCanPerform(
+      input.actorRole,
+      "create",
+      undefined,
+      input.actorPermissions,
+    );
 
     const title = input.title.trim();
     if (!title) {

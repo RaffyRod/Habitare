@@ -12,7 +12,8 @@ import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import type { UserRole } from "../../domain/user.js";
 import { WORK_SCHEDULES } from "../../domain/workSchedule.js";
 import {
-  notifyMoneyMove,
+  earliestPeriodFromIsoDates,
+  notifyMoneyMoveRange,
   type AfterMoneyMove,
 } from "../ganancias/afterMoneyMove.js";
 
@@ -98,12 +99,11 @@ export class CreateEmployee {
       },
     });
 
-    const now = new Date();
-    await notifyMoneyMove(
-      this.afterMoneyMove,
-      now.getFullYear(),
-      now.getMonth() + 1,
-    );
+    const start = earliestPeriodFromIsoDates([
+      employee.hiredOn,
+      employee.leftOn,
+    ]);
+    await notifyMoneyMoveRange(this.afterMoneyMove, start.year, start.month);
 
     return employee;
   }

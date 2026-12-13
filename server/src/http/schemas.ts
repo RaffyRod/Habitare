@@ -27,6 +27,14 @@ const tenantBodyObjectSchema = z.object({
   apartment: z.string().min(1).max(16),
   fullName: z.string().min(1).max(200),
   phone: z.string().max(40).nullable().optional(),
+  email: z
+    .union([
+      z.string().email({ message: "Correo del inquilino inválido" }).max(255),
+      z.literal(""),
+      z.null(),
+    ])
+    .optional()
+    .transform((v) => (v == null || v === "" ? null : v)),
   rentAmount: z
     .number({ invalid_type_error: "Monto de renta inválido" })
     .nonnegative({ message: "El monto de renta no puede ser negativo" }),
@@ -150,15 +158,57 @@ export const createReceiptBodySchema = z
     }
   });
 
-export const updateReceiptBodySchema = z.object({
-  type: z.enum(["alquiler", "mantenimiento", "servicios", "otro", "deposito"]),
-  issueDate: z.string().date(),
-  periodYear: z.number().int().min(2000).max(2100),
-  periodMonth: z.number().int().min(1).max(12),
-  amount: z.number().nonnegative(),
-  status: z.enum(["pagado", "parcial", "pendiente"]),
-  adminPassword: z.string().min(1).max(128),
-});
+export const updateReceiptBodySchema = z
+  .object({
+    type: z.enum([
+      "alquiler",
+      "mantenimiento",
+      "servicios",
+      "otro",
+      "deposito",
+    ]),
+    issueDate: z.string().date(),
+    periodYear: z.number().int().min(2000).max(2100),
+    periodMonth: z.number().int().min(1).max(12),
+    amount: z.number().nonnegative(),
+    status: z.enum(["pagado", "parcial", "pendiente"]),
+    details: z
+      .object({
+        partialAmount: z.number().nonnegative().optional(),
+        cobro: z
+          .object({
+            confirmedStatus: z
+              .enum(["pagado", "parcial", "pendiente"])
+              .optional(),
+            partialAmount: z.number().nonnegative().optional(),
+            partialDate: z.string().date().optional(),
+            remainingAmount: z.number().nonnegative().optional(),
+            dueDate: z.string().date().optional(),
+          })
+          .optional(),
+      })
+      .optional()
+      .nullable(),
+    adminPassword: z.string().min(1).max(128),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status !== "parcial" || !data.details) return;
+    const fromCobro = data.details.cobro?.partialAmount;
+    const direct = data.details.partialAmount;
+    const partial =
+      typeof fromCobro === "number" && Number.isFinite(fromCobro)
+        ? fromCobro
+        : typeof direct === "number" && Number.isFinite(direct)
+          ? direct
+          : null;
+    if (partial == null || partial <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "PARTIAL_AMOUNT_REQUIRED",
+        path: ["details", "cobro", "partialAmount"],
+      });
+    }
+  });
 
 export const voidReceiptBodySchema = z.object({
   reason: z.string().min(3).max(500),
@@ -172,7 +222,7 @@ export const deleteUnitBodySchema = z.object({
 export const createNotificationBodySchema = z.object({
   number: z.string().min(8).max(48),
   tenantId: z.string().uuid(),
-  kind: z.enum(["aumento", "desalojo", "mora"]),
+  kind: z.enum(["aumento", "desalojo", "mora", "personalizada"]),
   issueDate: z.string().date(),
   periodYear: z.number().int().min(2000).max(2100).optional(),
   periodMonth: z.number().int().min(1).max(12).optional(),
@@ -182,21 +232,28 @@ export const createNotificationBodySchema = z.object({
   effectiveDate: z.string().date(),
   contractDate: z.string().date().nullable().optional(),
   letterCity: z.string().max(120).nullable().optional(),
+  subject: z.string().max(240).nullable().optional(),
+  bodyText: z.string().max(20_000).nullable().optional(),
+  chargeAmount: z.number().finite().nonnegative().nullable().optional(),
   filePath: z.string().max(500).nullable().optional(),
 });
 
 export const updateNotificationBodySchema = z.object({
-  kind: z.enum(["aumento", "desalojo", "mora"]),
+  kind: z.enum(["aumento", "desalojo", "mora", "personalizada"]),
   issueDate: z.string().date(),
   periodYear: z.number().int().min(2000).max(2100),
   periodMonth: z.number().int().min(1).max(12),
-  currentRentAmount: z.number().nonnegative().nullable(),
-  newRentAmount: z.number().nonnegative().nullable(),
-  percent: z.number().nonnegative().nullable(),
+  currentRentAmount: z.number().finite().nonnegative().nullable(),
+  newRentAmount: z.number().finite().nonnegative().nullable(),
+  percent: z.number().finite().nonnegative().nullable(),
   effectiveDate: z.string().date(),
   contractDate: z.string().date().nullable(),
   letterCity: z.string().max(120).nullable(),
+  subject: z.string().max(240).nullable().optional(),
+  bodyText: z.string().max(20_000).nullable().optional(),
+  chargeAmount: z.number().finite().nonnegative().nullable().optional(),
   status: z.enum(["emitida", "anulada", "cobrada", "desestimada"]),
+  reason: z.string().min(3).max(500).optional(),
   adminPassword: z.string().min(1).max(128),
 });
 
@@ -207,6 +264,8 @@ export const updateMoraStatusBodySchema = z.object({
     }),
   }),
   adminPassword: z.string().min(1).max(128).optional(),
+  /** Required by UpdateMoraStatus when status is desestimada. */
+  reason: z.string().min(3).max(500).optional(),
 });
 
 export const updateMoraPercentBodySchema = z.object({
@@ -214,6 +273,23 @@ export const updateMoraPercentBodySchema = z.object({
     .number({ invalid_type_error: "Porcentaje de mora inválido" })
     .min(0, { message: "El % de mora debe estar entre 0 y 100" })
     .max(100, { message: "El % de mora debe estar entre 0 y 100" }),
+  adminPassword: z
+    .string()
+    .min(1, { message: "Contraseña obligatoria" })
+    .max(128),
+});
+
+export const updateMailSettingsBodySchema = z.object({
+  adminEmail: z
+    .union([
+      z.string().email({ message: "Gmail inválido" }).max(255),
+      z.literal(""),
+      z.null(),
+    ])
+    .optional()
+    .transform((v) => (v == null || v === "" ? null : v)),
+  gmailAppPassword: z.string().max(128).nullable().optional(),
+  emailRemindersEnabled: z.boolean().optional(),
   adminPassword: z
     .string()
     .min(1, { message: "Contraseña obligatoria" })
@@ -252,6 +328,12 @@ export const deactivateTenantBodySchema = z.object({
 });
 
 export const reactivateTenantBodySchema = z.object({
+  adminPassword: z.string().min(1).max(128),
+});
+
+export const adjustTenantRentBodySchema = z.object({
+  newRentAmount: z.number().positive().finite(),
+  effectiveDate: z.string().date(),
   adminPassword: z.string().min(1).max(128),
 });
 
@@ -446,3 +528,25 @@ export const uuidParamSchema = z.string().uuid({ message: "Id inválido" });
 export function parseUuidParam(id: string): string {
   return uuidParamSchema.parse(id);
 }
+
+export const createTenantDocumentBodySchema = z.object({
+  category: z.enum([
+    "contrato",
+    "carta_trabajo",
+    "identificacion",
+    "garantia",
+    "otro",
+  ]),
+  title: z
+    .string()
+    .min(1)
+    .max(200)
+    .transform((s) => s.trim())
+    .refine((s) => s.length > 0, {
+      message: "El título del documento es obligatorio",
+    }),
+  notes: z.string().max(2000).nullable().optional(),
+  filename: z.string().min(1).max(260),
+  contentBase64: z.string().min(1),
+  mimeType: z.string().min(1).max(120),
+});

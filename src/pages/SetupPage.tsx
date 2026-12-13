@@ -13,6 +13,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
+import { isPrivilegedAdmin } from "../lib/auth";
 import { apiRequest } from "../lib/api";
 import {
   loadBranding,
@@ -60,6 +61,10 @@ export function SetupPage() {
   const [importSummary, setImportSummary] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isPrivilegedAdmin(user?.role)) {
+      navigate(homePathFor(user), { replace: true });
+      return;
+    }
     let cancelled = false;
     void detectPriorInstall().then((info) => {
       if (cancelled) return;
