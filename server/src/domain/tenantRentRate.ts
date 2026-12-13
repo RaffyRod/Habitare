@@ -19,6 +19,8 @@ export interface TenantRentRateRepository {
   listByTenantId(tenantId: string): Promise<TenantRentRate[]>;
   listByTenantIds(tenantIds: string[]): Promise<TenantRentRate[]>;
   create(input: CreateTenantRentRateInput): Promise<TenantRentRate>;
+  /** Same-day re-import / correct latest rate without a new effectiveFrom. */
+  updateAmount(id: string, amount: number): Promise<TenantRentRate | null>;
 }
 
 /**

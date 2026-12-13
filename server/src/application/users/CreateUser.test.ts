@@ -193,6 +193,28 @@ describe("CreateUser", () => {
     expect(audit.entries[0]?.summary).toContain("pantallas: Todas");
   });
 
+  it("blocks users.manage holder from creating with grants they lack", async () => {
+    const useCase = new CreateUser(
+      new MemoryUsers(),
+      hasher,
+      new MemoryAudit(),
+      new MemoryPerms(),
+    );
+    await expect(
+      useCase.execute({
+        username: "escalado",
+        displayName: "Escalado",
+        role: "operator",
+        password: "secreto1",
+        permissions: ["pages.ganancias", "users.manage"],
+        actorRole: "subadmin",
+        actorUserId: "u-delegated",
+        actorUsername: "delegated",
+        actorPermissions: ["users.manage", "pages.tenants", "tenants.view"],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
   it("rejects duplicate username", async () => {
     const users = new MemoryUsers([
       {

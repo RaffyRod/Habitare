@@ -187,7 +187,7 @@ export class ImportTenants {
     if (!this.rentRates) return;
     const occupancyStart =
       existing.rentStartsOn ?? existing.createdAt.toISOString().slice(0, 10);
-    const rates = await this.rentRates.listByTenantId(tenantId);
+    let rates = await this.rentRates.listByTenantId(tenantId);
     if (rates.length === 0) {
       await this.rentRates.create({
         tenantId,
@@ -195,14 +195,18 @@ export class ImportTenants {
         effectiveFrom: occupancyStart,
         createdByUserId: null,
       });
+      rates = await this.rentRates.listByTenantId(tenantId);
     }
-    const latestFrom = (
-      rates.length === 0 ? [occupancyStart] : rates.map((r) => r.effectiveFrom)
-    ).reduce((max, d) => (d > max ? d : max), occupancyStart);
+    const latestFrom = rates
+      .map((r) => r.effectiveFrom)
+      .reduce((max, d) => (d > max ? d : max), occupancyStart);
     const effectiveFrom = todayIso();
     if (effectiveFrom <= latestFrom) {
-      // Same-day re-import: keep a single rate row for today by skipping insert;
-      // tenant.rentAmount still updates for Contabilidad fallback.
+      // Same-day re-import: update the latest rate in place (Contabilidad reads rates).
+      const latest = rates.filter((r) => r.effectiveFrom === latestFrom).at(-1);
+      if (latest) {
+        await this.rentRates.updateAmount(latest.id, newAmount);
+      }
       return;
     }
     await this.rentRates.create({

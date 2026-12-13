@@ -135,6 +135,12 @@ class MemoryRates implements TenantRentRateRepository {
     this.rows.push(row);
     return row;
   }
+  async updateAmount(id: string, amount: number) {
+    const row = this.rows.find((r) => r.id === id);
+    if (!row) return null;
+    row.amount = amount;
+    return row;
+  }
 }
 
 class MemoryAudit implements AuditLogRepository {
@@ -184,5 +190,45 @@ describe("ImportTenants", () => {
     expect(result.errors).toEqual([]);
     expect(rates.rows).toHaveLength(1);
     expect(rates.rows[0]?.amount).toBe(10000);
+  });
+
+  it("updates same-day rate amount on re-import rent change", async () => {
+    const tenants = new MemoryTenants();
+    const rates = new MemoryRates();
+    const today = new Date().toISOString().slice(0, 10);
+    const existing = await tenants.create({
+      section: "A",
+      apartment: "101",
+      fullName: "Ana",
+      rentAmount: 10000,
+      paymentDay: 5,
+      rentStartsOn: today,
+    });
+    await rates.create({
+      tenantId: existing.id,
+      amount: 10000,
+      effectiveFrom: today,
+    });
+    const csv = Buffer.from(
+      "seccion,apartamento,nombre,alquiler,dia de pago\nA,101,Ana,12000,5\n",
+      "utf8",
+    ).toString("base64");
+    const useCase = new ImportTenants(
+      tenants,
+      new MemoryUnits(),
+      new MemoryAudit(),
+      rates,
+    );
+    const result = await useCase.execute({
+      filename: "t.csv",
+      contentBase64: csv,
+      actorRole: "admin",
+      actorUserId: "u1",
+      actorUsername: "admin",
+    });
+    expect(result.updated).toBe(1);
+    expect(rates.rows).toHaveLength(1);
+    expect(rates.rows[0]?.amount).toBe(12000);
+    expect((await tenants.findById(existing.id))?.rentAmount).toBe(12000);
   });
 });

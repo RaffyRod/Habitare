@@ -12,7 +12,10 @@ import {
   type PermissionKey,
   PERMISSION_KEYS,
 } from "../../domain/permissionCatalog.js";
-import { assertCanManageUsers } from "../../domain/permissions.js";
+import {
+  assertActorCanGrantPermissions,
+  assertCanManageUsers,
+} from "../../domain/permissions.js";
 import type { User, UserRepository, UserRole } from "../../domain/user.js";
 import { isPrivilegedAdmin, isSuperAdmin } from "../../domain/user.js";
 import type { UserPermissionRepository } from "../../domain/userPermission.js";
@@ -71,19 +74,11 @@ export class SetUserPermissions {
       ? [...PERMISSION_KEYS]
       : expandPermissionsWithPageImplies(next);
 
-    // Non-privileged actors cannot grant rights they do not hold.
-    if (!isPrivilegedAdmin(input.actorRole)) {
-      const actorEffective = new Set(
-        expandPermissionsWithPageImplies(input.actorPermissions ?? []),
-      );
-      for (const key of stored) {
-        if (!actorEffective.has(key)) {
-          throw new ForbiddenError(
-            `No puede otorgar un permiso que no posee: ${key}`,
-          );
-        }
-      }
-    }
+    assertActorCanGrantPermissions(
+      input.actorRole,
+      input.actorPermissions,
+      stored,
+    );
 
     const permissions = await this.userPermissions.replaceForUser({
       userId: user.id,

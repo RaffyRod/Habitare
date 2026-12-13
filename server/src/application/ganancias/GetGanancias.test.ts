@@ -771,6 +771,9 @@ describe("GetGanancias", () => {
       async create(_input: CreateTenantRentRateInput) {
         throw new Error("not used");
       },
+      async updateAmount() {
+        throw new Error("not used");
+      },
     };
     const uc = new GetGanancias(
       new MemoryTenants([tenant]),

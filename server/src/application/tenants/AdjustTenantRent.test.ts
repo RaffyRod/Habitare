@@ -108,6 +108,12 @@ class MemoryRates implements TenantRentRateRepository {
     this.rates.push(row);
     return row;
   }
+  async updateAmount(id: string, amount: number) {
+    const row = this.rates.find((r) => r.id === id);
+    if (!row) return null;
+    row.amount = amount;
+    return row;
+  }
 }
 
 class MemoryUsers implements UserRepository {

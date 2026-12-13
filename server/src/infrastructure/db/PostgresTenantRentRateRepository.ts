@@ -52,4 +52,16 @@ export class PostgresTenantRentRateRepository implements TenantRentRateRepositor
       .returning();
     return toRate(row);
   }
+
+  async updateAmount(
+    id: string,
+    amount: number,
+  ): Promise<TenantRentRate | null> {
+    const [row] = await this.db
+      .update(tenantRentRates)
+      .set({ amount: String(amount) })
+      .where(eq(tenantRentRates.id, id))
+      .returning();
+    return row ? toRate(row) : null;
+  }
 }
