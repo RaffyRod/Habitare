@@ -72,6 +72,10 @@ import type { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js
 import type { ImportTenants } from "../application/import/ImportTenants.js";
 import type { ExportDatabaseBackup } from "../application/backup/ExportDatabaseBackup.js";
 import type { RestoreDatabaseBackup } from "../application/backup/RestoreDatabaseBackup.js";
+import type { ListTenantDocuments } from "../application/tenantDocuments/ListTenantDocuments.js";
+import type { CreateTenantDocument } from "../application/tenantDocuments/CreateTenantDocument.js";
+import type { DeleteTenantDocument } from "../application/tenantDocuments/DeleteTenantDocument.js";
+import type { GetTenantDocumentFile } from "../application/tenantDocuments/GetTenantDocumentFile.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { PERMISSION_CATALOG } from "../domain/permissionCatalog.js";
 import type { PermissionKey } from "../domain/permissionCatalog.js";
@@ -119,6 +123,7 @@ import {
   updateTenantBodySchema,
   updateUnitBodySchema,
   deleteUnitBodySchema,
+  createTenantDocumentBodySchema,
   parseUuidParam,
 } from "./schemas.js";
 
@@ -183,6 +188,10 @@ export type AppServices = {
   exportDatabaseBackup: ExportDatabaseBackup;
   restoreDatabaseBackup: RestoreDatabaseBackup;
   userPermissions: UserPermissionRepository;
+  listTenantDocuments: ListTenantDocuments;
+  createTenantDocument: CreateTenantDocument;
+  deleteTenantDocument: DeleteTenantDocument;
+  getTenantDocumentFile: GetTenantDocumentFile;
 };
 
 declare module "@fastify/jwt" {
@@ -561,6 +570,136 @@ export async function createServer(
       const query = request.query as { year?: string };
       const year = Number(query.year ?? new Date().getFullYear());
       return services.getNextReceiptNumber.execute({ tenantId, year });
+    },
+  );
+
+  app.get(
+    "/api/tenants/:tenantId/documents",
+    { preHandler: auth },
+    async (request) => {
+      assertHasPermission(holder(request), "tenants.view");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const query = request.query as { category?: string };
+      const categoryRaw = query.category;
+      const category =
+        categoryRaw === "contrato" ||
+        categoryRaw === "carta_trabajo" ||
+        categoryRaw === "identificacion" ||
+        categoryRaw === "garantia" ||
+        categoryRaw === "otro"
+          ? categoryRaw
+          : undefined;
+      const items = await services.listTenantDocuments.execute({
+        tenantId,
+        category,
+      });
+      return {
+        items: items.map((doc) => ({
+          id: doc.id,
+          tenantId: doc.tenantId,
+          category: doc.category,
+          title: doc.title,
+          notes: doc.notes,
+          originalName: doc.originalName,
+          mimeType: doc.mimeType,
+          sizeBytes: doc.sizeBytes,
+          createdByUserId: doc.createdByUserId,
+          createdAt: doc.createdAt.toISOString(),
+        })),
+      };
+    },
+  );
+
+  app.post(
+    "/api/tenants/:tenantId/documents",
+    {
+      preHandler: auth,
+      bodyLimit: 24 * 1024 * 1024,
+    },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.update");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const body = createTenantDocumentBodySchema.parse(request.body);
+      const doc = await services.createTenantDocument.execute({
+        tenantId,
+        category: body.category,
+        title: body.title,
+        notes: body.notes,
+        filename: body.filename,
+        contentBase64: body.contentBase64,
+        mimeType: body.mimeType,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(201).send({
+        id: doc.id,
+        tenantId: doc.tenantId,
+        category: doc.category,
+        title: doc.title,
+        notes: doc.notes,
+        originalName: doc.originalName,
+        mimeType: doc.mimeType,
+        sizeBytes: doc.sizeBytes,
+        createdByUserId: doc.createdByUserId,
+        createdAt: doc.createdAt.toISOString(),
+      });
+    },
+  );
+
+  app.get(
+    "/api/tenants/:tenantId/documents/:docId/content",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.view");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const docId = parseUuidParam((request.params as { docId: string }).docId);
+      const file = await services.getTenantDocumentFile.execute(docId);
+      if (!file || !file.buffer || file.doc.tenantId !== tenantId) {
+        reply.code(404).send({
+          error: "NOT_FOUND",
+          message: "Documento no encontrado",
+        });
+        return;
+      }
+      reply
+        .header(
+          "Content-Disposition",
+          `inline; filename*=UTF-8''${encodeURIComponent(file.doc.originalName)}`,
+        )
+        .type(file.doc.mimeType)
+        .send(file.buffer);
+    },
+  );
+
+  app.delete(
+    "/api/tenants/:tenantId/documents/:docId",
+    { preHandler: auth },
+    async (request, reply) => {
+      assertHasPermission(holder(request), "tenants.update");
+      const tenantId = parseUuidParam(
+        (request.params as { tenantId: string }).tenantId,
+      );
+      const docId = parseUuidParam((request.params as { docId: string }).docId);
+      const meta = await services.getTenantDocumentFile.execute(docId);
+      if (!meta || meta.doc.tenantId !== tenantId) {
+        reply.code(404).send({
+          error: "NOT_FOUND",
+          message: "Documento no encontrado",
+        });
+        return;
+      }
+      await services.deleteTenantDocument.execute({
+        docId,
+        actorUserId: request.user.sub,
+        actorUsername: request.user.username,
+      });
+      reply.code(204).send();
     },
   );
 
@@ -1113,6 +1252,7 @@ export async function createServer(
         | "employee_vacation"
         | "settings"
         | "notification"
+        | "tenant_document"
         | undefined,
     });
     return {

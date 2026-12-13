@@ -11,6 +11,7 @@ import { ConfiguracionPage } from "./pages/ConfiguracionPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { GananciasPage } from "./pages/GananciasPage";
 import { HistorialPage } from "./pages/HistorialPage";
+import { ExpedientePage } from "./pages/ExpedientePage";
 import { InquilinosPage } from "./pages/InquilinosPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MantenimientosPage } from "./pages/MantenimientosPage";
@@ -41,6 +42,10 @@ export default function App() {
                   <Route element={<PageAccessRoute />}>
                     <Route path="/dashboard" element={<DashboardPage />} />
                     <Route path="/inquilinos" element={<InquilinosPage />} />
+                    <Route
+                      path="/inquilinos/:tenantId/expediente"
+                      element={<ExpedientePage />}
+                    />
                     <Route path="/contratos" element={<ContratosPage />} />
                     <Route path="/recibo" element={<ReciboPage />} />
                     <Route

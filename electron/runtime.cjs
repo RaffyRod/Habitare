@@ -212,6 +212,11 @@ async function startLocalRuntime(app) {
   process.env.API_PORT = String(config.preferredApiPort);
   process.env.NODE_ENV = "production";
   process.env.HABITARE_PACKAGED = "1";
+  process.env.HABITARE_EXPEDIENTE_DIR = path.join(
+    app.getPath("documents"),
+    "Habitare",
+    "Expedientes",
+  );
 
   const bootstrapUrl = pathToFileURL(
     path.join(paths.serverDist, "infrastructure", "db", "bootstrapDb.js"),

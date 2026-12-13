@@ -42,6 +42,12 @@ import {
   type RentRecurrence,
 } from "../lib/rentRecurrence";
 import { parseTenantCsv } from "../lib/tenantCsv";
+import {
+  resolveExpiryFilterForTenants,
+  tenantMatchesExpiryFilter,
+  type ExpiryFilter,
+  type TenantStatusFilter,
+} from "../lib/tenantExpiry";
 import type { TenantDto } from "../types/tenant";
 
 type TenantSortKey =
@@ -117,17 +123,17 @@ export function InquilinosPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [tenants, setTenants] = useState<TenantDto[]>([]);
+  /** True after first /api/tenants attempt (success or empty). */
+  const [tenantsReady, setTenantsReady] = useState(false);
   const [query, setQuery] = useState("");
   const [section, setSection] = useState("all");
-  /** “Vence” window only: ≤30 (default), ≤90, overdue, or all. */
-  type ExpiryFilter = "30" | "90" | "overdue" | "all";
-  type StatusFilter = "all" | "active" | "inactive";
+  /** “Vence” window: all by default; ≤30 only via dashboard deep-link when matches exist. */
   function parseExpiryParam(raw: string | null): ExpiryFilter {
     return raw === "30" || raw === "90" || raw === "overdue" || raw === "all"
       ? raw
-      : "30";
+      : "all";
   }
-  function parseStatusParam(raw: string | null): StatusFilter {
+  function parseStatusParam(raw: string | null): TenantStatusFilter {
     return raw === "all" || raw === "active" || raw === "inactive"
       ? raw
       : "active";
@@ -135,8 +141,8 @@ export function InquilinosPage() {
   const [expiry, setExpiryState] = useState<ExpiryFilter>(() =>
     parseExpiryParam(searchParams.get("expiry")),
   );
-  const [statusFilter, setStatusFilterState] = useState<StatusFilter>(() =>
-    parseStatusParam(searchParams.get("status")),
+  const [statusFilter, setStatusFilterState] = useState<TenantStatusFilter>(
+    () => parseStatusParam(searchParams.get("status")),
   );
 
   /** Keep list filters aligned when dashboard (or another page) deep-links here. */
@@ -147,14 +153,14 @@ export function InquilinosPage() {
 
   function writeTenantListParams(
     nextExpiry: ExpiryFilter,
-    nextStatus: StatusFilter,
+    nextStatus: TenantStatusFilter,
   ) {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
         if (nextStatus === "active") next.delete("status");
         else next.set("status", nextStatus);
-        if (nextExpiry === "30") next.delete("expiry");
+        if (nextExpiry === "all") next.delete("expiry");
         else next.set("expiry", nextExpiry);
         return next;
       },
@@ -237,6 +243,7 @@ export function InquilinosPage() {
       token,
     });
     setTenants(data.items);
+    setTenantsReady(true);
   }
 
   useEffect(() => {
@@ -246,9 +253,13 @@ export function InquilinosPage() {
         const data = await apiRequest<{ items: TenantDto[] }>("/api/tenants", {
           token,
         });
-        if (!cancelled) setTenants(data.items);
+        if (!cancelled) {
+          setTenants(data.items);
+          setTenantsReady(true);
+        }
       } catch {
         if (!cancelled) {
+          setTenantsReady(true);
           setError(t("pages.tenants.couldNotLoad"));
           toast.error(t("pages.tenants.couldNotLoad"));
         }
@@ -260,20 +271,29 @@ export function InquilinosPage() {
     };
   }, [token]);
 
+  /**
+   * ≤30 from the card applies iff someone actually expires in that window;
+   * otherwise drop to Todas (avoids an empty list after a stale deep-link).
+   */
+  useEffect(() => {
+    if (!tenantsReady || expiry !== "30") return;
+    const resolved = resolveExpiryFilterForTenants(expiry, tenants, {
+      statusFilter,
+    });
+    if (resolved === expiry) return;
+    setExpiryState(resolved);
+    writeTenantListParams(resolved, statusFilter);
+  }, [tenantsReady, tenants, expiry, statusFilter]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const now = Date.now();
+    const now = new Date();
     const list = tenants.filter((t) => {
       if (statusFilter === "active" && !t.isActive) return false;
       if (statusFilter === "inactive" && t.isActive) return false;
       if (section !== "all" && t.section !== section) return false;
-      if (expiry === "30" || expiry === "90" || expiry === "overdue") {
-        if (!t.contractExpiresOn) return false;
-        const exp = new Date(t.contractExpiresOn).getTime();
-        const days = (exp - now) / (1000 * 60 * 60 * 24);
-        if (expiry === "30" && (days < 0 || days > 30)) return false;
-        if (expiry === "90" && (days < 0 || days > 90)) return false;
-        if (expiry === "overdue" && days >= 0) return false;
+      if (!tenantMatchesExpiryFilter(t.contractExpiresOn, expiry, now)) {
+        return false;
       }
       if (!q) return true;
       return (
@@ -394,13 +414,13 @@ export function InquilinosPage() {
         filter: choiceFilter({
           label: t("pages.tenants.fieldExpiry"),
           options: [
+            { value: "all", label: t("common.all") },
             { value: "30", label: t("pages.tenants.expiry30") },
             { value: "90", label: t("pages.tenants.expiry90") },
             { value: "overdue", label: t("pages.tenants.overdueExpiry") },
-            { value: "all", label: t("common.all") },
           ],
           value: expiry,
-          clearValue: "30",
+          clearValue: "all",
           onChange: setExpiry,
           testId: "tenants-expiry-filter",
         }),
@@ -435,15 +455,15 @@ export function InquilinosPage() {
   const activeFilters =
     (query ? 1 : 0) +
     (section !== "all" ? 1 : 0) +
-    (expiry !== "30" ? 1 : 0) +
+    (expiry !== "all" ? 1 : 0) +
     (statusFilter !== "active" ? 1 : 0);
 
   function clearFilters() {
     setQuery("");
     setSection("all");
-    setExpiryState("30");
+    setExpiryState("all");
     setStatusFilterState("active");
-    writeTenantListParams("30", "active");
+    writeTenantListParams("all", "active");
     setSortKey("apt");
     setSortDir("asc");
   }
@@ -627,17 +647,17 @@ export function InquilinosPage() {
                 </button>
               </span>
             ) : null}
-            {expiry !== "30" ? (
+            {expiry !== "all" ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--green-700)]/10 px-2.5 py-1 text-xs font-bold">
-                {expiry === "90"
-                  ? t("pages.tenants.expiry90")
-                  : expiry === "overdue"
-                    ? t("pages.tenants.overdueExpiry")
-                    : t("common.all")}
+                {expiry === "30"
+                  ? t("pages.tenants.expiry30")
+                  : expiry === "90"
+                    ? t("pages.tenants.expiry90")
+                    : t("pages.tenants.overdueExpiry")}
                 <button
                   type="button"
                   aria-label={t("common.remove")}
-                  onClick={() => setExpiry("30")}
+                  onClick={() => setExpiry("all")}
                 >
                   ×
                 </button>
@@ -797,6 +817,19 @@ export function InquilinosPage() {
                               label: t("pages.tenants.actionReceipt"),
                               onSelect: () =>
                                 void navigate(`/recibo?tenantId=${tenant.id}`),
+                            },
+                          ]
+                        : []),
+                      ...(userHas(user, "tenants.view")
+                        ? [
+                            {
+                              id: "expediente",
+                              label: t("pages.tenants.actionExpediente"),
+                              onSelect: () =>
+                                void navigate(
+                                  `/inquilinos/${tenant.id}/expediente`,
+                                ),
+                              testId: "tenants-expediente",
                             },
                           ]
                         : []),

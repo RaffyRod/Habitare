@@ -1,3 +1,4 @@
+import path from "path";
 import { GetCurrentUser } from "../application/auth/GetCurrentUser.js";
 import { LoginUser } from "../application/auth/LoginUser.js";
 import { ListAuditLogs } from "../application/audit/ListAuditLogs.js";
@@ -58,6 +59,12 @@ import { ListWorkGroups } from "../application/workGroups/ListWorkGroups.js";
 import { ImportTenants } from "../application/import/ImportTenants.js";
 import { ExportDatabaseBackup } from "../application/backup/ExportDatabaseBackup.js";
 import { RestoreDatabaseBackup } from "../application/backup/RestoreDatabaseBackup.js";
+import { ListTenantDocuments } from "../application/tenantDocuments/ListTenantDocuments.js";
+import { CreateTenantDocument } from "../application/tenantDocuments/CreateTenantDocument.js";
+import { DeleteTenantDocument } from "../application/tenantDocuments/DeleteTenantDocument.js";
+import { GetTenantDocumentFile } from "../application/tenantDocuments/GetTenantDocumentFile.js";
+import { PostgresTenantDocumentRepository } from "../infrastructure/db/PostgresTenantDocumentRepository.js";
+import { ExpedienteFileStore } from "../infrastructure/files/ExpedienteFileStore.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { createDb } from "../infrastructure/db/client.js";
 import { PostgresAuditRepository } from "../infrastructure/db/PostgresAuditRepository.js";
@@ -84,6 +91,12 @@ export async function buildApp(env: Env) {
   const { db, client } = createDb(env.DATABASE_URL);
   const userRepo = new PostgresUserRepository(db);
   const tenantRepo = new PostgresTenantRepository(db);
+
+  const expedienteDir =
+    env.HABITARE_EXPEDIENTE_DIR ??
+    path.join(process.cwd(), ".data", "expedientes");
+  const expedienteFileStore = new ExpedienteFileStore(expedienteDir);
+  const tenantDocumentRepo = new PostgresTenantDocumentRepository(db);
   const tenantRentRateRepo = new PostgresTenantRentRateRepository(db);
   const receiptRepo = new PostgresReceiptRepository(db);
   const notificationRepo = new PostgresNotificationRepository(db);
@@ -320,6 +333,22 @@ export async function buildApp(env: Env) {
     exportDatabaseBackup: new ExportDatabaseBackup(db, auditRepo),
     restoreDatabaseBackup: new RestoreDatabaseBackup(db, auditRepo),
     userPermissions: userPermissionRepo,
+    listTenantDocuments: new ListTenantDocuments(tenantDocumentRepo),
+    createTenantDocument: new CreateTenantDocument(
+      tenantDocumentRepo,
+      tenantRepo,
+      expedienteFileStore,
+      auditRepo,
+    ),
+    deleteTenantDocument: new DeleteTenantDocument(
+      tenantDocumentRepo,
+      expedienteFileStore,
+      auditRepo,
+    ),
+    getTenantDocumentFile: new GetTenantDocumentFile(
+      tenantDocumentRepo,
+      expedienteFileStore,
+    ),
   };
 
   const app = await createServer(env, services);

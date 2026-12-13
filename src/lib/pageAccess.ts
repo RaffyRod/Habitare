@@ -149,6 +149,10 @@ export function canAccessPath(user: AuthUser | null, path: string): boolean {
   ) {
     return canAccessPage(user, "pages.notifications");
   }
+  // Expediente is nested under Inquilinos.
+  if (path === "/inquilinos" || path.startsWith("/inquilinos/")) {
+    return canAccessPage(user, "pages.tenants");
+  }
   const item = PATH_TO_PAGE.get(path);
   if (!item) return Boolean(user);
   return canAccessPage(user, item.pagePermission);

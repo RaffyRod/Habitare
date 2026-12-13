@@ -32,6 +32,7 @@ export const QA_SUBADMIN_PASS = "qa_sub123";
 export type AppPath =
   | "/dashboard"
   | "/inquilinos"
+  | `/inquilinos/${string}/expediente`
   | "/contratos"
   | "/recibo"
   | "/notificaciones"

@@ -483,3 +483,25 @@ export const uuidParamSchema = z.string().uuid({ message: "Id inválido" });
 export function parseUuidParam(id: string): string {
   return uuidParamSchema.parse(id);
 }
+
+export const createTenantDocumentBodySchema = z.object({
+  category: z.enum([
+    "contrato",
+    "carta_trabajo",
+    "identificacion",
+    "garantia",
+    "otro",
+  ]),
+  title: z
+    .string()
+    .min(1)
+    .max(200)
+    .transform((s) => s.trim())
+    .refine((s) => s.length > 0, {
+      message: "El título del documento es obligatorio",
+    }),
+  notes: z.string().max(2000).nullable().optional(),
+  filename: z.string().min(1).max(260),
+  contentBase64: z.string().min(1),
+  mimeType: z.string().min(1).max(120),
+});

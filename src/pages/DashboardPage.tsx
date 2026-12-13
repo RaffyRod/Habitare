@@ -32,6 +32,7 @@ import {
 } from "../lib/paymentDay";
 import { isRentDueInMonth } from "../lib/rentRecurrence";
 import { paginateItems, TABLE_PAGE_SIZE } from "../lib/tablePagination";
+import { tenantMatchesExpiryFilter } from "../lib/tenantExpiry";
 import type { TenantDto } from "../types/tenant";
 
 type ReceiptDto = {
@@ -62,12 +63,6 @@ function cobroStatusForTenant(
 type MonthCollected = {
   income: number;
 };
-
-function daysUntil(isoDate: string, now = new Date()): number {
-  const end = new Date(`${isoDate}T12:00:00`);
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.ceil((end.getTime() - start.getTime()) / 86_400_000);
-}
 
 /**
  * Home metrics: live Cobrado (stack hero) + real tenant/receipt/contract counts.
@@ -250,11 +245,9 @@ export function DashboardPage() {
 
   const contractsExpiring = useMemo(
     () =>
-      activeTenants.filter((t) => {
-        if (!t.contractExpiresOn) return false;
-        const d = daysUntil(t.contractExpiresOn, now);
-        return d >= 0 && d <= 30;
-      }).length,
+      activeTenants.filter((t) =>
+        tenantMatchesExpiryFilter(t.contractExpiresOn, "30", now),
+      ).length,
     [activeTenants, now],
   );
 
@@ -594,7 +587,9 @@ export function DashboardPage() {
               },
               {
                 to: canViewTenants
-                  ? "/inquilinos?status=active&expiry=30"
+                  ? contractsExpiring > 0
+                    ? "/inquilinos?status=active&expiry=30"
+                    : "/inquilinos?status=active"
                   : null,
                 title: t("pages.dashboard.statContracts"),
                 value: loading

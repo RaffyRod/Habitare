@@ -68,6 +68,7 @@ export const auditEntityTypeEnum = pgEnum("audit_entity_type", [
   "employee_vacation",
   "settings",
   "notification",
+  "tenant_document",
 ]);
 
 export const rentRecurrenceEnum = pgEnum("rent_recurrence", [
@@ -569,6 +570,44 @@ export const gananciasPeriodApts = pgTable(
       table.periodId,
       table.section,
       table.apartment,
+    ),
+  ],
+);
+
+export const tenantDocumentCategoryEnum = pgEnum("tenant_document_category", [
+  "contrato",
+  "carta_trabajo",
+  "identificacion",
+  "garantia",
+  "otro",
+]);
+
+/** Document files attached to a tenant (expediente). Files are stored on disk. */
+export const tenantDocuments = pgTable(
+  "tenant_documents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    category: tenantDocumentCategoryEnum("category").notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    notes: text("notes"),
+    originalName: varchar("original_name", { length: 260 }).notNull(),
+    mimeType: varchar("mime_type", { length: 120 }).notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    /** Posix-style relative path: tenantId/docId__name */
+    relativePath: text("relative_path").notNull(),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("tenant_documents_tenant_idx").on(table.tenantId),
+    index("tenant_documents_tenant_category_idx").on(
+      table.tenantId,
+      table.category,
     ),
   ],
 );

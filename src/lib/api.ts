@@ -118,3 +118,38 @@ export async function apiRequest<T>(
   if (!text) return undefined as T;
   return JSON.parse(text) as T;
 }
+
+/**
+ * Authenticated binary download (expediente preview / download).
+ */
+export async function apiRequestBlob(
+  path: string,
+  token: string,
+): Promise<{ blob: Blob; mimeType: string }> {
+  const response = await fetch(`${resolveApiUrl()}${path}`, {
+    method: "GET",
+    headers: {
+      Accept: "*/*",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+      message?: string;
+    } | null;
+    const message = payload?.message ?? "Error de red";
+    if (response.status === 401) {
+      notifyUnauthorized(message);
+    }
+    throw new ApiError(
+      response.status,
+      payload?.error ?? "HTTP_ERROR",
+      message,
+    );
+  }
+  const mimeType =
+    response.headers.get("content-type")?.split(";")[0]?.trim() ||
+    "application/octet-stream";
+  return { blob: await response.blob(), mimeType };
+}

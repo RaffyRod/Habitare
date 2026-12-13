@@ -1,0 +1,25 @@
+---
+description: Approved Habitare UI componentization backlog — extract when touching related code
+alwaysApply: true
+---
+
+# Componentization (approved)
+
+User approved these extractions when opportunity arises (do not block unrelated work; prefer extracting while editing the same area).
+
+## Extract first (reuse across pages)
+
+1. `AdminPasswordField` — tinted box + Field + password + `autoComplete="current-password"` (Inquilinos, Personal, Historial, Mora, UnitsAdmin, LegalExpenses, VoidReceipt).
+2. `StatCard` — label / brand value / optional hint / optional `to` (Dashboard, Pagos, Mora, Acciones; align Contratos `stat-card`).
+3. `FilterChip` — green pill + × remove (Inquilinos, Historial).
+4. `downloadCsv` / `downloadBlob` util — Blob + object URL download (Pagos, Ganancias, Config JSON).
+5. `ModalFooter` in `ui.tsx` — end-aligned actions + top border (ReceiptConfirm, VoidReceipt, Inquilinos, Perfil).
+6. `usePeriodState` — default period + `/api/receipts/periods` + `billingModeChanged` (Dashboard, Ganancias; variants Mora/Pagos/Historial).
+
+## Page splits (local files, not generic shared UI)
+
+Recibo, Inquilinos modals, Historial edit modals, Mantenimientos form vs list, Configuración tab sections — split for readability when editing those pages.
+
+## Do not extract
+
+Login layout, Perfil change-password form, page-specific print wrappers (keep shared logic in `lib/print`), Acciones audit table, patterns already in `ui.tsx` / `DataTable` / `RowActionsMenu` / domain modals.
