@@ -4,7 +4,11 @@ import type {
   AuditLogRepository,
   CreateAuditLogInput,
 } from "../../domain/audit.js";
-import { UnauthorizedError, ValidationError } from "../../domain/errors.js";
+import {
+  ForbiddenError,
+  UnauthorizedError,
+  ValidationError,
+} from "../../domain/errors.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type {
   CreateTenantInput,
@@ -192,6 +196,24 @@ describe("ReactivateTenant", () => {
         actorUsername: "admin",
       }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it("rejects operator even with valid password", async () => {
+    const useCase = new ReactivateTenant(
+      new MemoryTenants({ ...inactiveTenant }),
+      new MemoryUsers([admin]),
+      hasher,
+      new MemoryAudit(),
+    );
+    await expect(
+      useCase.execute({
+        tenantId: "t1",
+        adminPassword: "admin123",
+        actorRole: "operator",
+        actorUserId: "admin-1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it("rejects already active tenant", async () => {

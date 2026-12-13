@@ -423,7 +423,6 @@ test.describe("Ajuste de alquiler", () => {
       } else {
         expect(res.status(), `${actor.username} should be forbidden`).toBe(403);
       }
-      await new Promise((r) => setTimeout(r, 150));
     }
   });
 });

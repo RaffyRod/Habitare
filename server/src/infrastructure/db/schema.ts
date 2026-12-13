@@ -444,6 +444,8 @@ export const notifications = pgTable(
       length: 64,
     }),
     statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
+    /** Motivo al desestimar mora (y futuros cambios de estatus con razón). */
+    statusReason: text("status_reason"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

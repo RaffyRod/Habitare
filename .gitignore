@@ -17,7 +17,11 @@ e2e-report
 e2e-results
 *.local
 .env
+.env.local
 .env.*.local
+.env.development
+.env.production
+.env.test
 pnpm-lock.yaml.bak
 
 # Local data (expediente files, etc.)

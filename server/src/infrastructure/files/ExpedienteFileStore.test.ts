@@ -39,4 +39,15 @@ describe("ExpedienteFileStore", () => {
     expect(store.delete(relative)).toBe(true);
     expect(store.read(relative)).toBeNull();
   });
+
+  it("restores a relative path and clears the store", () => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "habitare-exp-"));
+    const store = new ExpedienteFileStore(root);
+    expect(
+      store.writeAtRelativePath("t1/doc__a.pdf", Buffer.from("%PDF-restore")),
+    ).toBe(true);
+    expect(store.read("t1/doc__a.pdf")?.toString("utf8")).toBe("%PDF-restore");
+    store.clearAll();
+    expect(store.read("t1/doc__a.pdf")).toBeNull();
+  });
 });

@@ -3,6 +3,7 @@ import type {
   LegalExpenseRepository,
   ListLegalExpensesFilter,
 } from "../../domain/legalExpense.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { UserRole } from "../../domain/user.js";
 
@@ -12,8 +13,9 @@ export class ListLegalExpenses {
   async execute(
     actorRole: UserRole,
     filter: ListLegalExpensesFilter = {},
+    actorPermissions?: readonly PermissionKey[] | null,
   ): Promise<LegalExpense[]> {
-    assertCanPerform(actorRole, "read");
+    assertCanPerform(actorRole, "read", undefined, actorPermissions);
     return this.legalExpenses.list(filter);
   }
 }

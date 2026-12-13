@@ -19,7 +19,10 @@ function asRole(value: unknown): UserRole {
 }
 
 /**
- * Read persisted auth session (sessionStorage — clears when the tab closes).
+ * Read persisted auth session.
+ * Deliberate: sessionStorage (not HttpOnly cookie) so the JWT clears when the
+ * tab closes and is not shared across tabs. Same-origin XSS can still read it;
+ * Electron/local desktop risk is lower than a multi-tenant web SaaS.
  */
 export function readAuthSession(): StoredAuthSession | null {
   if (typeof sessionStorage === "undefined") return null;

@@ -157,6 +157,7 @@ export async function buildApp(env: Env) {
       userRepo,
       passwords,
       auditRepo,
+      afterMoneyMove,
     ),
     deactivateTenant: new DeactivateTenant(
       tenantRepo,
@@ -330,8 +331,13 @@ export async function buildApp(env: Env) {
       auditRepo,
     ),
     importTenants: new ImportTenants(tenantRepo, unitRepo, auditRepo),
-    exportDatabaseBackup: new ExportDatabaseBackup(db, auditRepo),
+    exportDatabaseBackup: new ExportDatabaseBackup(
+      db,
+      auditRepo,
+      expedienteFileStore,
+    ),
     restoreDatabaseBackup: new RestoreDatabaseBackup(db, auditRepo),
+    expedienteFileStore,
     userPermissions: userPermissionRepo,
     listTenantDocuments: new ListTenantDocuments(tenantDocumentRepo),
     createTenantDocument: new CreateTenantDocument(

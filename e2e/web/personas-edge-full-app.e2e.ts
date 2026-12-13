@@ -232,7 +232,11 @@ test.describe("Panel 15+5 · edge app completa (no humo)", () => {
         `${API}/api/notifications/${emitida.id}/mora-status`,
         {
           headers: { Authorization: `Bearer ${token}` },
-          data: { status: "desestimada", adminPassword: carlos.password },
+          data: {
+            status: "desestimada",
+            adminPassword: carlos.password,
+            reason: "Intento operator full-app",
+          },
         },
       );
       expect(dismiss.status()).toBe(403);

@@ -1,5 +1,6 @@
 import type { Unit, UnitRepository } from "../../domain/unit.js";
 import type { TenantRepository } from "../../domain/tenant.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { UserRole } from "../../domain/user.js";
 
@@ -17,8 +18,11 @@ export class ListUnits {
     private readonly tenants: TenantRepository,
   ) {}
 
-  async execute(actorRole: UserRole): Promise<UnitListItem[]> {
-    assertCanPerform(actorRole, "read");
+  async execute(
+    actorRole: UserRole,
+    actorPermissions?: readonly PermissionKey[] | null,
+  ): Promise<UnitListItem[]> {
+    assertCanPerform(actorRole, "read", undefined, actorPermissions);
     const [unitRows, tenantRows] = await Promise.all([
       this.units.list(),
       this.tenants.list(),

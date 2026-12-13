@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultPermissionsForRole,
+  expandPermissionsWithPageImplies,
   hasPermission,
   PERMISSION_KEYS,
 } from "./permissions";
 
 describe("client permissions", () => {
+  it("pages.config does not imply users.manage", () => {
+    const perms = expandPermissionsWithPageImplies(["pages.config"]);
+    expect(perms).toContain("config.manage");
+    expect(perms).toContain("audit.view");
+    expect(perms).not.toContain("users.manage");
+    expect(perms).not.toContain("groups.manage");
+  });
+
   it("defaults subadmin with pages and generate receipts", () => {
     expect(defaultPermissionsForRole("subadmin")).toContain(
       "pages.receipts_new",

@@ -26,6 +26,7 @@ export type Notification = {
   statusChangedByUserId: string | null;
   statusChangedByUsername: string | null;
   statusChangedAt: Date | null;
+  statusReason: string | null;
   createdByUserId: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -70,6 +71,7 @@ export type UpdateNotificationInput = {
   statusChangedByUserId?: string | null;
   statusChangedByUsername?: string | null;
   statusChangedAt?: Date | null;
+  statusReason?: string | null;
 };
 
 export type UpdateNotificationStatusInput = {
@@ -79,6 +81,8 @@ export type UpdateNotificationStatusInput = {
   statusChangedByUserId: string | null;
   statusChangedByUsername: string | null;
   statusChangedAt: Date;
+  /** Set on dismiss; cleared when returning to emitida. */
+  statusReason: string | null;
 };
 
 export interface NotificationRepository {

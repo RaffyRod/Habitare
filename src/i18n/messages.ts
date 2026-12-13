@@ -183,6 +183,11 @@ const es = {
   "pages.mora.authEmitTitle": "Emitir mora",
   "pages.mora.authReopenTitle": "Reabrir mora cobrada",
   "pages.mora.authHint": "Confirma con tu contraseña de admin o superadmin.",
+  "pages.mora.authDismissHint":
+    "Indica el motivo y confirma con tu contraseña. Queda en auditoría y no cuenta como cobro ni pérdida.",
+  "pages.mora.dismissReason": "Motivo de desestimación *",
+  "pages.mora.dismissReasonPh": "Ej. acuerdo verbal, error de elegibilidad…",
+  "pages.mora.dismissReasonRequired": "Motivo obligatorio (mín. 3 caracteres)",
   "pages.mora.confirm": "Confirmar",
   "pages.mora.confirmCollectedTitle": "Marcar mora como cobrada",
   "pages.mora.confirmCollectedHint":
@@ -688,6 +693,8 @@ const es = {
   "pages.history.statusPartial": "Parcial",
   "pages.history.statusPending": "Pendiente",
   "pages.history.statusVoided": "Anulado",
+  "pages.history.statusVoidedReceipt": "Recibo anulado",
+  "pages.history.statusAnnulledNotif": "Notif. anulada",
   "pages.history.statusIssued": "Emitida",
   "pages.history.statusAnnulled": "Anulada",
   "pages.history.statusCollected": "Cobrada",
@@ -1730,6 +1737,11 @@ const en: Record<MessageKey, string> = {
   "pages.mora.authEmitTitle": "Issue late fee",
   "pages.mora.authReopenTitle": "Reopen collected late fee",
   "pages.mora.authHint": "Confirm with your admin or superadmin password.",
+  "pages.mora.authDismissHint":
+    "Enter a reason and confirm with your password. Logged in audit; not counted as income or loss.",
+  "pages.mora.dismissReason": "Dismissal reason *",
+  "pages.mora.dismissReasonPh": "E.g. verbal agreement, eligibility error…",
+  "pages.mora.dismissReasonRequired": "Reason required (min. 3 characters)",
   "pages.mora.confirm": "Confirm",
   "pages.mora.confirmCollectedTitle": "Mark late fee as collected",
   "pages.mora.confirmCollectedHint":
@@ -2229,6 +2241,8 @@ const en: Record<MessageKey, string> = {
   "pages.history.statusPartial": "Partial",
   "pages.history.statusPending": "Pending",
   "pages.history.statusVoided": "Voided",
+  "pages.history.statusVoidedReceipt": "Voided receipt",
+  "pages.history.statusAnnulledNotif": "Annulled notice",
   "pages.history.statusIssued": "Issued",
   "pages.history.statusAnnulled": "Annulled",
   "pages.history.statusCollected": "Collected",

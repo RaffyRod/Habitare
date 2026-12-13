@@ -47,6 +47,15 @@ describe("permissionCatalog", () => {
     );
   });
 
+  it("pages.config does not imply users.manage or groups.manage", () => {
+    const perms = expandPermissionsWithPageImplies(["pages.config"]);
+    expect(perms).toEqual(
+      expect.arrayContaining(["pages.config", "config.manage", "audit.view"]),
+    );
+    expect(perms).not.toContain("users.manage");
+    expect(perms).not.toContain("groups.manage");
+  });
+
   it("gives admin the full catalog", () => {
     expect(defaultPermissionsForRole("admin")).toHaveLength(
       PERMISSION_KEYS.length,

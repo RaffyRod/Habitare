@@ -29,6 +29,7 @@ type NotifItem = {
   issueDate: string;
   effectiveDate: string;
   statusChangedByUsername: string | null;
+  statusReason?: string | null;
 };
 
 /**
@@ -212,7 +213,11 @@ test.describe("Panel personas · edge cases Cola de mora", () => {
       `${API}/api/notifications/${mora.id}/mora-status`,
       {
         headers: { Authorization: `Bearer ${op.token}` },
-        data: { status: "desestimada", adminPassword: carlos.password },
+        data: {
+          status: "desestimada",
+          adminPassword: carlos.password,
+          reason: "Intento operator",
+        },
       },
     );
     expect(dismiss.status(), "operator dismiss").toBe(403);
@@ -362,13 +367,18 @@ test.describe("Panel personas · edge cases Cola de mora", () => {
       `${API}/api/notifications/${first.id}/mora-status`,
       {
         headers: { Authorization: `Bearer ${session.token}` },
-        data: { status: "desestimada", adminPassword: qa.password },
+        data: {
+          status: "desestimada",
+          adminPassword: qa.password,
+          reason: "Acuerdo QA3 periodo",
+        },
       },
     );
     expect(dismiss.ok(), await dismiss.text()).toBeTruthy();
     const dismissed = (await dismiss.json()) as NotifItem;
     expect(dismissed.status).toBe("desestimada");
     expect(dismissed.statusChangedByUsername).toBe(qa.username);
+    expect(dismissed.statusReason).toBe("Acuerdo QA3 periodo");
 
     const dup = await request.post(`${API}/api/notifications`, {
       headers: { Authorization: `Bearer ${session.token}` },
@@ -405,7 +415,11 @@ test.describe("Panel personas · edge cases Cola de mora", () => {
       `${API}/api/notifications/${emitida!.id}/mora-status`,
       {
         headers: { Authorization: `Bearer ${session.token}` },
-        data: { status: "desestimada", adminPassword: "wrong-password" },
+        data: {
+          status: "desestimada",
+          adminPassword: "wrong-password",
+          reason: "No debería pasar",
+        },
       },
     );
     expect(res.status()).toBe(401);

@@ -88,9 +88,8 @@ function openPrintPreviewWindow(pdfFilePath) {
  * @param {string} filePath
  */
 function pathToFileUrl(filePath) {
-  const resolved = path.resolve(filePath).replace(/\\/g, "/");
-  const withSlash = resolved.startsWith("/") ? resolved : `/${resolved}`;
-  return `file://${withSlash}`;
+  const { pathToFileURL } = require("url");
+  return pathToFileURL(path.resolve(filePath)).toString();
 }
 
 /**

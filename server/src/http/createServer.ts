@@ -2,6 +2,7 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
+import fs from "node:fs";
 import Fastify, {
   type FastifyInstance,
   type FastifyReply,
@@ -76,6 +77,7 @@ import type { ListTenantDocuments } from "../application/tenantDocuments/ListTen
 import type { CreateTenantDocument } from "../application/tenantDocuments/CreateTenantDocument.js";
 import type { DeleteTenantDocument } from "../application/tenantDocuments/DeleteTenantDocument.js";
 import type { GetTenantDocumentFile } from "../application/tenantDocuments/GetTenantDocumentFile.js";
+import type { ExpedienteFileStore } from "../infrastructure/files/ExpedienteFileStore.js";
 import type { Env } from "../infrastructure/config/env.js";
 import { PERMISSION_CATALOG } from "../domain/permissionCatalog.js";
 import type { PermissionKey } from "../domain/permissionCatalog.js";
@@ -85,7 +87,7 @@ import {
   effectivePermissions,
 } from "../domain/permissions.js";
 import type { AuthTokenPayload } from "../domain/security.js";
-import type { UserRole } from "../domain/user.js";
+import { isPrivilegedAdmin, type UserRole } from "../domain/user.js";
 import type { UserPermissionRepository } from "../domain/userPermission.js";
 import { z } from "zod";
 import {
@@ -192,6 +194,7 @@ export type AppServices = {
   createTenantDocument: CreateTenantDocument;
   deleteTenantDocument: DeleteTenantDocument;
   getTenantDocumentFile: GetTenantDocumentFile;
+  expedienteFileStore: ExpedienteFileStore;
 };
 
 declare module "@fastify/jwt" {
@@ -394,9 +397,10 @@ export async function createServer(
     },
   );
 
-  app.get("/api/permissions/catalog", { preHandler: auth }, async () => ({
-    items: PERMISSION_CATALOG,
-  }));
+  app.get("/api/permissions/catalog", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
+    return { items: PERMISSION_CATALOG };
+  });
 
   app.get("/api/auth/me", { preHandler: auth }, async (request) => {
     const user = await services.getCurrentUser.execute(request.user.sub);
@@ -513,6 +517,11 @@ export async function createServer(
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "tenants.deactivate");
+      if (!isPrivilegedAdmin(request.user.role)) {
+        throw new ForbiddenError(
+          "Solo admin o superadmin puede dar de baja inquilinos",
+        );
+      }
       const tenantId = parseUuidParam(
         (request.params as { tenantId: string }).tenantId,
       );
@@ -540,6 +549,11 @@ export async function createServer(
     { preHandler: auth },
     async (request, reply) => {
       assertHasPermission(holder(request), "tenants.deactivate");
+      if (!isPrivilegedAdmin(request.user.role)) {
+        throw new ForbiddenError(
+          "Solo admin o superadmin puede reactivar inquilinos",
+        );
+      }
       const tenantId = parseUuidParam(
         (request.params as { tenantId: string }).tenantId,
       );
@@ -797,6 +811,7 @@ export async function createServer(
       periodMonth: body.periodMonth,
       amount: body.amount,
       status: body.status,
+      details: body.details,
       adminPassword: body.adminPassword,
       actorRole: request.user.role,
       actorUserId: request.user.sub,
@@ -988,6 +1003,7 @@ export async function createServer(
         notificationId: id,
         status: body.status,
         adminPassword: body.adminPassword,
+        reason: body.reason,
         actorRole: request.user.role,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
@@ -1060,6 +1076,7 @@ export async function createServer(
       bodyText: body.bodyText,
       chargeAmount: body.chargeAmount,
       status: body.status,
+      reason: body.reason,
       adminPassword: body.adminPassword,
       actorRole: request.user.role,
       actorUserId: request.user.sub,
@@ -1264,6 +1281,7 @@ export async function createServer(
   });
 
   app.get("/api/employees", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
     const query = request.query as { activeOnly?: string };
     const items = await services.listEmployees.execute(
       request.user.role,
@@ -1282,6 +1300,7 @@ export async function createServer(
   });
 
   app.post("/api/employees", { preHandler: auth }, async (request, reply) => {
+    assertHasPermission(holder(request), "users.manage");
     const body = createEmployeeBodySchema.parse(request.body);
     const employee = await services.createEmployee.execute({
       ...body,
@@ -1298,6 +1317,7 @@ export async function createServer(
   });
 
   app.patch("/api/employees/:id", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
     const id = parseUuidParam((request.params as { id: string }).id);
     const body = updateEmployeeBodySchema.parse(request.body);
     const employee = await services.updateEmployee.execute({
@@ -1319,6 +1339,7 @@ export async function createServer(
     "/api/employees/:id",
     { preHandler: auth },
     async (request, reply) => {
+      assertHasPermission(holder(request), "users.manage");
       const id = parseUuidParam((request.params as { id: string }).id);
       const body = deleteEmployeeBodySchema.parse(request.body ?? {});
       await services.deleteEmployee.execute({
@@ -1334,6 +1355,7 @@ export async function createServer(
   );
 
   app.get("/api/employee-vacations", { preHandler: auth }, async (request) => {
+    assertHasPermission(holder(request), "users.manage");
     const query = request.query as { employeeId?: string; year?: string };
     const items = await services.listEmployeeVacations.execute(
       request.user.role,
@@ -1356,6 +1378,7 @@ export async function createServer(
     "/api/employee-vacations",
     { preHandler: auth },
     async (request, reply) => {
+      assertHasPermission(holder(request), "users.manage");
       const body = createEmployeeVacationBodySchema.parse(request.body);
       const vacation = await services.createEmployeeVacation.execute({
         ...body,
@@ -1376,6 +1399,7 @@ export async function createServer(
     "/api/employee-vacations/:id",
     { preHandler: auth },
     async (request) => {
+      assertHasPermission(holder(request), "users.manage");
       const id = parseUuidParam((request.params as { id: string }).id);
       const body = updateEmployeeVacationBodySchema.parse(request.body);
       const vacation = await services.updateEmployeeVacation.execute({
@@ -1398,6 +1422,7 @@ export async function createServer(
     "/api/employee-vacations/:id",
     { preHandler: auth },
     async (request, reply) => {
+      assertHasPermission(holder(request), "users.manage");
       const id = parseUuidParam((request.params as { id: string }).id);
       await services.deleteEmployeeVacation.execute({
         id,
@@ -1419,15 +1444,19 @@ export async function createServer(
       year?: string;
       month?: string;
     };
-    const items = await services.listLegalExpenses.execute(request.user.role, {
-      tenantId: query.tenantId,
-      status: query.status as
-        "abierto" | "en_proceso" | "pagado" | "cerrado" | undefined,
-      kind: query.kind as
-        "abogado" | "notario" | "demanda" | "alguacil" | "otro" | undefined,
-      year: query.year ? Number(query.year) : undefined,
-      month: query.month ? Number(query.month) : undefined,
-    });
+    const items = await services.listLegalExpenses.execute(
+      request.user.role,
+      {
+        tenantId: query.tenantId,
+        status: query.status as
+          "abierto" | "en_proceso" | "pagado" | "cerrado" | undefined,
+        kind: query.kind as
+          "abogado" | "notario" | "demanda" | "alguacil" | "otro" | undefined,
+        year: query.year ? Number(query.year) : undefined,
+        month: query.month ? Number(query.month) : undefined,
+      },
+      request.permissions,
+    );
     return {
       items: items.map((e) => ({
         ...e,
@@ -1446,6 +1475,7 @@ export async function createServer(
       const expense = await services.createLegalExpense.execute({
         ...body,
         actorRole: request.user.role,
+        actorPermissions: request.permissions,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
       });
@@ -1468,6 +1498,7 @@ export async function createServer(
         id,
         ...body,
         actorRole: request.user.role,
+        actorPermissions: request.permissions,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
       });
@@ -1518,6 +1549,7 @@ export async function createServer(
         periodWeek: query.periodWeek ? Number(query.periodWeek) : undefined,
         tenantId: query.tenantId,
       },
+      request.permissions,
     );
     return {
       items: items.map((r) => ({
@@ -1534,6 +1566,7 @@ export async function createServer(
     const report = await services.createMaintenanceReport.execute({
       ...body,
       actorRole: request.user.role,
+      actorPermissions: request.permissions,
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
     });
@@ -1553,6 +1586,7 @@ export async function createServer(
       id,
       ...body,
       actorRole: request.user.role,
+      actorPermissions: request.permissions,
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
     });
@@ -1572,6 +1606,7 @@ export async function createServer(
       const items = await services.listMaintenanceIssueHistory.execute(
         request.user.role,
         id,
+        request.permissions,
       );
       return {
         items: items.map((e) => ({
@@ -1600,7 +1635,10 @@ export async function createServer(
 
   app.get("/api/units", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "units.view");
-    const items = await services.listUnits.execute(request.user.role);
+    const items = await services.listUnits.execute(
+      request.user.role,
+      request.permissions,
+    );
     return {
       items: items.map((u) => ({
         ...u,
@@ -1682,6 +1720,9 @@ export async function createServer(
 
   app.post("/api/backup", { preHandler: auth }, async (request) => {
     assertHasPermission(holder(request), "config.manage");
+    if (!isPrivilegedAdmin(request.user.role)) {
+      throw new ForbiddenError("Solo admin o superadmin puede exportar backup");
+    }
     return services.exportDatabaseBackup.execute({
       actorUserId: request.user.sub,
       actorUsername: request.user.username,
@@ -1693,16 +1734,38 @@ export async function createServer(
     "/api/backup/restore",
     {
       preHandler: auth,
-      bodyLimit: 48 * 1024 * 1024,
+      bodyLimit: 96 * 1024 * 1024,
     },
     async (request) => {
       assertHasPermission(holder(request), "config.manage");
+      if (!isPrivilegedAdmin(request.user.role)) {
+        throw new ForbiddenError(
+          "Solo admin o superadmin puede restaurar backup",
+        );
+      }
       const body = restoreBackupBodySchema.parse(request.body);
       const restored = await services.restoreDatabaseBackup.execute({
         filename: body.filename,
         contentBase64: body.contentBase64,
         actorUserId: request.user.sub,
         actorUsername: request.user.username,
+        actorRole: request.user.role,
+        restoreExpedienteFiles: (files) => {
+          const dir = process.env.HABITARE_EXPEDIENTE_DIR?.trim();
+          if (!dir) return;
+          if (fs.existsSync(dir)) {
+            fs.rmSync(dir, { recursive: true, force: true });
+          }
+          fs.mkdirSync(dir, { recursive: true });
+          const store = services.expedienteFileStore;
+          if (!store) return;
+          for (const file of files) {
+            store.writeAtRelativePath(
+              file.relativePath,
+              Buffer.from(file.contentBase64, "base64"),
+            );
+          }
+        },
       });
       // User IDs change on restore — remint JWT so the client session stays valid.
       const sessionUser = await services.getCurrentUser.execute(

@@ -269,8 +269,9 @@ export function ExpedientePage() {
         mimeType: guessMime(addFile),
       },
     });
-    toast.success(t("pages.expediente.saved"));
     const savedCategory = addCategory;
+    await reloadDocs();
+    toast.success(t("pages.expediente.saved"));
     setAddFile(null);
     setAddTitle("");
     setAddNotes("");
@@ -278,7 +279,6 @@ export function ExpedientePage() {
     setBusy(false);
     setShowAdd(false);
     setCategory(savedCategory);
-    await reloadDocs();
   }
 
   async function onDeleteDocument() {
@@ -289,11 +289,11 @@ export function ExpedientePage() {
       method: "DELETE",
       token,
     });
-    toast.success(t("pages.expediente.deleted"));
     if (viewer?.id === deleteTarget.id) closeViewer();
     setDeleteTarget(null);
     await reloadDocs();
     setBusy(false);
+    toast.success(t("pages.expediente.deleted"));
   }
 
   async function downloadCurrent() {
@@ -466,7 +466,6 @@ export function ExpedientePage() {
                           : t("pages.expediente.loadError");
                       setError(msg);
                       toast.error(msg);
-                      setBusy(false);
                     })
                   }
                 >

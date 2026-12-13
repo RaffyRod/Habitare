@@ -38,6 +38,7 @@ function toNotification(row: typeof notifications.$inferSelect): Notification {
     statusChangedByUserId: row.statusChangedByUserId,
     statusChangedByUsername: row.statusChangedByUsername,
     statusChangedAt: row.statusChangedAt,
+    statusReason: row.statusReason,
     createdByUserId: row.createdByUserId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -163,6 +164,9 @@ export class PostgresNotificationRepository implements NotificationRepository {
         ...(input.statusChangedAt !== undefined
           ? { statusChangedAt: input.statusChangedAt }
           : {}),
+        ...(input.statusReason !== undefined
+          ? { statusReason: input.statusReason }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(notifications.id, id))
@@ -181,6 +185,7 @@ export class PostgresNotificationRepository implements NotificationRepository {
         statusChangedByUserId: input.statusChangedByUserId,
         statusChangedByUsername: input.statusChangedByUsername,
         statusChangedAt: input.statusChangedAt,
+        statusReason: input.statusReason,
         updatedAt: new Date(),
       })
       .where(

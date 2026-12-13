@@ -81,6 +81,7 @@ type MoraNotifDto = {
   issueDate: string;
   statusChangedByUsername: string | null;
   statusChangedAt: string | null;
+  statusReason: string | null;
   filePath: string | null;
 };
 
@@ -123,6 +124,7 @@ export function MoraPage() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authTitle, setAuthTitle] = useState("");
   const [authPwd, setAuthPwd] = useState("");
+  const [authReason, setAuthReason] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authAction, setAuthAction] = useState<null | {
     type: "dismiss" | "emit" | "reopen";
@@ -225,21 +227,19 @@ export function MoraPage() {
       return;
     }
     const n = Number(pctDraft);
-    try {
-      const res = await apiRequest<{ moraPercent: number }>(
-        "/api/settings/mora-percent",
-        {
-          method: "PUT",
-          token,
-          body: { moraPercent: n, adminPassword: pctPwd },
-        },
-      );
-      setMoraPercent(res.moraPercent);
-      setPctPwd("");
-      toast.success(t("pages.mora.percentSaved", { percent: res.moraPercent }));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
-    }
+    await apiRequest<{ moraPercent: number }>("/api/settings/mora-percent", {
+      method: "PUT",
+      token,
+      body: { moraPercent: n, adminPassword: pctPwd },
+    })
+      .then((res) => {
+        setMoraPercent(res.moraPercent);
+        setPctPwd("");
+        toast.success(
+          t("pages.mora.percentSaved", { percent: res.moraPercent }),
+        );
+      })
+      .catch((err: Error) => toast.error(err.message));
   }
 
   async function printMoraLetter(
@@ -378,12 +378,17 @@ export function MoraPage() {
     id: string,
     status: "emitida" | "cobrada" | "desestimada",
     adminPassword?: string,
+    reason?: string,
   ) {
     if (!token) return;
     await apiRequest(`/api/notifications/${id}/mora-status`, {
       method: "PATCH",
       token,
-      body: { status, adminPassword },
+      body: {
+        status,
+        adminPassword,
+        ...(status === "desestimada" && reason ? { reason } : {}),
+      },
     });
     setMoras((prev) =>
       prev.map((m) =>
@@ -394,6 +399,12 @@ export function MoraPage() {
               statusChangedByUsername:
                 user?.username ?? m.statusChangedByUsername,
               statusChangedAt: new Date().toISOString(),
+              statusReason:
+                status === "desestimada"
+                  ? (reason?.trim() ?? null)
+                  : status === "emitida"
+                    ? null
+                    : m.statusReason,
             }
           : m,
       ),
@@ -421,6 +432,7 @@ export function MoraPage() {
           : t("pages.mora.authEmitTitle"),
     );
     setAuthPwd("");
+    setAuthReason("");
     setAuthBusy(false);
     setAuthOpen(true);
   }
@@ -430,7 +442,10 @@ export function MoraPage() {
    * Reads FormData so browser autofill and Enter submit work even if
    * React controlled state did not receive onChange.
    */
-  async function confirmAuth(passwordOverride?: string) {
+  async function confirmAuth(
+    passwordOverride?: string,
+    reasonOverride?: string,
+  ) {
     if (!authAction || authBusy) return;
     const pwd = (passwordOverride ?? authPwd).trim();
     if (!pwd) {
@@ -439,21 +454,30 @@ export function MoraPage() {
     }
     const action = authAction;
     const status = action.type === "dismiss" ? "desestimada" : "emitida";
-    setAuthBusy(true);
-    try {
-      await patchStatus(action.id, status, pwd);
-      setAuthOpen(false);
-      setAuthAction(null);
-      setAuthPwd("");
-      if (action.type === "emit") {
-        const n = moras.find((m) => m.id === action.id);
-        if (n) void reprint({ ...n, status: "emitida" });
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
-    } finally {
-      setAuthBusy(false);
+    const reason = (reasonOverride ?? authReason).trim();
+    if (action.type === "dismiss" && reason.length < 3) {
+      toast.error(t("pages.mora.dismissReasonRequired"));
+      return;
     }
+    setAuthBusy(true);
+    void patchStatus(
+      action.id,
+      status,
+      pwd,
+      action.type === "dismiss" ? reason : undefined,
+    )
+      .then(() => {
+        setAuthOpen(false);
+        setAuthAction(null);
+        setAuthPwd("");
+        setAuthReason("");
+        if (action.type === "emit") {
+          const n = moras.find((m) => m.id === action.id);
+          if (n) void reprint({ ...n, status: "emitida" });
+        }
+      })
+      .catch((err: Error) => toast.error(err.message))
+      .finally(() => setAuthBusy(false));
   }
 
   const periodMoras = useMemo(
@@ -731,7 +755,10 @@ export function MoraPage() {
                       const when = n.statusChangedAt
                         ? ` · ${fmtLocaleDate(n.statusChangedAt.slice(0, 10), intlLocale)}`
                         : "";
-                      referencia = `${t("pages.mora.refDismissed", { user: who })}${when}`;
+                      const why = n.statusReason?.trim()
+                        ? ` · ${n.statusReason.trim()}`
+                        : "";
+                      referencia = `${t("pages.mora.refDismissed", { user: who })}${when}${why}`;
                     }
                     const status =
                       n.status === "emitida" ||
@@ -893,12 +920,36 @@ export function MoraPage() {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
             const fromForm = String(fd.get("adminPassword") ?? "");
-            void confirmAuth(fromForm || authPwd);
+            const reasonForm = String(fd.get("dismissReason") ?? "");
+            void confirmAuth(fromForm || authPwd, reasonForm || authReason);
           }}
         >
           <p className="mb-3 text-sm text-[var(--muted)]">
-            {t("pages.mora.authHint")}
+            {authAction?.type === "dismiss"
+              ? t("pages.mora.authDismissHint")
+              : t("pages.mora.authHint")}
           </p>
+          {authAction?.type === "dismiss" ? (
+            <Field
+              label={t("pages.mora.dismissReason")}
+              htmlFor="auth-reason"
+              className="mb-3"
+            >
+              <textarea
+                id="auth-reason"
+                name="dismissReason"
+                className={inputClassName()}
+                value={authReason}
+                onChange={(e) => setAuthReason(e.target.value)}
+                disabled={authBusy}
+                rows={3}
+                maxLength={500}
+                placeholder={t("pages.mora.dismissReasonPh")}
+                data-testid="mora-auth-reason"
+                required
+              />
+            </Field>
+          ) : null}
           <Field label={t("pages.mora.passwordLabel")} htmlFor="auth-pwd">
             <input
               id="auth-pwd"

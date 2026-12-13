@@ -59,7 +59,7 @@ test.describe("Cola de mora · multi-rol", () => {
       await expect(
         page.getByRole("button", { name: /Guardar %|Save %/i }),
       ).toBeVisible();
-      await expect(page.locator("#mora-pct")).toBeEnabled();
+      await expect(page.getByLabel(/Porcentaje|Percentage/i)).toBeEnabled();
     });
   }
 
@@ -80,7 +80,7 @@ test.describe("Cola de mora · multi-rol", () => {
       await expect(
         page.getByRole("button", { name: /Guardar %|Save %/i }),
       ).toHaveCount(0);
-      await expect(page.locator("#mora-pct")).toBeDisabled();
+      await expect(page.getByLabel(/Porcentaje|Percentage/i)).toBeDisabled();
       await expect(page.getByText(/Solo lectura|Read-only/i)).toBeVisible();
     });
   }
@@ -112,7 +112,7 @@ test.describe("Cola de mora · multi-rol", () => {
     await allure.severity("critical");
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto("http://localhost:5173/mora");
+    await page.goto("/notificaciones/mora");
     await expect(
       page.getByRole("button", { name: /Iniciar sesión|Sign in/i }),
     ).toBeVisible();
@@ -237,10 +237,13 @@ test.describe("Cola de mora · multi-rol", () => {
     await search.fill(ntf);
     await expect(page.getByText(ntf)).toBeVisible();
 
-    const row = page.locator("tr").filter({ hasText: ntf });
+    const row = page.getByRole("row").filter({ hasText: ntf });
     await row.getByRole("button", { name: /Acciones|Actions/i }).click();
     await page.getByRole("menuitem", { name: /Desestimar|Dismiss/i }).click();
 
+    const reason = page.getByTestId("mora-auth-reason");
+    await expect(reason).toBeVisible();
+    await reason.fill("Acuerdo verbal e2e");
     const pwd = page.getByTestId("mora-auth-password");
     await expect(pwd).toBeVisible();
     await pwd.fill(ADMIN_PASS);
@@ -248,5 +251,29 @@ test.describe("Cola de mora · multi-rol", () => {
 
     await expect(page.getByTestId("mora-auth-password")).toHaveCount(0);
     await expect(row.getByText(/Desestimada|Dismissed/i)).toBeVisible();
+    await expect(row.getByText(/Acuerdo verbal e2e/i)).toBeVisible();
+
+    const after = await listMoras();
+    const dismissed = after.find((n) => n.id === target!.id);
+    expect(dismissed?.status).toBe("desestimada");
+    const detail = await request.get(`${API}/api/notifications/${target!.id}`, {
+      headers: auth,
+    });
+    expect(detail.ok()).toBeTruthy();
+    const body = (await detail.json()) as {
+      status: string;
+      statusReason: string | null;
+    };
+    expect(body.statusReason).toBe("Acuerdo verbal e2e");
+
+    // Teardown: reopen so the period is not left stuck dismissed.
+    const reopen = await request.patch(
+      `${API}/api/notifications/${target!.id}/mora-status`,
+      {
+        headers: auth,
+        data: { status: "emitida", adminPassword: ADMIN_PASS },
+      },
+    );
+    expect(reopen.ok(), await reopen.text()).toBeTruthy();
   });
 });

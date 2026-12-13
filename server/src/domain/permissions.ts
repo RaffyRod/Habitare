@@ -75,9 +75,7 @@ export function canPerform(
     }
   }
 
-  if (role === "subadmin" || role === "operator") {
-    return action === "read" || action === "create";
-  }
+  // No legacy free-pass: subadmin/operator need an explicit grants list.
   return false;
 }
 

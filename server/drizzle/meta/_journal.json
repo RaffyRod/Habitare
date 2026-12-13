@@ -232,6 +232,13 @@
       "when": 1796863000000,
       "tag": "0032_tenant_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796864000000,
+      "tag": "0033_notification_status_reason",
+      "breakpoints": true
     }
   ]
 }

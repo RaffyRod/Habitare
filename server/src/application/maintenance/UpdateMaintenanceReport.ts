@@ -7,6 +7,7 @@ import type {
   MaintenanceStatus,
   UpdateMaintenanceReportInput,
 } from "../../domain/maintenance.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { UserRole } from "../../domain/user.js";
 import {
@@ -42,6 +43,7 @@ const STATUS_LABEL: Record<MaintenanceStatus, string> = {
 export type UpdateMaintenanceReportCommand = UpdateMaintenanceReportInput & {
   id: string;
   actorRole: UserRole;
+  actorPermissions?: readonly PermissionKey[] | null;
   actorUserId: string;
   actorUsername: string;
 };
@@ -59,7 +61,12 @@ export class UpdateMaintenanceReport {
   async execute(
     input: UpdateMaintenanceReportCommand,
   ): Promise<MaintenanceReport> {
-    assertCanPerform(input.actorRole, "create");
+    assertCanPerform(
+      input.actorRole,
+      "create",
+      undefined,
+      input.actorPermissions,
+    );
 
     const existing = await this.maintenance.findById(input.id);
     if (!existing) {
@@ -155,7 +162,17 @@ export class UpdateMaintenanceReport {
       metadata: { ...patch },
     });
 
-    if (patch.cost !== undefined) {
+    const costChanged = patch.cost !== undefined;
+    const archivedChanged =
+      patch.status === "archived" &&
+      existing.status !== "archived" &&
+      (existing.cost ?? 0) > 0;
+    const unarchivedChanged =
+      existing.status === "archived" &&
+      patch.status !== undefined &&
+      patch.status !== "archived" &&
+      (updated.cost ?? 0) > 0;
+    if (costChanged || archivedChanged || unarchivedChanged) {
       await notifyMoneyMove(
         this.afterMoneyMove,
         updated.periodYear,

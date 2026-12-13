@@ -46,12 +46,16 @@ export type SanitizedBackupTables = {
   notifications: Record<string, unknown>[];
   legalExpenses: Record<string, unknown>[];
   employees: Record<string, unknown>[];
+  employeeVacations: Record<string, unknown>[];
   maintenanceReports: Record<string, unknown>[];
   maintenanceIssueEvents: Record<string, unknown>[];
   auditLogs: Record<string, unknown>[];
   appSettings: Record<string, unknown>[];
   gananciasPeriods: Record<string, unknown>[];
   gananciasPeriodApts: Record<string, unknown>[];
+  tenantRentRates: Record<string, unknown>[];
+  emailDispatches: Record<string, unknown>[];
+  tenantDocuments: Record<string, unknown>[];
 };
 
 /**
@@ -68,18 +72,23 @@ export function sanitizeBackupRows(input: {
   notifications: Record<string, unknown>[];
   legalExpenses: Record<string, unknown>[];
   employees?: Record<string, unknown>[];
+  employeeVacations?: Record<string, unknown>[];
   maintenanceReports: Record<string, unknown>[];
   maintenanceIssueEvents: Record<string, unknown>[];
   auditLogs: Record<string, unknown>[];
   appSettings: Record<string, unknown>[];
   gananciasPeriods: Record<string, unknown>[];
   gananciasPeriodApts: Record<string, unknown>[];
+  tenantRentRates?: Record<string, unknown>[];
+  emailDispatches?: Record<string, unknown>[];
+  tenantDocuments?: Record<string, unknown>[];
 }): SanitizedBackupTables {
   const userIds = idSet(input.users);
   const tenantIds = idSet(input.tenants);
   const groupIds = idSet(input.workGroups);
   const reportIds = idSet(input.maintenanceReports);
   const periodIds = idSet(input.gananciasPeriods);
+  const employeeIds = idSet(input.employees ?? []);
 
   const userPermissions = input.userPermissions
     .filter((row) => keepIfPresent(row, "userId", userIds))
@@ -102,7 +111,11 @@ export function sanitizeBackupRows(input: {
       const tenantId = asId(row.tenantId);
       return tenantId == null || tenantIds.has(tenantId);
     })
-    .map((row) => nullIfMissing(row, "createdByUserId", userIds));
+    .map((row) => {
+      let next = nullIfMissing(row, "createdByUserId", userIds);
+      next = nullIfMissing(next, "statusChangedByUserId", userIds);
+      return next;
+    });
 
   const legalExpenses = input.legalExpenses
     .filter((row) => keepIfPresent(row, "tenantId", tenantIds))
@@ -110,6 +123,10 @@ export function sanitizeBackupRows(input: {
 
   const employees = (input.employees ?? []).map((row) =>
     nullIfMissing(row, "createdByUserId", userIds),
+  );
+
+  const employeeVacations = (input.employeeVacations ?? []).filter((row) =>
+    keepIfPresent(row, "employeeId", employeeIds),
   );
 
   const maintenanceReports = input.maintenanceReports.map((row) => {
@@ -133,6 +150,18 @@ export function sanitizeBackupRows(input: {
     keepIfPresent(row, "periodId", periodIds),
   );
 
+  const tenantRentRates = (input.tenantRentRates ?? [])
+    .filter((row) => keepIfPresent(row, "tenantId", tenantIds))
+    .map((row) => nullIfMissing(row, "createdByUserId", userIds));
+
+  const emailDispatches = (input.emailDispatches ?? []).filter((row) =>
+    keepIfPresent(row, "tenantId", tenantIds),
+  );
+
+  const tenantDocuments = (input.tenantDocuments ?? [])
+    .filter((row) => keepIfPresent(row, "tenantId", tenantIds))
+    .map((row) => nullIfMissing(row, "createdByUserId", userIds));
+
   return {
     users: input.users,
     units: input.units,
@@ -144,11 +173,15 @@ export function sanitizeBackupRows(input: {
     notifications,
     legalExpenses,
     employees,
+    employeeVacations,
     maintenanceReports,
     maintenanceIssueEvents,
     auditLogs,
     appSettings: input.appSettings,
     gananciasPeriods: input.gananciasPeriods,
     gananciasPeriodApts,
+    tenantRentRates,
+    emailDispatches,
+    tenantDocuments,
   };
 }

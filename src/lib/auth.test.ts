@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  authenticate,
   canCreateData,
   canDeleteData,
   canEditExistingData,
@@ -11,41 +10,11 @@ import {
   type AuthUser,
 } from "./auth";
 
-describe("authenticate", () => {
-  it("rejects empty credentials", () => {
-    expect(authenticate("", "")).toEqual({
-      ok: false,
-      error: "Usuario y contraseña son obligatorios",
-    });
-  });
-
-  it("rejects wrong password", () => {
-    expect(authenticate("admin", "wrong")).toEqual({
-      ok: false,
-      error: "Credenciales incorrectas",
-    });
-  });
-
-  it("accepts admin credentials", () => {
-    const result = authenticate("admin", "admin123");
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.user.role).toBe("admin");
-      expect(result.user.username).toBe("admin");
-    }
-  });
-
-  it("is case-insensitive on username", () => {
-    const result = authenticate("Admin", "admin123");
-    expect(result.ok).toBe(true);
-  });
-});
-
 describe("permissions", () => {
   const admin: AuthUser = {
     id: "u-admin",
     username: "admin",
-    displayName: "Mariel",
+    displayName: "Admin",
     email: null,
     role: "admin",
     permissions: [],
@@ -53,7 +22,7 @@ describe("permissions", () => {
   const subadmin: AuthUser = {
     id: "u-sub",
     username: "creyes",
-    displayName: "Carlos",
+    displayName: "Operator",
     email: null,
     role: "subadmin",
     permissions: ["receipts.generate", "tenants.view"],

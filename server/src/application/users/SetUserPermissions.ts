@@ -71,6 +71,20 @@ export class SetUserPermissions {
       ? [...PERMISSION_KEYS]
       : expandPermissionsWithPageImplies(next);
 
+    // Non-privileged actors cannot grant rights they do not hold.
+    if (!isPrivilegedAdmin(input.actorRole)) {
+      const actorEffective = new Set(
+        expandPermissionsWithPageImplies(input.actorPermissions ?? []),
+      );
+      for (const key of stored) {
+        if (!actorEffective.has(key)) {
+          throw new ForbiddenError(
+            `No puede otorgar un permiso que no posee: ${key}`,
+          );
+        }
+      }
+    }
+
     const permissions = await this.userPermissions.replaceForUser({
       userId: user.id,
       permissions: stored,

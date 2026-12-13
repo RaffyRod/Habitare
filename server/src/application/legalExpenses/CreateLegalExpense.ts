@@ -7,6 +7,7 @@ import type {
   LegalExpenseRepository,
   LegalExpenseStatus,
 } from "../../domain/legalExpense.js";
+import type { PermissionKey } from "../../domain/permissionCatalog.js";
 import { assertCanPerform } from "../../domain/permissions.js";
 import type { TenantRepository } from "../../domain/tenant.js";
 import type { UserRole } from "../../domain/user.js";
@@ -40,6 +41,7 @@ const KIND_LABEL: Record<LegalExpenseKind, string> = {
 
 export type CreateLegalExpenseCommand = CreateLegalExpenseInput & {
   actorRole: UserRole;
+  actorPermissions?: readonly PermissionKey[] | null;
   actorUserId: string;
   actorUsername: string;
 };
@@ -53,7 +55,12 @@ export class CreateLegalExpense {
   ) {}
 
   async execute(input: CreateLegalExpenseCommand): Promise<LegalExpense> {
-    assertCanPerform(input.actorRole, "create");
+    assertCanPerform(
+      input.actorRole,
+      "create",
+      undefined,
+      input.actorPermissions,
+    );
 
     const detail = input.detail.trim();
     if (!detail) {

@@ -1,5 +1,6 @@
 /**
  * Render self-contained HTML to a Letter PDF via Playwright Chromium.
+ * Network is blocked so caller HTML cannot SSRF the host.
  */
 export async function renderHtmlToPdf(html: string): Promise<Buffer> {
   const { chromium } = await import("@playwright/test");
@@ -8,7 +9,19 @@ export async function renderHtmlToPdf(html: string): Promise<Buffer> {
   });
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle" });
+    await page.route("**/*", async (route) => {
+      const url = route.request().url();
+      if (
+        url.startsWith("data:") ||
+        url.startsWith("blob:") ||
+        url === "about:blank"
+      ) {
+        await route.continue();
+        return;
+      }
+      await route.abort();
+    });
+    await page.setContent(html, { waitUntil: "domcontentloaded" });
     // String form avoids DOM typings in the Node/server TS project.
     await page.evaluate(`() => Promise.all(
       Array.from(document.images || []).map((img) => {

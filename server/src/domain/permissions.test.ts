@@ -40,9 +40,17 @@ describe("permissions", () => {
     expect(canManageUsers("subadmin", holder.permissions)).toBe(false);
   });
 
-  it("legacy role matrix still allows subadmin create without grants list", () => {
-    expect(canPerform("subadmin", "create")).toBe(true);
+  it("denies subadmin CRUD when grants list is omitted (no legacy free-pass)", () => {
+    expect(canPerform("subadmin", "create")).toBe(false);
+    expect(canPerform("subadmin", "read")).toBe(false);
     expect(canPerform("subadmin", "update")).toBe(false);
+  });
+
+  it("allows subadmin create when grants include a create permission", () => {
+    expect(
+      canPerform("subadmin", "create", ["receipts.generate", "tenants.view"]),
+    ).toBe(true);
+    expect(canPerform("subadmin", "read", ["tenants.view"])).toBe(true);
   });
 
   it("rejects missing role", () => {

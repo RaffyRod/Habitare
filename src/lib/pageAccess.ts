@@ -154,7 +154,7 @@ export function canAccessPath(user: AuthUser | null, path: string): boolean {
     return canAccessPage(user, "pages.tenants");
   }
   const item = PATH_TO_PAGE.get(path);
-  if (!item) return Boolean(user);
+  if (!item) return false;
   return canAccessPage(user, item.pagePermission);
 }
 

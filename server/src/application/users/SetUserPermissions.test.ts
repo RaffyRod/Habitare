@@ -191,4 +191,27 @@ describe("SetUserPermissions", () => {
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
+
+  it("blocks users.manage holder from granting keys they do not hold", async () => {
+    const target: UserWithSecrets = {
+      ...subadmin,
+      id: "u-target",
+      username: "target",
+    };
+    const useCase = new SetUserPermissions(
+      new MemoryUsers([target]),
+      new MemoryPerms(),
+      new MemoryAudit(),
+    );
+    await expect(
+      useCase.execute({
+        userId: "u-target",
+        permissions: ["pages.ganancias", "users.manage"],
+        actorRole: "subadmin",
+        actorUserId: "u-delegated",
+        actorUsername: "delegated",
+        actorPermissions: ["users.manage", "pages.tenants", "tenants.view"],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
 });

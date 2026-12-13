@@ -158,15 +158,57 @@ export const createReceiptBodySchema = z
     }
   });
 
-export const updateReceiptBodySchema = z.object({
-  type: z.enum(["alquiler", "mantenimiento", "servicios", "otro", "deposito"]),
-  issueDate: z.string().date(),
-  periodYear: z.number().int().min(2000).max(2100),
-  periodMonth: z.number().int().min(1).max(12),
-  amount: z.number().nonnegative(),
-  status: z.enum(["pagado", "parcial", "pendiente"]),
-  adminPassword: z.string().min(1).max(128),
-});
+export const updateReceiptBodySchema = z
+  .object({
+    type: z.enum([
+      "alquiler",
+      "mantenimiento",
+      "servicios",
+      "otro",
+      "deposito",
+    ]),
+    issueDate: z.string().date(),
+    periodYear: z.number().int().min(2000).max(2100),
+    periodMonth: z.number().int().min(1).max(12),
+    amount: z.number().nonnegative(),
+    status: z.enum(["pagado", "parcial", "pendiente"]),
+    details: z
+      .object({
+        partialAmount: z.number().nonnegative().optional(),
+        cobro: z
+          .object({
+            confirmedStatus: z
+              .enum(["pagado", "parcial", "pendiente"])
+              .optional(),
+            partialAmount: z.number().nonnegative().optional(),
+            partialDate: z.string().date().optional(),
+            remainingAmount: z.number().nonnegative().optional(),
+            dueDate: z.string().date().optional(),
+          })
+          .optional(),
+      })
+      .optional()
+      .nullable(),
+    adminPassword: z.string().min(1).max(128),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status !== "parcial" || !data.details) return;
+    const fromCobro = data.details.cobro?.partialAmount;
+    const direct = data.details.partialAmount;
+    const partial =
+      typeof fromCobro === "number" && Number.isFinite(fromCobro)
+        ? fromCobro
+        : typeof direct === "number" && Number.isFinite(direct)
+          ? direct
+          : null;
+    if (partial == null || partial <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "PARTIAL_AMOUNT_REQUIRED",
+        path: ["details", "cobro", "partialAmount"],
+      });
+    }
+  });
 
 export const voidReceiptBodySchema = z.object({
   reason: z.string().min(3).max(500),
@@ -211,6 +253,7 @@ export const updateNotificationBodySchema = z.object({
   bodyText: z.string().max(20_000).nullable().optional(),
   chargeAmount: z.number().finite().nonnegative().nullable().optional(),
   status: z.enum(["emitida", "anulada", "cobrada", "desestimada"]),
+  reason: z.string().min(3).max(500).optional(),
   adminPassword: z.string().min(1).max(128),
 });
 
@@ -221,6 +264,8 @@ export const updateMoraStatusBodySchema = z.object({
     }),
   }),
   adminPassword: z.string().min(1).max(128).optional(),
+  /** Required by UpdateMoraStatus when status is desestimada. */
+  reason: z.string().min(3).max(500).optional(),
 });
 
 export const updateMoraPercentBodySchema = z.object({

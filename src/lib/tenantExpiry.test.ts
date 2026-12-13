@@ -83,7 +83,7 @@ describe("resolveExpiryFilterForTenants (break attempts)", () => {
     ).toBe("all");
   });
 
-  it("10. empty tenant list → all; 90/overdue/all are never auto-cleared", () => {
+  it("10. empty windows fall back to all; all stays all", () => {
     expect(resolveExpiryFilterForTenants("30", [], { now: NOW })).toBe("all");
     expect(
       resolveExpiryFilterForTenants(
@@ -91,11 +91,18 @@ describe("resolveExpiryFilterForTenants (break attempts)", () => {
         [{ isActive: true, contractExpiresOn: isoOffset(120) }],
         { now: NOW },
       ),
-    ).toBe("90");
+    ).toBe("all");
     expect(
       resolveExpiryFilterForTenants(
         "overdue",
         [{ isActive: true, contractExpiresOn: isoOffset(5) }],
+        { now: NOW },
+      ),
+    ).toBe("all");
+    expect(
+      resolveExpiryFilterForTenants(
+        "overdue",
+        [{ isActive: true, contractExpiresOn: isoOffset(-3) }],
         { now: NOW },
       ),
     ).toBe("overdue");

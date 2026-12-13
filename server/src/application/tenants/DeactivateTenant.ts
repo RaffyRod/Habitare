@@ -1,4 +1,5 @@
 import {
+  ForbiddenError,
   NotFoundError,
   UnauthorizedError,
   ValidationError,
@@ -7,7 +8,11 @@ import type { AuditLogRepository } from "../../domain/audit.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type { Tenant, TenantRepository } from "../../domain/tenant.js";
 import type { UnitRepository } from "../../domain/unit.js";
-import type { UserRepository, UserRole } from "../../domain/user.js";
+import {
+  isPrivilegedAdmin,
+  type UserRepository,
+  type UserRole,
+} from "../../domain/user.js";
 
 export type DeactivateTenantCommand = {
   tenantId: string;
@@ -37,6 +42,11 @@ export class DeactivateTenant {
   ) {}
 
   async execute(input: DeactivateTenantCommand): Promise<Tenant> {
+    if (!isPrivilegedAdmin(input.actorRole)) {
+      throw new ForbiddenError(
+        "Solo admin o superadmin puede dar de baja inquilinos",
+      );
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.inactiveFrom)) {
       throw new ValidationError("Fecha de baja inválida");
     }

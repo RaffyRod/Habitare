@@ -50,6 +50,7 @@ class MemoryNotifications implements NotificationRepository {
       statusChangedByUserId: null,
       statusChangedByUsername: null,
       statusChangedAt: null,
+      statusReason: null,
       createdByUserId: input.createdByUserId ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -68,6 +69,7 @@ class MemoryNotifications implements NotificationRepository {
     row.statusChangedByUserId = input.statusChangedByUserId;
     row.statusChangedByUsername = input.statusChangedByUsername;
     row.statusChangedAt = input.statusChangedAt;
+    row.statusReason = input.statusReason;
     row.updatedAt = new Date();
     return row;
   }
@@ -187,17 +189,52 @@ describe("UpdateMoraStatus", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it("desestima with admin password", async () => {
+  it("requires reason to desestimar", async () => {
     const { useCase } = await setup("emitida");
+    await expect(
+      useCase.execute({
+        notificationId: "n1",
+        status: "desestimada",
+        adminPassword: "admin123",
+        reason: "ab",
+        actorRole: "admin",
+        actorUserId: "u1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("desestima with admin password and reason", async () => {
+    const { useCase, notifications } = await setup("emitida");
     const row = await useCase.execute({
       notificationId: "n1",
       status: "desestimada",
       adminPassword: "admin123",
+      reason: "Acuerdo verbal con el inquilino",
       actorRole: "admin",
       actorUserId: "u1",
       actorUsername: "admin",
     });
     expect(row.status).toBe("desestimada");
+    expect(row.statusReason).toBe("Acuerdo verbal con el inquilino");
+    expect(notifications.rows[0]?.statusReason).toBe(
+      "Acuerdo verbal con el inquilino",
+    );
+  });
+
+  it("clears reason when re-emitting desestimada", async () => {
+    const { useCase, notifications } = await setup("desestimada");
+    notifications.rows[0]!.statusReason = "Motivo viejo";
+    const row = await useCase.execute({
+      notificationId: "n1",
+      status: "emitida",
+      adminPassword: "admin123",
+      actorRole: "admin",
+      actorUserId: "u1",
+      actorUsername: "admin",
+    });
+    expect(row.status).toBe("emitida");
+    expect(row.statusReason).toBeNull();
   });
 
   it("forbids operator from emitting desestimada", async () => {

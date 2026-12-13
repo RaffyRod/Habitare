@@ -96,6 +96,7 @@ type NotificationDto = {
   bodyText: string | null;
   chargeAmount: number | null;
   status: "emitida" | "anulada" | "cobrada" | "desestimada";
+  statusReason: string | null;
   createdAt: string;
 };
 
@@ -139,6 +140,7 @@ type EditNotifForm = {
   bodyText: string;
   chargeAmount: string;
   status: NotificationDto["status"];
+  reason: string;
   adminPassword: string;
 };
 
@@ -174,6 +176,7 @@ function emptyEditNotif(row: NotificationRow): EditNotifForm {
     contractDate: row.contractDate ?? "",
     letterCity: row.letterCity ?? "",
     status: row.status,
+    reason: row.statusReason?.trim() ? row.statusReason : "",
     adminPassword: "",
   };
 }
@@ -443,10 +446,22 @@ export function HistorialPage() {
           status &&
           (status === "pagado" ||
             status === "parcial" ||
-            status === "pendiente") &&
+            status === "pendiente" ||
+            status === "anulado") &&
           docMode === "todos"
         ) {
           // receipt-only status while viewing todos → skip notifs
+          continue;
+        }
+        if (
+          status &&
+          (status === "emitida" ||
+            status === "cobrada" ||
+            status === "desestimada" ||
+            status === "anulada") &&
+          docMode === "todos" &&
+          row.status !== status
+        ) {
           continue;
         }
         if (
@@ -569,7 +584,13 @@ export function HistorialPage() {
         { value: "pagado", label: t("pages.history.statusPaid") },
         { value: "parcial", label: t("pages.history.statusPartial") },
         { value: "pendiente", label: t("pages.history.statusPending") },
-        { value: "anulado", label: t("pages.history.statusVoided") },
+        {
+          value: "anulado",
+          label:
+            docMode === "todos"
+              ? t("pages.history.statusVoidedReceipt")
+              : t("pages.history.statusVoided"),
+        },
       );
     }
     if (docMode !== "recibos") {
@@ -577,7 +598,13 @@ export function HistorialPage() {
         { value: "emitida", label: t("pages.history.statusIssued") },
         { value: "cobrada", label: t("pages.history.statusCollected") },
         { value: "desestimada", label: t("pages.history.statusDismissed") },
-        { value: "anulada", label: t("pages.history.statusAnnulled") },
+        {
+          value: "anulada",
+          label:
+            docMode === "todos"
+              ? t("pages.history.statusAnnulledNotif")
+              : t("pages.history.statusAnnulled"),
+        },
       );
     }
     return opts;
@@ -797,6 +824,9 @@ export function HistorialPage() {
               ? charge
               : null,
           status: editNotifForm.status,
+          ...(editNotifForm.status === "desestimada"
+            ? { reason: editNotifForm.reason.trim() }
+            : {}),
           adminPassword: editNotifForm.adminPassword,
         },
       },
@@ -1191,9 +1221,11 @@ export function HistorialPage() {
                   <option value="pagado">
                     {t("pages.history.statusPaid")}
                   </option>
-                  <option value="parcial">
-                    {t("pages.history.statusPartial")}
-                  </option>
+                  {editReceiptForm.status === "parcial" ? (
+                    <option value="parcial">
+                      {t("pages.history.statusPartial")}
+                    </option>
+                  ) : null}
                   <option value="pendiente">
                     {t("pages.history.statusPending")}
                   </option>
@@ -1544,6 +1576,31 @@ export function HistorialPage() {
                   }
                 />
               </Field>
+              {editNotifForm.kind === "mora" &&
+              editNotifForm.status === "desestimada" ? (
+                <Field
+                  label={t("pages.mora.dismissReason")}
+                  htmlFor="edit-n-reason"
+                  className="sm:col-span-2"
+                >
+                  <textarea
+                    id="edit-n-reason"
+                    className={inputClassName()}
+                    value={editNotifForm.reason}
+                    onChange={(e) =>
+                      setEditNotifForm((p) =>
+                        p ? { ...p, reason: e.target.value } : p,
+                      )
+                    }
+                    rows={3}
+                    minLength={3}
+                    maxLength={500}
+                    placeholder={t("pages.mora.dismissReasonPh")}
+                    required
+                    data-testid="historial-mora-dismiss-reason"
+                  />
+                </Field>
+              ) : null}
               <Field label={t("common.adminPassword")} htmlFor="edit-n-pass">
                 <input
                   id="edit-n-pass"

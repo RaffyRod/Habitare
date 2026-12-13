@@ -9,6 +9,11 @@ import type { PasswordHasher } from "../../domain/security.js";
 import type { Tenant, TenantRepository } from "../../domain/tenant.js";
 import type { TenantRentRateRepository } from "../../domain/tenantRentRate.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
+import {
+  earliestPeriodFromIsoDates,
+  notifyMoneyMoveRange,
+  type AfterMoneyMove,
+} from "../ganancias/afterMoneyMove.js";
 
 export type AdjustTenantRentCommand = {
   tenantId: string;
@@ -38,6 +43,7 @@ export class AdjustTenantRent {
     private readonly users: UserRepository,
     private readonly passwords: PasswordHasher,
     private readonly audit: AuditLogRepository,
+    private readonly afterMoneyMove?: AfterMoneyMove | null,
   ) {}
 
   async execute(
@@ -139,6 +145,12 @@ export class AdjustTenantRent {
         effectiveDate: input.effectiveDate,
       },
     });
+
+    const start = earliestPeriodFromIsoDates([
+      occupancyStart,
+      input.effectiveDate,
+    ]);
+    await notifyMoneyMoveRange(this.afterMoneyMove, start.year, start.month);
 
     return {
       tenant: updated,

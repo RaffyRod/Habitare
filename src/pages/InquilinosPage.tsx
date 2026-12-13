@@ -169,15 +169,11 @@ export function InquilinosPage() {
   }
 
   function setExpiry(value: string) {
-    const next = parseExpiryParam(value);
-    setExpiryState(next);
-    writeTenantListParams(next, statusFilter);
+    writeTenantListParams(parseExpiryParam(value), statusFilter);
   }
 
   function setStatusFilter(value: string) {
-    const next = parseStatusParam(value);
-    setStatusFilterState(next);
-    writeTenantListParams(expiry, next);
+    writeTenantListParams(expiry, parseStatusParam(value));
   }
   const { sortKey, sortDir, toggleSort, setSortKey, setSortDir } =
     useSortState<TenantSortKey>("apt", "asc", ["amount", "expiry"]);
@@ -276,12 +272,11 @@ export function InquilinosPage() {
    * otherwise drop to Todas (avoids an empty list after a stale deep-link).
    */
   useEffect(() => {
-    if (!tenantsReady || expiry !== "30") return;
+    if (!tenantsReady || expiry === "all") return;
     const resolved = resolveExpiryFilterForTenants(expiry, tenants, {
       statusFilter,
     });
     if (resolved === expiry) return;
-    setExpiryState(resolved);
     writeTenantListParams(resolved, statusFilter);
   }, [tenantsReady, tenants, expiry, statusFilter]);
 

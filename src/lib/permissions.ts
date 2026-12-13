@@ -125,12 +125,8 @@ export const PAGE_IMPLIED_PERMISSIONS: Partial<
   "pages.payments": ["receipts.view", "tenants.view"],
   "pages.maintenance": ["maintenance.view", "tenants.view"],
   "pages.ganancias": ["receipts.view", "maintenance.view", "tenants.view"],
-  "pages.config": [
-    "config.manage",
-    "users.manage",
-    "groups.manage",
-    "audit.view",
-  ],
+  /** Must match server permissionCatalog — never imply users/groups. */
+  "pages.config": ["config.manage", "audit.view"],
 };
 
 export function expandPermissionsWithPageImplies(

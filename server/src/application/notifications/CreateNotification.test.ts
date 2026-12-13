@@ -88,6 +88,7 @@ class MemoryNotifications implements NotificationRepository {
       statusChangedByUserId: null,
       statusChangedByUsername: null,
       statusChangedAt: null,
+      statusReason: null,
       createdByUserId: input.createdByUserId ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),

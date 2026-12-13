@@ -1,4 +1,5 @@
 import {
+  ForbiddenError,
   NotFoundError,
   UnauthorizedError,
   ValidationError,
@@ -6,7 +7,11 @@ import {
 import type { AuditLogRepository } from "../../domain/audit.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type { Tenant, TenantRepository } from "../../domain/tenant.js";
-import type { UserRepository, UserRole } from "../../domain/user.js";
+import {
+  isPrivilegedAdmin,
+  type UserRepository,
+  type UserRole,
+} from "../../domain/user.js";
 
 export type ReactivateTenantCommand = {
   tenantId: string;
@@ -28,6 +33,11 @@ export class ReactivateTenant {
   ) {}
 
   async execute(input: ReactivateTenantCommand): Promise<Tenant> {
+    if (!isPrivilegedAdmin(input.actorRole)) {
+      throw new ForbiddenError(
+        "Solo admin o superadmin puede reactivar inquilinos",
+      );
+    }
     if (!input.adminPassword) {
       throw new ValidationError("Debe confirmar con su contraseña");
     }

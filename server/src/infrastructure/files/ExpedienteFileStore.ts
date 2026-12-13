@@ -97,6 +97,28 @@ export class ExpedienteFileStore {
     return true;
   }
 
+  /**
+   * Writes raw bytes at an existing relative path (backup restore).
+   * Creates parent directories as needed.
+   */
+  writeAtRelativePath(relativePath: string, data: Buffer): boolean {
+    const fullPath = this.resolveSafe(relativePath);
+    if (!fullPath) return false;
+    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+    fs.writeFileSync(fullPath, data);
+    return true;
+  }
+
+  /** Wipe all files under the store root (used before restoring a backup). */
+  clearAll(): void {
+    if (!fs.existsSync(this.rootDir)) {
+      fs.mkdirSync(this.rootDir, { recursive: true });
+      return;
+    }
+    fs.rmSync(this.rootDir, { recursive: true, force: true });
+    fs.mkdirSync(this.rootDir, { recursive: true });
+  }
+
   /** Maximum allowed decoded file size in bytes (15 MB). */
   static get maxBytes(): number {
     return MAX_BYTES;

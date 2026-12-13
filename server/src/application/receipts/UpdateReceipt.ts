@@ -23,11 +23,29 @@ export type UpdateReceiptCommand = {
   periodMonth: number;
   amount: number;
   status: Receipt["status"];
+  /** Required when switching into parcial (or keeping parcial without prior cobro). */
+  details?: Record<string, unknown> | null;
   adminPassword: string;
   actorRole: UserRole;
   actorUserId: string;
   actorUsername: string;
 };
+
+function partialAmountFromDetails(
+  details: Record<string, unknown> | null | undefined,
+): number | null {
+  if (!details) return null;
+  const cobro = details.cobro;
+  if (cobro && typeof cobro === "object") {
+    const n = (cobro as { partialAmount?: unknown }).partialAmount;
+    if (typeof n === "number" && Number.isFinite(n) && n > 0) return n;
+  }
+  const direct = details.partialAmount;
+  if (typeof direct === "number" && Number.isFinite(direct) && direct > 0) {
+    return direct;
+  }
+  return null;
+}
 
 function isHistoricPeriod(
   periodYear: number,
@@ -52,7 +70,7 @@ export class UpdateReceipt {
   ) {}
 
   async execute(input: UpdateReceiptCommand): Promise<Receipt> {
-    if (input.actorRole !== "admin") {
+    if (input.actorRole !== "admin" && input.actorRole !== "super_admin") {
       throw new ForbiddenError("Solo el administrador puede editar recibos");
     }
     if (!input.adminPassword) {
@@ -137,6 +155,20 @@ export class UpdateReceipt {
       );
     }
 
+    let nextDetails = input.details !== undefined ? input.details : undefined;
+    if (input.status === "parcial") {
+      const fromInput = partialAmountFromDetails(input.details ?? undefined);
+      const fromExisting = partialAmountFromDetails(existing.details);
+      if (fromInput == null && fromExisting == null) {
+        throw new ValidationError(
+          "Para estatus parcial debe indicar el monto parcial cobrado",
+        );
+      }
+      if (fromInput != null && input.details) {
+        nextDetails = input.details;
+      }
+    }
+
     const updated = await this.receipts.update(input.receiptId, {
       type: input.type,
       issueDate: input.issueDate,
@@ -144,6 +176,7 @@ export class UpdateReceipt {
       periodMonth: input.periodMonth,
       amount: input.amount,
       status: input.status,
+      ...(nextDetails !== undefined ? { details: nextDetails } : {}),
       isHistoric: isHistoricPeriod(input.periodYear, input.periodMonth),
     });
     if (!updated) {
@@ -175,23 +208,17 @@ export class UpdateReceipt {
       },
     });
 
-    if (updated.type !== "deposito") {
-      await notifyMoneyMove(
-        this.afterMoneyMove,
-        updated.periodYear,
-        updated.periodMonth,
-      );
+    /** Refresh any period whose rent income may have changed (incl. alquiler↔deposito). */
+    const periods = new Set<string>();
+    if (updated.type !== "deposito" || existing.type !== "deposito") {
+      periods.add(`${updated.periodYear}-${updated.periodMonth}`);
     }
-    if (
-      existing.type !== "deposito" &&
-      (existing.periodYear !== updated.periodYear ||
-        existing.periodMonth !== updated.periodMonth)
-    ) {
-      await notifyMoneyMove(
-        this.afterMoneyMove,
-        existing.periodYear,
-        existing.periodMonth,
-      );
+    if (existing.type !== "deposito") {
+      periods.add(`${existing.periodYear}-${existing.periodMonth}`);
+    }
+    for (const key of periods) {
+      const [y, m] = key.split("-").map(Number);
+      await notifyMoneyMove(this.afterMoneyMove, y!, m!);
     }
 
     return updated;

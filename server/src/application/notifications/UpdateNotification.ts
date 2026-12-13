@@ -29,6 +29,8 @@ export type UpdateNotificationCommand = {
   bodyText?: string | null;
   chargeAmount?: number | null;
   status: Notification["status"];
+  /** Required when changing mora status to desestimada. */
+  reason?: string;
   adminPassword: string;
   actorRole: UserRole;
   actorUserId: string;
@@ -101,7 +103,16 @@ export class UpdateNotification {
       statusChangedByUserId?: string | null;
       statusChangedByUsername?: string | null;
       statusChangedAt?: Date | null;
+      statusReason?: string | null;
     } = {};
+
+    if (kind !== "mora") {
+      if (input.status !== "emitida" && input.status !== "anulada") {
+        throw new ValidationError(
+          "Solo notificaciones de mora admiten cobrada/desestimada",
+        );
+      }
+    }
 
     if (kind === "mora") {
       const from = existing.status;
@@ -117,10 +128,28 @@ export class UpdateNotification {
             `Transición de mora no permitida: ${from} → ${to}`,
           );
         }
+        let statusReason: string | null = existing.statusReason;
+        if (to === "desestimada") {
+          const reason = (input.reason ?? "").trim();
+          if (reason.length < 3) {
+            throw new ValidationError(
+              "Debe indicar el motivo de desestimación (mín. 3 caracteres)",
+            );
+          }
+          if (reason.length > 500) {
+            throw new ValidationError(
+              "El motivo de desestimación no puede superar 500 caracteres",
+            );
+          }
+          statusReason = reason;
+        } else if (to === "emitida") {
+          statusReason = null;
+        }
         statusMeta = {
           statusChangedByUserId: input.actorUserId,
           statusChangedByUsername: input.actorUsername,
           statusChangedAt: new Date(),
+          statusReason,
         };
       }
       nextStatus = to;
@@ -215,12 +244,16 @@ export class UpdateNotification {
       action: "update",
       entityType: "notification",
       entityId: updated.id,
-      summary: `Editó notificación ${updated.number}`,
+      summary:
+        updated.status === "desestimada" && updated.statusReason
+          ? `Editó notificación ${updated.number} · Motivo: ${updated.statusReason}`
+          : `Editó notificación ${updated.number}`,
       metadata: {
         number: updated.number,
         kind: updated.kind,
         fromStatus: existing.status,
         toStatus: updated.status,
+        ...(updated.statusReason ? { reason: updated.statusReason } : {}),
       },
     });
 

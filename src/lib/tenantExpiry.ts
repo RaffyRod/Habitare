@@ -46,8 +46,8 @@ function matchesStatus(
 }
 
 /**
- * ≤30 from the dashboard card sticks only when at least one tenant matches.
- * Other Vence values are left alone (manual empty views stay empty).
+ * Deep-link Vence windows stick only when at least one tenant matches;
+ * otherwise fall back to Todas (avoids empty stale filters).
  */
 export function resolveExpiryFilterForTenants(
   requested: ExpiryFilter,
@@ -57,13 +57,13 @@ export function resolveExpiryFilterForTenants(
     now?: Date;
   },
 ): ExpiryFilter {
-  if (requested !== "30") return requested;
+  if (requested === "all") return requested;
   const statusFilter = options?.statusFilter ?? "active";
   const now = options?.now ?? new Date();
   const hasMatch = tenants.some(
     (t) =>
       matchesStatus(t, statusFilter) &&
-      tenantMatchesExpiryFilter(t.contractExpiresOn, "30", now),
+      tenantMatchesExpiryFilter(t.contractExpiresOn, requested, now),
   );
-  return hasMatch ? "30" : "all";
+  return hasMatch ? requested : "all";
 }
