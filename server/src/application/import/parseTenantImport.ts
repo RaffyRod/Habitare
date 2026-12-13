@@ -116,7 +116,7 @@ function mapRow(
   const phone = asPhone(pick(row, PHONE_KEYS));
   const rentNew = asNumber(pick(row, RENT_NEW_KEYS));
   const rentCurrent = asNumber(pick(row, RENT_CURRENT_KEYS));
-  const rentAmount = rentNew ?? rentCurrent ?? 0;
+  const rentAmount = rentNew ?? rentCurrent;
   const paymentRaw = asNumber(pick(row, PAYMENT_DAY_KEYS));
   const paymentDay =
     paymentRaw !== null &&
@@ -130,6 +130,11 @@ function mapRow(
   if (!section || !apartment || !fullName) {
     throw new ValidationError(
       `Fila ${sourceRow}: faltan sección, apartamento o nombre`,
+    );
+  }
+  if (rentAmount == null || !Number.isFinite(rentAmount) || rentAmount <= 0) {
+    throw new ValidationError(
+      `Fila ${sourceRow}: el alquiler debe ser mayor que 0`,
     );
   }
 

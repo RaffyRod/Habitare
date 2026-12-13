@@ -2,6 +2,11 @@
  * Keeps restore inserts FK-safe when backup references missing users/tenants/etc.
  */
 
+import { PERMISSION_KEYS } from "../../domain/permissionCatalog.js";
+import { ExpedienteFileStore } from "../../infrastructure/files/ExpedienteFileStore.js";
+
+const ALLOWED_PERMISSIONS = new Set<string>(PERMISSION_KEYS);
+
 function idSet(rows: Record<string, unknown>[]): Set<string> {
   const out = new Set<string>();
   for (const row of rows) {
@@ -92,6 +97,10 @@ export function sanitizeBackupRows(input: {
 
   const userPermissions = input.userPermissions
     .filter((row) => keepIfPresent(row, "userId", userIds))
+    .filter((row) => {
+      const key = row.permission;
+      return typeof key === "string" && ALLOWED_PERMISSIONS.has(key);
+    })
     .map((row) => nullIfMissing(row, "grantedByUserId", userIds));
 
   const userWorkGroups = input.userWorkGroups
@@ -138,8 +147,16 @@ export function sanitizeBackupRows(input: {
     return next;
   });
 
+  // Export/schema use maintenanceId; older fixtures may still say reportId.
   const maintenanceIssueEvents = input.maintenanceIssueEvents
-    .filter((row) => keepIfPresent(row, "reportId", reportIds))
+    .map((row) => {
+      if (asId(row.maintenanceId) == null && asId(row.reportId) != null) {
+        const { reportId, ...rest } = row;
+        return { ...rest, maintenanceId: reportId };
+      }
+      return row;
+    })
+    .filter((row) => keepIfPresent(row, "maintenanceId", reportIds))
     .map((row) => nullIfMissing(row, "actorUserId", userIds));
 
   const auditLogs = input.auditLogs.map((row) =>
@@ -160,6 +177,13 @@ export function sanitizeBackupRows(input: {
 
   const tenantDocuments = (input.tenantDocuments ?? [])
     .filter((row) => keepIfPresent(row, "tenantId", tenantIds))
+    .filter((row) => {
+      const mime = row.mimeType;
+      return (
+        typeof mime === "string" &&
+        ExpedienteFileStore.allowedMimeTypes.has(mime)
+      );
+    })
     .map((row) => nullIfMissing(row, "createdByUserId", userIds));
 
   return {

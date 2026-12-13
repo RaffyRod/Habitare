@@ -1,9 +1,9 @@
 import type { AuditLogRepository } from "../../domain/audit.js";
-import { ValidationError } from "../../domain/errors.js";
+import { ForbiddenError, ValidationError } from "../../domain/errors.js";
 import type { TenantRepository } from "../../domain/tenant.js";
 import type { TenantRentRateRepository } from "../../domain/tenantRentRate.js";
 import type { UnitRepository } from "../../domain/unit.js";
-import type { UserRole } from "../../domain/user.js";
+import { isPrivilegedAdmin, type UserRole } from "../../domain/user.js";
 import {
   earliestPeriodFromIsoDates,
   notifyMoneyMoveRange,
@@ -86,13 +86,20 @@ export class ImportTenants {
         );
         if (existing) {
           const rentChanged = row.rentAmount !== existing.rentAmount;
-          if (rentChanged && this.rentRates) {
-            await this.applyRentChange(existing.id, existing, row.rentAmount);
-            rentTouchIsos.push(
-              existing.rentStartsOn ??
-                existing.createdAt.toISOString().slice(0, 10),
-              todayIso(),
-            );
+          if (rentChanged) {
+            if (!isPrivilegedAdmin(input.actorRole)) {
+              throw new ForbiddenError(
+                "Solo admin o superadmin pueden cambiar el alquiler al importar",
+              );
+            }
+            if (this.rentRates) {
+              await this.applyRentChange(existing.id, existing, row.rentAmount);
+              rentTouchIsos.push(
+                existing.rentStartsOn ??
+                  existing.createdAt.toISOString().slice(0, 10),
+                todayIso(),
+              );
+            }
           }
           await this.tenants.update(existing.id, {
             section: row.section,
@@ -185,6 +192,9 @@ export class ImportTenants {
     newAmount: number,
   ): Promise<void> {
     if (!this.rentRates) return;
+    if (!Number.isFinite(newAmount) || newAmount <= 0) {
+      throw new ValidationError("El alquiler debe ser mayor que 0");
+    }
     const occupancyStart =
       existing.rentStartsOn ?? existing.createdAt.toISOString().slice(0, 10);
     let rates = await this.rentRates.listByTenantId(tenantId);

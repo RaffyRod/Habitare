@@ -151,7 +151,7 @@ export function pickSessionUser(
   userRows: Record<string, unknown>[],
   actorUsername: string,
   actorRole: UserRole,
-): { id: string; username: string; role: UserRole } {
+): { id: string; username: string; role: UserRole; isActive: true } {
   const chosen = userRows.find(
     (row) =>
       typeof row.username === "string" &&
@@ -177,6 +177,7 @@ export function pickSessionUser(
     id: chosen.id,
     username: chosen.username,
     role,
+    isActive: true,
   };
 }
 
@@ -274,9 +275,11 @@ export class RestoreDatabaseBackup {
       input.actorUsername,
       input.actorRole,
     );
-    // Persist the preserved role so JWT remint + later logins match.
+    // Persist preserved role + force active so JWT remint cannot lock out the actor.
     sanitized.users = sanitized.users.map((row) =>
-      row.id === sessionUser.id ? { ...row, role: sessionUser.role } : row,
+      row.id === sessionUser.id
+        ? { ...row, role: sessionUser.role, isActive: true }
+        : row,
     );
 
     const allowedPaths = new Set(
@@ -289,6 +292,16 @@ export class RestoreDatabaseBackup {
     const expedienteFiles = asExpedienteFiles(
       (payload as { expedienteFiles?: unknown }).expedienteFiles,
     ).filter((file) => allowedPaths.has(file.relativePath));
+
+    // Fail before truncating DB when decoded payloads are oversize.
+    for (const file of expedienteFiles) {
+      const decoded = Buffer.from(file.contentBase64, "base64");
+      if (decoded.length > 15 * 1024 * 1024) {
+        throw new ValidationError(
+          `Archivo del expediente «${file.relativePath}» supera 15 MB`,
+        );
+      }
+    }
 
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`

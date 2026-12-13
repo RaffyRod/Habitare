@@ -75,4 +75,13 @@ describe("pickSessionUser", () => {
     );
     expect(session.role).toBe("admin");
   });
+
+  it("always marks the restoring actor active", () => {
+    const session = pickSessionUser(
+      [{ id: "1", username: "mariel", role: "admin", isActive: false }],
+      "mariel",
+      "admin",
+    );
+    expect(session.isActive).toBe(true);
+  });
 });

@@ -12,6 +12,7 @@ import {
   ConflictError,
   DomainError,
   ForbiddenError,
+  ValidationError,
 } from "../domain/errors.js";
 import { mapHttpError } from "./mapHttpError.js";
 import type { LoginUser } from "../application/auth/LoginUser.js";
@@ -1773,7 +1774,12 @@ export async function createServer(
           if (!store) return;
           for (const file of files) {
             const data = Buffer.from(file.contentBase64, "base64");
-            store.writeAtRelativePath(file.relativePath, data);
+            const ok = store.writeAtRelativePath(file.relativePath, data);
+            if (!ok) {
+              throw new ValidationError(
+                `No se pudo restaurar el archivo del expediente «${file.relativePath}» (ruta inválida o supera 15 MB)`,
+              );
+            }
           }
         },
       });

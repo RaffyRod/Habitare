@@ -231,4 +231,45 @@ describe("ImportTenants", () => {
     expect(rates.rows[0]?.amount).toBe(12000);
     expect((await tenants.findById(existing.id))?.rentAmount).toBe(12000);
   });
+
+  it("blocks non-admin rent changes on re-import", async () => {
+    const tenants = new MemoryTenants();
+    const rates = new MemoryRates();
+    const today = new Date().toISOString().slice(0, 10);
+    const existing = await tenants.create({
+      section: "A",
+      apartment: "101",
+      fullName: "Ana",
+      rentAmount: 10000,
+      paymentDay: 5,
+      rentStartsOn: today,
+    });
+    await rates.create({
+      tenantId: existing.id,
+      amount: 10000,
+      effectiveFrom: today,
+    });
+    const csv = Buffer.from(
+      "seccion,apartamento,nombre,alquiler,dia de pago\nA,101,Ana,12000,5\n",
+      "utf8",
+    ).toString("base64");
+    const useCase = new ImportTenants(
+      tenants,
+      new MemoryUnits(),
+      new MemoryAudit(),
+      rates,
+    );
+    const result = await useCase.execute({
+      filename: "t.csv",
+      contentBase64: csv,
+      actorRole: "subadmin",
+      actorUserId: "u2",
+      actorUsername: "sub",
+    });
+    expect(result.updated).toBe(0);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]?.message).toMatch(/alquiler/i);
+    expect((await tenants.findById(existing.id))?.rentAmount).toBe(10000);
+    expect(rates.rows[0]?.amount).toBe(10000);
+  });
 });
