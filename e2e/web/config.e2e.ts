@@ -15,6 +15,10 @@ test.describe("Configuración", () => {
   }) => {
     await allure.story("Secciones principales");
     await allure.severity("critical");
+    await expect(page.getByTestId("config-backup-panel")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Backup de la base de datos" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Restaurar backup completo" }),
     ).toBeVisible();

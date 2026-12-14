@@ -19,6 +19,7 @@ export function useAutoLocalBackup(
 
   useEffect(() => {
     if (!token || !user) return;
+    if (user.role !== "admin" && user.role !== "super_admin") return;
     if (!userHas(user, "config.manage")) return;
     if (!window.habitare?.saveBackup) return;
 

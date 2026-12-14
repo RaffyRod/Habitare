@@ -619,7 +619,10 @@ export function GananciasPage() {
               data-testid="ganancias-income"
               data-value={structure.income.toFixed(2)}
             >
-              {t("pages.earnings.colIncome")}: {formatRd(structure.income)}
+              {t("pages.earnings.colIncome")}:{" "}
+              <span className="whitespace-nowrap">
+                {formatRd(structure.income)}
+              </span>
             </p>
           </section>
 
@@ -638,6 +641,7 @@ export function GananciasPage() {
               <li className="flex justify-between gap-3">
                 <span>{t("pages.earnings.maintApts")}</span>
                 <span
+                  className="whitespace-nowrap tabular-nums"
                   data-testid="ganancias-maint-apts"
                   data-value={structure.maintApts.toFixed(2)}
                 >
@@ -647,6 +651,7 @@ export function GananciasPage() {
               <li className="flex justify-between gap-3">
                 <span>{t("pages.earnings.maintAreas")}</span>
                 <span
+                  className="whitespace-nowrap tabular-nums"
                   data-testid="ganancias-maint-areas"
                   data-value={structure.maintAreas.toFixed(2)}
                 >
@@ -656,6 +661,7 @@ export function GananciasPage() {
               <li className="flex justify-between gap-3">
                 <span>{t("pages.earnings.legalRow")}</span>
                 <span
+                  className="whitespace-nowrap tabular-nums"
                   data-testid="ganancias-legal"
                   data-value={structure.legal.toFixed(2)}
                 >
@@ -665,6 +671,7 @@ export function GananciasPage() {
               <li className="flex justify-between gap-3">
                 <span>{t("pages.earnings.salariesRow")}</span>
                 <span
+                  className="whitespace-nowrap tabular-nums"
                   data-testid="ganancias-salaries"
                   data-value={(structure.salaries ?? 0).toFixed(2)}
                 >
@@ -696,7 +703,9 @@ export function GananciasPage() {
                 title={t("pages.earnings.faltanteHint")}
               >
                 {t("pages.earnings.faltanteTitle")}:{" "}
-                {formatRd(structure.faltante)}
+                <span className="whitespace-nowrap">
+                  {formatRd(structure.faltante)}
+                </span>
               </p>
             ) : null}
           </section>
@@ -733,7 +742,7 @@ export function GananciasPage() {
                   {scopedBestApt.tenantName}
                 </p>
                 <p
-                  className={`mt-2 text-xl font-extrabold ${
+                  className={`mt-2 text-xl font-extrabold whitespace-nowrap tabular-nums ${
                     scopedBestApt.gain === 0
                       ? "text-[var(--ink)] dark:text-white"
                       : moneyClass(scopedBestApt.gain)
@@ -769,7 +778,7 @@ export function GananciasPage() {
                   {scopedWorstApt.tenantName}
                 </p>
                 <p
-                  className={`mt-2 text-xl font-extrabold ${
+                  className={`mt-2 text-xl font-extrabold whitespace-nowrap tabular-nums ${
                     scopedWorstApt.gain === 0
                       ? "text-[var(--ink)] dark:text-white"
                       : moneyClass(scopedWorstApt.gain)
@@ -889,29 +898,29 @@ export function GananciasPage() {
                     </div>
                   </td>
                   <td
-                    className="px-3 py-2.5 font-bold tabular-nums"
+                    className="px-3 py-2.5 font-bold tabular-nums whitespace-nowrap"
                     data-testid={`ganancias-apt-income-${row.section}${row.apartment}`}
                     data-value={row.income.toFixed(2)}
                   >
                     {formatRd(row.income)}
                   </td>
                   <td
-                    className={`px-3 py-2.5 font-bold tabular-nums ${row.legal ? "text-[var(--loss)]" : "text-[var(--muted)]"}`}
+                    className={`px-3 py-2.5 font-bold tabular-nums whitespace-nowrap ${row.legal ? "text-[var(--loss)]" : "text-[var(--muted)]"}`}
                     data-testid={`ganancias-apt-legal-${row.section}${row.apartment}`}
                     data-value={row.legal.toFixed(2)}
                   >
                     {row.legal ? formatRd(row.legal) : "—"}
                   </td>
                   <td
-                    className={`px-3 py-2.5 font-bold tabular-nums ${row.maint ? "text-[var(--loss)]" : "text-[var(--muted)]"}`}
+                    className={`px-3 py-2.5 font-bold tabular-nums whitespace-nowrap ${row.maint ? "text-[var(--loss)]" : "text-[var(--muted)]"}`}
                     data-testid={`ganancias-apt-maint-${row.section}${row.apartment}`}
                     data-value={row.maint.toFixed(2)}
                   >
                     {row.maint ? formatRd(row.maint) : "—"}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-2.5 whitespace-nowrap">
                     <span
-                      className={`tone-pill tabular-nums ${
+                      className={`tone-pill tabular-nums whitespace-nowrap ${
                         row.gain > 0
                           ? "tone-pill--gain"
                           : row.gain < 0
@@ -925,11 +934,11 @@ export function GananciasPage() {
                       {formatRd(row.gain)}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-2.5 whitespace-nowrap">
                     {canGenerateReceipt && row.tenantId && mode === "month" ? (
                       <Link
                         to={`/recibo?tenantId=${row.tenantId}&year=${year}&month=${month}`}
-                        className={`tone-pill tabular-nums cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
+                        className={`tone-pill tabular-nums whitespace-nowrap cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] ${
                           row.faltante > 0
                             ? "tone-pill--loss"
                             : "tone-pill--neutral"
@@ -943,7 +952,7 @@ export function GananciasPage() {
                       </Link>
                     ) : (
                       <span
-                        className={`tone-pill tabular-nums ${
+                        className={`tone-pill tabular-nums whitespace-nowrap ${
                           row.faltante > 0
                             ? "tone-pill--loss"
                             : "tone-pill--neutral"

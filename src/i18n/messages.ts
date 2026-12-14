@@ -31,6 +31,8 @@ const es = {
   "common.invalidJson": "JSON de backup inválido",
   "common.passwordsMismatch": "Las contraseñas nuevas no coinciden",
   "common.csvInvalid": "El CSV no tiene filas válidas",
+  "common.emailInvalid":
+    "Correo inválido. Usa un formato como nombre@dominio.com",
   "common.logoMax2mb": "Logo máximo 2 MB",
   "common.setupDone": "Configuración inicial lista",
   "common.couldNotReadLogo": "No se pudo leer el logo",
@@ -335,11 +337,16 @@ const es = {
   "config.backupBody":
     "El respaldo se guarda en la carpeta de documentos del sistema (Documents o Mis documentos, según el idioma de Windows): Habitare\\backups.",
   "config.backupFolder": "Carpeta: {path}",
-  "config.backupDay": "Día automático",
+  "config.backupDay": "Días automáticos",
+  "config.backupDaysHint":
+    "Marca uno o varios días. El respaldo corre a la hora indicada mientras la app esté abierta.",
+  "config.backupDaysSummary": "Se ejecutará: {days} · {time}",
+  "config.backupDaysNone":
+    "Selecciona al menos un día para el backup automático.",
   "config.backupTime": "Hora",
   "config.backupAuto": "Backup automático",
   "config.backupAutoHint":
-    "Guarda un JSON local en Documentos\\Habitare\\backups el día y hora elegidos (con la app abierta)",
+    "Guarda un JSON local en Documentos\\Habitare\\backups en los días y hora elegidos (con la app abierta)",
   "config.backupLast": "Último backup",
   "config.backupNever": "Aún no se ha generado un backup en este equipo",
   "config.backupLastMeta": "{when} · {tenants} inquilinos · {receipts} recibos",
@@ -1586,6 +1593,7 @@ const en: Record<MessageKey, string> = {
   "common.invalidJson": "Invalid backup JSON",
   "common.passwordsMismatch": "New passwords do not match",
   "common.csvInvalid": "CSV has no valid rows",
+  "common.emailInvalid": "Invalid email. Use a format like name@domain.com",
   "common.logoMax2mb": "Logo max 2 MB",
   "common.setupDone": "Initial setup complete",
   "common.couldNotReadLogo": "Could not read the logo",
@@ -1889,11 +1897,15 @@ const en: Record<MessageKey, string> = {
   "config.backupBody":
     "The backup file is saved in the system documents folder (Documents or Mis documentos, depending on Windows language): Habitare\\backups.",
   "config.backupFolder": "Folder: {path}",
-  "config.backupDay": "Automatic day",
+  "config.backupDay": "Automatic days",
+  "config.backupDaysHint":
+    "Pick one or more weekdays. Backup runs at the chosen time while the app is open.",
+  "config.backupDaysSummary": "Will run: {days} · {time}",
+  "config.backupDaysNone": "Select at least one day for automatic backup.",
   "config.backupTime": "Time",
   "config.backupAuto": "Automatic backup",
   "config.backupAutoHint":
-    "Saves a local JSON under Documents\\Habitare\\backups on the chosen day and time (while the app is open)",
+    "Saves a local JSON under Documents\\Habitare\\backups on the chosen days and time (while the app is open)",
   "config.backupLast": "Last backup",
   "config.backupNever": "No backup has been created on this device yet",
   "config.backupLastMeta": "{when} · {tenants} tenants · {receipts} receipts",

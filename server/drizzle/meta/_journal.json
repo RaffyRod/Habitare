@@ -239,6 +239,13 @@
       "when": 1796864000000,
       "tag": "0033_notification_status_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796865000000,
+      "tag": "0034_repair_rent_starts_from_receipts",
+      "breakpoints": true
     }
   ]
 }

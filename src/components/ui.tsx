@@ -85,7 +85,7 @@ export function PanelHead({
   );
 }
 
-/** Compact control for toolbar filters (not full h-11 form fields). */
+/** Compact control for toolbar filters (not full h-10 form fields). */
 export function filterSelectClassName() {
   return "form-control box-border h-8 w-max min-w-[5.5rem] shrink-0 rounded-lg border border-[var(--line)] bg-[var(--field)] px-2 pr-7 text-sm font-semibold leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]";
 }
@@ -149,10 +149,10 @@ export function FormSection({
   );
 }
 
-const CONTROL_H = "h-11"; // 44px — shared by input/select/money/locked
+const CONTROL_H = "h-10"; // 40px — shared by input/select/money/locked
 
 export function inputClassName() {
-  return `form-control box-border ${CONTROL_H} w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3 text-[0.95rem] font-semibold leading-none text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
+  return `form-control box-border ${CONTROL_H} w-full min-w-0 rounded-[10px] border border-[var(--line)] bg-[var(--field)] px-3 text-[0.95rem] font-semibold leading-10 text-[var(--ink)] outline-none focus:border-[var(--green-700)]`;
 }
 
 type SearchFieldProps = {
@@ -262,7 +262,7 @@ export function MoneyInput({
         id={id}
         type="number"
         readOnly={readOnly}
-        className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-[0.95rem] font-semibold leading-none tabular-nums outline-none dark:text-[#e8f2ec]"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-[0.95rem] font-semibold leading-10 tabular-nums outline-none dark:text-[#e8f2ec]"
         value={value}
         onChange={onChange ? (e) => onChange(e.target.value) : undefined}
       />

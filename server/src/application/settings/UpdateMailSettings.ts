@@ -20,7 +20,9 @@ export type UpdateMailSettingsCommand = {
   actorUsername: string;
 };
 
-const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Same practical shape as client: local@domain with TLD (.com, .net, .do, …). */
+const emailRe =
+  /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
 
 /**
  * Persist Gmail SMTP settings (admin/superadmin + password).
