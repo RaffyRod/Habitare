@@ -740,7 +740,8 @@ describe("GetGanancias", () => {
     const tenant = {
       ...tenantA,
       rentAmount: 15_000,
-      rentStartsOn: "2026-06-01",
+      // Occupancy since 2025 — rates only change the amount over time.
+      rentStartsOn: "2025-01-01",
       paymentDay: 5,
     };
     const rates: TenantRentRate[] = [
@@ -796,5 +797,76 @@ describe("GetGanancias", () => {
     expect(aptJun).toBeTruthy();
     expect(toCents(aptJun!.faltante)).toBe(toCents(15_000));
     expect(toCents(june.rentPending)).toBe(toCents(15_000));
+  });
+
+  it("null rentStartsOn keeps November pending even if rates start in December", async () => {
+    const tenant = {
+      ...tenantA,
+      rentAmount: 9_000,
+      rentStartsOn: null,
+      paymentDay: 5,
+      createdAt: new Date("2026-12-06T12:00:00.000Z"),
+    };
+    const rates: TenantRentRate[] = [
+      {
+        id: "r-late",
+        tenantId: tenant.id,
+        amount: 9_000,
+        effectiveFrom: "2026-12-06",
+        createdAt: new Date(),
+        createdByUserId: null,
+      },
+    ];
+    const rentRates: TenantRentRateRepository = {
+      async listByTenantId(id) {
+        return rates.filter((r) => r.tenantId === id);
+      },
+      async listByTenantIds(ids) {
+        return rates.filter((r) => ids.includes(r.tenantId));
+      },
+      async create(_input: CreateTenantRentRateInput) {
+        throw new Error("not used");
+      },
+      async updateAmount() {
+        throw new Error("not used");
+      },
+    };
+    const report = await new GetGanancias(
+      new MemoryTenants([tenant]),
+      new MemoryReceipts([]),
+      new MemoryMaintenance([]),
+      new MemoryLegal([]),
+      new MemoryEmployees(),
+      null,
+      rentRates,
+    ).execute("admin", [], { year: 2026, month: 11 });
+
+    expect(toCents(report.rentPending)).toBe(toCents(9_000));
+    const row = report.apartments.find((r) => r.key === "A|1A");
+    expect(toCents(row?.faltante ?? 0)).toBe(toCents(9_000));
+  });
+
+  it("sums Falta por cobrar across several unpaid active apartments", async () => {
+    const unpaid: Tenant[] = [
+      { ...tenantA, id: "u1", apartment: "4A", rentAmount: 9_000 },
+      { ...tenantA, id: "u2", apartment: "5A", rentAmount: 11_000 },
+      {
+        ...tenantA,
+        id: "u3",
+        section: "B",
+        apartment: "6B",
+        rentAmount: 9_000,
+      },
+    ];
+    const report = await new GetGanancias(
+      new MemoryTenants(unpaid),
+      new MemoryReceipts([]),
+      new MemoryMaintenance([]),
+      new MemoryLegal([]),
+      new MemoryEmployees(),
+    ).execute("admin", [], { year: 2026, month: 11 });
+
+    expect(toCents(report.rentPending)).toBe(toCents(29_000));
+    expect(report.apartments.filter((r) => r.faltante > 0)).toHaveLength(3);
   });
 });
