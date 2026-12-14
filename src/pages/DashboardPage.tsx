@@ -715,10 +715,12 @@ export function DashboardPage() {
                 <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colDayAgreed")}
                 </th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">
+                <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colAmount")}
                 </th>
-                <th className="px-4 py-3" />
+                <th className="px-4 py-3 text-left whitespace-nowrap">
+                  {t("common.actions")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -736,10 +738,10 @@ export function DashboardPage() {
                   <td className="px-4 py-3 text-left tabular-nums whitespace-nowrap">
                     {t("pages.dashboard.dayN", { n: row.paymentDay })}
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
+                  <td className="px-4 py-3 text-left font-semibold tabular-nums whitespace-nowrap">
                     {formatRd(row.rentAmount)}
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <td className="px-4 py-3 text-left whitespace-nowrap">
                     <Link
                       to={`/recibo?tenantId=${row.id}`}
                       className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
@@ -791,10 +793,12 @@ export function DashboardPage() {
                 <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colDayAgreed")}
                 </th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">
+                <th className="px-4 py-3 text-left whitespace-nowrap">
                   {t("pages.dashboard.colAmount")}
                 </th>
-                <th className="px-4 py-3" />
+                <th className="px-4 py-3 text-left whitespace-nowrap">
+                  {t("common.actions")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -818,10 +822,10 @@ export function DashboardPage() {
                   <td className="px-4 py-3 text-left tabular-nums whitespace-nowrap">
                     {t("pages.dashboard.dayN", { n: row.paymentDay })}
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">
+                  <td className="px-4 py-3 text-left font-semibold tabular-nums whitespace-nowrap">
                     {formatRd(row.rentAmount)}
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <td className="px-4 py-3 text-left whitespace-nowrap">
                     <Link
                       to={`/recibo?tenantId=${row.id}`}
                       className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
