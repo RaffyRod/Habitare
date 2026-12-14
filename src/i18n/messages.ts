@@ -31,6 +31,8 @@ const es = {
   "common.invalidJson": "JSON de backup inválido",
   "common.passwordsMismatch": "Las contraseñas nuevas no coinciden",
   "common.csvInvalid": "El CSV no tiene filas válidas",
+  "common.emailInvalid":
+    "Correo inválido. Usa un formato como nombre@dominio.com",
   "common.logoMax2mb": "Logo máximo 2 MB",
   "common.setupDone": "Configuración inicial lista",
   "common.couldNotReadLogo": "No se pudo leer el logo",
@@ -1591,6 +1593,7 @@ const en: Record<MessageKey, string> = {
   "common.invalidJson": "Invalid backup JSON",
   "common.passwordsMismatch": "New passwords do not match",
   "common.csvInvalid": "CSV has no valid rows",
+  "common.emailInvalid": "Invalid email. Use a format like name@domain.com",
   "common.logoMax2mb": "Logo max 2 MB",
   "common.setupDone": "Initial setup complete",
   "common.couldNotReadLogo": "Could not read the logo",

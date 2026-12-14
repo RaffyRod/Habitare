@@ -14,6 +14,7 @@ import { useToast } from "../context/ToastContext";
 import type { MessageKey } from "../i18n/messages";
 import type { AppLocale } from "../lib/locale";
 import { apiRequest } from "../lib/api";
+import { isValidEmail } from "../lib/email";
 import type { AuthUser, UserRole } from "../lib/auth";
 import type { PermissionKey } from "../lib/permissions";
 import {
@@ -215,6 +216,11 @@ export function ConfiguracionPage() {
       toast.error(t("common.sessionUnavailable"));
       return;
     }
+    const email = adminGmail.trim();
+    if (email && !isValidEmail(email)) {
+      toast.error(t("common.emailInvalid"));
+      return;
+    }
     if (!mailAdminPassword.trim()) {
       toast.error(t("config.gmailPasswordConfirm"));
       return;
@@ -226,7 +232,7 @@ export function ConfiguracionPage() {
       adminPassword: string;
       gmailAppPassword?: string;
     } = {
-      adminEmail: adminGmail.trim() || null,
+      adminEmail: email || null,
       emailRemindersEnabled: emailRemindersOn,
       adminPassword: mailAdminPassword,
     };
@@ -1111,7 +1117,7 @@ export function ConfiguracionPage() {
         </Panel>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
         <Panel>
           <PanelHead title={t("config.landlordTitle")} />
           <PanelBody className="grid gap-4">
@@ -1201,7 +1207,7 @@ export function ConfiguracionPage() {
             >
               <input
                 type="password"
-                className={inputClassName()}
+                className={`${inputClassName()} max-w-xs`}
                 value={gmailAppPassword}
                 onChange={(e) => setGmailAppPassword(e.target.value)}
                 autoComplete="new-password"
@@ -1221,7 +1227,7 @@ export function ConfiguracionPage() {
             <Field label={t("config.gmailPasswordConfirm")}>
               <input
                 type="password"
-                className={inputClassName()}
+                className={`${inputClassName()} max-w-xs`}
                 value={mailAdminPassword}
                 onChange={(e) => setMailAdminPassword(e.target.value)}
                 autoComplete="current-password"
@@ -1270,7 +1276,7 @@ export function ConfiguracionPage() {
             >
               <select
                 id="reminder-start-hour"
-                className={selectClassName()}
+                className={`${selectClassName()} max-w-[10.5rem]`}
                 value={reminderStartHour}
                 onChange={(e) => {
                   const hour = Number(e.target.value);

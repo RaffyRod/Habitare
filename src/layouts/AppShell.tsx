@@ -251,7 +251,7 @@ export function AppShell() {
                 aria-label={t(navLabelKey(item.id))}
                 className={({ isActive }) =>
                   [
-                    "flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-2 text-center text-[0.68rem] font-bold leading-tight transition",
+                    "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-2 text-center text-[0.68rem] font-bold leading-tight transition sm:min-h-[58px]",
                     isActive
                       ? theme === "dark"
                         ? "bg-[#1f6b4d] text-[#f3faf6] shadow-[inset_0_0_0_1px_rgba(201,168,76,0.45)]"
@@ -263,7 +263,7 @@ export function AppShell() {
                 <span className="text-base" aria-hidden>
                   {item.icon}
                 </span>
-                <span className="max-w-full truncate px-0.5 leading-tight">
+                <span className="hidden max-w-full truncate px-0.5 leading-tight sm:block">
                   {short}
                 </span>
               </NavLink>

@@ -25,6 +25,7 @@ import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
+import { isValidEmail } from "../lib/email";
 import {
   canManageUsers,
   canPrintReceipts,
@@ -490,6 +491,11 @@ export function InquilinosPage() {
 
   async function saveTenant() {
     if (!token) return;
+    const email = form.email.trim();
+    if (email && !isValidEmail(email)) {
+      toast.error(t("common.emailInvalid"));
+      return;
+    }
     setBusy(true);
     setError(null);
     const rentRecurrence = parseRentRecurrence(form.rentRecurrence);
@@ -498,7 +504,7 @@ export function InquilinosPage() {
       apartment: form.apartment,
       fullName: form.fullName,
       phone: form.phone || null,
-      email: form.email.trim() || null,
+      email: email || null,
       paymentDay: Number(form.paymentDay),
       rentRecurrence,
       billingMonth:

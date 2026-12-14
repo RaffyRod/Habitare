@@ -93,12 +93,23 @@ html {
   border-color: var(--line);
   background-color: var(--field);
 }
+.form-control::placeholder {
+  color: var(--muted);
+  -webkit-text-fill-color: var(--muted);
+  opacity: 0.72;
+  font-weight: 500;
+}
 [data-theme="dark"] .form-control {
   border-color: #3f5349;
   background-color: #18241f;
 }
 [data-theme="dark"] .form-control:focus {
   border-color: #34d399;
+}
+[data-theme="dark"] .form-control::placeholder {
+  color: #9eb3a8;
+  -webkit-text-fill-color: #9eb3a8;
+  opacity: 1;
 }
 
 /* Toolbar search — soft shell + icon, matches segmented filter height. */
@@ -269,7 +280,7 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 select {
-  min-height: 2.75rem;
+  min-height: 2.5rem;
 }
 
 /* Compact range slider — do not inherit fat form control height */
@@ -352,7 +363,7 @@ input[type="range"]::-moz-range-thumb,
   border: 1px solid color-mix(in srgb, #fff 14%, transparent);
 }
 .dashboard-cobrado__value {
-  font-size: clamp(1.85rem, 1.15rem + 2.1vw, 3.25rem);
+  font-size: clamp(1.35rem, 0.85rem + 3.2vw, 3.25rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -361,6 +372,7 @@ input[type="range"]::-moz-range-thumb,
   white-space: nowrap;
   word-break: normal;
   overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
 }
 .dashboard-cobrado__link {
   display: inline-flex;
@@ -392,16 +404,17 @@ input[type="range"]::-moz-range-thumb,
   border: 1px solid color-mix(in srgb, #fff 14%, transparent);
 }
 .dashboard-pending-collect__value {
-  font-size: clamp(1.85rem, 1.15rem + 2.1vw, 3.25rem);
+  font-size: clamp(1.35rem, 0.85rem + 3.2vw, 3.25rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: #fff;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
-  /* Keep RD$ … .00 on one line (avoid break after the decimal). */
+  /* Keep RD$ … .00 on one line (avoid break after comma/decimal). */
   white-space: nowrap;
   word-break: normal;
   overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Cobrado = 0 → Falta por cobrar en rojo (total esperado) + blanco brillante */
@@ -1429,10 +1442,15 @@ input[type="range"]::-moz-range-thumb,
 }
 
 .ganancias-hero__value {
-  font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  font-size: clamp(1.35rem, 0.85rem + 3.2vw, 2.75rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0.01em;
+  /* Keep RD$ 46,500.00 on one line (no break after comma). */
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
 }
 
 .ganancias-hero__sub {
