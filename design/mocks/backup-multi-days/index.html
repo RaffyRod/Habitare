@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="es" data-theme="light" data-locale="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · Unified backup</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+    <style>
+      [data-theme="dark"] {
+        --muted: #c2d0c8;
+        --line: #3d4f46;
+      }
+
+      .shell {
+        max-width: 720px;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .panel-head h2 {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.35rem;
+        color: var(--green-900);
+      }
+
+      [data-theme="dark"] .panel-head h2 {
+        color: var(--cream-100);
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        background: color-mix(in srgb, #2563eb 16%, transparent);
+        color: #1d4ed8;
+      }
+
+      [data-theme="dark"] .pill {
+        background: color-mix(in srgb, #60a5fa 22%, transparent);
+        color: #bfdbfe;
+      }
+
+      .panel-body {
+        padding: 16px 18px 18px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .body-copy {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+        font-weight: 600;
+        line-height: 1.45;
+      }
+
+      .path-box {
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 0.78rem;
+        word-break: break-all;
+        background: color-mix(in srgb, var(--ink) 3%, transparent);
+      }
+
+      .field-label {
+        display: block;
+        margin: 0 0 8px;
+        font-family: var(--font-brand);
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--green-900);
+      }
+
+      [data-theme="dark"] .field-label {
+        color: var(--cream-100);
+      }
+
+      .schedule-grid {
+        display: grid;
+        gap: 14px;
+      }
+
+      @media (min-width: 560px) {
+        .schedule-grid {
+          grid-template-columns: 1.4fr 0.8fr;
+          align-items: start;
+        }
+      }
+
+      .day-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(6.6rem, 1fr));
+        gap: 8px;
+      }
+
+      .day-chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 9px 10px;
+        background: var(--field);
+        cursor: pointer;
+        user-select: none;
+        font-weight: 700;
+        font-size: 0.86rem;
+        color: var(--ink);
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+
+      .day-chip:hover {
+        border-color: color-mix(in srgb, var(--green-700) 45%, var(--line));
+      }
+
+      .day-chip:has(input:checked) {
+        border-color: var(--green-700);
+        background: color-mix(in srgb, var(--green-100) 80%, var(--surface));
+      }
+
+      [data-theme="dark"] .day-chip:has(input:checked) {
+        background: #1a2e26;
+        border-color: #2f6b52;
+      }
+
+      .day-chip input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--green-700);
+        flex-shrink: 0;
+      }
+
+      .time-input {
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--field);
+        color: var(--ink);
+        padding: 10px 12px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        color-scheme: light;
+      }
+
+      [data-theme="dark"] .time-input {
+        color-scheme: dark;
+      }
+
+      .time-input:focus {
+        outline: 2px solid color-mix(in srgb, var(--green-700) 55%, transparent);
+        outline-offset: 1px;
+        border-color: var(--green-700);
+      }
+
+      .time-input::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.85;
+        padding: 4px;
+      }
+
+      .hint-inline {
+        font-size: 0.8rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+      }
+
+      .toggle-row strong {
+        display: block;
+        font-size: 0.95rem;
+      }
+
+      .toggle-row span {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.82rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .switch {
+        position: relative;
+        width: 46px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        background: #94a3b8;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .slider::before {
+        content: "";
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        left: 3px;
+        top: 3px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.15s ease;
+      }
+
+      .switch input:checked + .slider {
+        background: var(--green-700);
+      }
+
+      .switch input:checked + .slider::before {
+        transform: translateX(20px);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .last-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .last-row strong {
+        display: block;
+        font-family: var(--font-brand);
+        font-size: 1.05rem;
+      }
+
+      .last-row span {
+        font-size: 0.8rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .restore-box {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+      }
+
+      .restore-box h3 {
+        margin: 0;
+        font-family: var(--font-brand);
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--green-900);
+      }
+
+      [data-theme="dark"] .restore-box h3 {
+        color: var(--cream-100);
+      }
+
+      .restore-box p {
+        margin: 6px 0 0;
+        font-size: 0.86rem;
+        color: var(--muted);
+        font-weight: 600;
+        line-height: 1.45;
+      }
+
+      .compare {
+        display: grid;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .compare-card {
+        border: 1px dashed var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        background: var(--surface-muted);
+      }
+
+      .compare-card h3 {
+        margin: 0 0 6px;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .compare-card p {
+        margin: 0;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">
+      <span class="chip" data-i18n="chip">Mock UX · Backup unificado</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <button type="button" class="btn btn-soft" id="locale-toggle">
+          Idioma: ES
+        </button>
+        <button type="button" class="btn btn-soft" id="theme-toggle">
+          Tema: claro
+        </button>
+      </div>
+    </div>
+
+    <main class="shell">
+      <h1
+        class="font-brand"
+        style="margin: 0; font-size: 2rem"
+        data-i18n="pageTitle"
+      >
+        Backup unificado
+      </h1>
+      <p
+        class="body-copy"
+        style="margin-top: 8px; max-width: 58ch"
+        data-i18n="pageIntro"
+      >
+        Generar, guardar, cargar y programar el respaldo viven en una sola
+        sección. Elige varios días con checkboxes.
+      </p>
+
+      <section class="panel" id="backup-panel">
+        <div class="panel-head">
+          <h2 data-i18n="panelTitle">Backup de la base de datos</h2>
+          <span class="pill" data-i18n="panelMeta"
+            >Documentos / Mis documentos</span
+          >
+        </div>
+        <div class="panel-body">
+          <p class="body-copy" data-i18n="panelBody">
+            El respaldo se guarda en la carpeta de documentos del sistema…
+            Habitare\backups
+          </p>
+          <p class="path-box" id="backup-path-box">
+            <span data-i18n="folderLabel">Carpeta</span>:
+            <span id="backup-path-value"
+              >C:\Users\&lt;usuario-de-esta-PC&gt;\Documents\Habitare\backups</span
+            >
+          </p>
+
+          <div class="schedule-grid">
+            <div>
+              <span class="field-label" data-i18n="daysLabel"
+                >Días automáticos</span
+              >
+              <div
+                class="day-grid"
+                id="day-grid"
+                role="group"
+                data-i18n-aria="daysLabel"
+              >
+                <label class="day-chip"
+                  ><input type="checkbox" value="1" checked />
+                  <span data-day="1">Lunes</span></label
+                >
+                <label class="day-chip"
+                  ><input type="checkbox" value="2" />
+                  <span data-day="2">Martes</span></label
+                >
+                <label class="day-chip"
+                  ><input type="checkbox" value="3" checked />
+                  <span data-day="3">Miércoles</span></label
+                >
+                <label class="day-chip"
+                  ><input type="checkbox" value="4" />
+                  <span data-day="4">Jueves</span></label
+                >
+                <label class="day-chip"
+                  ><input type="checkbox" value="5" checked />
+                  <span data-day="5">Viernes</span></label
+                >
+                <label class="day-chip"
+                  ><input type="checkbox" value="6" />
+                  <span data-day="6">Sábado</span></label
+                >
+                <label class="day-chip"
+                  ><input type="checkbox" value="0" />
+                  <span data-day="0">Domingo</span></label
+                >
+              </div>
+              <p class="hint-inline" style="margin-top: 8px" id="days-summary">
+                Se ejecutará: Lunes, Miércoles, Viernes · 08:00
+              </p>
+            </div>
+            <div>
+              <span class="field-label" data-i18n="timeLabel">Hora</span>
+              <input
+                class="time-input"
+                id="backup-time"
+                type="time"
+                value="08:00"
+                step="60"
+                data-i18n-aria="timeLabel"
+              />
+              <p
+                class="hint-inline"
+                style="margin-top: 6px"
+                data-i18n="timeHint"
+              >
+                Clic en el campo o el reloj para elegir la hora.
+              </p>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong data-i18n="autoTitle">Backup automático</strong>
+              <span data-i18n="autoHint"
+                >Activa el respaldo en los días marcados.</span
+              >
+            </div>
+            <label class="switch" data-i18n-aria="autoTitle">
+              <input type="checkbox" checked id="auto-toggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="last-row">
+            <div>
+              <strong data-i18n="lastTitle">Último backup</strong>
+              <span data-i18n="lastNever"
+                >Aún no se ha generado un backup en este equipo</span
+              >
+            </div>
+            <button type="button" class="btn btn-soft" data-i18n="openFolder">
+              Abrir carpeta
+            </button>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn btn-primary" data-i18n="backupNow">
+              Generar backup ahora
+            </button>
+            <button type="button" class="btn btn-soft" data-i18n="savePc">
+              Guardar en PC…
+            </button>
+            <button type="button" class="btn btn-soft" data-i18n="loadBackup">
+              Cargar backup…
+            </button>
+            <span class="hint-inline" data-i18n="includes"
+              >Incluye inquilinos, unidades, recibos, mantenimientos y
+              usuarios</span
+            >
+          </div>
+
+          <div class="restore-box">
+            <h3 data-i18n="restoreTitle">Restaurar backup completo</h3>
+            <p data-i18n="restoreBody">
+              Carga un JSON de Generar backup ahora. Restaura toda la base más
+              logo, branding y tema. Reemplaza los datos actuales.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div class="compare">
+        <div class="compare-card">
+          <h3 data-i18n="beforeLabel">Antes</h3>
+          <p data-i18n="beforeBody">
+            Dos paneles separados: “Restaurar…” arriba y “Backup…” más abajo ·
+            un solo día en select.
+          </p>
+        </div>
+        <div class="compare-card">
+          <h3 data-i18n="nowLabel">Ahora</h3>
+          <p data-i18n="nowBody">
+            Una sección: programar (checkboxes) · Generar · Guardar · Cargar /
+            restaurar.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const copy = {
+        es: {
+          chip: "Mock UX · Backup unificado",
+          localeBtn: "Idioma: ES",
+          themeLight: "Tema: claro",
+          themeDark: "Tema: oscuro",
+          pageTitle: "Backup unificado",
+          pageIntro:
+            "Generar, guardar, cargar y programar el respaldo viven en una sola sección. Elige varios días con checkboxes.",
+          panelTitle: "Backup de la base de datos",
+          panelMeta: "Documentos / Mis documentos",
+          panelBody:
+            "El respaldo se guarda en la carpeta de documentos del sistema… Habitare\\backups",
+          folderLabel: "Carpeta",
+          folderPath:
+            "C:\\Users\\<usuario-de-esta-PC>\\Documents\\Habitare\\backups",
+          daysLabel: "Días automáticos",
+          timeLabel: "Hora",
+          timeHint: "Clic en el campo o el reloj para elegir la hora.",
+          autoTitle: "Backup automático",
+          autoHint: "Activa el respaldo en los días marcados.",
+          lastTitle: "Último backup",
+          lastNever: "Aún no se ha generado un backup en este equipo",
+          openFolder: "Abrir carpeta",
+          backupNow: "Generar backup ahora",
+          savePc: "Guardar en PC…",
+          loadBackup: "Cargar backup…",
+          includes:
+            "Incluye inquilinos, unidades, recibos, mantenimientos y usuarios",
+          restoreTitle: "Restaurar backup completo",
+          restoreBody:
+            "Carga un JSON de Generar backup ahora. Restaura toda la base más logo, branding y tema. Reemplaza los datos actuales.",
+          beforeLabel: "Antes",
+          beforeBody:
+            "Dos paneles separados: “Restaurar…” arriba y “Backup…” más abajo · un solo día en select.",
+          nowLabel: "Ahora",
+          nowBody:
+            "Una sección: programar (checkboxes) · Generar · Guardar · Cargar / restaurar.",
+          summary: "Se ejecutará: {days} · {time}",
+          summaryNone: "Selecciona al menos un día para el backup automático.",
+          days: {
+            0: "Domingo",
+            1: "Lunes",
+            2: "Martes",
+            3: "Miércoles",
+            4: "Jueves",
+            5: "Viernes",
+            6: "Sábado",
+          },
+        },
+        en: {
+          chip: "Mock UX · Unified backup",
+          localeBtn: "Language: EN",
+          themeLight: "Theme: light",
+          themeDark: "Theme: dark",
+          pageTitle: "Unified backup",
+          pageIntro:
+            "Create, save, load, and schedule backups live in one section. Pick several weekdays with checkboxes.",
+          panelTitle: "Database backup",
+          panelMeta: "Documents / Mis documentos",
+          panelBody:
+            "The backup is saved in the system documents folder… Habitare\\backups",
+          folderLabel: "Folder",
+          folderPath: "C:\\Users\\<this-PC-user>\\Documents\\Habitare\\backups",
+          daysLabel: "Automatic days",
+          timeLabel: "Time",
+          timeHint: "Click the field or the clock icon to choose the time.",
+          autoTitle: "Automatic backup",
+          autoHint: "Runs the backup on the days you mark.",
+          lastTitle: "Last backup",
+          lastNever: "No backup has been created on this device yet",
+          openFolder: "Open folder",
+          backupNow: "Create backup now",
+          savePc: "Save to PC…",
+          loadBackup: "Load backup…",
+          includes: "Includes tenants, units, receipts, maintenance and users",
+          restoreTitle: "Restore full backup",
+          restoreBody:
+            "Load a JSON from Create backup now. Restores the whole database plus logo, branding and theme. Replaces current data.",
+          beforeLabel: "Before",
+          beforeBody:
+            "Two separate panels: “Restore…” at the top and “Backup…” further down · one day in a select.",
+          nowLabel: "Now",
+          nowBody:
+            "One section: schedule (checkboxes) · Create · Save · Load / restore.",
+          summary: "Will run: {days} · {time}",
+          summaryNone: "Select at least one day for automatic backup.",
+          days: {
+            0: "Sunday",
+            1: "Monday",
+            2: "Tuesday",
+            3: "Wednesday",
+            4: "Thursday",
+            5: "Friday",
+            6: "Saturday",
+          },
+        },
+      };
+
+      const themeBtn = document.getElementById("theme-toggle");
+      const localeBtn = document.getElementById("locale-toggle");
+      const dayGrid = document.getElementById("day-grid");
+      const summary = document.getElementById("days-summary");
+      const timeInput = document.getElementById("backup-time");
+
+      let locale = "es";
+
+      function t() {
+        return copy[locale];
+      }
+
+      function applyLocale() {
+        const dict = t();
+        document.documentElement.lang = locale;
+        document.documentElement.setAttribute("data-locale", locale);
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (key && dict[key] != null) el.textContent = dict[key];
+        });
+        document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+          const key = el.getAttribute("data-i18n-aria");
+          if (key && dict[key] != null)
+            el.setAttribute("aria-label", dict[key]);
+        });
+        document.querySelectorAll("[data-day]").forEach((el) => {
+          const day = el.getAttribute("data-day");
+          if (day != null && dict.days[day] != null) {
+            el.textContent = dict.days[day];
+          }
+        });
+        const pathValue = document.getElementById("backup-path-value");
+        if (pathValue) pathValue.textContent = dict.folderPath;
+        localeBtn.textContent = dict.localeBtn;
+        const dark =
+          document.documentElement.getAttribute("data-theme") === "dark";
+        themeBtn.textContent = dark ? dict.themeDark : dict.themeLight;
+        refreshSummary();
+      }
+
+      function refreshSummary() {
+        const dict = t();
+        const selected = [...dayGrid.querySelectorAll("input:checked")].map(
+          (el) => dict.days[el.value],
+        );
+        const time = timeInput.value || "08:00";
+        summary.textContent = selected.length
+          ? dict.summary
+              .replace("{days}", selected.join(", "))
+              .replace("{time}", time)
+          : dict.summaryNone;
+      }
+
+      themeBtn.addEventListener("click", () => {
+        const root = document.documentElement;
+        const dark = root.getAttribute("data-theme") === "dark";
+        root.setAttribute("data-theme", dark ? "light" : "dark");
+        const dict = t();
+        themeBtn.textContent = dark ? dict.themeLight : dict.themeDark;
+      });
+
+      localeBtn.addEventListener("click", () => {
+        locale = locale === "es" ? "en" : "es";
+        applyLocale();
+      });
+
+      dayGrid.addEventListener("change", refreshSummary);
+      timeInput.addEventListener("change", refreshSummary);
+      timeInput.addEventListener("input", refreshSummary);
+      timeInput.addEventListener("click", () => {
+        if (typeof timeInput.showPicker === "function") {
+          timeInput.showPicker();
+        }
+      });
+
+      applyLocale();
+    </script>
+  </body>
+</html>

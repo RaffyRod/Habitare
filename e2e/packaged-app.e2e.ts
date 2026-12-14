@@ -54,6 +54,10 @@ test.describe("Habitare packaged app", () => {
 
     await page.getByRole("button", { name: /Cuenta/i }).click();
     await page.getByRole("menuitem", { name: "Configuración" }).click();
+    await expect(page.getByTestId("config-backup-panel")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Backup de la base de datos" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Restaurar backup completo" }),
     ).toBeVisible();

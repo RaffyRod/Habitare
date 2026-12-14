@@ -4,8 +4,8 @@ export const LAST_BACKUP_KEY = "habitare-last-backup";
 
 export type BackupSettings = {
   enabled: boolean;
-  /** JS `Date#getDay()` — 0 Sunday … 6 Saturday */
-  dayOfWeek: number;
+  /** JS `Date#getDay()` values — 0 Sunday … 6 Saturday */
+  daysOfWeek: number[];
   /** Local time `HH:mm` */
   time: string;
 };
@@ -22,30 +22,51 @@ export const WEEKDAY_OPTIONS: { value: number; label: string }[] = [
 
 export const DEFAULT_BACKUP_SETTINGS: BackupSettings = {
   enabled: true,
-  dayOfWeek: 5,
+  daysOfWeek: [5],
   time: "08:00",
 };
 
 /**
+ * Normalize weekday list to unique 0–6 values (order follows WEEKDAY_OPTIONS).
+ */
+export function normalizeDaysOfWeek(days: unknown): number[] {
+  const raw = Array.isArray(days)
+    ? days
+    : typeof days === "number"
+      ? [days]
+      : [];
+  const set = new Set<number>();
+  for (const d of raw) {
+    if (typeof d === "number" && d >= 0 && d <= 6) set.add(d);
+  }
+  if (set.size === 0) return [...DEFAULT_BACKUP_SETTINGS.daysOfWeek];
+  return WEEKDAY_OPTIONS.map((o) => o.value).filter((v) => set.has(v));
+}
+
+/**
  * Load persisted automatic backup schedule.
+ * Migrates legacy `dayOfWeek: number` to `daysOfWeek: number[]`.
  */
 export function loadBackupSettings(): BackupSettings {
   const raw = localStorage.getItem(BACKUP_SETTINGS_KEY);
-  if (!raw) return { ...DEFAULT_BACKUP_SETTINGS };
-  const parsed = JSON.parse(raw) as Partial<BackupSettings>;
-  const dayOfWeek =
-    typeof parsed.dayOfWeek === "number" &&
-    parsed.dayOfWeek >= 0 &&
-    parsed.dayOfWeek <= 6
-      ? parsed.dayOfWeek
-      : DEFAULT_BACKUP_SETTINGS.dayOfWeek;
+  if (!raw)
+    return {
+      ...DEFAULT_BACKUP_SETTINGS,
+      daysOfWeek: [...DEFAULT_BACKUP_SETTINGS.daysOfWeek],
+    };
+  const parsed = JSON.parse(raw) as Partial<BackupSettings> & {
+    dayOfWeek?: number;
+  };
+  const daysSource =
+    parsed.daysOfWeek ??
+    (typeof parsed.dayOfWeek === "number" ? [parsed.dayOfWeek] : undefined);
   const time =
     typeof parsed.time === "string" && /^\d{2}:\d{2}$/.test(parsed.time)
       ? parsed.time
       : DEFAULT_BACKUP_SETTINGS.time;
   return {
     enabled: parsed.enabled !== false,
-    dayOfWeek,
+    daysOfWeek: normalizeDaysOfWeek(daysSource),
     time,
   };
 }
@@ -54,11 +75,18 @@ export function loadBackupSettings(): BackupSettings {
  * Persist automatic backup schedule.
  */
 export function saveBackupSettings(settings: BackupSettings): void {
-  localStorage.setItem(BACKUP_SETTINGS_KEY, JSON.stringify(settings));
+  localStorage.setItem(
+    BACKUP_SETTINGS_KEY,
+    JSON.stringify({
+      enabled: settings.enabled,
+      daysOfWeek: normalizeDaysOfWeek(settings.daysOfWeek),
+      time: settings.time,
+    }),
+  );
 }
 
 /**
- * Whether the weekly local backup should run at `now`.
+ * Whether the local backup should run at `now` for one of the selected weekdays.
  */
 export function shouldRunAutoBackup(
   now: Date,
@@ -66,7 +94,8 @@ export function shouldRunAutoBackup(
   lastAutoRunIso: string | null,
 ): boolean {
   if (!settings.enabled) return false;
-  if (now.getDay() !== settings.dayOfWeek) return false;
+  const days = normalizeDaysOfWeek(settings.daysOfWeek);
+  if (!days.includes(now.getDay())) return false;
 
   const [hourRaw, minuteRaw] = settings.time.split(":");
   const hour = Number(hourRaw);

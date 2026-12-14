@@ -137,6 +137,18 @@ export function ConfiguracionPage() {
     loadBackupSettings(),
   );
   const canEditBilling = user?.role === "admin" || user?.role === "super_admin";
+  const canManageBackup =
+    user?.role === "admin" || user?.role === "super_admin";
+  const selectedBackupDays = WEEKDAY_OPTIONS.filter((d) =>
+    backupSettings.daysOfWeek.includes(d.value),
+  ).map((d) => t(`config.weekday.${d.value}` as MessageKey));
+  const backupDaysSummary =
+    selectedBackupDays.length > 0
+      ? t("config.backupDaysSummary", {
+          days: selectedBackupDays.join(", "),
+          time: backupSettings.time,
+        })
+      : t("config.backupDaysNone");
   const billingPreviewPeriod = getDefaultBillingPeriod(new Date(), billingMode);
   const billingPreviewLabel = new Date(
     billingPreviewPeriod.year,
@@ -458,64 +470,233 @@ export function ConfiguracionPage() {
         }
       />
 
-      <Panel className="mb-4">
-        <PanelHead
-          title={t("config.restoreTitle")}
-          meta={<StatusPill tone="warn">habitare-backup-v1</StatusPill>}
-        />
-        <PanelBody className="grid gap-3">
-          <p className="text-sm text-[var(--muted)]">
-            {t("config.restoreBody")}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={restoreInputRef}
-              type="file"
-              accept=".json,application/json"
-              className="hidden"
-              data-testid="config-restore-input"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                // Defer past the file-input change turn so window.confirm does not
-                // deadlock Playwright's dialog handler (classic E2E flake).
-                if (file)
-                  window.setTimeout(() => void onRestoreBackup(file), 0);
-              }}
-            />
-            <BtnPrimary
-              type="button"
-              disabled={restoreBusy || !token}
-              onClick={() => restoreInputRef.current?.click()}
-            >
-              {restoreBusy ? t("config.restoreBusy") : t("config.restoreLoad")}
-            </BtnPrimary>
-          </div>
-          {restoreResult ? (
-            <div
-              className="rounded-xl border border-[var(--line)] px-4 py-3 text-sm"
-              data-testid="config-restore-result"
-            >
-              <p>
-                {t("config.restorePanelResult", {
-                  tenants: String(restoreResult.counts.tenants ?? 0),
-                  receipts: String(restoreResult.counts.receipts ?? 0),
-                  users: String(restoreResult.counts.users ?? 0),
-                })}
+      {canManageBackup ? (
+        <Panel className="mb-4" data-testid="config-backup-panel">
+          <PanelHead
+            title={t("config.backupTitle")}
+            meta={<StatusPill tone="info">{t("config.backupMeta")}</StatusPill>}
+          />
+          <PanelBody className="grid gap-4">
+            <p className="text-sm text-[var(--muted)]">
+              {t("config.backupBody")}
+            </p>
+            {backupsDir ? (
+              <p className="rounded-xl border border-[var(--line)] px-4 py-3 text-xs break-all">
+                {t("config.backupFolder", { path: backupsDir })}
               </p>
-              {restoreResult.exportedAt ? (
-                <p className="mt-1 text-[var(--muted)]">
-                  {t("config.restoreExportedAt", {
-                    date: new Date(restoreResult.exportedAt).toLocaleString(
-                      locale === "en" ? "en-US" : "es-DO",
-                    ),
-                  })}
+            ) : null}
+
+            <div className="grid gap-4 sm:grid-cols-[1.4fr_0.8fr]">
+              <div>
+                <Field label={t("config.backupDay")}>
+                  <div
+                    className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                    role="group"
+                    aria-label={t("config.backupDay")}
+                    data-testid="config-backup-days"
+                  >
+                    {WEEKDAY_OPTIONS.map((d) => {
+                      const checked = backupSettings.daysOfWeek.includes(
+                        d.value,
+                      );
+                      return (
+                        <label
+                          key={d.value}
+                          className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+                            checked
+                              ? "border-[var(--green-700)] bg-[color-mix(in_srgb,var(--green-100)_80%,transparent)] dark:bg-[#1a2e26]"
+                              : "border-[var(--line)] bg-black/[0.02] dark:bg-white/[0.03]"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-[var(--green-700)]"
+                            checked={checked}
+                            onChange={() => {
+                              const next = checked
+                                ? backupSettings.daysOfWeek.filter(
+                                    (v) => v !== d.value,
+                                  )
+                                : [...backupSettings.daysOfWeek, d.value];
+                              persistBackupSettings({
+                                ...backupSettings,
+                                daysOfWeek: next,
+                              });
+                            }}
+                          />
+                          {t(`config.weekday.${d.value}` as MessageKey)}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </Field>
+                <p className="mt-2 text-xs text-[var(--muted)]">
+                  {t("config.backupDaysHint")}
                 </p>
+                <p
+                  className="mt-1 text-xs font-semibold text-[var(--ink)]"
+                  data-testid="config-backup-days-summary"
+                >
+                  {backupDaysSummary}
+                </p>
+              </div>
+              <Field label={t("config.backupTime")}>
+                <input
+                  type="time"
+                  className={inputClassName()}
+                  value={backupSettings.time}
+                  step={60}
+                  onChange={(e) =>
+                    persistBackupSettings({
+                      ...backupSettings,
+                      time: e.target.value || "08:00",
+                    })
+                  }
+                />
+              </Field>
+            </div>
+
+            <ToggleRow
+              title={t("config.backupAuto")}
+              hint={t("config.backupAutoHint")}
+              on={backupSettings.enabled}
+              onToggle={() =>
+                persistBackupSettings({
+                  ...backupSettings,
+                  enabled: !backupSettings.enabled,
+                })
+              }
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <strong className="field-label block font-brand text-[1.05rem] font-semibold">
+                  {t("config.backupLast")}
+                </strong>
+                <span className="text-xs text-[var(--muted)]">
+                  {lastBackup
+                    ? t("config.backupLastMeta", {
+                        when: new Date(lastBackup.at).toLocaleString(
+                          locale === "en" ? "en-US" : "es-DO",
+                        ),
+                        tenants: lastBackup.tenants,
+                        receipts: lastBackup.receipts,
+                      })
+                    : t("config.backupNever")}
+                </span>
+                {lastBackup?.filePath ? (
+                  <span className="mt-1 block text-xs break-all text-[var(--muted)]">
+                    {lastBackup.filePath}
+                  </span>
+                ) : null}
+              </div>
+              <BtnGhost
+                type="button"
+                className="text-xs"
+                disabled={!backupsDir && !lastBackup?.backupsDir}
+                onClick={() => {
+                  const target = lastBackup?.backupsDir ?? backupsDir;
+                  if (!target || !window.habitare?.openPath) {
+                    toast.info(t("config.desktopFolderShort"));
+                    return;
+                  }
+                  void window.habitare.openPath(target);
+                }}
+              >
+                {t("config.openFolder")}
+              </BtnGhost>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={restoreInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                data-testid="config-restore-input"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  // Defer past the file-input change turn so window.confirm does not
+                  // deadlock Playwright's dialog handler (classic E2E flake).
+                  if (file)
+                    window.setTimeout(() => void onRestoreBackup(file), 0);
+                }}
+              />
+              <BtnPrimary
+                type="button"
+                disabled={backupBusy || !token}
+                onClick={() => {
+                  void createLocalBackup(false).catch((err: Error) => {
+                    toast.error(err.message);
+                    setBackupBusy(false);
+                  });
+                }}
+              >
+                {backupBusy
+                  ? t("config.backupGenerating")
+                  : t("config.backupNow")}
+              </BtnPrimary>
+              <BtnGhost
+                type="button"
+                disabled={backupBusy || !token}
+                onClick={() => {
+                  void createLocalBackup(true).catch((err: Error) => {
+                    toast.error(err.message);
+                    setBackupBusy(false);
+                  });
+                }}
+              >
+                {t("config.backupSavePc")}
+              </BtnGhost>
+              <BtnGhost
+                type="button"
+                disabled={restoreBusy || !token}
+                onClick={() => restoreInputRef.current?.click()}
+              >
+                {restoreBusy
+                  ? t("config.restoreBusy")
+                  : t("config.restoreLoad")}
+              </BtnGhost>
+              <span className="text-xs text-[var(--muted)]">
+                {t("config.backupIncludes")}
+              </span>
+            </div>
+
+            <div className="rounded-xl border border-[var(--line)] bg-black/[0.02] px-4 py-3 dark:bg-white/[0.03]">
+              <h3 className="field-label m-0 font-brand text-[1.05rem] font-semibold">
+                {t("config.restoreTitle")}
+              </h3>
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                {t("config.restoreBody")}
+              </p>
+              {restoreResult ? (
+                <div
+                  className="mt-3 rounded-xl border border-[var(--line)] px-4 py-3 text-sm"
+                  data-testid="config-restore-result"
+                >
+                  <p>
+                    {t("config.restorePanelResult", {
+                      tenants: String(restoreResult.counts.tenants ?? 0),
+                      receipts: String(restoreResult.counts.receipts ?? 0),
+                      users: String(restoreResult.counts.users ?? 0),
+                    })}
+                  </p>
+                  {restoreResult.exportedAt ? (
+                    <p className="mt-1 text-[var(--muted)]">
+                      {t("config.restoreExportedAt", {
+                        date: new Date(restoreResult.exportedAt).toLocaleString(
+                          locale === "en" ? "en-US" : "es-DO",
+                        ),
+                      })}
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
             </div>
-          ) : null}
-        </PanelBody>
-      </Panel>
+          </PanelBody>
+        </Panel>
+      ) : null}
 
       <Panel className="mb-4">
         <PanelHead
@@ -1240,136 +1421,6 @@ export function ConfiguracionPage() {
           </PanelBody>
         </Panel>
       ) : null}
-
-      <Panel className="mt-4">
-        <PanelHead
-          title={t("config.backupTitle")}
-          meta={<StatusPill tone="info">{t("config.backupMeta")}</StatusPill>}
-        />
-        <PanelBody className="grid gap-4">
-          <p className="text-sm text-[var(--muted)]">
-            {t("config.backupBody")}
-          </p>
-          {backupsDir ? (
-            <p className="rounded-xl border border-[var(--line)] px-4 py-3 text-xs break-all">
-              {t("config.backupFolder", { path: backupsDir })}
-            </p>
-          ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("config.backupDay")}>
-              <select
-                className={inputClassName()}
-                value={backupSettings.dayOfWeek}
-                onChange={(e) =>
-                  persistBackupSettings({
-                    ...backupSettings,
-                    dayOfWeek: Number(e.target.value),
-                  })
-                }
-              >
-                {WEEKDAY_OPTIONS.map((d) => (
-                  <option key={d.value} value={d.value}>
-                    {t(`config.weekday.${d.value}` as MessageKey)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={t("config.backupTime")}>
-              <input
-                type="time"
-                className={inputClassName()}
-                value={backupSettings.time}
-                onChange={(e) =>
-                  persistBackupSettings({
-                    ...backupSettings,
-                    time: e.target.value || "08:00",
-                  })
-                }
-              />
-            </Field>
-          </div>
-          <ToggleRow
-            title={t("config.backupAuto")}
-            hint={t("config.backupAutoHint")}
-            on={backupSettings.enabled}
-            onToggle={() =>
-              persistBackupSettings({
-                ...backupSettings,
-                enabled: !backupSettings.enabled,
-              })
-            }
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <strong className="field-label block font-brand text-[1.05rem] font-semibold">
-                {t("config.backupLast")}
-              </strong>
-              <span className="text-xs text-[var(--muted)]">
-                {lastBackup
-                  ? t("config.backupLastMeta", {
-                      when: new Date(lastBackup.at).toLocaleString(
-                        locale === "en" ? "en-US" : "es-DO",
-                      ),
-                      tenants: lastBackup.tenants,
-                      receipts: lastBackup.receipts,
-                    })
-                  : t("config.backupNever")}
-              </span>
-              {lastBackup?.filePath ? (
-                <span className="mt-1 block text-xs break-all text-[var(--muted)]">
-                  {lastBackup.filePath}
-                </span>
-              ) : null}
-            </div>
-            <BtnGhost
-              type="button"
-              className="text-xs"
-              disabled={!backupsDir && !lastBackup?.backupsDir}
-              onClick={() => {
-                const target = lastBackup?.backupsDir ?? backupsDir;
-                if (!target || !window.habitare?.openPath) {
-                  toast.info(t("config.desktopFolderShort"));
-                  return;
-                }
-                void window.habitare.openPath(target);
-              }}
-            >
-              {t("config.openFolder")}
-            </BtnGhost>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <BtnPrimary
-              type="button"
-              disabled={backupBusy || !token}
-              onClick={() => {
-                void createLocalBackup(false).catch((err: Error) => {
-                  toast.error(err.message);
-                  setBackupBusy(false);
-                });
-              }}
-            >
-              {backupBusy
-                ? t("config.backupGenerating")
-                : t("config.backupNow")}
-            </BtnPrimary>
-            <BtnGhost
-              type="button"
-              disabled={backupBusy || !token}
-              onClick={() => {
-                void createLocalBackup(true).catch((err: Error) => {
-                  toast.error(err.message);
-                  setBackupBusy(false);
-                });
-              }}
-            >
-              {t("config.backupSavePc")}
-            </BtnGhost>
-            <span className="text-xs text-[var(--muted)]">
-              {t("config.backupIncludes")}
-            </span>
-          </div>
-        </PanelBody>
-      </Panel>
 
       {user?.role === "admin" || user?.role === "super_admin" ? (
         <Panel className="mt-4">

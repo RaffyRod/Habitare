@@ -24,11 +24,15 @@ test.describe("Importar y backup", () => {
     await deactivateE2eTenants(request);
   });
 
-  test("positivo: muestra restaurar backup e importar inquilinos", async ({
+  test("positivo: muestra backup unificado e importar inquilinos", async ({
     page,
   }) => {
     await allure.story("Secciones de configuración");
     await allure.severity("critical");
+    const backupPanel = page.getByTestId("config-backup-panel");
+    await expect(
+      page.getByRole("heading", { name: "Backup de la base de datos" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Restaurar backup completo" }),
     ).toBeVisible();
@@ -36,14 +40,47 @@ test.describe("Importar y backup", () => {
       page.getByRole("heading", { name: "Importar inquilinos" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Cargar backup/i }),
+      backupPanel.getByRole("button", { name: /Generar backup ahora/i }),
     ).toBeVisible();
+    await expect(
+      backupPanel.getByRole("button", { name: /Guardar en PC/i }),
+    ).toBeVisible();
+    await expect(
+      backupPanel.getByRole("button", { name: /Cargar backup/i }),
+    ).toBeVisible();
+    await expect(page.getByTestId("config-backup-days")).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Lunes" })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Viernes" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Cargar archivo/i }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /Generar backup ahora/i }),
-    ).toBeVisible();
+  });
+
+  test("positivo: permite marcar varios días de backup automático", async ({
+    page,
+  }) => {
+    await allure.story("Backup multi-día");
+    await allure.severity("critical");
+    const lunes = page.getByRole("checkbox", { name: "Lunes" });
+    const miercoles = page.getByRole("checkbox", { name: "Miércoles" });
+    const viernes = page.getByRole("checkbox", { name: "Viernes" });
+
+    await lunes.check();
+    await miercoles.check();
+    await viernes.check();
+
+    await expect(lunes).toBeChecked();
+    await expect(miercoles).toBeChecked();
+    await expect(viernes).toBeChecked();
+    await expect(page.getByTestId("config-backup-days-summary")).toContainText(
+      /Lunes.*Miércoles.*Viernes/i,
+    );
+
+    const stored = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("habitare-backup-settings") ?? "{}"),
+    );
+    expect(stored.daysOfWeek).toEqual(expect.arrayContaining([1, 3, 5]));
+    expect(stored.dayOfWeek).toBeUndefined();
   });
 
   test("positivo: importa inquilinos desde JSON", async ({ page }) => {
@@ -102,6 +139,28 @@ test.describe("Importar y backup", () => {
       exportResponse.ok(),
       `export backup failed: ${exportResponse.status()}`,
     ).toBeTruthy();
+    const exportBody = (await exportResponse.json()) as {
+      format: string;
+      tables: Record<string, unknown[]>;
+      counts: Record<string, number>;
+    };
+    expect(exportBody.format).toBe("habitare-backup-v1");
+    for (const table of [
+      "tenants",
+      "units",
+      "receipts",
+      "users",
+      "maintenanceReports",
+      "notifications",
+      "auditLogs",
+      "tenantDocuments",
+    ] as const) {
+      expect(
+        Array.isArray(exportBody.tables[table]),
+        `missing table ${table}`,
+      ).toBeTruthy();
+    }
+    expect(exportBody.counts.tenants).toBeGreaterThan(0);
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/habitare-backup-.*\.json/i);
     const savedPath = path.join(
