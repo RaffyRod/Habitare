@@ -46,7 +46,7 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 | 👷 **Empleados**      | **Manejo de empleados**: nómina, horario, vacaciones (admin · menú cuenta)       |
 | 🕘 **Acciones**       | Historial de quién creó, editó o borró datos (solo admin)                        |
 | 👤 **Usuarios**       | Alta de usuarios, pantallas del menú y permisos (admin / super admin)            |
-| ⚙️ **Configuración**  | Logo, branding, backup/restore, mail, tema, **idioma** (ES/EN) y mes de cobro    |
+| ⚙️ **Configuración**  | Logo, branding, backup multi-día, mail, tema, **idioma** (ES/EN) y mes de cobro  |
 | 🪄 **Setup inicial**  | Primera configuración si no hay instalación previa                               |
 
 ---
@@ -187,8 +187,8 @@ En el encabezado del Dashboard puedes cambiar el **mes / año** del resumen:
 
 ## 💾 Backup y restore
 
-- Puedes **exportar** un backup completo desde Configuración.
-- Puedes **restaurar** ese backup (incluye preferencias del cliente cuando aplica).
+- **Automático multi-día**: en Configuración marcas los días de la semana + hora; con la app abierta guarda JSON en `Documentos\Habitare\backups`.
+- Puedes **exportar** / **generar ahora** / **guardar en PC** y **cargar** un backup completo desde el mismo panel.
 - Tras restaurar, la sesión se **renueva** (token nuevo) y se **sanitizan** FKs rotas para no romper el arranque.
 - Al **desinstalar**, el instalador guarda un snapshot automático en:
 
@@ -205,7 +205,13 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 
 ### 2.1.0
 
-- (en progreso)
+- 💾 **Backup multi-día**: elige uno o varios días + hora; panel unificado crear/guardar/cargar en Configuración.
+- 💰 **Falta por cobrar** alineado con Cobros (SSOT `rentStartsOn` + reparación de datos en migración).
+- ✉️ Validación de **correo** con TLD (`.com`, `.net`, `.do`…) en Gmail del admin e Inquilinos.
+- 📊 Contabilidad / Tablero: montos `RD$ …` en **una sola línea** (responsive).
+- 📱 Nav mobile: solo iconos (sin labels truncados `Ta…` / `Inq…`).
+- 🧾 Tablero cobros: **Monto** a la izquierda; header **Acciones** en hoy / próximos / del mes.
+- 🎨 Config: inputs más compactos, placeholders muted, campos de clave/hora más cortos.
 
 ### 2.0.5
 
