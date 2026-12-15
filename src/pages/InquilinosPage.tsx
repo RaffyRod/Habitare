@@ -812,9 +812,7 @@ export function InquilinosPage() {
                 </td>
                 <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
                   {tenant.contractExpiresOn
-                    ? new Date(tenant.contractExpiresOn).toLocaleDateString(
-                        "es-DO",
-                      )
+                    ? formatCompactListDate(tenant.contractExpiresOn)
                     : "—"}
                 </td>
                 <td className="px-3 py-3 text-center">

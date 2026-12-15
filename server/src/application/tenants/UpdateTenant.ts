@@ -121,7 +121,11 @@ export class UpdateTenant {
       input.contractExpiresOn !== undefined
         ? input.contractExpiresOn
         : existing.contractExpiresOn;
-    if (nextStart && nextEnds && nextStart > nextEnds) {
+    // Only enforce start≤expiry when the caller is changing a date field.
+    // Otherwise corrupted legacy rows would block unrelated edits (phone, name).
+    const datesTouched =
+      input.rentStartsOn !== undefined || input.contractExpiresOn !== undefined;
+    if (datesTouched && nextStart && nextEnds && nextStart > nextEnds) {
       throw new ValidationError(
         "La fecha de inicio de alquiler no puede ser posterior al vencimiento del contrato",
       );

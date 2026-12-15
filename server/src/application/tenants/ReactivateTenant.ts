@@ -1,4 +1,5 @@
 import {
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
@@ -61,6 +62,24 @@ export class ReactivateTenant {
     }
     if (tenant.isActive) {
       throw new ValidationError("El inquilino ya está activo");
+    }
+
+    const occupant = (await this.tenants.list()).find(
+      (t) =>
+        t.isActive &&
+        t.id !== tenant.id &&
+        t.section === tenant.section &&
+        t.apartment === tenant.apartment,
+    );
+    if (occupant) {
+      throw new ConflictError(
+        `Ya hay un inquilino activo en ${tenant.section}-${tenant.apartment} (${occupant.fullName})`,
+        {
+          existingTenantId: occupant.id,
+          section: tenant.section,
+          apartment: tenant.apartment,
+        },
+      );
     }
 
     const updated = await this.tenants.reactivate(input.tenantId);

@@ -71,8 +71,8 @@ function periodOnOrAfterStart(
       return true;
     }
   }
-  const cy = tenant.createdAt.getUTCFullYear();
-  const cm = tenant.createdAt.getUTCMonth() + 1;
+  const cy = tenant.createdAt.getFullYear();
+  const cm = tenant.createdAt.getMonth() + 1;
   if (year < cy) return false;
   if (year === cy && month < cm) return false;
   return true;

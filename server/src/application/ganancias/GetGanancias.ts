@@ -160,9 +160,10 @@ function rentStartYearMonth(
   if (fromStart) return fromStart;
   const created = tenant.createdAt;
   if (!created) return null;
+  // Local calendar — same as CreateReceipt / rentRecurrence.
   return {
-    year: created.getUTCFullYear(),
-    month: created.getUTCMonth() + 1,
+    year: created.getFullYear(),
+    month: created.getMonth() + 1,
   };
 }
 

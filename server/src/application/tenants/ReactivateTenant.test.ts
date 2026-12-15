@@ -5,6 +5,7 @@ import type {
   CreateAuditLogInput,
 } from "../../domain/audit.js";
 import {
+  ConflictError,
   ForbiddenError,
   UnauthorizedError,
   ValidationError,
@@ -44,43 +45,50 @@ const inactiveTenant: Tenant = {
 };
 
 class MemoryTenants implements TenantRepository {
-  constructor(private row: Tenant) {}
+  private rows: Tenant[];
+  constructor(seed: Tenant | Tenant[]) {
+    this.rows = Array.isArray(seed) ? [...seed] : [seed];
+  }
   async list() {
-    return [this.row];
+    return [...this.rows];
   }
   async findById(id: string) {
-    return id === this.row.id ? this.row : null;
+    return this.rows.find((t) => t.id === id) ?? null;
   }
   async findBySectionApartment(section: string, apartment: string) {
-    return this.row.section === section && this.row.apartment === apartment
-      ? this.row
-      : null;
+    return (
+      this.rows.find(
+        (t) => t.section === section && t.apartment === apartment,
+      ) ?? null
+    );
   }
   async create(_input: CreateTenantInput) {
-    return this.row;
+    return this.rows[0]!;
   }
   async update() {
-    return this.row;
+    return this.rows[0] ?? null;
   }
   async deactivate(id: string, input: DeactivateTenantInput) {
-    if (id !== this.row.id) return null;
-    this.row = {
-      ...this.row,
+    const idx = this.rows.findIndex((t) => t.id === id);
+    if (idx < 0) return null;
+    this.rows[idx] = {
+      ...this.rows[idx]!,
       isActive: false,
       inactiveFrom: input.inactiveFrom,
       updatedAt: new Date(),
     };
-    return this.row;
+    return this.rows[idx]!;
   }
   async reactivate(id: string) {
-    if (id !== this.row.id) return null;
-    this.row = {
-      ...this.row,
+    const idx = this.rows.findIndex((t) => t.id === id);
+    if (idx < 0) return null;
+    this.rows[idx] = {
+      ...this.rows[idx]!,
       isActive: true,
       inactiveFrom: null,
       updatedAt: new Date(),
     };
-    return this.row;
+    return this.rows[idx]!;
   }
 }
 
@@ -237,5 +245,32 @@ describe("ReactivateTenant", () => {
         actorUsername: "admin",
       }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("rejects reactivate when another active tenant occupies the unit", async () => {
+    const inactive = { ...inactiveTenant };
+    const activeOccupant: Tenant = {
+      ...inactiveTenant,
+      id: "t2",
+      fullName: "Otro Activo",
+      isActive: true,
+      inactiveFrom: null,
+    };
+    const useCase = new ReactivateTenant(
+      new MemoryTenants([inactive, activeOccupant]),
+      new MemoryUsers([admin]),
+      hasher,
+      new MemoryAudit(),
+    );
+
+    await expect(
+      useCase.execute({
+        tenantId: "t1",
+        adminPassword: "admin123",
+        actorRole: "admin",
+        actorUserId: "admin-1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 });

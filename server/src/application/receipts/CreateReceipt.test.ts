@@ -129,6 +129,22 @@ describe("CreateReceipt", () => {
     ).rejects.toMatchObject({ code: "TENANT_INACTIVE_FROM" });
   });
 
+  it("rejects parcial without recorded abono amount", async () => {
+    const useCase = new CreateReceipt(tenants, makeRepos());
+    await expect(
+      useCase.execute({
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-12-06",
+        periodYear: 2026,
+        periodMonth: 12,
+        amount: 11000,
+        status: "parcial",
+        details: null,
+      }),
+    ).rejects.toMatchObject({ code: "PARTIAL_AMOUNT_REQUIRED" });
+  });
+
   it("rejects period before rentStartsOn", async () => {
     const lateStart: Tenant = {
       ...tenant,

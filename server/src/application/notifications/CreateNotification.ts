@@ -69,6 +69,18 @@ export class CreateNotification {
     if (periodMonth < 1 || periodMonth > 12) {
       throw new ValidationError("Mes inválido");
     }
+    const now = new Date();
+    const minYear = now.getFullYear() - 5;
+    const maxYear = now.getFullYear();
+    if (
+      !Number.isInteger(periodYear) ||
+      periodYear < minYear ||
+      periodYear > maxYear
+    ) {
+      throw new ValidationError(
+        `Año de período fuera de rango (${minYear}–${maxYear})`,
+      );
+    }
 
     // personalizada: multiple letters per tenant/period are allowed.
     if (input.kind !== "personalizada") {

@@ -261,7 +261,12 @@ export const createNotificationBodySchema = z.object({
   tenantId: z.string().uuid(),
   kind: z.enum(["aumento", "desalojo", "mora", "personalizada"]),
   issueDate: z.string().date(),
-  periodYear: z.number().int().min(2000).max(2100).optional(),
+  periodYear: z
+    .number()
+    .int()
+    .min(2000)
+    .max(new Date().getFullYear())
+    .optional(),
   periodMonth: z.number().int().min(1).max(12).optional(),
   currentRentAmount: z.number().nonnegative().nullable().optional(),
   newRentAmount: z.number().nonnegative().nullable().optional(),

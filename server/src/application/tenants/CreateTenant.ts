@@ -1,4 +1,4 @@
-import { ValidationError } from "../../domain/errors.js";
+import { ConflictError, ValidationError } from "../../domain/errors.js";
 import type {
   CreateTenantInput,
   Tenant,
@@ -60,6 +60,23 @@ export class CreateTenant {
       }
     }
 
+    const section = input.section.trim().toUpperCase();
+    const apartment = input.apartment.trim().toUpperCase();
+    // list() — findBySectionApartment is ambiguous when legacy dups exist.
+    const occupant = (await this.tenants.list()).find(
+      (t) => t.isActive && t.section === section && t.apartment === apartment,
+    );
+    if (occupant) {
+      throw new ConflictError(
+        `Ya hay un inquilino activo en ${section}-${apartment} (${occupant.fullName})`,
+        {
+          existingTenantId: occupant.id,
+          section,
+          apartment,
+        },
+      );
+    }
+
     const rentStartsOn = input.rentStartsOn?.trim() || todayLocalIsoDate();
     const contractExpiresOn = input.contractExpiresOn?.trim() || null;
     if (contractExpiresOn && rentStartsOn > contractExpiresOn) {
@@ -75,8 +92,8 @@ export class CreateTenant {
       rentStartsOn,
       contractExpiresOn,
       fullName: input.fullName.trim(),
-      apartment: input.apartment.trim().toUpperCase(),
-      section: input.section.trim().toUpperCase(),
+      apartment,
+      section,
       phone: input.phone?.trim() || null,
       email: input.email?.trim().toLowerCase() || null,
     });

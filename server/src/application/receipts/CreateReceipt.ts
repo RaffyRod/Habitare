@@ -55,9 +55,10 @@ function parseStartYearMonth(
       }
     }
   }
+  // Local calendar (SSOT with rentRecurrence / landlord timezone), not UTC.
   return {
-    year: createdAt.getUTCFullYear(),
-    month: createdAt.getUTCMonth() + 1,
+    year: createdAt.getFullYear(),
+    month: createdAt.getMonth() + 1,
   };
 }
 
@@ -141,6 +142,27 @@ export class CreateReceipt {
     }
     if (input.amount < 0) {
       throw new DomainError("INVALID_AMOUNT", "Monto inválido", 400);
+    }
+
+    if (input.status === "parcial") {
+      const details = input.details ?? null;
+      const cobro =
+        details && typeof details.cobro === "object" && details.cobro
+          ? (details.cobro as Record<string, unknown>)
+          : null;
+      const partial =
+        typeof cobro?.partialAmount === "number"
+          ? cobro.partialAmount
+          : typeof details?.partialAmount === "number"
+            ? details.partialAmount
+            : null;
+      if (partial == null || !(partial > 0)) {
+        throw new DomainError(
+          "PARTIAL_AMOUNT_REQUIRED",
+          "Para estatus parcial debe indicar el monto parcial cobrado",
+          400,
+        );
+      }
     }
 
     assertPeriodAllowed(tenant, input.periodYear, input.periodMonth, {

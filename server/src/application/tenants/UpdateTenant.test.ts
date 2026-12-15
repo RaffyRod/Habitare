@@ -124,6 +124,19 @@ describe("UpdateTenant", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
+  it("allows phone edit when legacy start is after expiry (dates not touched)", async () => {
+    const useCase = new UpdateTenant(
+      new MemoryTenants({
+        ...base,
+        rentStartsOn: "2028-01-01",
+        contractExpiresOn: "2027-06-01",
+      }),
+    );
+    const tenant = await useCase.execute({ id: "t1", phone: "8091112222" });
+    expect(tenant.phone).toBe("8091112222");
+    expect(tenant.rentStartsOn).toBe("2028-01-01");
+  });
+
   it("warns when moving rentStartsOn after existing alquiler receipts", async () => {
     const receipts = makeReceipts([
       {

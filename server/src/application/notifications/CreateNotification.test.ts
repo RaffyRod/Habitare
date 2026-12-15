@@ -176,6 +176,23 @@ describe("CreateNotification", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
+  it("rejects period years far in the future", async () => {
+    const { useCase } = setup();
+    await expect(
+      useCase.execute({
+        number: "NTF-20261215-FFFF",
+        tenantId: tenant.id,
+        kind: "mora",
+        issueDate: "2026-12-15",
+        periodYear: 2099,
+        periodMonth: 12,
+        effectiveDate: "2026-12-15",
+        currentRentAmount: 10_000,
+        percent: 5,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
   it("rejects missing tenant", async () => {
     const { useCase } = setup();
     await expect(
