@@ -79,10 +79,20 @@ describe("UpdateTenant", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it("rejects rentStartsOn changes (use adjust-rent)", async () => {
+  it("allows correcting rentStartsOn (occupancy start)", async () => {
+    const useCase = new UpdateTenant(new MemoryTenants({ ...base }));
+    const tenant = await useCase.execute({
+      id: "t1",
+      rentStartsOn: "2026-06-01",
+    });
+    expect(tenant.rentStartsOn).toBe("2026-06-01");
+    expect(tenant.rentAmount).toBe(10_000);
+  });
+
+  it("rejects rentStartsOn after contract end", async () => {
     const useCase = new UpdateTenant(new MemoryTenants({ ...base }));
     await expect(
-      useCase.execute({ id: "t1", rentStartsOn: "2026-06-01" }),
+      useCase.execute({ id: "t1", rentStartsOn: "2028-01-01" }),
     ).rejects.toBeInstanceOf(ValidationError);
   });
 

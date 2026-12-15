@@ -11,6 +11,15 @@ import { syncUnitOccupancyNotes } from "../units/syncUnitOccupancyNotes.js";
 const PAYMENT_DAY_MIN = 1;
 const PAYMENT_DAY_MAX = 30;
 
+/** Local calendar date (avoid UTC day shift from toISOString). */
+function todayLocalIsoDate(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export class CreateTenant {
   constructor(
     private readonly tenants: TenantRepository,
@@ -51,8 +60,7 @@ export class CreateTenant {
       }
     }
 
-    const rentStartsOn =
-      input.rentStartsOn?.trim() || new Date().toISOString().slice(0, 10);
+    const rentStartsOn = input.rentStartsOn?.trim() || todayLocalIsoDate();
     const contractExpiresOn = input.contractExpiresOn?.trim() || null;
     if (contractExpiresOn && rentStartsOn > contractExpiresOn) {
       throw new ValidationError(

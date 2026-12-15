@@ -76,6 +76,15 @@ type TenantForm = {
   contractExpiresOn: string;
 };
 
+/** Local YYYY-MM-DD — toISOString() can jump a day in UTC-4. */
+function todayLocalIsoDate(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 const emptyForm = (): TenantForm => ({
   section: "A",
   apartment: "",
@@ -86,7 +95,7 @@ const emptyForm = (): TenantForm => ({
   paymentDay: "5",
   rentRecurrence: "monthly",
   billingMonth: String(new Date().getMonth() + 1),
-  rentStartsOn: new Date().toISOString().slice(0, 10),
+  rentStartsOn: todayLocalIsoDate(),
   contractExpiresOn: "",
 });
 
@@ -103,9 +112,7 @@ function fromTenant(t: TenantDto): TenantForm {
     billingMonth: String(t.billingMonth ?? new Date().getMonth() + 1),
     rentStartsOn:
       t.rentStartsOn ??
-      (t.createdAt
-        ? t.createdAt.slice(0, 10)
-        : new Date().toISOString().slice(0, 10)),
+      (t.createdAt ? t.createdAt.slice(0, 10) : todayLocalIsoDate()),
     contractExpiresOn: t.contractExpiresOn ?? "",
   };
 }
@@ -1461,29 +1468,21 @@ export function InquilinosPage() {
               <Field
                 label={t("pages.tenants.fieldRentStartsOn")}
                 htmlFor="t-rent-start"
-                hint={
-                  editingId
-                    ? t("pages.tenants.rentLockedHint")
-                    : t("pages.tenants.fieldRentStartsOnHint")
-                }
+                hint={t("pages.tenants.fieldRentStartsOnHint")}
               >
-                {editingId ? (
-                  <LockedValue>{form.rentStartsOn || "—"}</LockedValue>
-                ) : (
-                  <input
-                    id="t-rent-start"
-                    type="date"
-                    className={inputClassName()}
-                    value={form.rentStartsOn}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        rentStartsOn: e.target.value,
-                      }))
-                    }
-                    required
-                  />
-                )}
+                <input
+                  id="t-rent-start"
+                  type="date"
+                  className={inputClassName()}
+                  value={form.rentStartsOn}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      rentStartsOn: e.target.value,
+                    }))
+                  }
+                  required
+                />
               </Field>
               <Field label={t("pages.tenants.fieldExpiration")} htmlFor="t-exp">
                 <input

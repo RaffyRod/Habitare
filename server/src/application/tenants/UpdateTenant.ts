@@ -39,11 +39,6 @@ export class UpdateTenant {
         "Para cambiar el monto use el ajuste de alquiler con fecha de efectividad",
       );
     }
-    if (input.rentStartsOn !== undefined) {
-      throw new ValidationError(
-        "Para cambiar el inicio de tarifa use el ajuste de alquiler",
-      );
-    }
     if (
       input.rentRecurrence !== undefined &&
       input.rentRecurrence !== "monthly" &&
@@ -76,14 +71,17 @@ export class UpdateTenant {
       }
     }
 
-    const nextStart = existing.rentStartsOn;
+    const nextStart =
+      input.rentStartsOn !== undefined
+        ? input.rentStartsOn?.trim() || null
+        : existing.rentStartsOn;
     const nextEnds =
       input.contractExpiresOn !== undefined
         ? input.contractExpiresOn
         : existing.contractExpiresOn;
     if (nextStart && nextEnds && nextStart > nextEnds) {
       throw new ValidationError(
-        "La fecha de efectividad no puede ser posterior al vencimiento del contrato",
+        "La fecha de inicio de alquiler no puede ser posterior al vencimiento del contrato",
       );
     }
 
@@ -112,6 +110,7 @@ export class UpdateTenant {
       ...(input.billingMonth !== undefined
         ? { billingMonth: input.billingMonth }
         : {}),
+      ...(input.rentStartsOn !== undefined ? { rentStartsOn: nextStart } : {}),
       ...(input.contractExpiresOn !== undefined
         ? { contractExpiresOn: input.contractExpiresOn }
         : {}),

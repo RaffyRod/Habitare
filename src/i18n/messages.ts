@@ -1039,7 +1039,7 @@ const es = {
   "pages.tenants.fieldExpiration": "Vencimiento",
   "pages.tenants.fieldRentStartsOn": "Inicio de alquiler",
   "pages.tenants.fieldRentStartsOnHint":
-    "Desde este mes cuenta el alquiler esperado (dashboard, mora, ganancias).",
+    "Desde este mes cuenta el alquiler esperado (dashboard, mora, Contabilidad). Se puede corregir al editar.",
   "pages.tenants.fieldRentAmount": "Monto alquiler",
   "pages.tenants.rentLockedHint":
     "Para cambiar el monto usa Acciones → Ajustar alquiler (con fecha de efectividad).",
@@ -2590,7 +2590,7 @@ const en: Record<MessageKey, string> = {
   "pages.tenants.fieldExpiration": "Expiration",
   "pages.tenants.fieldRentStartsOn": "Rent start date",
   "pages.tenants.fieldRentStartsOnHint":
-    "Expected rent (dashboard, late fees, earnings) counts from this month.",
+    "Expected rent (dashboard, late fees, Accounting) counts from this month. You can correct it when editing.",
   "pages.tenants.fieldRentAmount": "Rent amount",
   "pages.tenants.rentLockedHint":
     "To change the amount use Actions → Adjust rent (with effective date).",
