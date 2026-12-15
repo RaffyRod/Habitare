@@ -799,7 +799,7 @@ describe("GetGanancias", () => {
     expect(toCents(june.rentPending)).toBe(toCents(15_000));
   });
 
-  it("null rentStartsOn keeps November pending even if rates start in December", async () => {
+  it("null rentStartsOn floors at createdAt (SSOT with CreateReceipt)", async () => {
     const tenant = {
       ...tenantA,
       rentAmount: 9_000,
@@ -841,21 +841,38 @@ describe("GetGanancias", () => {
       rentRates,
     ).execute("admin", [], { year: 2026, month: 11 });
 
-    expect(toCents(report.rentPending)).toBe(toCents(9_000));
-    const row = report.apartments.find((r) => r.key === "A|1A");
-    expect(toCents(row?.faltante ?? 0)).toBe(toCents(9_000));
+    // Alta in December → November is not owed (cannot create receipt either).
+    expect(toCents(report.rentPending)).toBe(0);
+    expect(report.apartments.find((r) => r.key === "A|1A")).toBeUndefined();
   });
 
   it("sums Falta por cobrar across several unpaid active apartments", async () => {
+    const occupancy = {
+      rentStartsOn: "2026-01-01",
+      createdAt: new Date("2026-01-01T12:00:00.000Z"),
+    };
     const unpaid: Tenant[] = [
-      { ...tenantA, id: "u1", apartment: "4A", rentAmount: 9_000 },
-      { ...tenantA, id: "u2", apartment: "5A", rentAmount: 11_000 },
+      {
+        ...tenantA,
+        id: "u1",
+        apartment: "4A",
+        rentAmount: 9_000,
+        ...occupancy,
+      },
+      {
+        ...tenantA,
+        id: "u2",
+        apartment: "5A",
+        rentAmount: 11_000,
+        ...occupancy,
+      },
       {
         ...tenantA,
         id: "u3",
         section: "B",
         apartment: "6B",
         rentAmount: 9_000,
+        ...occupancy,
       },
     ];
     const report = await new GetGanancias(

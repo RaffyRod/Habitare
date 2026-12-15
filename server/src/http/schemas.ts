@@ -55,7 +55,29 @@ const tenantBodyObjectSchema = z.object({
   contractExpiresOn: z.string().date().nullable().optional(),
 });
 
-function refineTenantRecurrence(
+function refineTenantDates(
+  body: {
+    rentStartsOn?: string | null;
+    contractExpiresOn?: string | null;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  if (
+    body.rentStartsOn &&
+    body.contractExpiresOn &&
+    body.rentStartsOn > body.contractExpiresOn
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["rentStartsOn"],
+      message:
+        "La fecha de efectividad no puede ser posterior al vencimiento del contrato",
+    });
+  }
+}
+
+/** Create: annual requires billingMonth in the payload. */
+function refineCreateTenantRecurrence(
   body: {
     rentRecurrence?: "monthly" | "annual";
     billingMonth?: number | null;
@@ -71,27 +93,42 @@ function refineTenantRecurrence(
       message: "Mes de cobro requerido para recurrencia anual",
     });
   }
-  if (
-    body.rentStartsOn &&
-    body.contractExpiresOn &&
-    body.rentStartsOn > body.contractExpiresOn
-  ) {
+  refineTenantDates(body, ctx);
+}
+
+/**
+ * PATCH: only reject explicit billingMonth: null while switching/keeping annual.
+ * Omitting billingMonth is fine — UpdateTenant keeps the existing month.
+ */
+function refineUpdateTenantRecurrence(
+  body: {
+    rentRecurrence?: "monthly" | "annual";
+    billingMonth?: number | null;
+    rentStartsOn?: string | null;
+    contractExpiresOn?: string | null;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  if (body.rentRecurrence === "annual" && body.billingMonth === null) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      path: ["rentStartsOn"],
-      message:
-        "La fecha de efectividad no puede ser posterior al vencimiento del contrato",
+      path: ["billingMonth"],
+      message: "Mes de cobro requerido para recurrencia anual",
     });
   }
+  refineTenantDates(body, ctx);
 }
 
 export const createTenantBodySchema = tenantBodyObjectSchema.superRefine(
-  refineTenantRecurrence,
+  refineCreateTenantRecurrence,
 );
 
 export const updateTenantBodySchema = tenantBodyObjectSchema
   .partial()
-  .superRefine(refineTenantRecurrence);
+  .extend({
+    confirmRentStartAfterReceipts: z.boolean().optional(),
+  })
+  .superRefine(refineUpdateTenantRecurrence);
 
 export const createReceiptBodySchema = z
   .object({

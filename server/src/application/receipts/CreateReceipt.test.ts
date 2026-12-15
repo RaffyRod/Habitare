@@ -229,6 +229,77 @@ describe("CreateReceipt", () => {
     expect(receipt.periodMonth).toBe(5);
   });
 
+  it("allows deposito before rentStartsOn", async () => {
+    const lateStart: Tenant = {
+      ...tenant,
+      rentStartsOn: "2026-12-01",
+      createdAt: new Date("2026-12-01T12:00:00.000Z"),
+    };
+    const repo: TenantRepository = {
+      list: async () => [lateStart],
+      findById: async () => lateStart,
+      findBySectionApartment: async () => lateStart,
+      create: async () => lateStart,
+      update: async () => lateStart,
+      deactivate: async () => lateStart,
+      reactivate: async () => lateStart,
+    };
+    const useCase = new CreateReceipt(repo, makeRepos());
+    // November is before Dec occupancy start — alquiler would fail, deposito OK.
+    const receipt = await useCase.execute({
+      tenantId: "t1",
+      type: "deposito",
+      issueDate: "2026-11-20",
+      periodYear: 2026,
+      periodMonth: 11,
+      amount: 20000,
+      status: "pagado",
+      details: { kind: "deposito", amounts: [20000] },
+    });
+    expect(receipt.type).toBe("deposito");
+    await expect(
+      useCase.execute({
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-11-20",
+        periodYear: 2026,
+        periodMonth: 11,
+        amount: 10000,
+        status: "pagado",
+      }),
+    ).rejects.toMatchObject({ code: "PERIOD_BEFORE_TENANT_START" });
+  });
+
+  it("rejects annual alquiler outside billingMonth", async () => {
+    const annual: Tenant = {
+      ...tenant,
+      rentRecurrence: "annual",
+      billingMonth: 6,
+      rentStartsOn: "2026-01-01",
+    };
+    const repo: TenantRepository = {
+      list: async () => [annual],
+      findById: async () => annual,
+      findBySectionApartment: async () => annual,
+      create: async () => annual,
+      update: async () => annual,
+      deactivate: async () => annual,
+      reactivate: async () => annual,
+    };
+    const useCase = new CreateReceipt(repo, makeRepos());
+    await expect(
+      useCase.execute({
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-03-05",
+        periodYear: 2026,
+        periodMonth: 3,
+        amount: 10000,
+        status: "pagado",
+      }),
+    ).rejects.toMatchObject({ code: "ANNUAL_OFF_BILLING_MONTH" });
+  });
+
   it("deposito skips period conflict and stores details", async () => {
     const existing = {
       id: "r-dep",

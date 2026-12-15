@@ -105,10 +105,13 @@ export class ImportTenants {
             section: row.section,
             apartment: row.apartment,
             fullName: row.fullName,
-            phone: row.phone,
+            // Preserve existing phone/expiry when the import row leaves them empty.
+            ...(row.phone ? { phone: row.phone } : {}),
             ...(rentChanged ? { rentAmount: row.rentAmount } : {}),
             paymentDay: row.paymentDay,
-            contractExpiresOn: row.contractExpiresOn,
+            ...(row.contractExpiresOn
+              ? { contractExpiresOn: row.contractExpiresOn }
+              : {}),
           });
           updated += 1;
         } else {
@@ -119,6 +122,7 @@ export class ImportTenants {
             phone: row.phone,
             rentAmount: row.rentAmount,
             paymentDay: row.paymentDay,
+            rentStartsOn: todayIso(),
             contractExpiresOn: row.contractExpiresOn,
           });
           if (this.rentRates) {

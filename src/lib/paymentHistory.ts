@@ -14,8 +14,8 @@ export type ReceiptLike = {
 };
 
 /**
- * Amount to show for a receipt row: partial paid when status is parcial and
- * details carry partialAmount; otherwise the stored amount (incl. historic).
+ * Amount collected on a parcial receipt. Aligns with server collectedRentCents:
+ * unknown abono → 0 (do not treat full rent as paid).
  */
 export function readPartialPaidAmount(receipt: ReceiptLike): number {
   const details = receipt.details;
@@ -34,7 +34,7 @@ export function readPartialPaidAmount(receipt: ReceiptLike): number {
       return Math.min(details.partialAmount, Math.max(0, receipt.amount));
     }
   }
-  return receipt.amount;
+  return 0;
 }
 
 /**

@@ -148,16 +148,22 @@ function parseYearMonth(
 }
 
 /**
- * Occupancy / expected-rent start — SSOT with Dashboard Cobros (`isRentDueInMonth`).
- * Uses `rentStartsOn` only. Null → no start gate (legacy tenants stay countable).
- * Versioned rates affect the **amount** via `rentAmountOnDueDate`, never whether
- * the month is owed (rates/`createdAt` here zeroed «Falta por cobrar» after 2.0.4).
+ * Occupancy / expected-rent start — SSOT with CreateReceipt / Dashboard Cobros.
+ * Prefer `rentStartsOn`; when null, floor at `createdAt` (alta) so legacy
+ * tenants without an explicit start do not inflate «Falta por cobrar».
  */
 function rentStartYearMonth(
   tenant: Pick<Tenant, "rentStartsOn" | "createdAt">,
   _rates: Pick<TenantRentRate, "effectiveFrom">[] = [],
 ): { year: number; month: number } | null {
-  return parseYearMonth(tenant.rentStartsOn);
+  const fromStart = parseYearMonth(tenant.rentStartsOn);
+  if (fromStart) return fromStart;
+  const created = tenant.createdAt;
+  if (!created) return null;
+  return {
+    year: created.getUTCFullYear(),
+    month: created.getUTCMonth() + 1,
+  };
 }
 
 function periodOnOrAfterStart(

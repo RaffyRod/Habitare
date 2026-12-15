@@ -35,14 +35,24 @@ export function parseRentStartYearMonth(
 }
 
 /**
- * Effective rent start from rentStartsOn only.
- * Null / missing → no start restriction (legacy tenants stay countable).
+ * Effective rent start: prefer rentStartsOn; else floor at createdAt (alta).
+ * Matches CreateReceipt / GetGanancias so cobros and recibos share one gate.
  */
 export function resolveRentStartYearMonth(tenant: {
   rentStartsOn?: string | null;
   createdAt?: string | Date | null;
 }): YearMonth | null {
-  return parseRentStartYearMonth(tenant.rentStartsOn ?? null);
+  const fromStart = parseRentStartYearMonth(tenant.rentStartsOn ?? null);
+  if (fromStart) return fromStart;
+  const created = tenant.createdAt;
+  if (!created) return null;
+  if (typeof created === "string") {
+    return parseRentStartYearMonth(created.slice(0, 10));
+  }
+  return {
+    year: created.getFullYear(),
+    month: created.getMonth() + 1,
+  };
 }
 
 /**

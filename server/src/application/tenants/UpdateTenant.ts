@@ -1,4 +1,9 @@
-import { NotFoundError, ValidationError } from "../../domain/errors.js";
+import {
+  DomainError,
+  NotFoundError,
+  ValidationError,
+} from "../../domain/errors.js";
+import type { ReceiptRepository } from "../../domain/receipt.js";
 import type {
   CreateTenantInput,
   Tenant,
@@ -8,10 +13,47 @@ import type {
 const PAYMENT_DAY_MIN = 1;
 const PAYMENT_DAY_MAX = 30;
 
-export type UpdateTenantInput = Partial<CreateTenantInput> & { id: string };
+export type UpdateTenantInput = Partial<CreateTenantInput> & {
+  id: string;
+  /** Required when moving rentStartsOn after existing alquiler receipts. */
+  confirmRentStartAfterReceipts?: boolean;
+};
+
+function parseStartYearMonth(
+  iso: string | null | undefined,
+): { year: number; month: number } | null {
+  if (!iso) return null;
+  const m = /^(\d{4})-(\d{2})/.exec(iso.trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12
+  ) {
+    return null;
+  }
+  return { year, month };
+}
+
+function periodBeforeStart(
+  periodYear: number,
+  periodMonth: number,
+  start: { year: number; month: number },
+): boolean {
+  return (
+    periodYear < start.year ||
+    (periodYear === start.year && periodMonth < start.month)
+  );
+}
 
 export class UpdateTenant {
-  constructor(private readonly tenants: TenantRepository) {}
+  constructor(
+    private readonly tenants: TenantRepository,
+    private readonly receipts?: ReceiptRepository | null,
+  ) {}
 
   async execute(input: UpdateTenantInput): Promise<Tenant> {
     const existing = await this.tenants.findById(input.id);
@@ -83,6 +125,38 @@ export class UpdateTenant {
       throw new ValidationError(
         "La fecha de inicio de alquiler no puede ser posterior al vencimiento del contrato",
       );
+    }
+
+    if (
+      input.rentStartsOn !== undefined &&
+      this.receipts &&
+      nextStart !== existing.rentStartsOn
+    ) {
+      const startYm = parseStartYearMonth(nextStart);
+      if (startYm) {
+        const all = await this.receipts.list();
+        const prior = all.filter(
+          (r) =>
+            r.tenantId === input.id &&
+            r.type === "alquiler" &&
+            r.status !== "anulado" &&
+            periodBeforeStart(r.periodYear, r.periodMonth, startYm),
+        );
+        if (prior.length > 0 && !input.confirmRentStartAfterReceipts) {
+          const sample = prior
+            .slice(0, 3)
+            .map(
+              (r) =>
+                `${String(r.periodMonth).padStart(2, "0")}/${r.periodYear}`,
+            )
+            .join(", ");
+          throw new DomainError(
+            "RENT_START_AFTER_RECEIPTS",
+            `Hay ${prior.length} recibo(s) de alquiler antes del nuevo inicio (${sample}${prior.length > 3 ? "…" : ""}). Confirme para continuar.`,
+            409,
+          );
+        }
+      }
     }
 
     const updated = await this.tenants.update(input.id, {

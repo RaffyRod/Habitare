@@ -53,7 +53,6 @@ type TenantDto = {
   rentAmount: number;
   paymentDay: number;
   isActive: boolean;
-  contractStart: string | null;
   rentRecurrence?: "monthly" | "annual" | null;
   billingMonth?: number | null;
   rentStartsOn?: string | null;
@@ -273,8 +272,8 @@ export function MoraPage() {
       letterDateText: fmtLocaleDate(today, intlLocale),
       tenantName: tenant.fullName,
       unitAddress: `Apto ${tenant.section}${tenant.apartment}, ${landlord.address}`,
-      contractDateText: tenant.contractStart
-        ? fmtLocaleDate(tenant.contractStart, intlLocale)
+      contractDateText: tenant.rentStartsOn
+        ? fmtLocaleDate(tenant.rentStartsOn, intlLocale)
         : "—",
       percent: moraPercent,
       currentAmountText: moneyPlain(row.rentAmount),
@@ -328,7 +327,7 @@ export function MoraPage() {
           newRentAmount: total,
           percent: moraPercent,
           effectiveDate: today,
-          contractDate: tenant.contractStart,
+          contractDate: tenant.rentStartsOn ?? null,
           letterCity: landlord.city,
           filePath: result.savedPath ?? null,
         },

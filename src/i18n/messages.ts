@@ -1484,6 +1484,10 @@ const es = {
   "pages.receipt.rentStartsOnUpdate": "Actualizar inicio",
   "pages.receipt.rentStartsOnUpdating": "Actualizando…",
   "pages.receipt.rentStartsOnUpdated": "Inicio de alquiler actualizado",
+  "pages.receipt.rentStartsOnConfirmAfterReceipts":
+    "¿Confirmar el nuevo inicio? Los recibos anteriores al mes quedarán fuera del rango de cobro habitual.",
+  "pages.tenants.rentStartsOnConfirmAfterReceipts":
+    "¿Confirmar el nuevo inicio? Los recibos anteriores al mes quedarán fuera del rango de cobro habitual.",
   "pages.receipt.rentStartsOnEmptyPeriods":
     "No hay meses disponibles desde el inicio de alquiler. Corrige la fecha si el contrato empezó antes.",
   "pages.receipt.savePathHint":
@@ -3034,6 +3038,10 @@ const en: Record<MessageKey, string> = {
   "pages.receipt.rentStartsOnUpdate": "Update start date",
   "pages.receipt.rentStartsOnUpdating": "Updating…",
   "pages.receipt.rentStartsOnUpdated": "Rent start date updated",
+  "pages.receipt.rentStartsOnConfirmAfterReceipts":
+    "Confirm the new start? Receipts before that month will fall outside the usual collection range.",
+  "pages.tenants.rentStartsOnConfirmAfterReceipts":
+    "Confirm the new start? Receipts before that month will fall outside the usual collection range.",
   "pages.receipt.rentStartsOnEmptyPeriods":
     "No months available from the rent start date. Correct it if the lease began earlier.",
   "pages.receipt.savePathHint":

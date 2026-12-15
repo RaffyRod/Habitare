@@ -15,7 +15,6 @@ export type MoraTenantLike = {
   billingMonth?: number | null;
   rentStartsOn?: string | null;
   createdAt?: string | null;
-  contractStart?: string | null;
 };
 
 export type MoraReceiptLike = {

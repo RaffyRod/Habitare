@@ -468,6 +468,7 @@ export async function createServer(
     const tenant = await services.updateTenant.execute({
       id: tenantId,
       ...body,
+      confirmRentStartAfterReceipts: body.confirmRentStartAfterReceipts,
     });
     await services.recordAudit.execute({
       actorUserId: request.user.sub,
