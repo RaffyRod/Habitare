@@ -21,7 +21,7 @@ import {
 } from "../components/ReceiptConfirmPrintModal";
 import { StatusPill } from "../components/StatusPill";
 import { useAuth } from "../context/AuthContext";
-import { canManageConfig } from "../lib/auth";
+import { canEditExistingData, canManageConfig } from "../lib/auth";
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { printReceiptHtml } from "../lib/print";
@@ -90,9 +90,17 @@ function statusFromApi(status: "pagado" | "parcial" | "pendiente"): string {
   return "Pagado";
 }
 
+function tenantRentStartIso(tenant: TenantDto): string {
+  return (
+    tenant.rentStartsOn ??
+    (tenant.createdAt ? tenant.createdAt.slice(0, 10) : "")
+  );
+}
+
 export function ReciboPage() {
   const { token, user } = useAuth();
   const canOpenConfig = canManageConfig(user);
+  const canFixRentStart = canEditExistingData(user);
   const { t, locale } = useLocale();
   const toast = useToast();
   const navigate = useNavigate();
@@ -103,6 +111,8 @@ export function ReciboPage() {
   const [tenantId, setTenantId] = useState(
     () => searchParams.get("tenantId") ?? "",
   );
+  const [rentStartDraft, setRentStartDraft] = useState("");
+  const [rentStartSaving, setRentStartSaving] = useState(false);
   const [viewingExistingId, setViewingExistingId] = useState<string | null>(
     null,
   );
@@ -310,6 +320,15 @@ export function ReciboPage() {
   }, [token, receiptIdParam]);
 
   const selected = tenants.find((t) => t.id === tenantId) ?? null;
+  const selectedRentStart = selected ? tenantRentStartIso(selected) : "";
+  const rentStartDirty =
+    Boolean(selected) &&
+    Boolean(rentStartDraft) &&
+    rentStartDraft !== selectedRentStart;
+
+  useEffect(() => {
+    setRentStartDraft(selected ? tenantRentStartIso(selected) : "");
+  }, [selected?.id, selected?.rentStartsOn, selected?.createdAt]);
 
   const periods = useMemo(() => {
     if (!selected) return [];
@@ -443,6 +462,25 @@ export function ReciboPage() {
       setPeriodFrom(bounds.from);
       setPeriodTo(bounds.to);
     }
+  }
+
+  async function saveRentStart() {
+    if (!token || !selected || !rentStartDraft || !rentStartDirty) return;
+    setRentStartSaving(true);
+    const updated = await apiRequest<TenantDto>(`/api/tenants/${selected.id}`, {
+      method: "PATCH",
+      token,
+      body: { rentStartsOn: rentStartDraft },
+    });
+    setTenants((prev) =>
+      prev.map((row) =>
+        row.id === selected.id
+          ? { ...row, rentStartsOn: updated.rentStartsOn ?? rentStartDraft }
+          : row,
+      ),
+    );
+    toast.success(t("pages.receipt.rentStartsOnUpdated"));
+    setRentStartSaving(false);
   }
 
   function resetForm() {
@@ -1025,6 +1063,52 @@ export function ReciboPage() {
 
             {!isDeposit && (
               <FormSection title={t("pages.receipt.sectionPeriod")}>
+                {selected && !viewingExistingId && canFixRentStart ? (
+                  <div className="mb-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto]">
+                    <Field
+                      label={t("pages.tenants.fieldRentStartsOn")}
+                      htmlFor="recibo-rent-start"
+                      hint={t("pages.receipt.rentStartsOnHint")}
+                    >
+                      <input
+                        id="recibo-rent-start"
+                        type="date"
+                        className={inputClassName()}
+                        value={rentStartDraft}
+                        max={
+                          selected.contractExpiresOn ||
+                          new Date().toISOString().slice(0, 10)
+                        }
+                        onChange={(e) => setRentStartDraft(e.target.value)}
+                        data-testid="recibo-rent-start"
+                      />
+                    </Field>
+                    <BtnGhost
+                      type="button"
+                      disabled={!rentStartDirty || rentStartSaving}
+                      onClick={() => {
+                        void saveRentStart().catch((err: Error) => {
+                          toast.error(err.message);
+                          setRentStartSaving(false);
+                        });
+                      }}
+                      data-testid="recibo-rent-start-update"
+                    >
+                      {rentStartSaving
+                        ? t("pages.receipt.rentStartsOnUpdating")
+                        : t("pages.receipt.rentStartsOnUpdate")}
+                    </BtnGhost>
+                  </div>
+                ) : null}
+                {selected && !viewingExistingId && periods.length === 0 ? (
+                  <p
+                    className="mb-3 text-xs font-semibold text-[var(--loss)]"
+                    role="status"
+                    data-testid="recibo-rent-start-empty"
+                  >
+                    {t("pages.receipt.rentStartsOnEmptyPeriods")}
+                  </p>
+                ) : null}
                 <div className="grid grid-cols-1 items-start gap-x-4 gap-y-4 sm:grid-cols-2">
                   <Field label={t("common.year")} htmlFor="year">
                     <select
