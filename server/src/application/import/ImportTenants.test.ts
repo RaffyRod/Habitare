@@ -232,6 +232,66 @@ describe("ImportTenants", () => {
     expect((await tenants.findById(existing.id))?.rentAmount).toBe(12000);
   });
 
+  it("preserves phone and expiry when re-import leaves them empty", async () => {
+    const tenants = new MemoryTenants();
+    const existing = await tenants.create({
+      section: "A",
+      apartment: "101",
+      fullName: "Ana",
+      phone: "8091112222",
+      rentAmount: 10000,
+      paymentDay: 5,
+      rentStartsOn: "2026-01-01",
+      contractExpiresOn: "2027-01-01",
+    });
+    const csv = Buffer.from(
+      "seccion,apartamento,nombre,alquiler,dia de pago\nA,101,Ana Actualizada,10000,5\n",
+      "utf8",
+    ).toString("base64");
+    const useCase = new ImportTenants(
+      tenants,
+      new MemoryUnits(),
+      new MemoryAudit(),
+      new MemoryRates(),
+    );
+    const result = await useCase.execute({
+      filename: "t.csv",
+      contentBase64: csv,
+      actorRole: "admin",
+      actorUserId: "u1",
+      actorUsername: "admin",
+    });
+    expect(result.updated).toBe(1);
+    const row = await tenants.findById(existing.id);
+    expect(row?.fullName).toBe("Ana Actualizada");
+    expect(row?.phone).toBe("8091112222");
+    expect(row?.contractExpiresOn).toBe("2027-01-01");
+  });
+
+  it("sets rentStartsOn on create import", async () => {
+    const tenants = new MemoryTenants();
+    const csv = Buffer.from(
+      "seccion,apartamento,nombre,alquiler,dia de pago\nB,202,Luis,9000,5\n",
+      "utf8",
+    ).toString("base64");
+    const useCase = new ImportTenants(
+      tenants,
+      new MemoryUnits(),
+      new MemoryAudit(),
+      new MemoryRates(),
+    );
+    const result = await useCase.execute({
+      filename: "t.csv",
+      contentBase64: csv,
+      actorRole: "admin",
+      actorUserId: "u1",
+      actorUsername: "admin",
+    });
+    expect(result.created).toBe(1);
+    const row = tenants.rows[0];
+    expect(row?.rentStartsOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
   it("blocks non-admin rent changes on re-import", async () => {
     const tenants = new MemoryTenants();
     const rates = new MemoryRates();

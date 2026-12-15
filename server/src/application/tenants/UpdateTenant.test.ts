@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { NotFoundError, ValidationError } from "../../domain/errors.js";
+import {
+  DomainError,
+  NotFoundError,
+  ValidationError,
+} from "../../domain/errors.js";
+import type {
+  CreateReceiptInput,
+  Receipt,
+  ReceiptPeriod,
+  ReceiptRepository,
+  UpdateReceiptInput,
+} from "../../domain/receipt.js";
 import type {
   CreateTenantInput,
   DeactivateTenantInput,
@@ -61,6 +72,23 @@ class MemoryTenants implements TenantRepository {
   }
 }
 
+function makeReceipts(seed: Receipt[] = []): ReceiptRepository {
+  const rows = [...seed];
+  return {
+    countByTenantId: async (tenantId) =>
+      rows.filter((r) => r.tenantId === tenantId).length,
+    findById: async (id) => rows.find((r) => r.id === id) ?? null,
+    findByNumber: async (number) =>
+      rows.find((r) => r.number === number) ?? null,
+    findByTenantAndNumber: async () => null,
+    findByTenantPeriod: async () => null,
+    create: async (_input: CreateReceiptInput) => rows[0]!,
+    update: async (_id: string, _input: UpdateReceiptInput) => null,
+    list: async () => rows,
+    listPeriods: async (): Promise<ReceiptPeriod[]> => [],
+  };
+}
+
 describe("UpdateTenant", () => {
   it("updates payment day without touching rent", async () => {
     const useCase = new UpdateTenant(new MemoryTenants({ ...base }));
@@ -96,6 +124,96 @@ describe("UpdateTenant", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
+  it("warns when moving rentStartsOn after existing alquiler receipts", async () => {
+    const receipts = makeReceipts([
+      {
+        id: "r1",
+        number: "MR/A-1A/0012026",
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-11-05",
+        periodYear: 2026,
+        periodMonth: 11,
+        amount: 10000,
+        status: "pagado",
+        filePath: null,
+        isHistoric: false,
+        details: null,
+        createdByUserId: null,
+        createdAt: new Date(),
+      },
+    ]);
+    const useCase = new UpdateTenant(
+      new MemoryTenants({ ...base, rentStartsOn: "2026-11-01" }),
+      receipts,
+    );
+    await expect(
+      useCase.execute({ id: "t1", rentStartsOn: "2026-12-01" }),
+    ).rejects.toMatchObject({
+      code: "RENT_START_AFTER_RECEIPTS",
+      statusCode: 409,
+    });
+  });
+
+  it("allows moving rentStartsOn after receipts when confirmed", async () => {
+    const receipts = makeReceipts([
+      {
+        id: "r1",
+        number: "MR/A-1A/0012026",
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-11-05",
+        periodYear: 2026,
+        periodMonth: 11,
+        amount: 10000,
+        status: "pagado",
+        filePath: null,
+        isHistoric: false,
+        details: null,
+        createdByUserId: null,
+        createdAt: new Date(),
+      },
+    ]);
+    const useCase = new UpdateTenant(
+      new MemoryTenants({ ...base, rentStartsOn: "2026-11-01" }),
+      receipts,
+    );
+    const tenant = await useCase.execute({
+      id: "t1",
+      rentStartsOn: "2026-12-01",
+      confirmRentStartAfterReceipts: true,
+    });
+    expect(tenant.rentStartsOn).toBe("2026-12-01");
+  });
+
+  it("does not warn when only other fields change with null rentStartsOn", async () => {
+    const receipts = makeReceipts([
+      {
+        id: "r1",
+        number: "MR/A-1A/0012026",
+        tenantId: "t1",
+        type: "alquiler",
+        issueDate: "2026-11-05",
+        periodYear: 2026,
+        periodMonth: 11,
+        amount: 10000,
+        status: "pagado",
+        filePath: null,
+        isHistoric: false,
+        details: null,
+        createdByUserId: null,
+        createdAt: new Date(),
+      },
+    ]);
+    const useCase = new UpdateTenant(
+      new MemoryTenants({ ...base, rentStartsOn: null }),
+      receipts,
+    );
+    const tenant = await useCase.execute({ id: "t1", phone: "8090000000" });
+    expect(tenant.phone).toBe("8090000000");
+    expect(tenant.rentStartsOn).toBeNull();
+  });
+
   it("rejects empty name", async () => {
     const useCase = new UpdateTenant(new MemoryTenants({ ...base }));
     await expect(
@@ -108,5 +226,9 @@ describe("UpdateTenant", () => {
     await expect(
       useCase.execute({ id: "missing", paymentDay: 1 }),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("DomainError is available for status mapping", () => {
+    expect(new DomainError("X", "y", 409).statusCode).toBe(409);
   });
 });

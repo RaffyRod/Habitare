@@ -150,7 +150,7 @@ export async function buildApp(env: Env) {
     updateOwnProfile: new UpdateOwnProfile(userRepo, passwords, auditRepo),
     listTenants: new ListTenants(tenantRepo),
     createTenant: new CreateTenant(tenantRepo, unitRepo, tenantRentRateRepo),
-    updateTenant: new UpdateTenant(tenantRepo),
+    updateTenant: new UpdateTenant(tenantRepo, receiptRepo),
     adjustTenantRent: new AdjustTenantRent(
       tenantRepo,
       tenantRentRateRepo,

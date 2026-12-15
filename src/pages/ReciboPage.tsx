@@ -26,6 +26,10 @@ import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { printReceiptHtml } from "../lib/print";
 import { apiRequest, ApiError } from "../lib/api";
+import {
+  patchTenantRentStartsOn,
+  RentStartPatchCancelled,
+} from "../lib/tenantRentStart";
 import { loadStoredLogoDataUrl } from "../lib/brandingStorage";
 import { landlordIdLabel, loadLandlordProfile } from "../lib/landlordProfile";
 import { amountToDominicanPesosWords } from "../lib/amountWords";
@@ -467,20 +471,26 @@ export function ReciboPage() {
   async function saveRentStart() {
     if (!token || !selected || !rentStartDraft || !rentStartDirty) return;
     setRentStartSaving(true);
-    const updated = await apiRequest<TenantDto>(`/api/tenants/${selected.id}`, {
-      method: "PATCH",
-      token,
-      body: { rentStartsOn: rentStartDraft },
-    });
-    setTenants((prev) =>
-      prev.map((row) =>
-        row.id === selected.id
-          ? { ...row, rentStartsOn: updated.rentStartsOn ?? rentStartDraft }
-          : row,
-      ),
-    );
-    toast.success(t("pages.receipt.rentStartsOnUpdated"));
-    setRentStartSaving(false);
+    try {
+      const updated = await patchTenantRentStartsOn(
+        token,
+        selected.id,
+        rentStartDraft,
+        {
+          confirmPrompt: t("pages.receipt.rentStartsOnConfirmAfterReceipts"),
+        },
+      );
+      setTenants((prev) =>
+        prev.map((row) =>
+          row.id === selected.id
+            ? { ...row, rentStartsOn: updated.rentStartsOn ?? rentStartDraft }
+            : row,
+        ),
+      );
+      toast.success(t("pages.receipt.rentStartsOnUpdated"));
+    } finally {
+      setRentStartSaving(false);
+    }
   }
 
   function resetForm() {
@@ -1088,8 +1098,8 @@ export function ReciboPage() {
                       disabled={!rentStartDirty || rentStartSaving}
                       onClick={() => {
                         void saveRentStart().catch((err: Error) => {
+                          if (err instanceof RentStartPatchCancelled) return;
                           toast.error(err.message);
-                          setRentStartSaving(false);
                         });
                       }}
                       data-testid="recibo-rent-start-update"

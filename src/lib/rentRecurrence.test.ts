@@ -68,7 +68,21 @@ describe("rentRecurrence", () => {
     ).toBe(1);
   });
 
-  it("without rentStartsOn still counts the full in-scope months", () => {
+  it("without rentStartsOn floors at createdAt", () => {
+    const now = new Date(2026, 5, 15);
+    expect(
+      expectedRentPeriodCount({
+        rentRecurrence: "monthly",
+        createdAt: "2026-04-10T12:00:00.000Z",
+        year: 2026,
+        month: null,
+        isActive: true,
+        now,
+      }),
+    ).toBe(3); // Apr–Jun
+  });
+
+  it("without rentStartsOn or createdAt counts full in-scope months", () => {
     const now = new Date(2026, 5, 15);
     expect(
       expectedRentPeriodCount({

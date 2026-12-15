@@ -27,6 +27,10 @@ import type { MessageKey } from "../i18n/messages";
 import { apiRequest } from "../lib/api";
 import { isValidEmail } from "../lib/email";
 import {
+  patchTenantRentStartsOn,
+  RentStartPatchCancelled,
+} from "../lib/tenantRentStart";
+import {
   canManageUsers,
   canPrintReceipts,
   isPrivilegedAdmin,
@@ -110,9 +114,8 @@ function fromTenant(t: TenantDto): TenantForm {
     paymentDay: String(t.paymentDay),
     rentRecurrence: parseRentRecurrence(t.rentRecurrence),
     billingMonth: String(t.billingMonth ?? new Date().getMonth() + 1),
-    rentStartsOn:
-      t.rentStartsOn ??
-      (t.createdAt ? t.createdAt.slice(0, 10) : todayLocalIsoDate()),
+    // Keep empty when null so saving other fields does not invent a start date.
+    rentStartsOn: t.rentStartsOn ?? "",
     contractExpiresOn: t.contractExpiresOn ?? "",
   };
 }
@@ -274,6 +277,37 @@ export function InquilinosPage() {
       cancelled = true;
     };
   }, [token]);
+
+  /** Deep-link from Contratos → Gestionar (`?edit=<tenantId>`). */
+  useEffect(() => {
+    if (!tenantsReady) return;
+    const editId = searchParams.get("edit");
+    if (!editId) return;
+    const tenant = tenants.find((row) => row.id === editId);
+    if (tenant) {
+      if (!canEdit && !isAdmin) {
+        toast.error(t("pages.tenants.noEditPermission"));
+      } else {
+        setEditingId(tenant.id);
+        setForm(fromTenant(tenant));
+        setShowForm(true);
+        setError(null);
+      }
+    }
+    // Always clear ?edit= (including unknown ids) so the URL does not stick.
+    const next = new URLSearchParams(searchParams);
+    next.delete("edit");
+    setSearchParams(next, { replace: true });
+  }, [
+    tenantsReady,
+    tenants,
+    searchParams,
+    setSearchParams,
+    canEdit,
+    isAdmin,
+    toast,
+    t,
+  ]);
 
   /**
    * ≤30 from the card applies iff someone actually expires in that window;
@@ -517,14 +551,23 @@ export function InquilinosPage() {
       billingMonth:
         rentRecurrence === "annual" ? Number(form.billingMonth) || 1 : null,
       contractExpiresOn: form.contractExpiresOn || null,
-      rentStartsOn: form.rentStartsOn || null,
     };
     if (editingId) {
-      await apiRequest(`/api/tenants/${editingId}`, {
-        method: "PATCH",
-        token,
-        body: shared,
-      });
+      const existing = tenants.find((row) => row.id === editingId);
+      const nextStart = form.rentStartsOn || null;
+      const startChanged = nextStart !== (existing?.rentStartsOn ?? null);
+      if (startChanged) {
+        await patchTenantRentStartsOn(token, editingId, nextStart, {
+          confirmPrompt: t("pages.tenants.rentStartsOnConfirmAfterReceipts"),
+          extraBody: shared,
+        });
+      } else {
+        await apiRequest(`/api/tenants/${editingId}`, {
+          method: "PATCH",
+          token,
+          body: shared,
+        });
+      }
       toast.success(t("pages.tenants.toastUpdated", { name: form.fullName }));
     } else {
       await apiRequest("/api/tenants", {
@@ -532,6 +575,7 @@ export function InquilinosPage() {
         token,
         body: {
           ...shared,
+          rentStartsOn: form.rentStartsOn || todayLocalIsoDate(),
           rentAmount: Number(form.rentAmount),
         },
       });
@@ -1371,6 +1415,10 @@ export function InquilinosPage() {
           onSubmit={(e) => {
             e.preventDefault();
             void saveTenant().catch((err: Error) => {
+              if (err instanceof RentStartPatchCancelled) {
+                setBusy(false);
+                return;
+              }
               setError(err.message);
               toast.error(err.message);
               setBusy(false);

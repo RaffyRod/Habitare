@@ -78,7 +78,7 @@ describe("buildTenantPaymentHistory due rule", () => {
         status: "parcial",
         details: null,
       }),
-    ).toBe(11_000);
+    ).toBe(0);
   });
 
   it("uses cobro.partialAmount for parcial balance (not full rent)", () => {

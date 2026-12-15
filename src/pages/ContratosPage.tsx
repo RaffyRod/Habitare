@@ -15,24 +15,23 @@ import { useAuth } from "../context/AuthContext";
 import { useLocale } from "../context/LocaleContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
+import { daysUntilContractExpiry } from "../lib/tenantExpiry";
 import { paginateItems } from "../lib/tablePagination";
 import { useSortState } from "../lib/tableSort";
 import type { TenantDto } from "../types/tenant";
 
 type ContractFilter = "all" | "with" | "without" | "expired";
-type SortKey = "tenant" | "unit" | "rent" | "expiry" | "contract";
+type SortKey = "tenant" | "unit" | "rent" | "expiry" | "start" | "contract";
 
-function daysUntil(iso: string | null): number | null {
-  if (!iso) return null;
-  const exp = new Date(iso).getTime();
-  if (!Number.isFinite(exp)) return null;
-  return (exp - Date.now()) / (1000 * 60 * 60 * 24);
+/** Local calendar date — avoid UTC off-by-one on YYYY-MM-DD. */
+function formatLocalIsoDate(iso: string): string {
+  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("es-DO");
 }
 
 function contractStatus(t: TenantDto): "with" | "without" | "expired" {
   if (!t.contractExpiresOn) return "without";
-  const d = daysUntil(t.contractExpiresOn);
-  if (d != null && d < 0) return "expired";
+  const d = daysUntilContractExpiry(t.contractExpiresOn);
+  if (Number.isFinite(d) && d < 0) return "expired";
   return "with";
 }
 
@@ -50,7 +49,7 @@ export function ContratosPage() {
   const { sortKey, sortDir, toggleSort } = useSortState<SortKey>(
     "tenant",
     "asc",
-    ["rent", "expiry"],
+    ["rent", "expiry", "start"],
   );
   const [error, setError] = useState<string | null>(null);
 
@@ -112,12 +111,21 @@ export function ContratosPage() {
         }
         if (sortKey === "expiry") {
           const ae = a.contractExpiresOn
-            ? new Date(a.contractExpiresOn).getTime()
+            ? new Date(`${a.contractExpiresOn}T00:00:00`).getTime()
             : Number.POSITIVE_INFINITY;
           const be = b.contractExpiresOn
-            ? new Date(b.contractExpiresOn).getTime()
+            ? new Date(`${b.contractExpiresOn}T00:00:00`).getTime()
             : Number.POSITIVE_INFINITY;
           return (ae - be) * dir;
+        }
+        if (sortKey === "start") {
+          const as = a.rentStartsOn
+            ? new Date(`${a.rentStartsOn}T00:00:00`).getTime()
+            : Number.POSITIVE_INFINITY;
+          const bs = b.rentStartsOn
+            ? new Date(`${b.rentStartsOn}T00:00:00`).getTime()
+            : Number.POSITIVE_INFINITY;
+          return (as - bs) * dir;
         }
         if (sortKey === "contract") {
           return contractStatus(a).localeCompare(contractStatus(b), "es") * dir;
@@ -156,6 +164,13 @@ export function ContratosPage() {
         label: t("pages.contracts.colRent"),
         sortLabel: t("pages.contracts.sortLabel", {
           label: t("pages.contracts.colRent"),
+        }),
+      },
+      {
+        id: "start" as const,
+        label: t("pages.tenants.fieldRentStartsOn"),
+        sortLabel: t("pages.contracts.sortLabel", {
+          label: t("pages.tenants.fieldRentStartsOn"),
         }),
       },
       {
@@ -287,10 +302,13 @@ export function ContratosPage() {
                     RD$ {tenant.rentAmount.toLocaleString("es-DO")}
                   </td>
                   <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
+                    {tenant.rentStartsOn
+                      ? formatLocalIsoDate(tenant.rentStartsOn)
+                      : "—"}
+                  </td>
+                  <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
                     {tenant.contractExpiresOn
-                      ? new Date(tenant.contractExpiresOn).toLocaleDateString(
-                          "es-DO",
-                        )
+                      ? formatLocalIsoDate(tenant.contractExpiresOn)
                       : "—"}
                   </td>
                   <td className="px-3 py-3 text-center">
@@ -309,7 +327,10 @@ export function ContratosPage() {
                     )}
                   </td>
                   <td className="px-3 py-3 text-right">
-                    <Link className="btn-table inline-flex" to="/inquilinos">
+                    <Link
+                      className="btn-table inline-flex"
+                      to={`/inquilinos?edit=${tenant.id}`}
+                    >
                       {t("pages.contracts.manage")}
                     </Link>
                   </td>

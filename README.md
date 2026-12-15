@@ -4,7 +4,7 @@ App de escritorio para Windows que te ayuda a administrar un residencial: inquil
 
 Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
-**Versión actual:** `2.1.1` ✨
+**Versión actual:** `2.1.2` ✨
 
 ---
 
@@ -12,7 +12,7 @@ Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
 ### 1. Instalar
 
-1. Abre el instalador `Habitare Setup 2.1.1.exe` (queda en la carpeta `release/` al empaquetar).
+1. Abre el instalador `Habitare Setup 2.1.2.exe` (queda en la carpeta `release/` al empaquetar).
 2. Sigue el asistente (puedes elegir la carpeta).
 3. Abre **Habitare** desde el menú Inicio o el acceso directo.
 
@@ -33,8 +33,8 @@ La app arranca sola: base de datos incluida + API local + pantalla de trabajo. �
 | 📊 **Dashboard**      | Resumen + periodo por mes (datos reales de recibos); contraste light/dark        |
 | 👥 **Inquilinos**     | Alta, edición, baja, **ajuste de alquiler** con vigencia e importación CSV/Excel |
 | 📁 **Expediente**     | Documentos del inquilino (PDF/imagen) + vencimiento de contrato en UI            |
-| 📄 **Contratos**      | Quién tiene contrato, vencidos o sin contrato                                    |
-| 🧾 **Recibo**         | Generar, monto en letras, vista previa e impresión + PDF                         |
+| 📄 **Contratos**      | Quién tiene contrato, **inicio de alquiler**, vencidos o sin contrato            |
+| 🧾 **Recibo**         | Generar, corregir **inicio de alquiler**, monto en letras, vista previa + PDF    |
 | ✉️ **Notificaciones** | Aumento, desalojo, **personalizada** o **mora** + PDF + historial                |
 | 🚨 **Cola de mora**   | Anidada en Notificaciones; elegibles (≥5 días); emitir / cobrar / desestimar     |
 | 📧 **Correo**         | Recordatorios y mora por Gmail (configuración + envíos programados)              |
@@ -67,7 +67,7 @@ Pruebas: `src/i18n/i18n.coverage.test.ts` (paridad ES/EN) y `e2e/web/locale.e2e.
 
 ---
 
-## 💰 Contabilidad (2.0.4)
+## 💰 Contabilidad
 
 Solo **admin** (menú del avatar → **Contabilidad**):
 
@@ -76,6 +76,8 @@ Solo **admin** (menú del avatar → **Contabilidad**):
 - **Export CSV** de balanza (estructura + filas de apartamentos).
 - Ingreso hero = solo inquilinos **activos**; periodos **futuros** en ceros (sin renta/nómina inventada).
 - Alcance **mes** o **año entero**; identidades en **céntimos** en el API.
+- SSOT de ocupación: `rentStartsOn`, o **alta** (`createdAt`) si el inicio es null — mismo tope que Recibo/Cobros.
+- Abono **parcial** sin monto registrado cuenta **0** cobrado (Historial y Contabilidad alineados).
 
 ---
 
@@ -202,6 +204,15 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 ---
 
 ## 📝 Cambios
+
+### 2.1.2
+
+- 📅 **Contratos ↔ Recibo**: columna **Inicio de alquiler**, Gestionar abre edición (`?edit=`), actualizar inicio en Recibo con aviso si hay recibos previos (`RENT_START_AFTER_RECEIPTS`).
+- 🐛 Editar inquilino con inicio null **ya no inventa** fecha desde alta; cancelar el confirm no muestra toast de error.
+- 🧾 **Depósito** permitido antes del inicio; alquiler anual fuera de `billingMonth` rechazado en API.
+- 📥 Import: no pisa teléfono/vencimiento vacíos; create fija `rentStartsOn` = hoy.
+- 💰 Contabilidad/Cobros: mismo floor null→`createdAt`; parcial sin abono = 0; mora usa `rentStartsOn` en la carta.
+- 🗓️ Fechas de contrato en local (`T00:00:00`) para evitar off-by-one UTC−4.
 
 ### 2.1.1
 

@@ -62,9 +62,13 @@ function parseStartYearMonth(
 }
 
 function assertPeriodAllowed(
-  tenant: Pick<Tenant, "rentStartsOn" | "createdAt">,
+  tenant: Pick<
+    Tenant,
+    "rentStartsOn" | "createdAt" | "rentRecurrence" | "billingMonth"
+  >,
   periodYear: number,
   periodMonth: number,
+  options: { skipOccupancyStart?: boolean; type?: Receipt["type"] } = {},
   now = new Date(),
 ): void {
   const earliest = new Date(
@@ -88,14 +92,29 @@ function assertPeriodAllowed(
       400,
     );
   }
-  const start = parseStartYearMonth(tenant.rentStartsOn, tenant.createdAt);
+  // Deposits may be collected before occupancy starts.
+  if (!options.skipOccupancyStart) {
+    const start = parseStartYearMonth(tenant.rentStartsOn, tenant.createdAt);
+    if (
+      periodYear < start.year ||
+      (periodYear === start.year && periodMonth < start.month)
+    ) {
+      throw new DomainError(
+        "PERIOD_BEFORE_TENANT_START",
+        `No se puede generar recibo antes del inicio de alquiler (${String(start.month).padStart(2, "0")}/${start.year})`,
+        400,
+      );
+    }
+  }
   if (
-    periodYear < start.year ||
-    (periodYear === start.year && periodMonth < start.month)
+    options.type === "alquiler" &&
+    tenant.rentRecurrence === "annual" &&
+    tenant.billingMonth != null &&
+    periodMonth !== tenant.billingMonth
   ) {
     throw new DomainError(
-      "PERIOD_BEFORE_TENANT_START",
-      `No se puede generar recibo antes del inicio de alquiler (${String(start.month).padStart(2, "0")}/${start.year})`,
+      "ANNUAL_OFF_BILLING_MONTH",
+      `Inquilino anual: el alquiler solo se cobra en el mes ${String(tenant.billingMonth).padStart(2, "0")}`,
       400,
     );
   }
@@ -124,7 +143,10 @@ export class CreateReceipt {
       throw new DomainError("INVALID_AMOUNT", "Monto inválido", 400);
     }
 
-    assertPeriodAllowed(tenant, input.periodYear, input.periodMonth);
+    assertPeriodAllowed(tenant, input.periodYear, input.periodMonth, {
+      skipOccupancyStart: input.type === "deposito",
+      type: input.type,
+    });
 
     if (tenant.inactiveFrom) {
       const stop = new Date(`${tenant.inactiveFrom}T00:00:00`);
