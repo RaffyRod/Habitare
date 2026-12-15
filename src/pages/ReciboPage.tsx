@@ -314,7 +314,7 @@ export function ReciboPage() {
   const periods = useMemo(() => {
     if (!selected) return [];
     return availablePeriods(
-      new Date(selected.createdAt),
+      selected.rentStartsOn ?? selected.createdAt,
       new Date(),
       selected.inactiveFrom,
     );
@@ -469,7 +469,7 @@ export function ReciboPage() {
       setRent(String(selected.rentAmount));
       const next = clampPeriod(
         availablePeriods(
-          new Date(selected.createdAt),
+          selected.rentStartsOn ?? selected.createdAt,
           new Date(),
           selected.inactiveFrom,
         ),

@@ -517,6 +517,7 @@ export function InquilinosPage() {
       billingMonth:
         rentRecurrence === "annual" ? Number(form.billingMonth) || 1 : null,
       contractExpiresOn: form.contractExpiresOn || null,
+      rentStartsOn: form.rentStartsOn || null,
     };
     if (editingId) {
       await apiRequest(`/api/tenants/${editingId}`, {
@@ -532,7 +533,6 @@ export function InquilinosPage() {
         body: {
           ...shared,
           rentAmount: Number(form.rentAmount),
-          rentStartsOn: form.rentStartsOn || null,
         },
       });
       toast.success(t("pages.tenants.toastCreated", { name: form.fullName }));
