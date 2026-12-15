@@ -165,7 +165,7 @@ export function PagosPage() {
     if (scope !== "tenant" || !selected) {
       return availablePeriods(new Date(2025, 0, 1));
     }
-    return availablePeriods(new Date(selected.createdAt));
+    return availablePeriods(selected.rentStartsOn ?? selected.createdAt);
   }, [scope, selected]);
 
   const years = availableYears(periods);

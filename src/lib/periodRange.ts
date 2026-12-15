@@ -5,29 +5,39 @@ export type YearMonth = {
 
 const DEFAULT_LOOKBACK_YEARS = 5;
 
+function toLocalDate(value: Date | string): Date {
+  if (typeof value === "string") {
+    return new Date(`${value.slice(0, 10)}T00:00:00`);
+  }
+  return value;
+}
+
 /**
- * Inclusive year/month options for receipts: last `lookbackYears` through
- * current month, capped by baja (`inactiveFrom`). Allows historic receipts
- * even when the tenant was imported recently.
+ * Inclusive year/month options for receipts: from rent start (or lookback
+ * floor, whichever is later) through the current month, capped by baja
+ * (`inactiveFrom`). Must stay aligned with CreateReceipt's rentStartsOn gate.
  */
 export function availablePeriods(
-  _startedAt: Date,
+  startedAt: Date | string | null | undefined,
   now: Date = new Date(),
   inactiveFrom?: Date | string | null,
   lookbackYears = DEFAULT_LOOKBACK_YEARS,
 ): YearMonth[] {
-  const start = new Date(
+  const lookbackStart = new Date(
     now.getFullYear() - lookbackYears,
     now.getMonth(),
     1,
   );
+  let start = lookbackStart;
+  if (startedAt) {
+    const s = toLocalDate(startedAt);
+    const startMonth = new Date(s.getFullYear(), s.getMonth(), 1);
+    if (startMonth > start) start = startMonth;
+  }
   let end = new Date(now.getFullYear(), now.getMonth(), 1);
 
   if (inactiveFrom) {
-    const stop =
-      typeof inactiveFrom === "string"
-        ? new Date(`${inactiveFrom}T00:00:00`)
-        : inactiveFrom;
+    const stop = toLocalDate(inactiveFrom);
     const lastAllowedDay = new Date(
       stop.getFullYear(),
       stop.getMonth(),

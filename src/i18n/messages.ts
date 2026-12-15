@@ -1479,6 +1479,13 @@ const es = {
   "pages.receipt.previewAmountWords": "Cantidad en letras",
   "pages.receipt.periodHint":
     "Elige año/mes y completa las fechas de inicio y fin del período. Meses futuros no están permitidos.",
+  "pages.receipt.rentStartsOnHint":
+    "Si el import dejó la fecha de alta, corrígela aquí. Los meses del recibo empiezan desde este inicio.",
+  "pages.receipt.rentStartsOnUpdate": "Actualizar inicio",
+  "pages.receipt.rentStartsOnUpdating": "Actualizando…",
+  "pages.receipt.rentStartsOnUpdated": "Inicio de alquiler actualizado",
+  "pages.receipt.rentStartsOnEmptyPeriods":
+    "No hay meses disponibles desde el inicio de alquiler. Corrige la fecha si el contrato empezó antes.",
   "pages.receipt.savePathHint":
     "Habitare\\Inquilino\\Mes\\mensualidad|deposito · secuencia 01… · máx. 5 PDFs por carpeta (al 06 borra el 01)",
   "pages.receipt.signLandlord": "Firma propietario",
@@ -3022,6 +3029,13 @@ const en: Record<MessageKey, string> = {
   "pages.receipt.previewAmountWords": "Amount in words",
   "pages.receipt.periodHint":
     "Select a year/month and fill in the period start and end dates. Future months are not allowed.",
+  "pages.receipt.rentStartsOnHint":
+    "If import set the signup date, fix it here. Receipt months start from this date.",
+  "pages.receipt.rentStartsOnUpdate": "Update start date",
+  "pages.receipt.rentStartsOnUpdating": "Updating…",
+  "pages.receipt.rentStartsOnUpdated": "Rent start date updated",
+  "pages.receipt.rentStartsOnEmptyPeriods":
+    "No months available from the rent start date. Correct it if the lease began earlier.",
   "pages.receipt.savePathHint":
     "Habitare\\Tenant\\Month\\mensualidad|deposito · sequence 01… · max 5 PDFs per folder (at 06 deletes 01)",
   "pages.receipt.signLandlord": "Owner signature",
