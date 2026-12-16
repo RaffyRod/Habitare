@@ -397,10 +397,36 @@ export function DashboardPage() {
   ]);
 
   /**
-   * Same figure as Contabilidad → Alquiler pendiente (API rentPending SSOT).
+   * Falta por cobrar — same shortfalls as Cobros del mes (pending + parcial).
+   * Prefer live Cobros rows so the hero never drifts from the table the user sees;
+   * Contabilidad API rentPending remains the cross-page SSOT when receipts are hidden.
    */
   const pendingCollect = useMemo(() => {
     if (!canViewTenants) return null;
+    if (canViewReceipts) {
+      let sum = 0;
+      for (const row of monthCobros) {
+        let collected = 0;
+        for (const r of receipts) {
+          if (r.tenantId !== row.id) continue;
+          if (r.type !== "alquiler") continue;
+          if (r.status !== "pagado" && r.status !== "parcial") continue;
+          collected += receiptListedAmount({
+            id: r.id,
+            tenantId: r.tenantId,
+            type: r.type,
+            issueDate: "",
+            periodYear: r.periodYear,
+            periodMonth: r.periodMonth,
+            amount: r.amount,
+            status: r.status === "parcial" ? "parcial" : "pagado",
+            details: r.details ?? null,
+          });
+        }
+        sum += Math.max(0, (Number(row.rentAmount) || 0) - collected);
+      }
+      return sum;
+    }
     if (canReadGanancias) {
       if (rentPendingMonth == null) return null;
       return rentPendingMonth;
@@ -409,7 +435,10 @@ export function DashboardPage() {
     return Math.max(0, expectedMonthRentFallback - activeCollectedMonth);
   }, [
     canViewTenants,
+    canViewReceipts,
     canReadGanancias,
+    monthCobros,
+    receipts,
     rentPendingMonth,
     activeCollectedMonth,
     expectedMonthRentFallback,
