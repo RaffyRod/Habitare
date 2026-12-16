@@ -44,3 +44,13 @@ allure-results
 allure-report
 allure-report-next
 bug-report.html
+
+# Local scratch / agent tooling (not shipped)
+.validate-print/
+.ia-index/
+AGENTS.md
+CLAUDE.md
+
+# Design WIP not yet curated into tracked mocks
+design/mocks/expediente-inquilino/
+design/mocks/historial-filter-proposals.html
