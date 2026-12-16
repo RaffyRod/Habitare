@@ -10,6 +10,19 @@ Cada agente/persona arranca como **QA hostil / auditor escéptico** (ver `### Po
 - Buscar bugs y edges de forma **exhaustiva** (dinero, ACL, SSOT, fechas, race, F5, móvil, i18n).
 - Cerrar con evidencia: ≥1 defecto o ≥1 mejora documentados; si no hay hallazgo, declarar alcance atacado.
 
+## Regresión crítica · on-commit (`@critical`)
+
+Catálogo: [docs/e2e/CRITICAL-SCENARIOS.md](../e2e/CRITICAL-SCENARIOS.md)  
+Suite GATE: `e2e/web/critical-regression.e2e.ts`
+
+```bash
+pnpm test:e2e:critical       # + Allure / bug-report.html si falla
+pnpm test:e2e:critical:raw   # solo Playwright
+```
+
+Husky `pre-commit` corre el gate tras lint-staged; si falla, **aborta el commit**.  
+Skip emergencia: `HABITARE_SKIP_CRITICAL=1 git commit …`.
+
 ## CI · ataque en cada push
 
 Workflow [`.github/workflows/e2e-attack.yml`](../../.github/workflows/e2e-attack.yml) corre **siempre** en `push` y `pull_request`:
@@ -19,7 +32,8 @@ pnpm test:e2e:attack
 ```
 
 Suites: `personas-break-full-app` · `personas-edge-full-app` · `personas-edge-mora` · `contadores-full-app`  
-Local: mismo comando tras `pnpm db:setup` (o migrate+seed) con API/UI disponibles.
+Local (`scripts/e2e-attack-local.mjs`): genera Allure, escribe `bug-report.html` si falla, abre el bug report (si hay) y **siempre** abre Allure (`http://127.0.0.1:5252`). En CI no abre browser.  
+Raw sin reportes: `pnpm test:e2e:attack:raw`.
 
 Seed: `pnpm db:seed` · App `http://127.0.0.1:5173` · API `:8787`  
 Reportes: [REPORTE-BREAK-APP.md](./REPORTE-BREAK-APP.md) · [BUGS-FULL-APP.md](./BUGS-FULL-APP.md) · [BUGS-EDGE-MORA.md](./BUGS-EDGE-MORA.md) · [BUGS-CONTABILIDAD.md](./BUGS-CONTABILIDAD.md)

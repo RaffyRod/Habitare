@@ -75,5 +75,7 @@ jobs:
           path: |
             e2e-results/
             e2e-report/
+            allure-report/
+            bug-report.html
           if-no-files-found: ignore
           retention-days: 14

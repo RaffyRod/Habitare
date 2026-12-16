@@ -358,17 +358,17 @@ pnpm dev:all
 
 ### Scripts útiles
 
-| Comando                                 | Para qué                                                   |
-| --------------------------------------- | ---------------------------------------------------------- |
-| `pnpm test`                             | Tests unitarios                                            |
-| `pnpm test:e2e`                         | Playwright (UI + API)                                      |
-| `pnpm test:e2e:attack`                  | Oleada hostil (personas/edges/contadores); CI en cada push |
-| `pnpm test:e2e:allure`                  | E2E + reporte Allure                                       |
-| `pnpm allure:open`                      | Abrir el reporte HTML                                      |
-| `pnpm lint`                             | Chequeo TypeScript                                         |
-| `pnpm format`                           | Formatear con Prettier                                     |
-| `pnpm dist:win`                         | Instalador en `release/`                                   |
-| `pnpm db:up` / `db:migrate` / `db:seed` | Base de datos                                              |
+| Comando                                 | Para qué                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| `pnpm test`                             | Tests unitarios                                                            |
+| `pnpm test:e2e`                         | Playwright (UI + API)                                                      |
+| `pnpm test:e2e:attack`                  | Oleada hostil + Allure 3; abre Allure y `bug-report.html` (ES/EN) si falla |
+| `pnpm test:e2e:allure`                  | E2E + reporte Allure                                                       |
+| `pnpm allure:open`                      | Abrir el reporte HTML                                                      |
+| `pnpm lint`                             | Chequeo TypeScript                                                         |
+| `pnpm format`                           | Formatear con Prettier                                                     |
+| `pnpm dist:win`                         | Instalador en `release/`                                                   |
+| `pnpm db:up` / `db:migrate` / `db:seed` | Base de datos                                                              |
 
 En cada `git commit`, Husky ejecuta **lint-staged** → Prettier solo sobre los archivos staged.
 

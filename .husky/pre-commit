@@ -1,1 +1,14 @@
 pnpm exec lint-staged
+
+# Gate e2e @critical — abort commit on failure (bug-report.html + Allure).
+# Skip: HABITARE_SKIP_CRITICAL=1 git commit …
+if [ -z "${HABITARE_SKIP_CRITICAL:-}" ]; then
+  pnpm test:e2e:critical || {
+    echo ""
+    echo "[husky] Critical e2e failed — commit aborted."
+    echo "        See bug-report.html / allure-report (if generated)."
+    echo "        Docs: docs/e2e/CRITICAL-SCENARIOS.md"
+    echo "        Skip once: HABITARE_SKIP_CRITICAL=1 git commit …"
+    exit 1
+  }
+fi
