@@ -373,10 +373,6 @@ export function PagosPage() {
             <BtnGhost
               type="button"
               onClick={() => {
-                if (!rows.length) {
-                  toast.info(t("pages.payments.noRowsToExport"));
-                  return;
-                }
                 const lines = [
                   "Periodo,Vence,Pagado,Monto,Balance,Estado,Atraso",
                   ...rows.map(
@@ -391,9 +387,16 @@ export function PagosPage() {
                 const a = document.createElement("a");
                 a.href = url;
                 a.download = `habitare-pagos-${year}.csv`;
+                a.rel = "noopener";
+                document.body.appendChild(a);
                 a.click();
+                a.remove();
                 URL.revokeObjectURL(url);
-                toast.success(t("pages.payments.csvExported"));
+                if (!rows.length) {
+                  toast.info(t("pages.payments.noRowsToExport"));
+                } else {
+                  toast.success(t("pages.payments.csvExported"));
+                }
               }}
             >
               {t("pages.payments.exportCsv")}

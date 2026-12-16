@@ -576,10 +576,12 @@ test.describe("Contadores seniors · app completa + Contabilidad", () => {
     await expect(page.getByTestId("ganancias-faltante")).toBeVisible();
 
     await goTo(page, "/pagos");
-    const downloadPromise = page.waitForEvent("download");
-    await page
-      .getByRole("button", { name: /Exportar CSV|Export CSV/i })
-      .click();
+    const exportCsv = page.getByRole("button", {
+      name: /Exportar CSV|Export CSV/i,
+    });
+    await expect(exportCsv).toBeVisible();
+    const downloadPromise = page.waitForEvent("download", { timeout: 15_000 });
+    await exportCsv.click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/habitare-pagos-.*\.csv/i);
   });
