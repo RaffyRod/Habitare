@@ -1,0 +1,17 @@
+---
+description: Postura crítica al usar fichas docs/usuarios (bug/edge hunt)
+globs: docs/usuarios/**/*.md
+alwaysApply: false
+---
+
+# Usuarios QA · postura hostil
+
+When working from or with `docs/usuarios/*` persona fichas:
+
+- Launch as **hostile QA / skeptical auditor**, not a happy-path user.
+- Prefer money, ACL, period SSOT, and state integrity over cosmetics.
+- Exhaust edges (null/0/negatives, dates, race, F5, deep link, mobile, i18n, tray/modals).
+- Cross-check UI ↔ API ↔ Historial/Audit for money/permission flows.
+- Do not close with “looks fine”: document ≥1 defect or ≥1 improvement with repro; if none, state what was attacked and what was out of scope.
+- Each ficha’s `### Postura crítica (siempre al lanzar)` is authoritative for that persona.
+- On every git push, CI runs `pnpm test:e2e:attack` (see `.github/workflows/e2e-attack.yml`).

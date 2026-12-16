@@ -1,0 +1,79 @@
+# Hostile persona wave on every push (docs/usuarios posture).
+name: E2E attack
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: e2e-attack-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  attack:
+    name: Personas break · edge · contadores
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: habitare
+          POSTGRES_PASSWORD: habitare_dev_only
+          POSTGRES_DB: habitare
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U habitare -d habitare"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      CI: "true"
+      NODE_ENV: development
+      DATABASE_URL: postgresql://habitare:habitare_dev_only@127.0.0.1:5432/habitare
+      JWT_SECRET: ci-habitare-jwt-secret-at-least-32-chars!!
+      JWT_EXPIRES_IN: 8h
+      API_HOST: 127.0.0.1
+      API_PORT: 8787
+      VITE_API_URL: http://127.0.0.1:8787
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Migrate + seed personas
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+
+      - name: Run hostile attack suite
+        run: pnpm test:e2e:attack
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-attack-${{ github.run_id }}
+          path: |
+            e2e-results/
+            e2e-report/
+          if-no-files-found: ignore
+          retention-days: 14

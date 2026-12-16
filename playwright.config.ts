@@ -40,7 +40,7 @@ export default defineConfig({
     : {
         command: "pnpm dev:all",
         url: "http://127.0.0.1:8787/health",
-        reuseExistingServer: true,
+        reuseExistingServer: !process.env.CI,
         timeout: 180_000,
       },
   projects: [

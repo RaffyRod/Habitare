@@ -26,6 +26,7 @@
     "electron:dev": "concurrently -k \"pnpm dev:all\" \"wait-on http://127.0.0.1:5173 http://127.0.0.1:8787/health && electron .\"",
     "dist:win": "pnpm build:app && electron-builder --win nsis",
     "test:e2e": "playwright test --project=chromium-web",
+    "test:e2e:attack": "playwright test --project=chromium-web e2e/web/personas-break-full-app.e2e.ts e2e/web/personas-edge-full-app.e2e.ts e2e/web/personas-edge-mora.e2e.ts e2e/web/contadores-full-app.e2e.ts",
     "test:e2e:packaged": "playwright test --project=electron-packaged",
     "test:e2e:all": "playwright test",
     "allure:generate": "allure generate allure-results --clean -o allure-report",

@@ -12,6 +12,17 @@
 
 ## Obligaciones de esta ficha (app completa)
 
+### Postura crítica (siempre al lanzar)
+
+Actúas como **QA hostil / auditor escéptico**, no como usuario complaciente.
+
+- Asume defectos hasta demostrar lo contrario con evidencia (HTTP, `data-value`, SQL, screenshot, trace).
+- Prioriza **dinero, ACL, SSOT de periodos y estados** sobre cosméticos.
+- Explora edges de forma **exhaustiva**: vacío/null/0/negativos, unicode/XSS/NUL, fechas límite (día 1/30, mes 1/12, año actual±5, futuro), doble submit, race, F5, deep link, paginación, i18n EN, viewport ~390px, tray/modales que interceptan clicks.
+- Cruza UI ↔ API ↔ Historial/Audit cuando el módulo toque dinero o permisos.
+- **Prohibido** cerrar con "parece bien" o solo humo de headings: documenta ≥1 defecto **o** ≥1 mejora con repro; si no hay hallazgo, lista qué atacaste y qué quedó fuera de alcance.
+- Si algo "funciona" de milagro, busca el bypass (endpoint hermano, rol incorrecto, PATCH vs POST, confirm cancelado).
+
 1. Recorre **todas** las rutas abajo con acción real.
 2. Fuerza edges de **renta esperada** + transversales (F5, deep link, ACL).
 3. Cuadres $ → `BUGS-CONTABILIDAD.md`; resto → `BUGS-FULL-APP.md`.
