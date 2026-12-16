@@ -8,6 +8,7 @@ import type { AuditLogRepository } from "../../domain/audit.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type { Tenant, TenantRepository } from "../../domain/tenant.js";
 import type { TenantRentRateRepository } from "../../domain/tenantRentRate.js";
+import { isoDateOnly } from "../../domain/tenantRentRate.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
 import {
   earliestPeriodFromIsoDates,
@@ -30,6 +31,8 @@ export type AdjustTenantRentResult = {
   previousAmount: number;
   newAmount: number;
   effectiveDate: string;
+  /** Latest rate start after this adjustment (for UI min dates). */
+  latestRentEffectiveFrom: string;
 };
 
 /**
@@ -87,11 +90,13 @@ export class AdjustTenantRent {
     }
 
     const previousAmount = tenant.rentAmount;
+    const effectiveDate = isoDateOnly(input.effectiveDate);
     /** Occupancy / expected-rent start — never moved by a rate adjustment. */
-    const occupancyStart =
-      tenant.rentStartsOn ?? tenant.createdAt.toISOString().slice(0, 10);
+    const occupancyStart = isoDateOnly(
+      tenant.rentStartsOn ?? tenant.createdAt.toISOString().slice(0, 10),
+    );
 
-    const rates = await this.rentRates.listByTenantId(tenant.id);
+    let rates = await this.rentRates.listByTenantId(tenant.id);
     if (rates.length === 0) {
       await this.rentRates.create({
         tenantId: tenant.id,
@@ -99,19 +104,22 @@ export class AdjustTenantRent {
         effectiveFrom: occupancyStart,
         createdByUserId: null,
       });
+      rates = await this.rentRates.listByTenantId(tenant.id);
     }
 
-    const latestRateFrom = rates.reduce(
-      (max, r) => (r.effectiveFrom > max ? r.effectiveFrom : max),
-      occupancyStart,
-    );
-    if (input.effectiveDate <= latestRateFrom) {
+    const latestRateFrom = rates.reduce((max, r) => {
+      const from = isoDateOnly(r.effectiveFrom);
+      return from > max ? from : max;
+    }, occupancyStart);
+    if (effectiveDate <= latestRateFrom) {
       throw new ValidationError(
-        "La fecha de efectividad debe ser posterior al inicio de la tarifa actual",
+        `La fecha de efectividad debe ser posterior al inicio de la tarifa actual (${latestRateFrom})`,
       );
     }
 
-    const clash = rates.some((r) => r.effectiveFrom === input.effectiveDate);
+    const clash = rates.some(
+      (r) => isoDateOnly(r.effectiveFrom) === effectiveDate,
+    );
     if (clash) {
       throw new ValidationError(
         "Ya existe un ajuste de alquiler en esa fecha de efectividad",
@@ -121,7 +129,7 @@ export class AdjustTenantRent {
     await this.rentRates.create({
       tenantId: tenant.id,
       amount: input.newRentAmount,
-      effectiveFrom: input.effectiveDate,
+      effectiveFrom: effectiveDate,
       createdByUserId: input.actorUserId,
     });
 
@@ -146,17 +154,15 @@ export class AdjustTenantRent {
       },
     });
 
-    const start = earliestPeriodFromIsoDates([
-      occupancyStart,
-      input.effectiveDate,
-    ]);
+    const start = earliestPeriodFromIsoDates([occupancyStart, effectiveDate]);
     await notifyMoneyMoveRange(this.afterMoneyMove, start.year, start.month);
 
     return {
       tenant: updated,
       previousAmount,
       newAmount: input.newRentAmount,
-      effectiveDate: input.effectiveDate,
+      effectiveDate,
+      latestRentEffectiveFrom: effectiveDate,
     };
   }
 }

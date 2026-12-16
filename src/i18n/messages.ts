@@ -848,7 +848,7 @@ const es = {
   "pages.dashboard.statCollectedHint": "Pagado + abonos de inquilinos activos",
   "pages.dashboard.statPendingCollect": "Falta por cobrar ({month})",
   "pages.dashboard.statPendingCollectHint":
-    "Mismo criterio que Contabilidad · alquiler esperado − cobrado",
+    "Cobros del mes · pendientes + saldo parcial (no incluye cobros de hoy)",
   "pages.dashboard.viewGanancias": "Ver Contabilidad →",
   "pages.dashboard.remindersDue": "{n} con día de pago hoy",
   "pages.dashboard.dayN": "Día {n}",
@@ -996,6 +996,8 @@ const es = {
   "pages.tenants.adjustEffectiveDate": "Fecha de efectividad",
   "pages.tenants.adjustEffectiveHint":
     "Solo meses con fecha de cobro ≥ esta fecha usan el nuevo monto.",
+  "pages.tenants.adjustEffectiveMin":
+    "Debe ser posterior a la tarifa actual (desde {date}).",
   "pages.tenants.adjustImpactTitle": "Impacto en Contabilidad",
   "pages.tenants.adjustImpactPast": "Meses ya cerrados",
   "pages.tenants.adjustImpactBefore": "Antes de efectividad",
@@ -1373,7 +1375,7 @@ const es = {
   "pages.notifications.fieldLetterDate": "Fecha de la carta",
   "pages.notifications.fieldContractDate": "Fecha del contrato",
   "pages.notifications.fieldContractDateHint":
-    "Se precarga con la fecha de alta del inquilino (editable)",
+    "Se precarga con la fecha de inicio de contrato (editable)",
   "pages.notifications.fieldEffectiveDate": "Efectivo desde",
   "pages.notifications.savePathTitle": "Al imprimir se guarda en",
   "pages.notifications.savePathFileMeta":
@@ -2412,7 +2414,7 @@ const en: Record<MessageKey, string> = {
   "pages.dashboard.statCollectedHint": "Paid + partials from active tenants",
   "pages.dashboard.statPendingCollect": "Still to collect ({month})",
   "pages.dashboard.statPendingCollectHint":
-    "Same basis as Accounting · expected rent − collected",
+    "Month collections · pending + partial balance (excludes today's due list)",
   "pages.dashboard.viewGanancias": "View Accounting →",
   "pages.dashboard.remindersDue": "{n} with payment day today",
   "pages.dashboard.dayN": "Day {n}",
@@ -2559,6 +2561,8 @@ const en: Record<MessageKey, string> = {
   "pages.tenants.adjustEffectiveDate": "Effective date",
   "pages.tenants.adjustEffectiveHint":
     "Only months with collection date ≥ this date use the new amount.",
+  "pages.tenants.adjustEffectiveMin":
+    "Must be after the current rate (from {date}).",
   "pages.tenants.adjustImpactTitle": "Accounting impact",
   "pages.tenants.adjustImpactPast": "Closed months",
   "pages.tenants.adjustImpactBefore": "Before effective date",
@@ -2929,7 +2933,7 @@ const en: Record<MessageKey, string> = {
   "pages.notifications.fieldLetterDate": "Letter date",
   "pages.notifications.fieldContractDate": "Contract date",
   "pages.notifications.fieldContractDateHint":
-    "Prefilled from the tenant enrollment date (editable)",
+    "Prefilled from the contract start date (editable)",
   "pages.notifications.fieldEffectiveDate": "Effective from",
   "pages.notifications.savePathTitle": "On print, saved to",
   "pages.notifications.savePathFileMeta":

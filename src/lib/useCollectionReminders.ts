@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "./api";
+import { getDefaultBillingPeriod } from "./billingPeriod";
 import { loadStoredLogoDataUrl } from "./brandingStorage";
 import {
   currentAutomaticSlot,
@@ -14,6 +15,25 @@ import {
 } from "./collectionReminders";
 import { playSoftChime } from "./softChime";
 import type { TenantDto } from "../types/tenant";
+
+type ReceiptRow = {
+  tenantId: string;
+  type: string;
+  status: string;
+};
+
+/**
+ * Tenant ids with a pagado alquiler receipt in the live collection period.
+ */
+function fullyPaidIdsFromReceipts(receipts: ReceiptRow[]): Set<string> {
+  const ids = new Set<string>();
+  for (const r of receipts) {
+    if (r.type === "alquiler" && r.status === "pagado") {
+      ids.add(r.tenantId);
+    }
+  }
+  return ids;
+}
 
 /**
  * Loads due-today tenants and drives the B tray card queue with soft chime.
@@ -30,6 +50,7 @@ export function useCollectionReminders(token: string | null) {
   );
   const chimedSlotKey = useRef<string | null>(null);
   const allTenants = useRef<TenantDto[]>([]);
+  const paidCollectionIds = useRef<Set<string>>(new Set());
   const previewLock = useRef(false);
 
   useEffect(() => {
@@ -50,7 +71,14 @@ export function useCollectionReminders(token: string | null) {
       else setEnabled(loadRemindersEnabled());
       // Recompute queue when start hour / toggle changes.
       if (!previewLock.current) {
-        setQueue(tenantsDueForCollection(allTenants.current));
+        setQueue(
+          tenantsDueForCollection(
+            allTenants.current,
+            new Date(),
+            undefined,
+            paidCollectionIds.current,
+          ),
+        );
       }
       setNowTick(Date.now());
     };
@@ -82,19 +110,39 @@ export function useCollectionReminders(token: string | null) {
     let cancelled = false;
 
     const refresh = () => {
-      void apiRequest<{ items: TenantDto[] }>("/api/tenants", { token }).then(
-        (data) => {
-          if (cancelled) return;
-          allTenants.current = data.items;
-          if (previewLock.current) return;
-          if (!loadRemindersEnabled()) {
-            setQueue([]);
-            setSnoozeOpen(false);
-            return;
-          }
-          setQueue(tenantsDueForCollection(data.items));
-        },
-      );
+      const period = getDefaultBillingPeriod();
+      const receiptParams = new URLSearchParams({
+        periodYear: String(period.year),
+        periodMonth: String(period.month),
+        type: "alquiler",
+      });
+      void Promise.all([
+        apiRequest<{ items: TenantDto[] }>("/api/tenants", { token }),
+        apiRequest<{ items: ReceiptRow[] }>(
+          `/api/receipts?${receiptParams.toString()}`,
+          { token },
+        ),
+      ]).then(([tenantsData, receiptsData]) => {
+        if (cancelled) return;
+        allTenants.current = tenantsData.items;
+        paidCollectionIds.current = fullyPaidIdsFromReceipts(
+          receiptsData.items,
+        );
+        if (previewLock.current) return;
+        if (!loadRemindersEnabled()) {
+          setQueue([]);
+          setSnoozeOpen(false);
+          return;
+        }
+        setQueue(
+          tenantsDueForCollection(
+            tenantsData.items,
+            new Date(),
+            undefined,
+            paidCollectionIds.current,
+          ),
+        );
+      });
     };
 
     refresh();

@@ -260,6 +260,59 @@ describe("AdjustTenantRent", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
+  it("rejects a second adjust not after the scheduled future rate", async () => {
+    const { uc } = useCase();
+    await uc.execute({
+      tenantId: "t-1",
+      newRentAmount: 10_500,
+      effectiveDate: "2027-06-01",
+      adminPassword: "admin123",
+      actorRole: "admin",
+      actorUserId: "admin-1",
+      actorUsername: "admin",
+    });
+    await expect(
+      uc.execute({
+        tenantId: "t-1",
+        newRentAmount: 11_000,
+        effectiveDate: "2027-02-14",
+        adminPassword: "admin123",
+        actorRole: "admin",
+        actorUserId: "admin-1",
+        actorUsername: "admin",
+      }),
+    ).rejects.toThrow(/posterior al inicio de la tarifa actual \(2027-06-01\)/);
+  });
+
+  it("allows a second adjust after the previous effective date", async () => {
+    const { uc, rates } = useCase();
+    await uc.execute({
+      tenantId: "t-1",
+      newRentAmount: 10_500,
+      effectiveDate: "2027-02-01",
+      adminPassword: "admin123",
+      actorRole: "admin",
+      actorUserId: "admin-1",
+      actorUsername: "admin",
+    });
+    const second = await uc.execute({
+      tenantId: "t-1",
+      newRentAmount: 11_000,
+      effectiveDate: "2027-03-01",
+      adminPassword: "admin123",
+      actorRole: "admin",
+      actorUserId: "admin-1",
+      actorUsername: "admin",
+    });
+    expect(second.latestRentEffectiveFrom).toBe("2027-03-01");
+    const list = await rates.listByTenantId("t-1");
+    expect(list.map((r) => r.effectiveFrom).sort()).toEqual([
+      "2025-11-01",
+      "2027-02-01",
+      "2027-03-01",
+    ]);
+  });
+
   it("allows super_admin", async () => {
     const tenants = new MemoryTenants({ ...baseTenant });
     const rates = new MemoryRates();

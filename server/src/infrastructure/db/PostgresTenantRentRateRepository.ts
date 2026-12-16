@@ -4,6 +4,7 @@ import type {
   TenantRentRate,
   TenantRentRateRepository,
 } from "../../domain/tenantRentRate.js";
+import { isoDateOnly } from "../../domain/tenantRentRate.js";
 import type { Db } from "./client.js";
 import { tenantRentRates } from "./schema.js";
 
@@ -12,7 +13,7 @@ function toRate(row: typeof tenantRentRates.$inferSelect): TenantRentRate {
     id: row.id,
     tenantId: row.tenantId,
     amount: Number(row.amount),
-    effectiveFrom: row.effectiveFrom,
+    effectiveFrom: isoDateOnly(row.effectiveFrom),
     createdAt: row.createdAt,
     createdByUserId: row.createdByUserId ?? null,
   };

@@ -3,7 +3,6 @@ name: E2E attack
 
 on:
   push:
-  pull_request:
 
 concurrency:
   group: e2e-attack-${{ github.workflow }}-${{ github.ref }}
@@ -75,5 +74,7 @@ jobs:
           path: |
             e2e-results/
             e2e-report/
+            allure-report/
+            bug-report.html
           if-no-files-found: ignore
           retention-days: 14

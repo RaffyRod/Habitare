@@ -129,7 +129,7 @@ function pruneMonthPdfsBySequence(dir, max = MAX_RECEIPT_PDFS_PER_MONTH) {
 }
 
 /**
- * Documents\Habitare\Notificaciones\{Inquilino}\{Inquilino} - {Mes} {Año}.pdf
+ * Documents\Habitare\Notificaciones\{Inquilino}\{tipo} - {Mes} {Año} - {id}.pdf
  * @param {string} documentsPath
  * @param {{ tenantFolder: string, fileBase: string }} relative
  * @param {Buffer} pdf

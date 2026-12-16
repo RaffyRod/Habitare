@@ -92,9 +92,14 @@ export function DashboardPage() {
   const [rentPendingMonth, setRentPendingMonth] = useState<number | null>(null);
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
+  /** Receipts for the live collection period (billing mode) — reminder lists. */
+  const [collectionReceipts, setCollectionReceipts] = useState<ReceiptDto[]>(
+    [],
+  );
   const [availablePeriods, setAvailablePeriods] = useState<DashboardPeriod[]>(
     [],
   );
+  const collectionPeriod = useMemo(() => getDefaultBillingPeriod(now), [now]);
   const [loading, setLoading] = useState(true);
   const [cobroFilter, setCobroFilter] = useState<CobroFilter>("pending");
   const [montoSortDir, setMontoSortDir] = useState<"asc" | "desc" | null>(null);
@@ -200,19 +205,39 @@ export function DashboardPage() {
     }
 
     if (canViewReceipts) {
-      const params = new URLSearchParams({
-        periodYear: String(year),
-        periodMonth: String(month),
-        type: "alquiler",
-      });
-      tasks.push(
-        apiRequest<{ items: ReceiptDto[] }>(
+      const loadAlquiler = (periodYear: number, periodMonth: number) => {
+        const params = new URLSearchParams({
+          periodYear: String(periodYear),
+          periodMonth: String(periodMonth),
+          type: "alquiler",
+        });
+        return apiRequest<{ items: ReceiptDto[] }>(
           `/api/receipts?${params.toString()}`,
           { token },
-        ).then((data) => {
-          if (!cancelled) setReceipts(data.items);
+        );
+      };
+
+      const sameCollectionPeriod =
+        year === collectionPeriod.year && month === collectionPeriod.month;
+
+      tasks.push(
+        loadAlquiler(year, month).then((data) => {
+          if (cancelled) return;
+          setReceipts(data.items);
+          if (sameCollectionPeriod) setCollectionReceipts(data.items);
         }),
       );
+      if (!sameCollectionPeriod) {
+        tasks.push(
+          loadAlquiler(collectionPeriod.year, collectionPeriod.month).then(
+            (data) => {
+              if (!cancelled) setCollectionReceipts(data.items);
+            },
+          ),
+        );
+      }
+    } else {
+      setCollectionReceipts([]);
     }
 
     void Promise.all(tasks)
@@ -233,6 +258,8 @@ export function DashboardPage() {
     canViewReceipts,
     year,
     month,
+    collectionPeriod.year,
+    collectionPeriod.month,
     toast,
   ]);
 
@@ -251,10 +278,22 @@ export function DashboardPage() {
     [activeTenants, now],
   );
 
+  /** Tenants with full alquiler cobrado for the live collection period. */
+  const fullyPaidCollectionIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const t of activeTenants) {
+      if (cobroStatusForTenant(t.id, collectionReceipts) === "ok") {
+        ids.add(t.id);
+      }
+    }
+    return ids;
+  }, [activeTenants, collectionReceipts]);
+
   const todayReminders = useMemo(
     () =>
       activeTenants
         .filter((t) => {
+          if (fullyPaidCollectionIds.has(t.id)) return false;
           if (!isRentDueInMonth(t, now.getMonth() + 1, now.getFullYear())) {
             return false;
           }
@@ -267,7 +306,7 @@ export function DashboardPage() {
             "es",
           ),
         ),
-    [activeTenants, now],
+    [activeTenants, now, fullyPaidCollectionIds],
   );
 
   const UPCOMING_COBRO_DAYS = 15;
@@ -275,6 +314,7 @@ export function DashboardPage() {
   const upcomingCobros = useMemo(() => {
     const rows: Array<TenantDto & { dueOn: Date }> = [];
     for (const t of activeTenants) {
+      if (fullyPaidCollectionIds.has(t.id)) continue;
       const day = Number(t.paymentDay);
       if (!Number.isFinite(day)) continue;
       if (!isPaymentDueWithinUpcomingDays(day, UPCOMING_COBRO_DAYS, now)) {
@@ -296,7 +336,7 @@ export function DashboardPage() {
         ),
     );
     return rows;
-  }, [activeTenants, now]);
+  }, [activeTenants, now, fullyPaidCollectionIds]);
 
   const monthCobros = useMemo<CobroRow[]>(() => {
     return activeTenants
@@ -397,10 +437,36 @@ export function DashboardPage() {
   ]);
 
   /**
-   * Same figure as Contabilidad → Alquiler pendiente (API rentPending SSOT).
+   * Falta por cobrar — same shortfalls as Cobros del mes (pending + parcial).
+   * Prefer live Cobros rows so the hero never drifts from the table the user sees;
+   * Contabilidad API rentPending remains the cross-page SSOT when receipts are hidden.
    */
   const pendingCollect = useMemo(() => {
     if (!canViewTenants) return null;
+    if (canViewReceipts) {
+      let sum = 0;
+      for (const row of monthCobros) {
+        let collected = 0;
+        for (const r of receipts) {
+          if (r.tenantId !== row.id) continue;
+          if (r.type !== "alquiler") continue;
+          if (r.status !== "pagado" && r.status !== "parcial") continue;
+          collected += receiptListedAmount({
+            id: r.id,
+            tenantId: r.tenantId,
+            type: r.type,
+            issueDate: "",
+            periodYear: r.periodYear,
+            periodMonth: r.periodMonth,
+            amount: r.amount,
+            status: r.status === "parcial" ? "parcial" : "pagado",
+            details: r.details ?? null,
+          });
+        }
+        sum += Math.max(0, (Number(row.rentAmount) || 0) - collected);
+      }
+      return sum;
+    }
     if (canReadGanancias) {
       if (rentPendingMonth == null) return null;
       return rentPendingMonth;
@@ -409,7 +475,10 @@ export function DashboardPage() {
     return Math.max(0, expectedMonthRentFallback - activeCollectedMonth);
   }, [
     canViewTenants,
+    canViewReceipts,
     canReadGanancias,
+    monthCobros,
+    receipts,
     rentPendingMonth,
     activeCollectedMonth,
     expectedMonthRentFallback,
@@ -693,7 +762,7 @@ export function DashboardPage() {
           ))}
       </section>
 
-      <Panel className="mb-4">
+      <Panel className="mb-4" data-testid="dashboard-today-cobros">
         <PanelHead
           title={t("pages.dashboard.todayReminders", {
             time: formatReminderStartLabel(loadReminderStartHour(), locale),
@@ -743,7 +812,7 @@ export function DashboardPage() {
                   </td>
                   <td className="px-4 py-3 text-left whitespace-nowrap">
                     <Link
-                      to={`/recibo?tenantId=${row.id}`}
+                      to={`/recibo?tenantId=${row.id}&year=${collectionPeriod.year}&month=${collectionPeriod.month}`}
                       className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                     >
                       {t("nav.receipts_new")}
@@ -827,7 +896,7 @@ export function DashboardPage() {
                   </td>
                   <td className="px-4 py-3 text-left whitespace-nowrap">
                     <Link
-                      to={`/recibo?tenantId=${row.id}`}
+                      to={`/recibo?tenantId=${row.id}&year=${collectionPeriod.year}&month=${collectionPeriod.month}`}
                       className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
                     >
                       {t("nav.receipts_new")}

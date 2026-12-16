@@ -302,6 +302,59 @@ test.describe("Ajuste de alquiler", () => {
     });
   }
 
+  test("positivo API: segundo ajuste debe ir después de la tarifa programada", async ({
+    request,
+  }) => {
+    await allure.story("Sequential effective dates");
+    await allure.severity("critical");
+    const tenant = await createAdjustTenant(
+      request,
+      `seq${Date.now().toString().slice(-5)}`,
+    );
+    const first = await postAdjust(request, {
+      username: ADMIN_USER,
+      password: ADMIN_PASS,
+      tenantId: tenant.id,
+      newRentAmount: 10_500,
+      effectiveDate: "2027-06-01",
+    });
+    expect(first.ok(), await first.text()).toBeTruthy();
+    const firstBody = (await first.json()) as {
+      latestRentEffectiveFrom: string;
+    };
+    expect(firstBody.latestRentEffectiveFrom).toBe("2027-06-01");
+
+    const tooEarly = await postAdjust(request, {
+      username: ADMIN_USER,
+      password: ADMIN_PASS,
+      tenantId: tenant.id,
+      newRentAmount: 11_000,
+      effectiveDate: "2027-02-14",
+    });
+    expect(tooEarly.status(), await tooEarly.text()).toBe(400);
+
+    const list = await request.get(`${API}/api/tenants`, {
+      headers: {
+        Authorization: `Bearer ${await loginApi(request)}`,
+      },
+    });
+    expect(list.ok()).toBeTruthy();
+    const { items } = (await list.json()) as {
+      items: Array<{ id: string; latestRentEffectiveFrom?: string }>;
+    };
+    const row = items.find((t) => t.id === tenant.id);
+    expect(row?.latestRentEffectiveFrom).toBe("2027-06-01");
+
+    const second = await postAdjust(request, {
+      username: ADMIN_USER,
+      password: ADMIN_PASS,
+      tenantId: tenant.id,
+      newRentAmount: 11_000,
+      effectiveDate: "2027-07-01",
+    });
+    expect(second.ok(), await second.text()).toBeTruthy();
+  });
+
   test("negativo API: admin con contraseña incorrecta → 401", async ({
     request,
   }) => {

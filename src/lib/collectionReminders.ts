@@ -199,13 +199,17 @@ export function markReminderChimed(tenantId: string, now = new Date()): void {
 
 /**
  * Whether this tenant should show the tray right now.
+ * Pass `fullyPaidIds` for tenants with pagado alquiler in the collection period
+ * so paid accounts (e.g. Luis) drop off after the receipt is saved.
  */
 export function shouldShowCollectionTray(
   tenant: TenantDto,
   now = new Date(),
   startHour = loadReminderStartHour(),
+  fullyPaidIds?: ReadonlySet<string>,
 ): boolean {
   if (!tenant.isActive) return false;
+  if (fullyPaidIds?.has(tenant.id)) return false;
   if (!isRentDueInMonth(tenant, now.getMonth() + 1, now.getFullYear())) {
     return false;
   }
@@ -227,8 +231,11 @@ export function tenantsDueForCollection(
   tenants: TenantDto[],
   now = new Date(),
   startHour = loadReminderStartHour(),
+  fullyPaidIds?: ReadonlySet<string>,
 ): TenantDto[] {
-  return tenants.filter((t) => shouldShowCollectionTray(t, now, startHour));
+  return tenants.filter((t) =>
+    shouldShowCollectionTray(t, now, startHour, fullyPaidIds),
+  );
 }
 
 /** @deprecated use markReminderDone */

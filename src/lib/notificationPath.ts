@@ -5,7 +5,8 @@ import {
 import { monthName, sanitizePathSegment, type PathLocale } from "./receiptPath";
 
 /**
- * Documents\Habitare\Notificaciones\{Inquilino}\{Inquilino} - {tipo} - {Mes} {Año} - {id}.pdf
+ * Documents\Habitare\Notificaciones\{Inquilino}\{tipo} - {Mes} {Año} - {id}.pdf
+ * Tenant name lives only in the folder (not repeated in the file name).
  * Mes/Año = fecha de emisión de la carta. Id = filtro único (NTF-…).
  */
 export type NotificationPathInput = {
@@ -20,17 +21,14 @@ export type NotificationPathInput = {
   locale?: PathLocale;
 };
 
-/** File base: `{Inquilino} - {tipo} - {Mes} {Año} - {id}` */
+/** File base: `{tipo} - {Mes} {Año} - {id}` (folder already identifies the tenant). */
 export function buildNotificationFileBase(
   input: NotificationPathInput,
 ): string {
-  const name = sanitizePathSegment(input.tenantName) || "Inquilino";
   const month = monthName(input.monthIndex, input.locale ?? "es");
   const slug = NOTIFICATION_KIND_FILE_SLUG[input.kind];
   const id = sanitizePathSegment(input.notificationId) || "NTF";
-  return sanitizePathSegment(
-    `${name} - ${slug} - ${month} ${input.year} - ${id}`,
-  );
+  return sanitizePathSegment(`${slug} - ${month} ${input.year} - ${id}`);
 }
 
 export function buildNotificationSavePath(input: NotificationPathInput): {
