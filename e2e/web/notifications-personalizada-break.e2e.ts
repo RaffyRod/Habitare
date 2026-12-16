@@ -162,9 +162,10 @@ test.describe("Break · personalizada hostile", () => {
     });
     expect(missingFields.status()).toBeGreaterThanOrEqual(400);
 
-    // Unique far-future period avoids 409 from leftover active aumentos.
+    // Unique past period within schema max (current year) avoids 409 leftovers.
+    const nowY = new Date().getFullYear();
     const bumpYear =
-      2080 + (crypto.getRandomValues(new Uint8Array(1))[0]! % 20);
+      nowY - (1 + (crypto.getRandomValues(new Uint8Array(1))[0]! % 4));
     const bumpMonth = 1 + (crypto.getRandomValues(new Uint8Array(1))[0]! % 12);
     const wrongKindPayload = await postPersonalizada(request, token, {
       number: ntf(),
@@ -557,9 +558,10 @@ test.describe("Break · personalizada hostile", () => {
     await loginAs(page, "rosa", "rosa123");
     await goTo(page, "/historial");
     await page.getByRole("tab", { name: /Notificaciones/i }).click();
-    const typeFilter = page.getByRole("combobox", { name: /^Tipo$|^Type$/i });
+    const typeFilter = page.getByTestId("historial-type-filter");
     await expect(typeFilter).toBeVisible();
-    await typeFilter.selectOption("personalizada");
+    await typeFilter.click();
+    await page.getByTestId("historial-type-filter-opt-personalizada").click();
     await expect(page.getByText(marker).first()).toBeVisible({
       timeout: 15_000,
     });

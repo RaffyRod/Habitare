@@ -336,34 +336,28 @@ test.describe("Contadores seniors · app completa + Contabilidad", () => {
       periodMonth: billingMonth,
       status: "pendiente",
     });
-    await patchEdgeReceipt(request, auth, pending.id, {
-      type: "alquiler",
-      issueDate: `${year}-${String(billingMonth).padStart(2, "0")}-15`,
-      periodYear: year,
-      periodMonth: billingMonth,
-      amount: rent,
-      status: "parcial",
-    });
-
-    const afterBareParcial = await gananciasMonth(
-      request,
-      auth.token,
-      year,
-      billingMonth,
+    const rejectPatchParcial = await request.patch(
+      `http://127.0.0.1:8787/api/receipts/${pending.id}`,
+      {
+        headers: { Authorization: `Bearer ${auth.token}` },
+        data: {
+          type: "alquiler",
+          issueDate: `${year}-${String(billingMonth).padStart(2, "0")}-15`,
+          periodYear: year,
+          periodMonth: billingMonth,
+          amount: rent,
+          status: "parcial",
+          adminPassword: auth.password,
+        },
+      },
     );
-    const bareRow = findAptRow(
-      afterBareParcial,
-      annual.section,
-      annual.apartment,
-    );
-    expect(bareRow?.income ?? 0).toBe(0);
-    expect(bareRow?.faltante).toBe(rent);
+    expect(rejectPatchParcial.status()).toBe(400);
 
     await voidEdgeReceipt(
       request,
       auth,
       pending.id,
-      "E2E limpiar parcial bare",
+      "E2E limpiar pendiente bare",
     );
     const withAbono = await createEdgeReceipt(request, auth.token, {
       tenantId: annual.id,

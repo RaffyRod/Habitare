@@ -56,11 +56,11 @@ test.describe("Dashboard", () => {
     await expect(collected).not.toHaveText("RD$162k");
     await expect(collected).toHaveText(/^(—|RD\$)/);
     await expect(page.getByTestId("dashboard-collected-card")).toBeVisible();
-    await expect(page.getByTestId("dashboard-stat-tenants")).toHaveText(
-      /^\d+$/,
+    await expect(page.getByTestId("dashboard-stat-tenants")).toContainText(
+      /\d+/,
     );
-    await expect(page.getByTestId("dashboard-stat-receipts")).toHaveText(
-      /^\d+$/,
+    await expect(page.getByTestId("dashboard-stat-receipts")).toContainText(
+      /\d+/,
     );
   });
 

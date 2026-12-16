@@ -146,7 +146,8 @@ test.describe("Ganancias", () => {
       toCents(
         after.structure.maintApts +
           after.structure.maintAreas +
-          after.structure.legal,
+          after.structure.legal +
+          (after.structure.salaries ?? 0),
       ),
     );
     expect(

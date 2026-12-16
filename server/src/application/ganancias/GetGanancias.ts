@@ -673,7 +673,7 @@ export class GetGanancias {
         const d = new Date(e.expenseDate + "T12:00:00");
         if (d.getFullYear() !== year || d.getMonth() + 1 !== m) continue;
         const tenant = tenantsById.get(e.tenantId);
-        if (!tenant?.isActive) continue;
+        if (!tenant) continue;
         const key = aptKey(tenant.section, tenant.apartment);
         legalByApt.set(key, (legalByApt.get(key) ?? 0) + toCents(e.amount));
       }
@@ -694,10 +694,10 @@ export class GetGanancias {
       for (const key of keys) {
         if (activeKeys.has(key)) {
           incomeCents += incomeByApt.get(key) ?? 0;
-          legalCents += legalByApt.get(key) ?? 0;
         }
-        // Orphan/vacant apt maintenance still counts as egreso.
+        // Orphan/vacant apt maint + legal still count as egreso (parity with month structure).
         maintAptsCents += maintByApt.get(key) ?? 0;
+        legalCents += legalByApt.get(key) ?? 0;
       }
 
       const salariesCents = salariesCentsForPeriod(employeeList, year, m, 1);

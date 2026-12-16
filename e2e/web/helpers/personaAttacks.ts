@@ -135,7 +135,7 @@ export async function attackPersonalizadaApiAsPersona(
   expect(missing.status()).toBeGreaterThanOrEqual(400);
   expect(missing.status()).toBeLessThan(500);
 
-  const nul = await request.post(`${API}/api/notifications`, {
+  let nul = await request.post(`${API}/api/notifications`, {
     headers,
     data: {
       number: hostileNtfId(),
@@ -148,6 +148,22 @@ export async function attackPersonalizadaApiAsPersona(
       chargeAmount: 1,
     },
   });
+  // Rare id collision against polluted local DB — one retry with a fresh number.
+  if (nul.status() === 409) {
+    nul = await request.post(`${API}/api/notifications`, {
+      headers,
+      data: {
+        number: hostileNtfId(),
+        tenantId,
+        kind: "personalizada",
+        issueDate: "2026-12-11",
+        effectiveDate: "2026-12-11",
+        subject: `NUL\u0000-${persona.username}`,
+        bodyText: `body\u0000-${persona.username}`,
+        chargeAmount: 1,
+      },
+    });
+  }
   expect(nul.status(), `${persona.username} NUL must not 500`).toBe(201);
   const nulRow = (await nul.json()) as { subject: string; bodyText: string };
   expect(nulRow.subject).not.toContain("\u0000");

@@ -133,9 +133,19 @@ test.describe("Panel 15+5 · app completa inicio→fin", () => {
     await expect(
       page.getByText(PATH_LANDMARK["/usuarios"]).first(),
     ).toBeVisible();
-    await expect(
-      page.getByRole("cell", { name: /Mariel Moreta/i }).first(),
-    ).toBeVisible();
+    const marielCell = () => page.getByRole("cell", { name: /^mariel$/i });
+    const next = page.getByTestId("usuarios-next");
+    for (let i = 0; i < 12; i += 1) {
+      if (
+        await marielCell()
+          .isVisible()
+          .catch(() => false)
+      )
+        break;
+      if (!(await next.isEnabled().catch(() => false))) break;
+      await next.click();
+    }
+    await expect(marielCell()).toBeVisible();
 
     await goTo(page, "/personal");
     await expect(

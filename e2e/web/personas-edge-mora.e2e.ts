@@ -77,13 +77,14 @@ function moraPeriod(now = new Date()): { year: number; month: number } {
 }
 
 /**
- * Far unique period so API edge seeds never collide with polluted local DB.
+ * Unique period inside CreateNotification year max (current year, last 5 years).
  */
 function uniqueMoraPeriod(): { year: number; month: number } {
   const bytes = new Uint8Array(2);
   crypto.getRandomValues(bytes);
+  const nowY = new Date().getFullYear();
   return {
-    year: 2070 + (bytes[0]! % 25),
+    year: nowY - (1 + (bytes[0]! % 4)),
     month: 1 + (bytes[1]! % 12),
   };
 }

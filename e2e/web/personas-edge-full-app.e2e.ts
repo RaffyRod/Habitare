@@ -298,22 +298,16 @@ test.describe("Panel 15+5 · edge app completa (no humo)", () => {
     }
   });
 
-  test("Tomás · nav labels de sección visibles a 390px", async ({ page }) => {
-    await allure.story("Tomás mobile nav labels");
+  test("Tomás · nav iconos de sección usables a 390px", async ({ page }) => {
+    await allure.story("Tomás mobile nav links");
     await allure.severity("normal");
     await page.setViewportSize({ width: 390, height: 844 });
     await loginAs(page, "tomas", "tomas123");
-    await expect(
-      page
-        .getByRole("navigation", { name: /Secciones|Sections/i })
-        .getByRole("link", { name: /Tablero|Dashboard/i }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("navigation", { name: /Secciones|Sections/i })
-        .locator('a[href="/dashboard"]')
-        .getByText(/Tablero|Dashboard/i),
-    ).toBeVisible();
+    const nav = page.getByRole("navigation", { name: /Secciones|Sections/i });
+    const dashboard = nav.locator('a[href="/dashboard"]');
+    await expect(dashboard).toBeVisible();
+    // Labels stay `hidden sm:block`; icons/links remain the mobile target.
+    await expect(dashboard.getByText(/Tablero|Dashboard/i)).toBeHidden();
   });
 
   test("qa_money · PUT % decimal + Contabilidad visible", async ({

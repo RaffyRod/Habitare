@@ -124,6 +124,8 @@ export async function loginAs(
         "habitare-auth-session",
         JSON.stringify({ token, user }),
       );
+      // Keep collection tray off so it cannot intercept clicks mid-suite.
+      localStorage.setItem("habitare-collection-reminders", "0");
     },
     { token: session.token, user: session.user },
   );

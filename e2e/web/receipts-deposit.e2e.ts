@@ -78,7 +78,12 @@ test.describe("Recibos · depósito en garantía", () => {
       new RegExp(copy.t("pages.receipt.searchTenant"), "i"),
     );
     await expect(tenantSelect).toBeVisible();
-    await tenantSelect.selectOption({ index: 0 });
+    const frankValue = await tenantSelect
+      .locator("option", { hasText: /Frank Encarnacion/i })
+      .first()
+      .getAttribute("value");
+    expect(frankValue).toBeTruthy();
+    await tenantSelect.selectOption(frankValue!);
 
     await page.getByLabel(copy.t("pages.receipt.depositCount")).fill("2");
     await page

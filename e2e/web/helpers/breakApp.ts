@@ -29,7 +29,10 @@ export async function attackPathAsUser(
   await expect(page).toHaveURL(
     new RegExp(`${path.replace(/\//g, "\\/")}(\\?|$)`),
   );
-  await expect(page.getByText(PATH_LANDMARK[path]).first()).toBeVisible({
+  // Prefer main: mobile nav keeps section labels `hidden sm:block`.
+  await expect(
+    page.getByRole("main").getByText(PATH_LANDMARK[path]).first(),
+  ).toBeVisible({
     timeout: 20_000,
   });
 
@@ -109,7 +112,9 @@ export async function reloadAndAssertLandmark(
   path: AppPath,
 ): Promise<void> {
   await page.reload();
-  await expect(page.getByText(PATH_LANDMARK[path]).first()).toBeVisible({
+  await expect(
+    page.getByRole("main").getByText(PATH_LANDMARK[path]).first(),
+  ).toBeVisible({
     timeout: 20_000,
   });
 }
@@ -121,7 +126,10 @@ async function attackDashboard(page: Page): Promise<void> {
     await page.keyboard.press("Escape");
   }
   await expect(
-    page.getByText(/Tablero|Dashboard|Hola,|Hello,/i).first(),
+    page
+      .getByRole("main")
+      .getByText(/Tablero|Dashboard|Hola,|Hello,/i)
+      .first(),
   ).toBeVisible();
 }
 

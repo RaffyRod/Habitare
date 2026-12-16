@@ -118,7 +118,8 @@ test.describe("Recibos · verificación antes de imprimir", () => {
       copy.t("pages.receipt.confirmPartialAmount"),
     );
     await expect(amount).toBeVisible();
-    await amount.fill("5000");
+    // Abono must be < total (seed tenants can be RD$1,000); avoid "cubre el total".
+    await amount.fill("100");
     await expect(dialog.getByText(/Quedan/i)).toBeVisible();
 
     const savePrint = dialog.getByRole("button", {
