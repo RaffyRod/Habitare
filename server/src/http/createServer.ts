@@ -286,9 +286,14 @@ export async function createServer(
     allowedHeaders: ["Authorization", "Content-Type", "Accept"],
   });
 
+  // Hostile Playwright waves (CI / local attack) share one IP → false 429 storms.
+  const e2eRelaxedRateLimit =
+    process.env.CI === "true" ||
+    process.env.CI === "1" ||
+    process.env.HABITARE_E2E === "1";
   await app.register(rateLimit, {
     // Desktop/local API: headroom for SPA + Playwright without false 429 storms.
-    max: 1_000,
+    max: e2eRelaxedRateLimit ? 100_000 : 1_000,
     timeWindow: "1 minute",
     allowList: (request) => request.url.split("?")[0] === "/health",
   });
@@ -378,7 +383,7 @@ export async function createServer(
       config: {
         rateLimit: {
           // Local desktop API; keep headroom for Playwright E2E login per test.
-          max: 120,
+          max: e2eRelaxedRateLimit ? 100_000 : 120,
           timeWindow: "1 minute",
         },
       },

@@ -1103,6 +1103,9 @@ function generateAllure3() {
 }
 
 function main() {
+  // Relax API rate limits for the hostile wave (createServer reads HABITARE_E2E).
+  process.env.HABITARE_E2E = process.env.HABITARE_E2E || "1";
+
   const rawArgs = process.argv.slice(2);
   const reportOnly = rawArgs.includes("--report-only");
   const pwArgs = resolvePwArgs(

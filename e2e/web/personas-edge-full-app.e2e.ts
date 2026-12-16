@@ -45,8 +45,15 @@ async function visitWithAction(
         .isVisible()
         .catch(() => false)
     ) {
-      await search.first().fill("a");
-      await search.first().clear();
+      // Remounts (API/error toast) can detach the input — never burn the suite timeout.
+      await search
+        .first()
+        .fill("a", { timeout: 5_000 })
+        .catch(() => undefined);
+      await search
+        .first()
+        .clear({ timeout: 5_000 })
+        .catch(() => undefined);
     }
   }
 

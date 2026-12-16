@@ -31,6 +31,7 @@ jobs:
 
     env:
       CI: "true"
+      HABITARE_E2E: "1"
       NODE_ENV: development
       DATABASE_URL: postgresql://habitare:habitare_dev_only@127.0.0.1:5432/habitare
       JWT_SECRET: ci-habitare-jwt-secret-at-least-32-chars!!
