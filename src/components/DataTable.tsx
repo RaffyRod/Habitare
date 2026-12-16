@@ -9,6 +9,9 @@ import type { SortDir } from "../lib/tableSort";
 
 export type DataTableAlign = "left" | "center" | "right";
 
+/** Primary = always visible; secondary = hide below `lg` to avoid horizontal scroll. */
+export type DataTableColumnPriority = "primary" | "secondary";
+
 export type DataTableColumn<K extends string = string> = {
   id: K;
   label: ReactNode;
@@ -20,13 +23,29 @@ export type DataTableColumn<K extends string = string> = {
   filter?: ReactNode;
   /** Plain header content — skips sort button (still shows filter if set). */
   sortable?: boolean;
+  /**
+   * Layout priority. Secondary columns use `hidden lg:table-cell`
+   * (apply the same class on matching body cells).
+   */
+  priority?: DataTableColumnPriority;
 };
+
+/** Sticky right edge for action headers/cells so key ops stay visible while scrolling. */
+export const DATA_TABLE_STICKY_TRAILING =
+  "sticky right-0 z-[1] bg-[var(--surface)] shadow-[-6px_0_8px_-6px_rgba(6,38,28,0.14)]";
+
+/** Compact cell padding for operational list tables. */
+export const DATA_TABLE_CELL = "px-2.5 py-2";
+
+/** Class for secondary body cells (must match column priority). */
+export const DATA_TABLE_SECONDARY_CELL = "hidden lg:table-cell";
 
 type DataTableProps<K extends string> = {
   columns: DataTableColumn<K>[];
   sortKey?: K;
   sortDir?: SortDir;
   onSort?: (key: K) => void;
+  /** Floor width; keep low so desktop fits without scroll when columns are prioritized. */
   minWidth?: string;
   tableClassName?: string;
   children: ReactNode;
@@ -36,20 +55,27 @@ type DataTableProps<K extends string> = {
   totalItems?: number;
   onPageChange?: (page: number) => void;
   testIdPrefix?: string;
-  /** Extra trailing header cells (e.g. actions column). */
+  /** Extra trailing header cells (e.g. actions column). Prefer `DATA_TABLE_STICKY_TRAILING` on that `<th>`. */
   trailingHeaders?: ReactNode;
   className?: string;
 };
 
+function columnPriorityClass(
+  priority: DataTableColumnPriority | undefined,
+): string {
+  return priority === "secondary" ? DATA_TABLE_SECONDARY_CELL : "";
+}
+
 /**
  * Shared list table shell: sort/filter headers, body slot, pagination.
+ * Defaults favor dense operational lists without horizontal scroll on desktop.
  */
 export function DataTable<K extends string>({
   columns,
   sortKey,
   sortDir = "asc",
   onSort,
-  minWidth = "720px",
+  minWidth = "640px",
   tableClassName = "",
   children,
   empty,
@@ -79,6 +105,10 @@ export function DataTable<K extends string>({
               {columns.map((col) => {
                 const align = col.align ?? "left";
                 const canSort = Boolean(col.sortLabel && onSort);
+                const priorityCls = columnPriorityClass(col.priority);
+                const mergedClass = [col.className, priorityCls]
+                  .filter(Boolean)
+                  .join(" ");
                 if (canSort) {
                   return (
                     <SortableFilterHeader
@@ -89,7 +119,7 @@ export function DataTable<K extends string>({
                       sortDir={sortDir}
                       onSort={() => onSort?.(col.id)}
                       align={align}
-                      className={col.className}
+                      className={mergedClass}
                       filter={col.filter}
                     />
                   );
@@ -103,7 +133,7 @@ export function DataTable<K extends string>({
                 return (
                   <th
                     key={col.id}
-                    className={`px-3 py-3 whitespace-nowrap ${alignCls} ${col.className ?? ""}`}
+                    className={`${DATA_TABLE_CELL} whitespace-nowrap ${alignCls} ${mergedClass}`}
                   >
                     <div
                       className={`inline-flex items-center gap-1 ${
@@ -129,7 +159,7 @@ export function DataTable<K extends string>({
               <tr>
                 <td
                   colSpan={span}
-                  className="px-3 py-8 text-center text-[var(--muted)]"
+                  className={`${DATA_TABLE_CELL} text-center text-[var(--muted)] py-8`}
                 >
                   {empty}
                 </td>

@@ -6,7 +6,7 @@ import {
 import { createNotificationId } from "./notificationTypes";
 
 describe("buildNotificationSavePath", () => {
-  it("builds path with tipo, issue month/year and unique id", () => {
+  it("builds path with tipo, issue month/year and unique id (no tenant name in file)", () => {
     const path = buildNotificationSavePath({
       tenantName: "Frank Encarnacion Pérez",
       kind: "aumento",
@@ -16,12 +16,11 @@ describe("buildNotificationSavePath", () => {
     });
 
     expect(path.tenantFolder).toBe("Frank Encarnacion Pérez");
-    expect(path.fileBase).toBe(
-      "Frank Encarnacion Pérez - aumento - Diciembre 2026 - NTF-20261206-A3F9",
-    );
+    expect(path.fileBase).toBe("aumento - Diciembre 2026 - NTF-20261206-A3F9");
     expect(path.fullPath).toBe(
-      "Mis Documentos\\Habitare\\Notificaciones\\Frank Encarnacion Pérez\\Frank Encarnacion Pérez - aumento - Diciembre 2026 - NTF-20261206-A3F9.pdf",
+      "Mis Documentos\\Habitare\\Notificaciones\\Frank Encarnacion Pérez\\aumento - Diciembre 2026 - NTF-20261206-A3F9.pdf",
     );
+    expect(path.fileName).not.toContain("Frank Encarnacion Pérez");
   });
 
   it("uses desalojo slug in file name", () => {
@@ -33,9 +32,7 @@ describe("buildNotificationSavePath", () => {
         year: 2027,
         notificationId: "NTF-20270101-B1C2",
       }),
-    ).toBe(
-      "Karla Noely Mateo Herrera - desalojo - Enero 2027 - NTF-20270101-B1C2",
-    );
+    ).toBe("desalojo - Enero 2027 - NTF-20270101-B1C2");
   });
 
   it("uses English month when locale is en", () => {
@@ -48,9 +45,7 @@ describe("buildNotificationSavePath", () => {
         notificationId: "NTF-20261210-AAAA",
         locale: "en",
       }),
-    ).toBe(
-      "Frank Encarnacion Pérez - mora - December 2026 - NTF-20261210-AAAA",
-    );
+    ).toBe("mora - December 2026 - NTF-20261210-AAAA");
   });
 
   it("uses personalizada slug without putting kind in the id", () => {
@@ -62,7 +57,7 @@ describe("buildNotificationSavePath", () => {
       notificationId: "NTF-20261211-1EB7",
     });
     expect(path.fileBase).toBe(
-      "Frank Encarnacion Pérez - personalizada - Diciembre 2026 - NTF-20261211-1EB7",
+      "personalizada - Diciembre 2026 - NTF-20261211-1EB7",
     );
     expect(path.fullPath).toContain(
       "Notificaciones\\Frank Encarnacion Pérez\\",

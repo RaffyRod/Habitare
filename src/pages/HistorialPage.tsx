@@ -10,7 +10,13 @@ import {
   DashboardPeriodMeta,
   type DashboardPeriod,
 } from "../components/DashboardPeriodMeta";
-import { choiceFilter, DataTable } from "../components/DataTable";
+import {
+  choiceFilter,
+  DataTable,
+  DATA_TABLE_CELL,
+  DATA_TABLE_SECONDARY_CELL,
+  DATA_TABLE_STICKY_TRAILING,
+} from "../components/DataTable";
 import { StatusPill } from "../components/StatusPill";
 import {
   VoidReceiptModal,
@@ -36,6 +42,7 @@ import { useLocale } from "../context/LocaleContext";
 import type { MessageKey } from "../i18n/messages";
 import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
+import { getDefaultBillingPeriod } from "../lib/billingPeriod";
 import { formatRd } from "../lib/money";
 import { receiptListedAmount } from "../lib/paymentHistory";
 import { monthName } from "../lib/receiptPath";
@@ -282,10 +289,8 @@ export function HistorialPage() {
     ) {
       return { year: y, month: m };
     }
-    return {
-      year: now.getFullYear(),
-      month: now.getMonth() + 1,
-    };
+    // Same default as Dashboard / Cobros: next_month → previous calendar month.
+    return getDefaultBillingPeriod(now);
   });
   const year = period.year;
   const month = period.month;
@@ -620,6 +625,7 @@ export function HistorialPage() {
       label: string;
       sortLabel?: string;
       filter?: ReactNode;
+      priority?: "primary" | "secondary";
     }[] = [{ id: "num", label: t("pages.history.colNum") }];
     if (docMode === "todos") {
       cols.push({ id: "doc", label: t("pages.history.colDoc") });
@@ -636,6 +642,7 @@ export function HistorialPage() {
       {
         id: "type",
         label: t("pages.history.colType"),
+        priority: "secondary" as const,
         filter: choiceFilter({
           label: t("pages.history.filterType"),
           options: typeFilterOptions,
@@ -987,7 +994,7 @@ export function HistorialPage() {
               sortKey={sortKey}
               sortDir={sortDir}
               onSort={(key) => toggleHistorySort(key as HistorySortKey)}
-              minWidth="720px"
+              minWidth="640px"
               page={safePage}
               totalItems={flatRows.length}
               onPageChange={setPage}
@@ -998,7 +1005,9 @@ export function HistorialPage() {
                   : null
               }
               trailingHeaders={
-                <th className="px-3 py-3 whitespace-nowrap">
+                <th
+                  className={`${DATA_TABLE_CELL} whitespace-nowrap ${DATA_TABLE_STICKY_TRAILING}`}
+                >
                   {t("pages.history.colActions")}
                 </th>
               }
@@ -1008,11 +1017,13 @@ export function HistorialPage() {
                   key={`${row.doc}-${row.id}`}
                   className="border-t border-[var(--line)]"
                 >
-                  <td className="px-3 py-2 font-semibold whitespace-nowrap tabular-nums">
+                  <td
+                    className={`${DATA_TABLE_CELL} font-semibold whitespace-nowrap tabular-nums`}
+                  >
                     {row.number}
                   </td>
                   {docMode === "todos" ? (
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    <td className={`${DATA_TABLE_CELL} whitespace-nowrap`}>
                       <span
                         className={`inline-flex rounded-full px-2 py-0.5 text-[0.72rem] font-bold ${
                           row.doc === "recibo"
@@ -1026,19 +1037,21 @@ export function HistorialPage() {
                       </span>
                     </td>
                   ) : null}
-                  <td className="px-3 py-2 whitespace-nowrap">
+                  <td className={`${DATA_TABLE_CELL} whitespace-nowrap`}>
                     <AptBadge>{row.apartment}</AptBadge>
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
+                  <td className={`${DATA_TABLE_CELL} whitespace-nowrap`}>
                     {row.tenantName}
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
+                  <td
+                    className={`${DATA_TABLE_CELL} whitespace-nowrap ${DATA_TABLE_SECONDARY_CELL}`}
+                  >
                     {row.doc === "recibo"
                       ? TYPE_LABEL[row.type]
                       : NOTIFICATION_KIND_LABEL[row.kind]}
                   </td>
                   <td
-                    className={`px-3 py-2 font-semibold whitespace-nowrap tabular-nums ${
+                    className={`${DATA_TABLE_CELL} font-semibold whitespace-nowrap tabular-nums ${
                       row.doc === "recibo" && row.status === "anulado"
                         ? "text-[var(--muted)] line-through"
                         : ""
@@ -1048,7 +1061,9 @@ export function HistorialPage() {
                       ? formatRd(receiptListedAmount(row))
                       : notifDetail(row, t)}
                   </td>
-                  <td className="px-3 py-2 text-left whitespace-nowrap">
+                  <td
+                    className={`${DATA_TABLE_CELL} text-left whitespace-nowrap`}
+                  >
                     {row.doc === "recibo" ? (
                       <StatusPill
                         tone={
@@ -1069,7 +1084,9 @@ export function HistorialPage() {
                       </StatusPill>
                     )}
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
+                  <td
+                    className={`${DATA_TABLE_CELL} whitespace-nowrap ${DATA_TABLE_STICKY_TRAILING}`}
+                  >
                     <div className="inline-flex flex-nowrap items-center gap-1.5">
                       {isAdmin &&
                       !(row.doc === "recibo" && row.status === "anulado") ? (

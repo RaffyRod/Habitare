@@ -88,6 +88,26 @@ describe("collection tray schedule", () => {
     ).toBe(false);
   });
 
+  it("hides tenants who already paid the collection period", () => {
+    const now = new Date(2026, 11, 5, 10, 0, 0);
+    expect(
+      shouldShowCollectionTray(
+        tenant({ id: "luis", paymentDay: 5 }),
+        now,
+        8,
+        new Set(["luis"]),
+      ),
+    ).toBe(false);
+    expect(
+      tenantsDueForCollection(
+        [tenant({ id: "luis", paymentDay: 5 })],
+        now,
+        8,
+        new Set(["luis"]),
+      ),
+    ).toEqual([]);
+  });
+
   it("hides while snoozed and returns after the chosen time", () => {
     const now = new Date(2026, 11, 5, 10, 0, 0);
     const until = new Date(2026, 11, 5, 14, 0, 0);

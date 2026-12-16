@@ -185,7 +185,7 @@ export function SortableFilterHeader({
         : "justify-start";
   return (
     <th
-      className={`px-3 py-3 whitespace-nowrap ${
+      className={`px-2.5 py-2 whitespace-nowrap ${
         align === "center"
           ? "text-center"
           : align === "right"

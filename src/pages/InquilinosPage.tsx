@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { choiceFilter, DataTable } from "../components/DataTable";
+import {
+  choiceFilter,
+  DataTable,
+  DATA_TABLE_CELL,
+  DATA_TABLE_SECONDARY_CELL,
+  DATA_TABLE_STICKY_TRAILING,
+} from "../components/DataTable";
 import { RowActionsMenu } from "../components/RowActionsMenu";
 import { StatusPill } from "../components/StatusPill";
 import {
@@ -60,7 +66,6 @@ type TenantSortKey =
   | "apt"
   | "name"
   | "phone"
-  | "email"
   | "amount"
   | "payDay"
   | "expiry"
@@ -355,8 +360,6 @@ export function InquilinosPage() {
         cmp = a.fullName.localeCompare(b.fullName, "es");
       } else if (sortKey === "phone") {
         cmp = (a.phone ?? "").localeCompare(b.phone ?? "", "es");
-      } else if (sortKey === "email") {
-        cmp = (a.email ?? "").localeCompare(b.email ?? "", "es");
       } else if (sortKey === "amount") {
         cmp = a.rentAmount - b.rentAmount;
       } else if (sortKey === "payDay") {
@@ -425,13 +428,7 @@ export function InquilinosPage() {
         sortLabel: t("pages.tenants.sortLabel", {
           label: t("pages.tenants.colPhone"),
         }),
-      },
-      {
-        id: "email" as const,
-        label: t("pages.tenants.colEmail"),
-        sortLabel: t("pages.tenants.sortLabel", {
-          label: t("pages.tenants.colEmail"),
-        }),
+        priority: "secondary" as const,
       },
       {
         id: "amount" as const,
@@ -742,188 +739,185 @@ export function InquilinosPage() {
             sortKey={sortKey}
             sortDir={sortDir}
             onSort={toggleSort}
-            minWidth="900px"
+            minWidth="680px"
             page={safePage}
             totalItems={filtered.length}
             onPageChange={setPage}
             testIdPrefix="tenants"
             trailingHeaders={
-              <th className="px-3 py-3 text-right">{t("common.actions")}</th>
+              <th
+                className={`${DATA_TABLE_CELL} text-right whitespace-nowrap ${DATA_TABLE_STICKY_TRAILING}`}
+              >
+                {t("common.actions")}
+              </th>
             }
           >
-            {pagedTenants.map((tenant) => (
-              <tr key={tenant.id} className="border-t border-[var(--line)]">
-                <td className="px-3 py-3">{tenant.section}</td>
-                <td className="px-3 py-3">
-                  <AptBadge>{tenant.apartment}</AptBadge>
-                </td>
-                <td className="px-3 py-3 whitespace-nowrap">
-                  {tenant.fullName}
-                </td>
-                <td className="px-3 py-3 text-left tabular-nums">
-                  {tenant.phone ?? "—"}
-                </td>
-                <td className="px-3 py-3 text-left">{tenant.email ?? "—"}</td>
-                <td className="px-3 py-3 text-left font-semibold tabular-nums whitespace-nowrap">
-                  <span className="text-[var(--muted)] font-bold">$</span>
-                  {tenant.rentAmount.toLocaleString("es-DO")}
-                </td>
-                <td className="px-3 py-3 text-left tabular-nums whitespace-nowrap">
-                  <span className="inline-flex max-w-full items-baseline gap-1.5">
-                    <span className="font-semibold text-[var(--ink)]">
-                      {tenant.paymentDay}
-                    </span>
-                    <span
-                      className="text-[var(--line)] dark:text-white/25"
-                      aria-hidden
-                    >
-                      ·
-                    </span>
-                    <span className="text-[0.72rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
-                      {parseRentRecurrence(tenant.rentRecurrence) === "annual"
-                        ? t("pages.tenants.recurrenceAnnual")
-                        : t("pages.tenants.recurrenceMonthly")}
-                    </span>
-                    {parseRentRecurrence(tenant.rentRecurrence) === "annual" &&
-                    tenant.billingMonth != null ? (
-                      <>
-                        <span
-                          className="text-[var(--line)] dark:text-white/25"
-                          aria-hidden
-                        >
-                          ·
-                        </span>
-                        <span className="text-[0.72rem] font-medium text-[var(--muted)]">
-                          {t(
-                            `common.month.${tenant.billingMonth}` as MessageKey,
-                          )}
-                        </span>
-                      </>
-                    ) : null}
-                    {tenant.rentStartsOn ? (
-                      <>
-                        <span
-                          className="text-[var(--line)] dark:text-white/25"
-                          aria-hidden
-                        >
-                          ·
-                        </span>
-                        <span className="text-[0.72rem] font-medium text-[var(--muted)]">
-                          {formatCompactListDate(tenant.rentStartsOn)}
-                        </span>
-                      </>
-                    ) : null}
-                  </span>
-                </td>
-                <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
-                  {tenant.contractExpiresOn
-                    ? formatCompactListDate(tenant.contractExpiresOn)
-                    : "—"}
-                </td>
-                <td className="px-3 py-3 text-center">
-                  <StatusPill
-                    tone={
-                      !tenant.isActive
-                        ? "warn"
-                        : !tenant.contractExpiresOn
-                          ? "warn"
-                          : "ok"
-                    }
+            {pagedTenants.map((tenant) => {
+              const recurrence = parseRentRecurrence(tenant.rentRecurrence);
+              const payDayHint = [
+                recurrence === "annual"
+                  ? t("pages.tenants.recurrenceAnnual")
+                  : t("pages.tenants.recurrenceMonthly"),
+                recurrence === "annual" && tenant.billingMonth != null
+                  ? t(`common.month.${tenant.billingMonth}` as MessageKey)
+                  : null,
+                tenant.rentStartsOn
+                  ? formatCompactListDate(tenant.rentStartsOn)
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <tr key={tenant.id} className="border-t border-[var(--line)]">
+                  <td className={DATA_TABLE_CELL}>{tenant.section}</td>
+                  <td className={DATA_TABLE_CELL}>
+                    <AptBadge>{tenant.apartment}</AptBadge>
+                  </td>
+                  <td className={`${DATA_TABLE_CELL} whitespace-nowrap`}>
+                    {tenant.fullName}
+                  </td>
+                  <td
+                    className={`${DATA_TABLE_CELL} text-left tabular-nums ${DATA_TABLE_SECONDARY_CELL}`}
                   >
-                    {!tenant.isActive
-                      ? tenant.inactiveFrom
-                        ? t("pages.tenants.badgeInactiveFrom", {
-                            date: tenant.inactiveFrom,
-                          })
-                        : t("pages.tenants.inactive")
-                      : !tenant.contractExpiresOn
-                        ? t("pages.tenants.withoutContract")
-                        : t("common.active")}
-                  </StatusPill>
-                </td>
-                <td className="px-3 py-3 text-right whitespace-nowrap">
-                  <RowActionsMenu
-                    label={t("pages.tenants.actionsMenu")}
-                    iconOnly
-                    items={[
-                      ...(canAdjustRent && canEdit && tenant.isActive
-                        ? [
-                            {
-                              id: "adjust",
-                              label: t("pages.tenants.actionAdjustRent"),
-                              onSelect: () => openAdjustRent(tenant),
-                              testId: "tenants-adjust-rent",
-                            },
-                          ]
-                        : []),
-                      ...(canEdit && tenant.isActive
-                        ? [
-                            {
-                              id: "edit",
-                              label: t("pages.tenants.actionEdit"),
-                              onSelect: () => openEdit(tenant),
-                            },
-                          ]
-                        : []),
-                      ...(canReceipt && tenant.isActive
-                        ? [
-                            {
-                              id: "receipt",
-                              label: t("pages.tenants.actionReceipt"),
-                              onSelect: () =>
-                                void navigate(`/recibo?tenantId=${tenant.id}`),
-                            },
-                          ]
-                        : []),
-                      ...(userHas(user, "tenants.view")
-                        ? [
-                            {
-                              id: "expediente",
-                              label: t("pages.tenants.actionExpediente"),
-                              onSelect: () =>
-                                void navigate(
-                                  `/inquilinos/${tenant.id}/expediente`,
-                                ),
-                              testId: "tenants-expediente",
-                            },
-                          ]
-                        : []),
-                      ...(isAdmin && tenant.isActive
-                        ? [
-                            {
-                              id: "deactivate",
-                              label: t("pages.tenants.actionDeactivate"),
-                              tone: "danger" as const,
-                              onSelect: () => {
-                                setBajaTarget(tenant);
-                                setBajaPassword("");
-                                setBajaMarkAvailable(true);
-                                setBajaDate(
-                                  new Date().toISOString().slice(0, 10),
-                                );
-                                setError(null);
+                    {tenant.phone ?? "—"}
+                  </td>
+                  <td
+                    className={`${DATA_TABLE_CELL} text-left font-semibold tabular-nums whitespace-nowrap`}
+                  >
+                    <span className="text-[var(--muted)] font-bold">$</span>
+                    {tenant.rentAmount.toLocaleString("es-DO")}
+                  </td>
+                  <td
+                    className={`${DATA_TABLE_CELL} text-left tabular-nums whitespace-nowrap`}
+                    title={payDayHint}
+                  >
+                    <span className="inline-flex items-baseline gap-1.5">
+                      <span className="font-semibold text-[var(--ink)]">
+                        {tenant.paymentDay}
+                      </span>
+                      <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted)]">
+                        {recurrence === "annual"
+                          ? t("pages.tenants.recurrenceAnnual")
+                          : t("pages.tenants.recurrenceMonthly")}
+                      </span>
+                    </span>
+                  </td>
+                  <td
+                    className={`${DATA_TABLE_CELL} text-left tabular-nums text-[var(--muted)] whitespace-nowrap`}
+                  >
+                    {tenant.contractExpiresOn
+                      ? formatCompactListDate(tenant.contractExpiresOn)
+                      : "—"}
+                  </td>
+                  <td className={`${DATA_TABLE_CELL} text-center`}>
+                    <StatusPill
+                      tone={
+                        !tenant.isActive
+                          ? "warn"
+                          : !tenant.contractExpiresOn
+                            ? "warn"
+                            : "ok"
+                      }
+                    >
+                      {!tenant.isActive
+                        ? tenant.inactiveFrom
+                          ? t("pages.tenants.badgeInactiveFrom", {
+                              date: tenant.inactiveFrom,
+                            })
+                          : t("pages.tenants.inactive")
+                        : !tenant.contractExpiresOn
+                          ? t("pages.tenants.withoutContract")
+                          : t("common.active")}
+                    </StatusPill>
+                  </td>
+                  <td
+                    className={`${DATA_TABLE_CELL} text-right whitespace-nowrap ${DATA_TABLE_STICKY_TRAILING}`}
+                  >
+                    <RowActionsMenu
+                      label={t("pages.tenants.actionsMenu")}
+                      iconOnly
+                      items={[
+                        ...(canAdjustRent && canEdit && tenant.isActive
+                          ? [
+                              {
+                                id: "adjust",
+                                label: t("pages.tenants.actionAdjustRent"),
+                                onSelect: () => openAdjustRent(tenant),
+                                testId: "tenants-adjust-rent",
                               },
-                            },
-                          ]
-                        : []),
-                      ...(isAdmin && !tenant.isActive
-                        ? [
-                            {
-                              id: "reactivate",
-                              label: t("pages.tenants.actionReactivate"),
-                              onSelect: () => {
-                                setReactivateTarget(tenant);
-                                setReactivatePassword("");
-                                setError(null);
+                            ]
+                          : []),
+                        ...(canEdit && tenant.isActive
+                          ? [
+                              {
+                                id: "edit",
+                                label: t("pages.tenants.actionEdit"),
+                                onSelect: () => openEdit(tenant),
                               },
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
-                </td>
-              </tr>
-            ))}
+                            ]
+                          : []),
+                        ...(canReceipt && tenant.isActive
+                          ? [
+                              {
+                                id: "receipt",
+                                label: t("pages.tenants.actionReceipt"),
+                                onSelect: () =>
+                                  void navigate(
+                                    `/recibo?tenantId=${tenant.id}`,
+                                  ),
+                              },
+                            ]
+                          : []),
+                        ...(userHas(user, "tenants.view")
+                          ? [
+                              {
+                                id: "expediente",
+                                label: t("pages.tenants.actionExpediente"),
+                                onSelect: () =>
+                                  void navigate(
+                                    `/inquilinos/${tenant.id}/expediente`,
+                                  ),
+                                testId: "tenants-expediente",
+                              },
+                            ]
+                          : []),
+                        ...(isAdmin && tenant.isActive
+                          ? [
+                              {
+                                id: "deactivate",
+                                label: t("pages.tenants.actionDeactivate"),
+                                tone: "danger" as const,
+                                onSelect: () => {
+                                  setBajaTarget(tenant);
+                                  setBajaPassword("");
+                                  setBajaMarkAvailable(true);
+                                  setBajaDate(
+                                    new Date().toISOString().slice(0, 10),
+                                  );
+                                  setError(null);
+                                },
+                              },
+                            ]
+                          : []),
+                        ...(isAdmin && !tenant.isActive
+                          ? [
+                              {
+                                id: "reactivate",
+                                label: t("pages.tenants.actionReactivate"),
+                                onSelect: () => {
+                                  setReactivateTarget(tenant);
+                                  setReactivatePassword("");
+                                  setError(null);
+                                },
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
           </DataTable>
         </PanelBody>
       </Panel>

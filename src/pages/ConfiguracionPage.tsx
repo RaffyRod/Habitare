@@ -1118,73 +1118,166 @@ export function ConfiguracionPage() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
-        <Panel>
-          <PanelHead title={t("config.landlordTitle")} />
-          <PanelBody className="grid gap-4">
-            <Field label={t("config.landlordName")}>
-              <input
-                className={inputClassName()}
-                value={landlord.name}
-                onChange={(e) => updateLandlord("name", e.target.value)}
-              />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label={t("config.landlordDocType")}
-                hint={t("config.landlordDocHint")}
-              >
-                <select
-                  className={selectClassName()}
-                  value={landlord.idType}
-                  onChange={(e) =>
-                    updateLandlord("idType", e.target.value as LandlordIdType)
-                  }
-                >
-                  <option value="cedula">{t("config.landlordCedula")}</option>
-                  <option value="rnc">{t("config.landlordRnc")}</option>
-                </select>
-              </Field>
-              <Field
-                label={
-                  landlord.idType === "rnc"
-                    ? t("config.landlordRnc")
-                    : t("config.landlordCedula")
-                }
-              >
+        <div className="grid gap-4 self-start">
+          <Panel className="self-start">
+            <PanelHead title={t("config.landlordTitle")} />
+            <PanelBody className="grid content-start gap-4">
+              <Field label={t("config.landlordName")}>
                 <input
-                  className={inputClassName()}
-                  value={landlord.idNumber}
-                  onChange={(e) => updateLandlord("idNumber", e.target.value)}
+                  className={`${inputClassName()} max-w-md`}
+                  value={landlord.name}
+                  onChange={(e) => updateLandlord("name", e.target.value)}
                 />
               </Field>
-            </div>
-            <Field label={t("config.landlordPhone")}>
-              <input
-                className={inputClassName()}
-                value={landlord.phone}
-                onChange={(e) => updateLandlord("phone", e.target.value)}
-              />
-            </Field>
-            <Field label={t("config.landlordCity")}>
-              <input
-                className={inputClassName()}
-                value={landlord.city}
-                onChange={(e) => updateLandlord("city", e.target.value)}
-              />
-            </Field>
-            <Field label={t("config.landlordAddress")}>
-              <input
-                className={inputClassName()}
-                value={landlord.address}
-                onChange={(e) => updateLandlord("address", e.target.value)}
-              />
-            </Field>
-          </PanelBody>
-        </Panel>
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,11rem)_minmax(0,14rem)]">
+                <Field
+                  label={t("config.landlordDocType")}
+                  hint={t("config.landlordDocHint")}
+                >
+                  <select
+                    className={selectClassName()}
+                    value={landlord.idType}
+                    onChange={(e) =>
+                      updateLandlord("idType", e.target.value as LandlordIdType)
+                    }
+                  >
+                    <option value="cedula">{t("config.landlordCedula")}</option>
+                    <option value="rnc">{t("config.landlordRnc")}</option>
+                  </select>
+                </Field>
+                <Field
+                  label={
+                    landlord.idType === "rnc"
+                      ? t("config.landlordRnc")
+                      : t("config.landlordCedula")
+                  }
+                >
+                  <input
+                    className={inputClassName()}
+                    value={landlord.idNumber}
+                    onChange={(e) => updateLandlord("idNumber", e.target.value)}
+                  />
+                </Field>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,11rem)_minmax(0,16rem)]">
+                <Field label={t("config.landlordPhone")}>
+                  <input
+                    className={inputClassName()}
+                    value={landlord.phone}
+                    onChange={(e) => updateLandlord("phone", e.target.value)}
+                  />
+                </Field>
+                <Field label={t("config.landlordCity")}>
+                  <input
+                    className={inputClassName()}
+                    value={landlord.city}
+                    onChange={(e) => updateLandlord("city", e.target.value)}
+                  />
+                </Field>
+              </div>
+              <Field label={t("config.landlordAddress")}>
+                <input
+                  className={`${inputClassName()} max-w-lg`}
+                  value={landlord.address}
+                  onChange={(e) => updateLandlord("address", e.target.value)}
+                />
+              </Field>
+            </PanelBody>
+          </Panel>
 
-        <Panel>
+          {canEditBilling ? (
+            <Panel data-testid="config-billing-panel">
+              <PanelHead title={t("config.billingTitle")} />
+              <PanelBody className="grid gap-4">
+                <p className="m-0 text-sm font-medium text-[var(--muted)]">
+                  {t("config.billingIntro")}
+                </p>
+                <div
+                  className="grid gap-3 sm:grid-cols-2"
+                  role="radiogroup"
+                  aria-label={t("config.billingTitle")}
+                >
+                  {(
+                    [
+                      {
+                        mode: "same_month" as const,
+                        title: t("config.billingSameMonth"),
+                        hint: t("config.billingSameMonthHint"),
+                        testId: "billing-mode-same-month",
+                      },
+                      {
+                        mode: "next_month" as const,
+                        title: t("config.billingNextMonth"),
+                        hint: t("config.billingNextMonthHint"),
+                        testId: "billing-mode-next-month",
+                      },
+                    ] as const
+                  ).map((opt) => {
+                    const selected = billingMode === opt.mode;
+                    return (
+                      <button
+                        key={opt.mode}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        data-testid={opt.testId}
+                        className={`rounded-2xl border px-4 py-3 text-left transition ${
+                          selected
+                            ? "border-[var(--green-700)] bg-[var(--green-100)] shadow-soft"
+                            : "border-[var(--line)] bg-[var(--surface)] hover:border-[var(--gold-500)]"
+                        }`}
+                        onClick={() => {
+                          setBillingMode(opt.mode);
+                          saveBillingCollectionMode(opt.mode);
+                          window.dispatchEvent(
+                            new CustomEvent("habitare:billing-mode-changed", {
+                              detail: { mode: opt.mode },
+                            }),
+                          );
+                          toast.success(t("config.billingSaved"));
+                        }}
+                      >
+                        <strong className="field-label block font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
+                          {opt.title}
+                        </strong>
+                        <span className="mt-1 block text-sm font-medium text-[var(--muted)]">
+                          {opt.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p
+                  className="m-0 rounded-xl border border-[var(--line)] bg-black/[0.03] px-3 py-2.5 text-sm font-semibold dark:bg-white/[0.04]"
+                  data-testid="billing-mode-preview"
+                >
+                  {t("config.billingPreview", { period: billingPreviewLabel })}
+                </p>
+              </PanelBody>
+            </Panel>
+          ) : null}
+
+          {user?.role === "admin" || user?.role === "super_admin" ? (
+            <Panel>
+              <PanelHead title={t("config.usersTitle")} />
+              <PanelBody>
+                <p className="mb-3 text-sm text-[var(--muted)]">
+                  {t("config.usersHint")}
+                </p>
+                <Link
+                  to="/usuarios"
+                  className="inline-flex rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)]"
+                >
+                  {t("config.openUsers")}
+                </Link>
+              </PanelBody>
+            </Panel>
+          ) : null}
+        </div>
+
+        <Panel className="self-start">
           <PanelHead title={t("config.gmailTitle")} />
-          <PanelBody className="grid gap-4">
+          <PanelBody className="grid content-start gap-4">
             <Field
               label={t("config.gmailLabel")}
               hint={t("config.gmailHint", {
@@ -1355,95 +1448,6 @@ export function ConfiguracionPage() {
           </PanelBody>
         </Panel>
       </div>
-
-      {canEditBilling ? (
-        <Panel className="mt-4" data-testid="config-billing-panel">
-          <PanelHead title={t("config.billingTitle")} />
-          <PanelBody className="grid gap-4">
-            <p className="m-0 text-sm font-medium text-[var(--muted)]">
-              {t("config.billingIntro")}
-            </p>
-            <div
-              className="grid gap-3 sm:grid-cols-2"
-              role="radiogroup"
-              aria-label={t("config.billingTitle")}
-            >
-              {(
-                [
-                  {
-                    mode: "same_month" as const,
-                    title: t("config.billingSameMonth"),
-                    hint: t("config.billingSameMonthHint"),
-                    testId: "billing-mode-same-month",
-                  },
-                  {
-                    mode: "next_month" as const,
-                    title: t("config.billingNextMonth"),
-                    hint: t("config.billingNextMonthHint"),
-                    testId: "billing-mode-next-month",
-                  },
-                ] as const
-              ).map((opt) => {
-                const selected = billingMode === opt.mode;
-                return (
-                  <button
-                    key={opt.mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    data-testid={opt.testId}
-                    className={`rounded-2xl border px-4 py-3 text-left transition ${
-                      selected
-                        ? "border-[var(--green-700)] bg-[var(--green-100)] shadow-soft"
-                        : "border-[var(--line)] bg-[var(--surface)] hover:border-[var(--gold-500)]"
-                    }`}
-                    onClick={() => {
-                      setBillingMode(opt.mode);
-                      saveBillingCollectionMode(opt.mode);
-                      window.dispatchEvent(
-                        new CustomEvent("habitare:billing-mode-changed", {
-                          detail: { mode: opt.mode },
-                        }),
-                      );
-                      toast.success(t("config.billingSaved"));
-                    }}
-                  >
-                    <strong className="field-label block font-brand text-[1.05rem] font-semibold text-[var(--green-900)] dark:text-[var(--cream-100)]">
-                      {opt.title}
-                    </strong>
-                    <span className="mt-1 block text-sm font-medium text-[var(--muted)]">
-                      {opt.hint}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p
-              className="m-0 rounded-xl border border-[var(--line)] bg-black/[0.03] px-3 py-2.5 text-sm font-semibold dark:bg-white/[0.04]"
-              data-testid="billing-mode-preview"
-            >
-              {t("config.billingPreview", { period: billingPreviewLabel })}
-            </p>
-          </PanelBody>
-        </Panel>
-      ) : null}
-
-      {user?.role === "admin" || user?.role === "super_admin" ? (
-        <Panel className="mt-4">
-          <PanelHead title={t("config.usersTitle")} />
-          <PanelBody>
-            <p className="mb-3 text-sm text-[var(--muted)]">
-              {t("config.usersHint")}
-            </p>
-            <Link
-              to="/usuarios"
-              className="inline-flex rounded-xl bg-[var(--green-700)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--green-800)]"
-            >
-              {t("config.openUsers")}
-            </Link>
-          </PanelBody>
-        </Panel>
-      ) : null}
 
       <Panel className="mt-4">
         <PanelHead title={t("config.windowsTitle")} />

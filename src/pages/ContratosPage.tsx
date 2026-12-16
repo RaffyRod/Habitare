@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { choiceFilter, DataTable } from "../components/DataTable";
+import {
+  choiceFilter,
+  DataTable,
+  DATA_TABLE_CELL,
+  DATA_TABLE_SECONDARY_CELL,
+  DATA_TABLE_STICKY_TRAILING,
+} from "../components/DataTable";
 import {
   BtnGhost,
   Field,
@@ -172,6 +178,7 @@ export function ContratosPage() {
         sortLabel: t("pages.contracts.sortLabel", {
           label: t("pages.tenants.fieldRentStartsOn"),
         }),
+        priority: "secondary" as const,
       },
       {
         id: "expiry" as const,
@@ -286,32 +293,42 @@ export function ContratosPage() {
             onPageChange={setPage}
             testIdPrefix="contracts"
             empty={rows.length === 0 ? t("pages.contracts.empty") : null}
-            trailingHeaders={<th className="px-3 py-3" />}
+            trailingHeaders={
+              <th
+                className={`${DATA_TABLE_CELL} ${DATA_TABLE_STICKY_TRAILING}`}
+              />
+            }
           >
             {pagedRows.map((tenant) => {
               const status = contractStatus(tenant);
               return (
                 <tr key={tenant.id} className="border-t border-[var(--line)]">
-                  <td className="px-3 py-3 whitespace-nowrap font-semibold">
+                  <td
+                    className={`${DATA_TABLE_CELL} whitespace-nowrap font-semibold`}
+                  >
                     {tenant.fullName}
                   </td>
-                  <td className="px-3 py-3">
+                  <td className={DATA_TABLE_CELL}>
                     {tenant.section}-{tenant.apartment}
                   </td>
-                  <td className="px-3 py-3 text-left tabular-nums">
+                  <td className={`${DATA_TABLE_CELL} text-left tabular-nums`}>
                     RD$ {tenant.rentAmount.toLocaleString("es-DO")}
                   </td>
-                  <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
+                  <td
+                    className={`${DATA_TABLE_CELL} text-left tabular-nums text-[var(--muted)] ${DATA_TABLE_SECONDARY_CELL}`}
+                  >
                     {tenant.rentStartsOn
                       ? formatLocalIsoDate(tenant.rentStartsOn)
                       : "—"}
                   </td>
-                  <td className="px-3 py-3 text-left tabular-nums text-[var(--muted)]">
+                  <td
+                    className={`${DATA_TABLE_CELL} text-left tabular-nums text-[var(--muted)] whitespace-nowrap`}
+                  >
                     {tenant.contractExpiresOn
                       ? formatLocalIsoDate(tenant.contractExpiresOn)
                       : "—"}
                   </td>
-                  <td className="px-3 py-3 text-center">
+                  <td className={`${DATA_TABLE_CELL} text-center`}>
                     {status === "with" ? (
                       <StatusPill tone="ok">
                         {t("pages.contracts.withContract")}
@@ -326,7 +343,9 @@ export function ContratosPage() {
                       </StatusPill>
                     )}
                   </td>
-                  <td className="px-3 py-3 text-right">
+                  <td
+                    className={`${DATA_TABLE_CELL} text-right ${DATA_TABLE_STICKY_TRAILING}`}
+                  >
                     <Link
                       className="btn-table inline-flex"
                       to={`/inquilinos?edit=${tenant.id}`}

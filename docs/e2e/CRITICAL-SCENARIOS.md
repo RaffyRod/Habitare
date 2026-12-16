@@ -57,17 +57,18 @@ Escape hatch local: `HABITARE_SKIP_CRITICAL=1` (pre-commit).
 
 ## 3. Dinero · recibos · historial
 
-| ID        | Gate | Escenario                                     | Persona    | Assert                     |
-| --------- | ---- | --------------------------------------------- | ---------- | -------------------------- |
-| CR-RCP-01 | G    | Pantalla Generar recibo carga campos clave    | admin      | fechas + Imprimir          |
-| CR-RCP-02 | G    | Seleccionar inquilino rellena alquiler        | admin      | monto ≠ vacío              |
-| CR-RCP-03 | G    | POST recibo alquiler pagado → 2xx + id        | admin      | API create OK              |
-| CR-RCP-04 | F    | Recibo depósito no suma a income Contabilidad | cont_cruce | income invariante          |
-| CR-RCP-05 | F    | Recibo anulado no cuenta en income            | cont_cruce | income baja/no cuenta      |
-| CR-RCP-06 | F    | Pago parcial respeta PARTIAL_AMOUNT / details | admin      | validación o UI            |
-| CR-RCP-07 | F    | Confirm+print happy path (o skip print en CI) | admin      | confirmación visible       |
-| CR-RCP-08 | F    | Historial lista recibo recién creado          | admin      | fila / NTF o número        |
-| CR-RCP-09 | F    | Anular recibo exige password admin            | luis       | 401 sin pass / OK con pass |
+| ID        | Gate | Escenario                                        | Persona    | Assert                          |
+| --------- | ---- | ------------------------------------------------ | ---------- | ------------------------------- |
+| CR-RCP-01 | G    | Pantalla Generar recibo carga campos clave       | admin      | fechas + Imprimir               |
+| CR-RCP-02 | G    | Seleccionar inquilino rellena alquiler           | admin      | monto ≠ vacío                   |
+| CR-RCP-03 | G    | POST recibo alquiler pagado → 2xx + id           | admin      | API create OK                   |
+| CR-RCP-04 | F    | Recibo depósito no suma a income Contabilidad    | cont_cruce | income invariante               |
+| CR-RCP-05 | F    | Recibo anulado no cuenta en income               | cont_cruce | income baja/no cuenta           |
+| CR-RCP-06 | F    | Pago parcial respeta PARTIAL_AMOUNT / details    | admin      | validación o UI                 |
+| CR-RCP-07 | F    | Confirm+print happy path (o skip print en CI)    | admin      | confirmación visible            |
+| CR-RCP-08 | F    | Historial lista recibo recién creado             | admin      | fila / NTF o número             |
+| CR-RCP-09 | F    | Anular recibo exige password admin               | luis       | 401 sin pass / OK con pass      |
+| CR-HIS-01 | G    | Historial abre en período de cobro (mes vencido) | admin      | label = getDefaultBillingPeriod |
 
 ---
 
@@ -90,29 +91,31 @@ Escape hatch local: `HABITARE_SKIP_CRITICAL=1` (pre-commit).
 
 ## 5. Pagos · dashboard · tray
 
-| ID        | Gate | Escenario                                        | Persona    | Assert                 |
-| --------- | ---- | ------------------------------------------------ | ---------- | ---------------------- |
-| CR-PAY-01 | G    | Pagos abre y Export CSV dispara download         | admin      | `habitare-pagos-*.csv` |
-| CR-PAY-02 | F    | Dashboard cobrado/pending coherente con periodo  | qa_billing | cards visibles         |
-| CR-PAY-03 | F    | Paridad pending dashboard ↔ ganancias            | qa_money   | montos                 |
-| CR-PAY-04 | F    | Collection tray no tapa acción crítica (dismiss) | admin      | export/nav usable      |
-| CR-PAY-05 | F    | Tray off en e2e por default (localStorage)       | —          | no bloquea clicks      |
+| ID        | Gate | Escenario                                            | Persona    | Assert                        |
+| --------- | ---- | ---------------------------------------------------- | ---------- | ----------------------------- |
+| CR-PAY-01 | G    | Pagos abre y Export CSV dispara download             | admin      | `habitare-pagos-*.csv`        |
+| CR-PAY-02 | F    | Dashboard cobrado/pending coherente con periodo      | qa_billing | cards visibles                |
+| CR-PAY-03 | F    | Paridad pending dashboard ↔ ganancias                | qa_money   | montos                        |
+| CR-PAY-04 | F    | Collection tray no tapa acción crítica (dismiss)     | admin      | export/nav usable             |
+| CR-PAY-05 | F    | Tray off en e2e por default (localStorage)           | —          | no bloquea clicks             |
+| CR-REM-01 | G    | Pagado del período de cobro no sale en Cobros de hoy | admin      | unpaid visible · paid ausente |
 
 ---
 
 ## 6. Mora · notificaciones
 
-| ID         | Gate | Escenario                                 | Persona     | Assert           |
-| ---------- | ---- | ----------------------------------------- | ----------- | ---------------- |
-| CR-MORA-01 | G    | Operator no puede PUT mora-percent        | qa_operator | ≥400             |
-| CR-MORA-02 | G    | Admin ve Guardar %; operator solo lectura | admin / op  | botón / disabled |
-| CR-MORA-03 | F    | Desestimar mora exige password            | mariel      | vacío → fail     |
-| CR-MORA-04 | F    | Password incorrecta en dismiss → 401      | admin       | 401              |
-| CR-MORA-05 | F    | POST mora duplicada periodo → 409         | admin       | 409              |
-| CR-MORA-06 | F    | Transiciones ilegales de status           | admin       | 4xx              |
-| CR-MORA-07 | F    | % persistido + moraAmount 2 decimales     | admin       | redondeo         |
-| CR-MORA-08 | F    | Personalizada: create + list + ACL deny   | andres      | UI/API           |
-| CR-MORA-09 | F    | `/mora` sin sesión → login                | anónimo     | Sign in          |
+| ID         | Gate | Escenario                                                 | Persona     | Assert                       |
+| ---------- | ---- | --------------------------------------------------------- | ----------- | ---------------------------- |
+| CR-MORA-01 | G    | Operator no puede PUT mora-percent                        | qa_operator | ≥400                         |
+| CR-MORA-02 | G    | Admin ve Guardar %; operator solo lectura                 | admin / op  | botón / disabled             |
+| CR-MORA-03 | F    | Desestimar mora exige password                            | mariel      | vacío → fail                 |
+| CR-MORA-04 | F    | Password incorrecta en dismiss → 401                      | admin       | 401                          |
+| CR-MORA-05 | F    | POST mora duplicada periodo → 409                         | admin       | 409                          |
+| CR-MORA-06 | F    | Transiciones ilegales de status                           | admin       | 4xx                          |
+| CR-MORA-07 | F    | % persistido + moraAmount 2 decimales                     | admin       | redondeo                     |
+| CR-MORA-08 | F    | Personalizada: create + list + ACL deny                   | andres      | UI/API                       |
+| CR-MORA-09 | F    | `/mora` sin sesión → login                                | anónimo     | Sign in                      |
+| CR-NTF-01  | G    | Fecha contrato = rentStartsOn · path sin nombre duplicado | admin       | #n-contract + preview + ruta |
 
 ---
 
@@ -164,9 +167,12 @@ Implementados / a implementar en `e2e/web/critical-regression.e2e.ts` con `@crit
 3. CR-RCP-01 · CR-RCP-02 · CR-RCP-03
 4. CR-ACC-01 · CR-ACC-02
 5. CR-PAY-01
-6. CR-MORA-01 · CR-MORA-02
-7. CR-TNT-01
-8. CR-CFG-01
+6. CR-REM-01
+7. CR-MORA-01 · CR-MORA-02
+8. CR-HIS-01
+9. CR-NTF-01
+10. CR-TNT-01
+11. CR-CFG-01
 
 **Objetivo runtime:** ≤ ~5–8 min local con `dev:all` ya arriba (o webServer Playwright).
 

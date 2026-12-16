@@ -314,4 +314,126 @@ test.describe("Critical regression · GATE @critical", () => {
       ).toBeVisible();
     },
   );
+
+  test(
+    "CR-REM-01 · pagado no aparece en Cobros de hoy",
+    { tag: "@critical" },
+    async ({ page, request }) => {
+      await allure.story("CR-REM-01");
+      const now = new Date();
+      const paymentDay = Math.min(30, now.getDate());
+      // Calendar day 31 cannot match paymentDay 1–30; skip would hide the gate.
+      test.skip(now.getDate() > 30, "No paymentDay maps to calendar day 31");
+
+      // Collection period = Dashboard default (next_month → previous calendar month).
+      const collMonth = now.getMonth() === 0 ? 12 : now.getMonth();
+      const collYear =
+        now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+
+      const auth = await loginContadorApi(request, ADMIN_USER, ADMIN_PASS);
+      const unpaid = await createEdgeTenant(request, auth.token, {
+        rentAmount: 9_000,
+        paymentDay,
+        apartmentPrefix: "RU",
+      });
+      const paid = await createEdgeTenant(request, auth.token, {
+        rentAmount: 9_000,
+        paymentDay,
+        apartmentPrefix: "RP",
+      });
+      await createEdgeReceipt(request, auth.token, {
+        tenantId: paid.id,
+        amount: paid.rentAmount,
+        status: "pagado",
+        periodYear: collYear,
+        periodMonth: collMonth,
+      });
+
+      await loginAsAdmin(page);
+      await goTo(page, "/dashboard");
+
+      const todayPanel = page.getByTestId("dashboard-today-cobros");
+      await expect(todayPanel).toBeVisible();
+      await expect(
+        todayPanel.getByText(unpaid.fullName, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        todayPanel.getByText(paid.fullName, { exact: true }),
+      ).toHaveCount(0);
+    },
+  );
+
+  test(
+    "CR-HIS-01 · Historial abre en período de cobro (mes vencido)",
+    { tag: "@critical" },
+    async ({ page }) => {
+      await allure.story("CR-HIS-01");
+      const now = new Date();
+      // next_month default → previous calendar month
+      const expected = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const monthNames = [
+        "Enero",
+        "Febrero",
+        "Marzo",
+        "Abril",
+        "Mayo",
+        "Junio",
+        "Julio",
+        "Agosto",
+        "Septiembre",
+        "Octubre",
+        "Noviembre",
+        "Diciembre",
+      ];
+      const expectedLabel = `${monthNames[expected.getMonth()]} ${expected.getFullYear()}`;
+
+      await loginAsAdmin(page);
+      await goTo(page, "/historial");
+      await expect(
+        page.getByRole("heading", { name: /Historial|History/i }),
+      ).toBeVisible();
+      await expect(page.getByTestId("dashboard-period-label")).toHaveText(
+        expectedLabel,
+      );
+    },
+  );
+
+  test(
+    "CR-NTF-01 · Fecha contrato = inicio alquiler · ruta sin nombre duplicado",
+    { tag: "@critical" },
+    async ({ page, request }) => {
+      await allure.story("CR-NTF-01");
+      const rentStartsOn = "2026-01-11";
+      const auth = await loginContadorApi(request, ADMIN_USER, ADMIN_PASS);
+      const tenant = await createEdgeTenant(request, auth.token, {
+        rentAmount: 10_000,
+        paymentDay: 5,
+        rentStartsOn,
+        apartmentPrefix: "NC",
+      });
+
+      await loginAsAdmin(page);
+      await goTo(page, "/notificaciones");
+      await page.getByRole("tab", { name: /Aumento|Increase/i }).click();
+      await page.locator("#n-tenant").selectOption({ value: tenant.id });
+
+      await expect(page.locator("#n-contract")).toHaveValue(rentStartsOn);
+      await expect(
+        page.getByText(/inicio de contrato|contract start/i).first(),
+      ).toBeVisible();
+      await expect(
+        page.getByText(/11 de enero de 2026|January 11, 2026/i).first(),
+      ).toBeVisible();
+
+      const savePath = page
+        .locator("code")
+        .filter({ hasText: /Notificaciones\\/ });
+      await expect(savePath.first()).toBeVisible();
+      const pathText = (await savePath.first().textContent()) ?? "";
+      expect(pathText).toContain(`Notificaciones\\${tenant.fullName}\\`);
+      expect(pathText).toMatch(/\\aumento - /);
+      // Folder already has the tenant — file name must not repeat it.
+      expect(pathText).not.toContain(`${tenant.fullName}\\${tenant.fullName}`);
+    },
+  );
 });

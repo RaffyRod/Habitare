@@ -200,7 +200,7 @@ export function NotificacionesPage() {
     if (!selected) return;
     if (searchParams.get("notificationId")) return;
     setCurrentRent(String(selected.rentAmount));
-    setContractDate(toIsoDate(selected.createdAt));
+    setContractDate(toIsoDate(selected.rentStartsOn ?? selected.createdAt));
     setAutoNew(true);
     setNewRent(String(calcNew(selected.rentAmount, pct)));
     // Only reseed amounts when the selected tenant changes.
