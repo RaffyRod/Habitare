@@ -4,7 +4,7 @@ App de escritorio para Windows que te ayuda a administrar un residencial: inquil
 
 Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
-**Versión actual:** `2.1.3` ✨
+**Versión actual:** `2.1.4` ✨
 
 ---
 
@@ -12,7 +12,7 @@ Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
 ### 1. Instalar
 
-1. Abre el instalador `Habitare Setup 2.1.3.exe` (queda en la carpeta `release/` al empaquetar).
+1. Abre el instalador `Habitare Setup 2.1.4.exe` (queda en la carpeta `release/` al empaquetar).
 2. Sigue el asistente (puedes elegir la carpeta).
 3. Abre **Habitare** desde el menú Inicio o el acceso directo.
 
@@ -204,6 +204,14 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 ---
 
 ## 📝 Cambios
+
+### 2.1.4
+
+- 💰 **Cobros de hoy**: excluye inquilinos ya pagados del período de cobro.
+- 📅 **Historial**: período por defecto = cobro a mes vencido (`getDefaultBillingPeriod`).
+- ✉️ **Notificaciones**: fecha de contrato = inicio de alquiler; ruta PDF sin nombre duplicado.
+- 📋 Tablas Inquilinos/Historial/Contratos más densas (sin scroll horizontal innecesario).
+- 🧪 Gates `@critical` (REM/HIS/NTF) + CI attack sin 429 en ola hostil.
 
 ### 2.1.3
 
