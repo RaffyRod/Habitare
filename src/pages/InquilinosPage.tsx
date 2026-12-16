@@ -232,15 +232,20 @@ export function InquilinosPage() {
     );
   }
 
-  function openAdjustRent(tenant: TenantDto) {
-    const currentStart =
+  /** Floor for next rent adjust: latest rate or occupancy start. */
+  function adjustRateFloor(tenant: TenantDto): string {
+    const occupancy =
       tenant.rentStartsOn ??
-      (tenant.createdAt
-        ? tenant.createdAt.slice(0, 10)
-        : new Date().toISOString().slice(0, 10));
+      (tenant.createdAt ? tenant.createdAt.slice(0, 10) : todayLocalIsoDate());
+    const latest = tenant.latestRentEffectiveFrom?.slice(0, 10) ?? occupancy;
+    return latest > occupancy ? latest : occupancy;
+  }
+
+  function openAdjustRent(tenant: TenantDto) {
+    const floor = adjustRateFloor(tenant);
     setAdjustTarget(tenant);
     setAdjustAmount(String(tenant.rentAmount));
-    setAdjustEffective(addDaysIso(currentStart, 1));
+    setAdjustEffective(addDaysIso(floor, 1));
     setAdjustPassword("");
     setError(null);
   }
@@ -1067,11 +1072,7 @@ export function InquilinosPage() {
                     type="date"
                     className={inputClassName()}
                     value={adjustEffective}
-                    min={
-                      adjustTarget.rentStartsOn
-                        ? addDaysIso(adjustTarget.rentStartsOn, 1)
-                        : undefined
-                    }
+                    min={addDaysIso(adjustRateFloor(adjustTarget), 1)}
                     onChange={(e) => setAdjustEffective(e.target.value)}
                     required
                   />
@@ -1079,6 +1080,11 @@ export function InquilinosPage() {
               </div>
               <p className="m-0 text-sm font-semibold text-[var(--muted)]">
                 {t("pages.tenants.adjustEffectiveHint")}
+              </p>
+              <p className="m-0 text-xs text-[var(--muted)]">
+                {t("pages.tenants.adjustEffectiveMin", {
+                  date: adjustRateFloor(adjustTarget),
+                })}
               </p>
               <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-3.5 py-3">
                 <div className="mb-2 text-[0.75rem] font-extrabold uppercase tracking-wide text-[var(--ink)]">

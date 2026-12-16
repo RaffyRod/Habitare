@@ -436,6 +436,7 @@ export async function createServer(
         ...t,
         createdAt: t.createdAt.toISOString(),
         updatedAt: t.updatedAt.toISOString(),
+        latestRentEffectiveFrom: t.latestRentEffectiveFrom,
       })),
     };
   });
@@ -510,6 +511,7 @@ export async function createServer(
         previousAmount: result.previousAmount,
         newAmount: result.newAmount,
         effectiveDate: result.effectiveDate,
+        latestRentEffectiveFrom: result.latestRentEffectiveFrom,
       });
     },
   );

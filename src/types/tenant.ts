@@ -12,6 +12,8 @@ export type TenantDto = {
   rentRecurrence: RentRecurrence;
   billingMonth: number | null;
   rentStartsOn: string | null;
+  /** Latest rent-rate effectiveFrom (or occupancy). Next adjust must be after this. */
+  latestRentEffectiveFrom?: string | null;
   contractExpiresOn: string | null;
   isActive: boolean;
   inactiveFrom: string | null;

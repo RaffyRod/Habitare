@@ -8,6 +8,22 @@ export type TenantRentRate = {
   createdByUserId: string | null;
 };
 
+/**
+ * Normalize DB/driver date values to YYYY-MM-DD for safe lexicographic compares.
+ */
+export function isoDateOnly(value: string | Date | null | undefined): string {
+  if (value == null) return "";
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return "";
+    return value.toISOString().slice(0, 10);
+  }
+  const raw = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  const parsed = new Date(raw);
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  return raw;
+}
+
 export type CreateTenantRentRateInput = {
   tenantId: string;
   amount: number;
@@ -31,12 +47,14 @@ export function rentAmountOnDueDate(
   dueIso: string,
   fallback: number,
 ): number {
+  const due = isoDateOnly(dueIso);
   let bestAmount = fallback;
   let bestFrom = "";
   for (const rate of rates) {
-    if (rate.effectiveFrom <= dueIso && rate.effectiveFrom >= bestFrom) {
+    const from = isoDateOnly(rate.effectiveFrom);
+    if (from <= due && from >= bestFrom) {
       bestAmount = rate.amount;
-      bestFrom = rate.effectiveFrom;
+      bestFrom = from;
     }
   }
   return bestAmount;

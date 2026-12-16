@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   dueDateForBillingMonth,
+  isoDateOnly,
   rentAmountOnDueDate,
 } from "./tenantRentRate.js";
+
+describe("isoDateOnly", () => {
+  it("keeps YYYY-MM-DD strings", () => {
+    expect(isoDateOnly("2027-02-14")).toBe("2027-02-14");
+    expect(isoDateOnly("2027-02-14T12:00:00.000Z")).toBe("2027-02-14");
+  });
+
+  it("normalizes Date instances", () => {
+    expect(isoDateOnly(new Date(Date.UTC(2026, 0, 5)))).toBe("2026-01-05");
+  });
+});
 
 describe("rentAmountOnDueDate", () => {
   const rates = [

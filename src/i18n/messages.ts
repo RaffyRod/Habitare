@@ -996,6 +996,8 @@ const es = {
   "pages.tenants.adjustEffectiveDate": "Fecha de efectividad",
   "pages.tenants.adjustEffectiveHint":
     "Solo meses con fecha de cobro ≥ esta fecha usan el nuevo monto.",
+  "pages.tenants.adjustEffectiveMin":
+    "Debe ser posterior a la tarifa actual (desde {date}).",
   "pages.tenants.adjustImpactTitle": "Impacto en Contabilidad",
   "pages.tenants.adjustImpactPast": "Meses ya cerrados",
   "pages.tenants.adjustImpactBefore": "Antes de efectividad",
@@ -2559,6 +2561,8 @@ const en: Record<MessageKey, string> = {
   "pages.tenants.adjustEffectiveDate": "Effective date",
   "pages.tenants.adjustEffectiveHint":
     "Only months with collection date ≥ this date use the new amount.",
+  "pages.tenants.adjustEffectiveMin":
+    "Must be after the current rate (from {date}).",
   "pages.tenants.adjustImpactTitle": "Accounting impact",
   "pages.tenants.adjustImpactPast": "Closed months",
   "pages.tenants.adjustImpactBefore": "Before effective date",
