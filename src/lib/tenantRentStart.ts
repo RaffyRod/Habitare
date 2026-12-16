@@ -24,7 +24,7 @@ export async function patchTenantRentStartsOn(
   tenantId: string,
   rentStartsOn: string | null,
   options?: {
-    confirmPrompt: string;
+    confirmPrompt?: string;
     confirm?: boolean;
     extraBody?: Record<string, unknown>;
   },
@@ -54,7 +54,8 @@ export async function patchTenantRentStartsOn(
       );
       if (!ok) throw new RentStartPatchCancelled();
       return patchTenantRentStartsOn(token, tenantId, rentStartsOn, {
-        ...options,
+        confirmPrompt: options?.confirmPrompt,
+        extraBody: options?.extraBody,
         confirm: true,
       });
     }
