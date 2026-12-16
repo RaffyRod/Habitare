@@ -1,10 +1,8 @@
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
 import { defaultPermissionsForRole } from "../../domain/permissionCatalog.js";
 import { Argon2PasswordHasher } from "../security/Argon2PasswordHasher.js";
 import { createDb } from "./client.js";
+import { migratePostgres } from "./migratePostgres.js";
 import {
   appSettings,
   tenants,
@@ -28,10 +26,7 @@ export type BootstrapOptions = {
 export async function bootstrapDatabase(
   options: BootstrapOptions,
 ): Promise<void> {
-  const migrateClient = postgres(options.databaseUrl, { max: 1 });
-  const migrateDb = drizzle(migrateClient);
-  await migrate(migrateDb, { migrationsFolder: options.migrationsFolder });
-  await migrateClient.end();
+  await migratePostgres(options.databaseUrl, options.migrationsFolder);
 
   const { db, client } = createDb(options.databaseUrl);
   const userRepo = new PostgresUserRepository(db);
