@@ -364,6 +364,92 @@ test.describe("Critical regression · GATE @critical", () => {
   );
 
   test(
+    "CR-PAY-06 · Falta Tablero = Contabilidad rentPending",
+    { tag: "@critical" },
+    async ({ page, request }) => {
+      await allure.story("CR-PAY-06");
+      const now = new Date();
+      const period = {
+        year: now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(),
+        month: now.getMonth() === 0 ? 12 : now.getMonth(),
+      };
+      const auth = await loginContadorApi(request, ADMIN_USER, ADMIN_PASS);
+      const rent = 8_750;
+      const unpaid = await createEdgeTenant(request, auth.token, {
+        rentAmount: rent,
+        paymentDay: 5,
+        rentStartsOn: `${period.year}-01-01`,
+        apartmentPrefix: "FP",
+      });
+
+      const before = await gananciasMonth(
+        request,
+        auth.token,
+        period.year,
+        period.month,
+      );
+      const apiPending = Math.max(0, Number(before.rentPending) || 0);
+      const owingApts = before.apartments.filter(
+        (a) => a.isActive !== false && Math.max(0, Number(a.faltante) || 0) > 0,
+      ).length;
+
+      await loginAsAdmin(page);
+      await goTo(page, "/dashboard");
+      const dash = page.getByTestId("dashboard-pending-collect");
+      await expect(dash).toBeVisible();
+      await expect
+        .poll(async () => Number(await dash.getAttribute("data-value")), {
+          timeout: 15_000,
+        })
+        .toBeCloseTo(apiPending, 2);
+
+      const owing = page.getByTestId("dashboard-owing-count");
+      await expect(owing).toBeVisible();
+      await expect
+        .poll(async () => Number(await owing.getAttribute("data-owing")), {
+          timeout: 15_000,
+        })
+        .toBe(owingApts);
+
+      await createEdgeReceipt(request, auth.token, {
+        tenantId: unpaid.id,
+        amount: rent,
+        status: "pagado",
+        periodYear: period.year,
+        periodMonth: period.month,
+      });
+      const after = await gananciasMonth(
+        request,
+        auth.token,
+        period.year,
+        period.month,
+      );
+      const afterPending = Math.max(0, Number(after.rentPending) || 0);
+      expect(afterPending).toBeCloseTo(Math.max(0, apiPending - rent), 2);
+
+      await page.reload();
+      const dashAfter = page.getByTestId("dashboard-pending-collect");
+      await expect(dashAfter).toBeVisible();
+      await expect
+        .poll(async () => Number(await dashAfter.getAttribute("data-value")), {
+          timeout: 15_000,
+        })
+        .toBeCloseTo(afterPending, 2);
+      const owingAfter = page.getByTestId("dashboard-owing-count");
+      await expect
+        .poll(async () => Number(await owingAfter.getAttribute("data-owing")), {
+          timeout: 15_000,
+        })
+        .toBe(
+          after.apartments.filter(
+            (a) =>
+              a.isActive !== false && Math.max(0, Number(a.faltante) || 0) > 0,
+          ).length,
+        );
+    },
+  );
+
+  test(
     "CR-HIS-01 · Historial abre en período de cobro (mes vencido)",
     { tag: "@critical" },
     async ({ page }) => {

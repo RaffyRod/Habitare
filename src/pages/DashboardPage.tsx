@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
 import { TablePagination } from "../components/TablePagination";
 import {
@@ -48,15 +48,53 @@ type ReceiptDto = {
 
 type CobroFilter = "all" | AptBadgeStatus;
 
-type CobroRow = TenantDto & { cobroStatus: AptBadgeStatus };
+type CobroRow = TenantDto & {
+  cobroStatus: AptBadgeStatus;
+  /** Remaining alquiler for the selected period (expected − cobrado). */
+  shortfall: number;
+};
 
-function cobroStatusForTenant(
+/**
+ * Collected alquiler for a tenant among period receipts (pagado + abonos).
+ */
+function collectedAlquilerForTenant(
   tenantId: string,
   receipts: ReceiptDto[],
+): number {
+  let collected = 0;
+  for (const r of receipts) {
+    if (r.tenantId !== tenantId) continue;
+    if (r.type !== "alquiler") continue;
+    if (r.status !== "pagado" && r.status !== "parcial") continue;
+    collected += receiptListedAmount({
+      id: r.id,
+      tenantId: r.tenantId,
+      type: r.type,
+      issueDate: "",
+      periodYear: r.periodYear,
+      periodMonth: r.periodMonth,
+      amount: r.amount,
+      status: r.status === "parcial" ? "parcial" : "pagado",
+      details: r.details ?? null,
+    });
+  }
+  return collected;
+}
+
+/**
+ * Badge from remaining balance — never "ok" solely because a pagado receipt
+ * exists when expected rent still exceeds cobrado (rent adjust / short receipt).
+ */
+function cobroStatusFromShortfall(
+  expected: number,
+  collected: number,
 ): AptBadgeStatus {
-  const mine = receipts.filter((r) => r.tenantId === tenantId);
-  if (mine.some((r) => r.status === "pagado")) return "ok";
-  if (mine.some((r) => r.status === "parcial")) return "partial";
+  const shortfall = Math.max(
+    0,
+    (Number(expected) || 0) - Math.max(0, collected),
+  );
+  if (shortfall <= 0) return "ok";
+  if (collected > 0) return "partial";
   return "pending";
 }
 
@@ -71,6 +109,7 @@ export function DashboardPage() {
   const { token, user } = useAuth();
   const { t, locale } = useLocale();
   const toast = useToast();
+  const location = useLocation();
   const canReadGanancias = userHas(user, "pages.ganancias");
   const canViewTenants = userHas(user, "tenants.view");
   const canViewReceipts = userHas(user, "receipts.view");
@@ -90,6 +129,14 @@ export function DashboardPage() {
   const [collectedMonth, setCollectedMonth] = useState<number | null>(null);
   /** SSOT pending rent from Contabilidad API (active apt shortfalls). */
   const [rentPendingMonth, setRentPendingMonth] = useState<number | null>(null);
+  /** Active apts with faltante > 0 from Contabilidad (pending + parcial shortfalls). */
+  const [rentOwingAptCount, setRentOwingAptCount] = useState<number | null>(
+    null,
+  );
+  /** Contabilidad faltante by tenantId for Cobros badges (period rate − cobrado). */
+  const [faltanteByTenantId, setFaltanteByTenantId] = useState<
+    Record<string, number>
+  >({});
   const [tenants, setTenants] = useState<TenantDto[]>([]);
   const [receipts, setReceipts] = useState<ReceiptDto[]>([]);
   /** Receipts for the live collection period (billing mode) — reminder lists. */
@@ -101,6 +148,9 @@ export function DashboardPage() {
   );
   const collectionPeriod = useMemo(() => getDefaultBillingPeriod(now), [now]);
   const [loading, setLoading] = useState(true);
+  /** Bump on tab focus so paying a receipt then returning refreshes Falta. */
+  const [dataEpoch, setDataEpoch] = useState(0);
+  const quietRefreshRef = useRef(false);
   const [cobroFilter, setCobroFilter] = useState<CobroFilter>("pending");
   const [montoSortDir, setMontoSortDir] = useState<"asc" | "desc" | null>(null);
   const [cobrosPage, setCobrosPage] = useState(1);
@@ -124,6 +174,22 @@ export function DashboardPage() {
         "habitare:billing-mode-changed",
         onBillingModeChanged,
       );
+    };
+  }, []);
+
+  useEffect(() => {
+    function bumpQuietRefresh() {
+      quietRefreshRef.current = true;
+      setDataEpoch((n) => n + 1);
+    }
+    function refreshIfVisible() {
+      if (document.visibilityState === "visible") bumpQuietRefresh();
+    }
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    window.addEventListener("focus", bumpQuietRefresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+      window.removeEventListener("focus", bumpQuietRefresh);
     };
   }, []);
 
@@ -153,7 +219,9 @@ export function DashboardPage() {
       return;
     }
     let cancelled = false;
-    setLoading(true);
+    const quiet = quietRefreshRef.current;
+    quietRefreshRef.current = false;
+    if (!quiet) setLoading(true);
 
     const tasks: Promise<void>[] = [];
 
@@ -169,17 +237,32 @@ export function DashboardPage() {
           apartments?: Array<{
             faltante?: number;
             isActive?: boolean;
+            tenantId?: string | null;
           }>;
         }>(`/api/ganancias?${params.toString()}`, { token }).then((data) => {
           if (cancelled) return;
           setCollectedMonth(data.structure.income);
+          const apts = data.apartments ?? [];
+          const activeShortfalls = apts.filter(
+            (a) =>
+              a.isActive !== false && Math.max(0, Number(a.faltante) || 0) > 0,
+          );
+          setRentOwingAptCount(activeShortfalls.length);
+          const byTenant: Record<string, number> = {};
+          for (const a of apts) {
+            if (a.isActive === false) continue;
+            const tid = a.tenantId;
+            if (!tid) continue;
+            byTenant[tid] = Math.max(0, Number(a.faltante) || 0);
+          }
+          setFaltanteByTenantId(byTenant);
           const fromApi = Number(data.rentPending);
           if (Number.isFinite(fromApi)) {
             setRentPendingMonth(Math.max(0, fromApi));
           } else {
             // Legacy servers: sum active apt shortfalls.
             setRentPendingMonth(
-              (data.apartments ?? [])
+              apts
                 .filter((a) => a.isActive !== false)
                 .reduce(
                   (sum, a) => sum + Math.max(0, Number(a.faltante) || 0),
@@ -192,6 +275,8 @@ export function DashboardPage() {
     } else {
       setCollectedMonth(null);
       setRentPendingMonth(null);
+      setRentOwingAptCount(null);
+      setFaltanteByTenantId({});
     }
 
     if (canViewTenants) {
@@ -260,6 +345,8 @@ export function DashboardPage() {
     month,
     collectionPeriod.year,
     collectionPeriod.month,
+    dataEpoch,
+    location.key,
     toast,
   ]);
 
@@ -282,7 +369,10 @@ export function DashboardPage() {
   const fullyPaidCollectionIds = useMemo(() => {
     const ids = new Set<string>();
     for (const t of activeTenants) {
-      if (cobroStatusForTenant(t.id, collectionReceipts) === "ok") {
+      const collected = collectedAlquilerForTenant(t.id, collectionReceipts);
+      if (
+        cobroStatusFromShortfall(Number(t.rentAmount) || 0, collected) === "ok"
+      ) {
         ids.add(t.id);
       }
     }
@@ -339,19 +429,34 @@ export function DashboardPage() {
   }, [activeTenants, now, fullyPaidCollectionIds]);
 
   const monthCobros = useMemo<CobroRow[]>(() => {
+    const useApiFaltante =
+      canReadGanancias && Object.keys(faltanteByTenantId).length > 0;
     return activeTenants
       .filter((t) => isRentDueInMonth(t, month, year))
-      .map((t) => ({
-        ...t,
-        cobroStatus: cobroStatusForTenant(t.id, receipts),
-      }))
+      .map((t) => {
+        const collected = collectedAlquilerForTenant(t.id, receipts);
+        const expected = Number(t.rentAmount) || 0;
+        const shortfall = useApiFaltante
+          ? (faltanteByTenantId[t.id] ?? Math.max(0, expected - collected))
+          : Math.max(0, expected - collected);
+        const cobroStatus: AptBadgeStatus =
+          shortfall <= 0 ? "ok" : collected > 0 ? "partial" : "pending";
+        return { ...t, cobroStatus, shortfall };
+      })
       .sort((a, b) =>
         `${a.section}${a.apartment}`.localeCompare(
           `${b.section}${b.apartment}`,
           "es",
         ),
       );
-  }, [activeTenants, receipts, month, year]);
+  }, [
+    activeTenants,
+    receipts,
+    month,
+    year,
+    canReadGanancias,
+    faltanteByTenantId,
+  ]);
 
   const cobroCounts = useMemo(() => {
     let ok = 0;
@@ -437,39 +542,17 @@ export function DashboardPage() {
   ]);
 
   /**
-   * Falta por cobrar — same shortfalls as Cobros del mes (pending + parcial).
-   * Prefer live Cobros rows so the hero never drifts from the table the user sees;
-   * Contabilidad API rentPending remains the cross-page SSOT when receipts are hidden.
+   * Falta por cobrar — Contabilidad `rentPending` SSOT (period rate − cobrado).
+   * Fallback: sum of Cobros row shortfalls (never pending-only / never "any pagado").
    */
   const pendingCollect = useMemo(() => {
     if (!canViewTenants) return null;
-    if (canViewReceipts) {
-      let sum = 0;
-      for (const row of monthCobros) {
-        let collected = 0;
-        for (const r of receipts) {
-          if (r.tenantId !== row.id) continue;
-          if (r.type !== "alquiler") continue;
-          if (r.status !== "pagado" && r.status !== "parcial") continue;
-          collected += receiptListedAmount({
-            id: r.id,
-            tenantId: r.tenantId,
-            type: r.type,
-            issueDate: "",
-            periodYear: r.periodYear,
-            periodMonth: r.periodMonth,
-            amount: r.amount,
-            status: r.status === "parcial" ? "parcial" : "pagado",
-            details: r.details ?? null,
-          });
-        }
-        sum += Math.max(0, (Number(row.rentAmount) || 0) - collected);
-      }
-      return sum;
-    }
     if (canReadGanancias) {
       if (rentPendingMonth == null) return null;
       return rentPendingMonth;
+    }
+    if (canViewReceipts) {
+      return monthCobros.reduce((sum, row) => sum + row.shortfall, 0);
     }
     if (activeCollectedMonth == null) return null;
     return Math.max(0, expectedMonthRentFallback - activeCollectedMonth);
@@ -478,11 +561,16 @@ export function DashboardPage() {
     canViewReceipts,
     canReadGanancias,
     monthCobros,
-    receipts,
     rentPendingMonth,
     activeCollectedMonth,
     expectedMonthRentFallback,
   ]);
+
+  /** People with remaining balance this period (pending + parcial), never pending-only. */
+  const owingCobroCount = useMemo(() => {
+    if (canReadGanancias && rentOwingAptCount != null) return rentOwingAptCount;
+    return monthCobros.filter((row) => row.shortfall > 0).length;
+  }, [canReadGanancias, rentOwingAptCount, monthCobros]);
 
   const collectedDisplay = activeCollectedMonth;
   const collectedValue = loading
@@ -626,51 +714,52 @@ export function DashboardPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          {(
-            [
-              {
-                to: canViewTenants ? "/inquilinos?status=active" : null,
-                title: t("pages.dashboard.statTenants"),
-                value: loading
-                  ? "…"
-                  : canViewTenants
-                    ? String(activeTenants.length)
-                    : "—",
-                hint: t("pages.dashboard.statActiveHint"),
-                testId: "dashboard-stat-tenants",
-              },
-              {
-                to: canViewHistory
-                  ? `/historial?year=${year}&month=${month}`
-                  : null,
-                title: t("pages.dashboard.statReceipts"),
-                value: loading
-                  ? "…"
-                  : canViewReceipts
-                    ? String(receiptsThisMonth)
-                    : "—",
-                hint: t("pages.dashboard.statReceiptsHintLive", {
-                  n: cobroCounts.pending,
-                }),
-                testId: "dashboard-stat-receipts",
-              },
-              {
-                to: canViewTenants
-                  ? contractsExpiring > 0
-                    ? "/inquilinos?status=active&expiry=30"
-                    : "/inquilinos?status=active"
-                  : null,
-                title: t("pages.dashboard.statContracts"),
-                value: loading
-                  ? "…"
-                  : canViewTenants
-                    ? String(contractsExpiring)
-                    : "—",
-                hint: t("pages.dashboard.statContractsHint"),
-                testId: "dashboard-stat-contracts",
-              },
-            ] as const
-          ).map((item) => {
+          {[
+            {
+              to: canViewTenants ? "/inquilinos?status=active" : null,
+              title: t("pages.dashboard.statTenants"),
+              value: loading
+                ? "…"
+                : canViewTenants
+                  ? String(activeTenants.length)
+                  : "—",
+              hint: t("pages.dashboard.statActiveHint"),
+              testId: "dashboard-stat-tenants",
+              owingCount: undefined as number | undefined,
+            },
+            {
+              to: canViewHistory
+                ? `/historial?year=${year}&month=${month}`
+                : null,
+              title: t("pages.dashboard.statReceipts"),
+              value: loading
+                ? "…"
+                : canViewReceipts
+                  ? String(receiptsThisMonth)
+                  : "—",
+              hint: t("pages.dashboard.statReceiptsHintLive", {
+                n: owingCobroCount,
+              }),
+              testId: "dashboard-stat-receipts",
+              owingCount: owingCobroCount,
+            },
+            {
+              to: canViewTenants
+                ? contractsExpiring > 0
+                  ? "/inquilinos?status=active&expiry=30"
+                  : "/inquilinos?status=active"
+                : null,
+              title: t("pages.dashboard.statContracts"),
+              value: loading
+                ? "…"
+                : canViewTenants
+                  ? String(contractsExpiring)
+                  : "—",
+              hint: t("pages.dashboard.statContractsHint"),
+              testId: "dashboard-stat-contracts",
+              owingCount: undefined as number | undefined,
+            },
+          ].map((item) => {
             const className =
               "rounded-2xl border border-[var(--line)] p-4 shadow-soft";
             const body = (
@@ -681,7 +770,19 @@ export function DashboardPage() {
                 <div className="mt-1 font-brand text-3xl text-[var(--green-900)] dark:text-[var(--cream-100)]">
                   {item.value}
                 </div>
-                <div className="mt-2 text-xs font-medium text-[var(--muted)]">
+                <div
+                  className="mt-2 text-xs font-medium text-[var(--muted)]"
+                  data-testid={
+                    item.owingCount != null
+                      ? "dashboard-owing-count"
+                      : undefined
+                  }
+                  data-owing={
+                    item.owingCount != null
+                      ? String(item.owingCount)
+                      : undefined
+                  }
+                >
                   {item.hint}
                 </div>
               </>
@@ -1020,8 +1121,20 @@ export function DashboardPage() {
                     </AptBadge>
                   </td>
                   <td className="px-4 py-3 align-middle">{row.fullName}</td>
-                  <td className="px-4 py-3 align-middle text-left font-semibold tabular-nums whitespace-nowrap">
-                    {formatRd(row.rentAmount)}
+                  <td
+                    className="px-4 py-3 align-middle text-left font-semibold tabular-nums whitespace-nowrap"
+                    data-testid={`dashboard-cobro-shortfall-${row.section}${row.apartment}`}
+                    data-shortfall={row.shortfall.toFixed(2)}
+                    title={
+                      row.shortfall > 0 &&
+                      row.shortfall !== Number(row.rentAmount)
+                        ? `${formatRd(row.shortfall)} pendiente · renta ${formatRd(row.rentAmount)}`
+                        : undefined
+                    }
+                  >
+                    {formatRd(
+                      row.shortfall > 0 ? row.shortfall : row.rentAmount,
+                    )}
                   </td>
                   <td className="px-4 py-3 align-middle text-left whitespace-nowrap">
                     <StatusPill
@@ -1041,7 +1154,7 @@ export function DashboardPage() {
                     </StatusPill>
                   </td>
                   <td className="px-4 py-3 align-middle text-left whitespace-nowrap">
-                    {canGenerateReceipt && row.cobroStatus === "pending" ? (
+                    {canGenerateReceipt && row.cobroStatus !== "ok" ? (
                       <Link
                         to={`/recibo?tenantId=${row.id}&year=${year}&month=${month}`}
                         className="inline-flex whitespace-nowrap rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5"
