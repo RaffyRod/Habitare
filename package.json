@@ -1,7 +1,7 @@
 {
   "name": "habitare",
   "private": true,
-  "version": "2.1.4",
+  "version": "2.1.5",
   "description": "Habitare — administración de recibos residenciales",
   "author": "Habitare",
   "type": "module",
