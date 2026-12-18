@@ -50,6 +50,7 @@ import type { UpdateMailSettings } from "../application/settings/UpdateMailSetti
 import type { RunPaymentEmailJobs } from "../application/mail/RunPaymentEmailJobs.js";
 import type { CreateDocumentVerification } from "../application/documentVerifications/CreateDocumentVerification.js";
 import { buildVerifyHtml } from "../application/documentVerifications/buildVerifyHtml.js";
+import { buildOfflineVerifyPayload } from "../application/documentVerifications/offlineVerifyPayload.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -453,12 +454,24 @@ export async function createServer(
           ? "127.0.0.1"
           : env.API_HOST;
       const verifyUrl = `http://${host}:${env.API_PORT}/v/${row.token}`;
+      const offlineText = buildOfflineVerifyPayload(row);
       reply.code(201).send({
         id: row.id,
         token: row.token,
         fingerprint: row.fingerprint,
+        offlineText,
         verifyUrl,
         status: row.status,
+        docKind: row.docKind,
+        docNumber: row.docNumber,
+        companyName: row.companyName,
+        periodLabel: row.periodLabel,
+        apartment: row.apartment,
+        amountFormatted: row.amountFormatted,
+        payStatus: row.payStatus,
+        generatedAt: row.generatedAt.toISOString(),
+        printedByDisplay: row.printedByDisplay,
+        printedByUsername: row.printedByUsername,
       });
     },
   );

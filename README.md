@@ -207,6 +207,8 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 
 ### 2.2.0
 
+- 📷 **QR de veracidad** en recibos, depósitos, mora y notificaciones (abajo a la derecha, junto a la firma).
+- 📱 Escaneo **offline**: el QR lleva texto legible (empresa, fechas, usuario impresor, monto, huella); no requiere Habitare ni internet. Se registra también en DB cuando la API está arriba.
 - 🧪 Gate **CR-PAY-07**: cobrar en Recibo (×4) → Cobrado↑ Falta↓ owing−1.
 - 📋 Checklist pre-push bugs semanales: `docs/e2e/PREPUSH-WEEKLY-BUGS.md`.
 

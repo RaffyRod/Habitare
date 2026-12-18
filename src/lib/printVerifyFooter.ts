@@ -32,8 +32,8 @@ export function printVerifyFooterCss(): string {
     align-items: flex-end;
   }
   .verify-qr-foot img {
-    width: 44px;
-    height: 44px;
+    width: 96px;
+    height: 96px;
     image-rendering: pixelated;
     border: 1px solid #d5cdc0;
     background: #fff;
@@ -45,7 +45,7 @@ export function printVerifyFooterHtml(qrDataUrl: string | undefined): string {
   const src = qrDataUrl?.trim();
   if (!src) return "";
   const safe = src.replace(/"/g, "&quot;");
-  return `<div class="verify-qr-foot"><img src="${safe}" alt="" width="44" height="44" /></div>`;
+  return `<div class="verify-qr-foot"><img src="${safe}" alt="" width="96" height="96" /></div>`;
 }
 
 /**
