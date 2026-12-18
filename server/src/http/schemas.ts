@@ -252,6 +252,18 @@ export const voidReceiptBodySchema = z.object({
   adminPassword: z.string().min(1).max(128),
 });
 
+export const createDocumentVerificationBodySchema = z.object({
+  docKind: z.enum(["receipt", "deposit", "notification", "mora"]),
+  docNumber: z.string().min(1).max(80),
+  entityId: z.string().uuid().optional().nullable(),
+  periodLabel: z.string().max(120).optional().nullable(),
+  apartment: z.string().max(32).optional().nullable(),
+  amountFormatted: z.string().max(64).optional().nullable(),
+  payStatus: z.string().max(64).optional().nullable(),
+  companyName: z.string().max(200).optional().nullable(),
+  generatedAt: z.string().min(1).max(40).optional().nullable(),
+});
+
 export const deleteUnitBodySchema = z.object({
   adminPassword: z.string().min(1).max(128),
 });

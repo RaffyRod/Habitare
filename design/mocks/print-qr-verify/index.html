@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · QR de veracidad (A · híbrida)</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_app.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <div
+        style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"
+      >
+        <span class="chip">Mock · A · híbrida</span>
+        <span class="muted" style="font-size: 0.82rem"
+          >QR chico · sin texto en papel · payload dinámico</span
+        >
+      </div>
+      <span class="muted" style="font-size: 0.8rem"
+        >Solo diseño · no cableado</span
+      >
+    </div>
+
+    <main class="shell">
+      <h1 class="font-brand">QR de veracidad · propuesta A</h1>
+      <p class="lede">
+        En el papel solo va un QR pequeño abajo a la derecha. El logo y el resto
+        del recibo no se sacrifican. Todo el texto (empresa, fechas, usuario)
+        vive <em>dentro</em> del QR y se ve al escanear.
+      </p>
+
+      <div class="rule">
+        <strong>En papel:</strong> solo el QR chico (derecha), sin leyenda.<br />
+        <strong>Al escanear:</strong> abre una tarjeta de veracidad (token en
+        DB) — no texto crudo.
+        <a href="scan-ux.html" style="color: var(--green-700); font-weight: 800"
+          >Ver 3 propuestas UX →</a
+        >
+      </div>
+
+      <div class="gallery">
+        <!-- Example 1: Moreta Reyes / Mariel -->
+        <section>
+          <div class="variant-head">
+            <h2 class="font-brand">Ejemplo 1 · Moreta Reyes · @admin</h2>
+            <span class="chip">Recibo</span>
+          </div>
+          <div class="sheet-wrap">
+            <article class="sheet" aria-label="Recibo Moreta Reyes">
+              <div class="sheet-body">
+                <div class="head">
+                  <img
+                    class="logo"
+                    src="../recibo-confirm-print/logo.png"
+                    alt="Logo Moreta Reyes"
+                    width="78"
+                    height="78"
+                  />
+                  <div>
+                    <h1 class="doc-title">Recibo de pago de alquiler</h1>
+                    <p class="company-line">Residencial Moreta Reyes</p>
+                  </div>
+                </div>
+                <div class="meta-row">
+                  <div><strong>No.</strong> MR/Z-QA1/0012026</div>
+                  <div><strong>Fecha:</strong> 17/12/2026</div>
+                </div>
+                <div class="boxes">
+                  <div class="box">
+                    <strong>Arrendador</strong>
+                    Mariel Moreta<br />
+                    Cédula: 402-••••32820<br />
+                    Tel: 809-555-0100
+                  </div>
+                  <div class="box">
+                    <strong>Inquilino</strong>
+                    QA Dummy Falta Uno<br />
+                    Apt Z-QA1 · Cédula: N/A
+                  </div>
+                </div>
+                <table class="lines">
+                  <thead>
+                    <tr>
+                      <th>Concepto</th>
+                      <th>Descripción</th>
+                      <th>Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Pago de alquiler</td>
+                      <td>Alquiler noviembre 2026</td>
+                      <td>RD$ 7,777.00</td>
+                    </tr>
+                    <tr>
+                      <td colspan="2"><strong>TOTAL RECIBIDO</strong></td>
+                      <td><strong>RD$ 7,777.00</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <dl class="meta-block">
+                  <div>
+                    <dt>Método de pago</dt>
+                    <dd>Transferencia</dd>
+                  </div>
+                  <div>
+                    <dt>Estado</dt>
+                    <dd>Pagado</dd>
+                  </div>
+                </dl>
+                <div class="signs">
+                  <div>
+                    <div class="line"></div>
+                    Firma propietario
+                  </div>
+                </div>
+              </div>
+              <footer class="auth-footer">
+                <img
+                  class="qr"
+                  alt=""
+                  width="44"
+                  height="44"
+                  data-payload="moreta"
+                  aria-hidden="true"
+                />
+              </footer>
+            </article>
+            <aside class="scan-side">
+              <p class="side-label">Al escanear · preview</p>
+              <div class="verify-card" aria-label="Tarjeta de veracidad">
+                <div class="vc-top">
+                  <span class="vc-brand">Habitare</span>
+                  <span class="vc-ok">Documento válido</span>
+                </div>
+                <div class="vc-hero">
+                  <img
+                    class="vc-logo"
+                    src="../recibo-confirm-print/logo.png"
+                    alt=""
+                    width="48"
+                    height="48"
+                  />
+                  <div>
+                    <p class="vc-company">Moreta Reyes</p>
+                    <h3>Recibo de alquiler</h3>
+                    <p class="vc-no">MR/Z-QA1/0012026</p>
+                  </div>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Generado</dt>
+                    <dd>17 dic 2026 · 23:41</dd>
+                  </div>
+                  <div>
+                    <dt>Impreso por</dt>
+                    <dd>Mariel Moreta <span class="handle">@admin</span></dd>
+                  </div>
+                  <div>
+                    <dt>Periodo</dt>
+                    <dd>Noviembre 2026 · Apt Z-QA1</dd>
+                  </div>
+                  <div>
+                    <dt>Monto</dt>
+                    <dd>RD$ 7,777.00 · Pagado</dd>
+                  </div>
+                </dl>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Example 2: other company / other user -->
+        <section>
+          <div class="variant-head">
+            <h2 class="font-brand">Ejemplo 2 · otra compañía · otro usuario</h2>
+            <span class="chip">Mismo layout</span>
+          </div>
+          <div class="sheet-wrap">
+            <article class="sheet" aria-label="Recibo Costa Verde">
+              <div class="sheet-body">
+                <div class="head">
+                  <img
+                    class="logo"
+                    src="../recibo-deposito/logo.png"
+                    alt="Logo Costa Verde"
+                    width="78"
+                    height="78"
+                  />
+                  <div>
+                    <h1 class="doc-title">Recibo de pago de alquiler</h1>
+                    <p class="company-line">Residencial Costa Verde</p>
+                  </div>
+                </div>
+                <div class="meta-row">
+                  <div><strong>No.</strong> CV/A-12/0042026</div>
+                  <div><strong>Fecha:</strong> 18/12/2026</div>
+                </div>
+                <div class="boxes">
+                  <div class="box">
+                    <strong>Arrendador</strong>
+                    Oficina Costa Verde<br />
+                    RNC: 1-31-•••••<br />
+                    Tel: 809-555-2200
+                  </div>
+                  <div class="box">
+                    <strong>Inquilino</strong>
+                    Ana Pérez<br />
+                    Apt A-12 · Cédula: N/A
+                  </div>
+                </div>
+                <table class="lines">
+                  <thead>
+                    <tr>
+                      <th>Concepto</th>
+                      <th>Descripción</th>
+                      <th>Monto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Pago de alquiler</td>
+                      <td>Alquiler diciembre 2026</td>
+                      <td>RD$ 18,500.00</td>
+                    </tr>
+                    <tr>
+                      <td colspan="2"><strong>TOTAL RECIBIDO</strong></td>
+                      <td><strong>RD$ 18,500.00</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <dl class="meta-block">
+                  <div>
+                    <dt>Método de pago</dt>
+                    <dd>Efectivo</dd>
+                  </div>
+                  <div>
+                    <dt>Estado</dt>
+                    <dd>Pagado</dd>
+                  </div>
+                </dl>
+                <div class="signs">
+                  <div>
+                    <div class="line"></div>
+                    Firma propietario
+                  </div>
+                </div>
+              </div>
+              <footer class="auth-footer">
+                <img
+                  class="qr"
+                  alt=""
+                  width="44"
+                  height="44"
+                  data-payload="costa"
+                  aria-hidden="true"
+                />
+              </footer>
+            </article>
+            <aside class="scan-side">
+              <p class="side-label">Al escanear · preview</p>
+              <div class="verify-card" aria-label="Tarjeta Costa Verde">
+                <div class="vc-top">
+                  <span class="vc-brand">Habitare</span>
+                  <span class="vc-ok">Documento válido</span>
+                </div>
+                <div class="vc-hero">
+                  <img
+                    class="vc-logo"
+                    src="../recibo-deposito/logo.png"
+                    alt=""
+                    width="48"
+                    height="48"
+                  />
+                  <div>
+                    <p class="vc-company">Costa Verde</p>
+                    <h3>Recibo de alquiler</h3>
+                    <p class="vc-no">CV/A-12/0042026</p>
+                  </div>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Generado</dt>
+                    <dd>18 dic 2026 · 09:12</dd>
+                  </div>
+                  <div>
+                    <dt>Impreso por</dt>
+                    <dd>Carla Núñez <span class="handle">@cobros</span></dd>
+                  </div>
+                  <div>
+                    <dt>Periodo</dt>
+                    <dd>Diciembre 2026 · Apt A-12</dd>
+                  </div>
+                  <div>
+                    <dt>Monto</dt>
+                    <dd>RD$ 18,500.00 · Pagado</dd>
+                  </div>
+                </dl>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </div>
+
+      <div class="privacy">
+        <strong>Privacidad:</strong> no meter cédula, teléfono ni correo en el
+        QR en texto plano. Empresa + apto + número de recibo bastan.
+      </div>
+    </main>
+
+    <script>
+      const tokens = {
+        moreta: "http://127.0.0.1:8787/v/k7m2p9xq",
+        costa: "http://127.0.0.1:8787/v/n4r8c1wt",
+      };
+
+      function qrUrl(data) {
+        return (
+          "https://api.qrserver.com/v1/create-qr-code/?size=88x88&ecc=M&margin=1&data=" +
+          encodeURIComponent(data)
+        );
+      }
+
+      document.querySelectorAll("img[data-payload]").forEach((img) => {
+        const key = img.getAttribute("data-payload");
+        img.src = qrUrl(tokens[key]);
+      });
+    </script>
+  </body>
+</html>

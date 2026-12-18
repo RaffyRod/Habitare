@@ -4,7 +4,7 @@ App de escritorio para Windows que te ayuda a administrar un residencial: inquil
 
 Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
-**Versión actual:** `2.1.4` ✨
+**Versión actual:** `2.2.0` ✨
 
 ---
 
@@ -12,7 +12,7 @@ Sin navegador raro ni instalar bases de datos a mano. Abres Habitare y listo.
 
 ### 1. Instalar
 
-1. Abre el instalador `Habitare Setup 2.1.4.exe` (queda en la carpeta `release/` al empaquetar).
+1. Abre el instalador `Habitare Setup 2.2.0.exe` (queda en la carpeta `release/` al empaquetar).
 2. Sigue el asistente (puedes elegir la carpeta).
 3. Abre **Habitare** desde el menú Inicio o el acceso directo.
 
@@ -204,6 +204,19 @@ Documentos\Habitare\DB Backups\uninstall-YYYY-MM-DD_HH-mm-ss\
 ---
 
 ## 📝 Cambios
+
+### 2.2.0
+
+- 📷 **QR de veracidad** en recibos, depósitos, mora y notificaciones (abajo a la derecha, junto a la firma).
+- 📱 Escaneo **offline**: el QR lleva texto legible (empresa, fechas, usuario impresor, monto, huella); no requiere Habitare ni internet. Se registra también en DB cuando la API está arriba.
+- 🧪 Gate **CR-PAY-07**: cobrar en Recibo (×4) → Cobrado↑ Falta↓ owing−1.
+- 📋 Checklist pre-push bugs semanales: `docs/e2e/PREPUSH-WEEKLY-BUGS.md`.
+
+### 2.1.5
+
+- 💰 **Falta por cobrar**: monto y conteo = Contabilidad (`rentPending` + saldos > 0); ya no marca “pagado” si aún hay faltante tras un recibo.
+- 🔄 Tablero refresca al volver / foco tras cobrar.
+- 🧪 Gate `@critical` CR-PAY-06 (paridad + baja al pagar).
 
 ### 2.1.4
 

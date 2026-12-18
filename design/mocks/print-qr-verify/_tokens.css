@@ -1,0 +1,31 @@
+:root {
+  --ink: #1a2420;
+  --muted: #5a675f;
+  --line: #d5cdc0;
+  --cream: #f7f4ee;
+  --sheet: #fffcf7;
+  --green-900: #0b3d2e;
+  --green-700: #1b6b4f;
+  --green-100: #e8f2ed;
+  --warn: #8a5a12;
+  --font-brand: "Cormorant Garamond", Georgia, serif;
+  --font-ui: "Manrope", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #e8f2ed 0%, transparent 55%),
+    linear-gradient(180deg, #f3efe6 0%, var(--cream) 40%, #ebe4d8 100%);
+  min-height: 100vh;
+}
+
+.font-brand {
+  font-family: var(--font-brand);
+}

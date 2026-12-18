@@ -32,6 +32,7 @@ import { GetMailSettings } from "../application/settings/GetMailSettings.js";
 import { UpdateMailSettings } from "../application/settings/UpdateMailSettings.js";
 import { RunPaymentEmailJobs } from "../application/mail/RunPaymentEmailJobs.js";
 import { PostgresEmailDispatchRepository } from "../infrastructure/db/PostgresEmailDispatchRepository.js";
+import { CreateDocumentVerification } from "../application/documentVerifications/CreateDocumentVerification.js";
 import { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -39,6 +40,7 @@ import { ListReceipts } from "../application/receipts/ListReceipts.js";
 import { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import { VoidReceipt } from "../application/receipts/VoidReceipt.js";
 import { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
+import { PostgresDocumentVerificationRepository } from "../infrastructure/db/PostgresDocumentVerificationRepository.js";
 import { AdjustTenantRent } from "../application/tenants/AdjustTenantRent.js";
 import { CreateTenant } from "../application/tenants/CreateTenant.js";
 import { DeactivateTenant } from "../application/tenants/DeactivateTenant.js";
@@ -110,6 +112,9 @@ export async function buildApp(env: Env) {
   const unitRepo = new PostgresUnitRepository(db);
   const userPermissionRepo = new PostgresUserPermissionRepository(db);
   const emailDispatchRepo = new PostgresEmailDispatchRepository(db);
+  const documentVerificationRepo = new PostgresDocumentVerificationRepository(
+    db,
+  );
   const passwords = new Argon2PasswordHasher();
   const runPaymentEmailJobs = new RunPaymentEmailJobs(
     db,
@@ -246,7 +251,13 @@ export async function buildApp(env: Env) {
       passwords,
       auditRepo,
       afterMoneyMove,
+      documentVerificationRepo,
     ),
+    createDocumentVerification: new CreateDocumentVerification(
+      db,
+      documentVerificationRepo,
+    ),
+    documentVerifications: documentVerificationRepo,
     listMaintenanceReports: new ListMaintenanceReports(maintenanceRepo),
     createMaintenanceReport: new CreateMaintenanceReport(
       maintenanceRepo,

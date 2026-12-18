@@ -6,6 +6,7 @@ El resto es backlog de la misma suite (expandir sin diluir el gate).
 
 ```bash
 pnpm test:e2e:critical          # Playwright --grep @critical + Allure/bug-report
+# Antes de cada push de branch: docs/e2e/PREPUSH-WEEKLY-BUGS.md
 pnpm test:e2e:critical:raw      # Solo Playwright, sin reportes
 ```
 
@@ -98,6 +99,8 @@ Escape hatch local: `HABITARE_SKIP_CRITICAL=1` (pre-commit).
 | CR-PAY-03 | F    | Paridad pending dashboard ↔ ganancias                | qa_money   | montos                        |
 | CR-PAY-04 | F    | Collection tray no tapa acción crítica (dismiss)     | admin      | export/nav usable             |
 | CR-PAY-05 | F    | Tray off en e2e por default (localStorage)           | —          | no bloquea clicks             |
+| CR-PAY-06 | G    | Falta Tablero = rentPending; baja al pagar recibo    | admin      | data-value + owing count      |
+| CR-PAY-07 | G    | Cobrar en Recibo (×4): Cobrado↑ Falta↓ owing−1       | admin      | deltas = renta exacta         |
 | CR-REM-01 | G    | Pagado del período de cobro no sale en Cobros de hoy | admin      | unpaid visible · paid ausente |
 
 ---
@@ -166,7 +169,7 @@ Implementados / a implementar en `e2e/web/critical-regression.e2e.ts` con `@crit
 2. CR-ACL-01 · CR-ACL-02 · CR-ACL-03
 3. CR-RCP-01 · CR-RCP-02 · CR-RCP-03
 4. CR-ACC-01 · CR-ACC-02
-5. CR-PAY-01
+5. CR-PAY-01 · CR-PAY-06 · CR-PAY-07
 6. CR-REM-01
 7. CR-MORA-01 · CR-MORA-02
 8. CR-HIS-01

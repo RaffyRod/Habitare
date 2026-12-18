@@ -6,6 +6,7 @@ import {
   ValidationError,
 } from "../../domain/errors.js";
 import type { AuditLogRepository } from "../../domain/audit.js";
+import type { DocumentVerificationRepository } from "../../domain/documentVerification.js";
 import type { Receipt, ReceiptRepository } from "../../domain/receipt.js";
 import type { PasswordHasher } from "../../domain/security.js";
 import type { UserRepository, UserRole } from "../../domain/user.js";
@@ -34,6 +35,7 @@ export class VoidReceipt {
     private readonly passwords: PasswordHasher,
     private readonly audit: AuditLogRepository,
     private readonly afterMoneyMove?: AfterMoneyMove | null,
+    private readonly verifications?: DocumentVerificationRepository | null,
   ) {}
 
   async execute(input: VoidReceiptCommand): Promise<Receipt> {
@@ -115,6 +117,11 @@ export class VoidReceipt {
         tenantId: updated.tenantId,
       },
     });
+
+    if (this.verifications) {
+      const kind = updated.type === "deposito" ? "deposit" : "receipt";
+      await this.verifications.markVoidedByEntity(kind, updated.id);
+    }
 
     if (updated.type !== "deposito") {
       await notifyMoneyMove(

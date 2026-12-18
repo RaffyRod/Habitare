@@ -12,6 +12,7 @@ import {
   ConflictError,
   DomainError,
   ForbiddenError,
+  NotFoundError,
   ValidationError,
 } from "../domain/errors.js";
 import { mapHttpError } from "./mapHttpError.js";
@@ -47,6 +48,9 @@ import type { UpdateMoraPercent } from "../application/settings/UpdateMoraPercen
 import type { GetMailSettings } from "../application/settings/GetMailSettings.js";
 import type { UpdateMailSettings } from "../application/settings/UpdateMailSettings.js";
 import type { RunPaymentEmailJobs } from "../application/mail/RunPaymentEmailJobs.js";
+import type { CreateDocumentVerification } from "../application/documentVerifications/CreateDocumentVerification.js";
+import { buildVerifyHtml } from "../application/documentVerifications/buildVerifyHtml.js";
+import { buildOfflineVerifyPayload } from "../application/documentVerifications/offlineVerifyPayload.js";
 import type { CreateReceipt } from "../application/receipts/CreateReceipt.js";
 import type { GetNextReceiptNumber } from "../application/receipts/GetNextReceiptNumber.js";
 import type { GetReceipt } from "../application/receipts/GetReceipt.js";
@@ -54,6 +58,7 @@ import type { ListReceipts } from "../application/receipts/ListReceipts.js";
 import type { ListReceiptPeriods } from "../application/receipts/ListReceiptPeriods.js";
 import type { UpdateReceipt } from "../application/receipts/UpdateReceipt.js";
 import type { VoidReceipt } from "../application/receipts/VoidReceipt.js";
+import type { DocumentVerificationRepository } from "../domain/documentVerification.js";
 import type { AdjustTenantRent } from "../application/tenants/AdjustTenantRent.js";
 import type { ListTenants } from "../application/tenants/ListTenants.js";
 import type { CreateTenant } from "../application/tenants/CreateTenant.js";
@@ -101,6 +106,7 @@ import {
   updateMoraPercentBodySchema,
   updateMailSettingsBodySchema,
   updateMoraStatusBodySchema,
+  createDocumentVerificationBodySchema,
   createReceiptBodySchema,
   adjustTenantRentBodySchema,
   createTenantBodySchema,
@@ -144,6 +150,8 @@ export type AppServices = {
   createReceipt: CreateReceipt;
   updateReceipt: UpdateReceipt;
   voidReceipt: VoidReceipt;
+  createDocumentVerification: CreateDocumentVerification;
+  documentVerifications: DocumentVerificationRepository;
   getReceipt: GetReceipt;
   listReceipts: ListReceipts;
   listReceiptPeriods: ListReceiptPeriods;
@@ -376,6 +384,97 @@ export async function createServer(
     service: "habitare-api",
     bind: `${env.API_HOST}:${env.API_PORT}`,
   }));
+
+  /** Public veracity card (QR target). */
+  app.get("/v/:token", async (request, reply) => {
+    const token = String(
+      (request.params as { token?: string }).token ?? "",
+    ).trim();
+    if (!/^[a-z0-9_-]{6,16}$/i.test(token)) {
+      reply
+        .code(404)
+        .type("text/html; charset=utf-8")
+        .send(
+          "<!doctype html><title>No encontrado</title><p>Documento no encontrado.</p>",
+        );
+      return;
+    }
+    const row = await services.documentVerifications.findByToken(token);
+    if (!row) {
+      reply
+        .code(404)
+        .type("text/html; charset=utf-8")
+        .send(
+          "<!doctype html><title>No encontrado</title><p>Documento no encontrado.</p>",
+        );
+      return;
+    }
+    reply.type("text/html; charset=utf-8").send(buildVerifyHtml(row));
+  });
+
+  app.get("/api/document-verifications/:token", async (request, reply) => {
+    const token = String(
+      (request.params as { token?: string }).token ?? "",
+    ).trim();
+    const row = await services.documentVerifications.findByToken(token);
+    if (!row) throw new NotFoundError("Verificación no encontrada");
+    reply.send({
+      token: row.token,
+      docKind: row.docKind,
+      docNumber: row.docNumber,
+      companyName: row.companyName,
+      periodLabel: row.periodLabel,
+      apartment: row.apartment,
+      amountFormatted: row.amountFormatted,
+      payStatus: row.payStatus,
+      generatedAt: row.generatedAt.toISOString(),
+      printedAt: row.printedAt.toISOString(),
+      printedByDisplay: row.printedByDisplay,
+      printedByUsername: row.printedByUsername,
+      fingerprint: row.fingerprint,
+      status: row.status,
+      voidedAt: row.voidedAt?.toISOString() ?? null,
+    });
+  });
+
+  app.post(
+    "/api/document-verifications",
+    { preHandler: auth },
+    async (request, reply) => {
+      const body = createDocumentVerificationBodySchema.parse(request.body);
+      const actor = await services.getCurrentUser.execute(request.user.sub);
+      const row = await services.createDocumentVerification.execute({
+        ...body,
+        printedByUserId: actor.id,
+        printedByDisplay: actor.displayName,
+        printedByUsername: actor.username,
+      });
+      const host =
+        env.API_HOST === "0.0.0.0" || env.API_HOST === "::"
+          ? "127.0.0.1"
+          : env.API_HOST;
+      const verifyUrl = `http://${host}:${env.API_PORT}/v/${row.token}`;
+      const offlineText = buildOfflineVerifyPayload(row);
+      reply.code(201).send({
+        id: row.id,
+        token: row.token,
+        fingerprint: row.fingerprint,
+        offlineText,
+        verifyUrl,
+        status: row.status,
+        docKind: row.docKind,
+        docNumber: row.docNumber,
+        companyName: row.companyName,
+        periodLabel: row.periodLabel,
+        apartment: row.apartment,
+        amountFormatted: row.amountFormatted,
+        payStatus: row.payStatus,
+        generatedAt: row.generatedAt.toISOString(),
+        printedByDisplay: row.printedByDisplay,
+        printedByUsername: row.printedByUsername,
+      });
+    },
+  );
 
   app.post(
     "/api/auth/login",

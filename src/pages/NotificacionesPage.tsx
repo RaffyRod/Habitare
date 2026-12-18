@@ -22,6 +22,7 @@ import { loadStoredLogoDataUrl } from "../lib/brandingStorage";
 import { landlordIdLabel, loadLandlordProfile } from "../lib/landlordProfile";
 import { loadBranding } from "../lib/brandingStorage";
 import { buildNotificationSavePath } from "../lib/notificationPath";
+import { createPrintVerification } from "../lib/documentVerification";
 import { buildNotificationPrintHtml } from "../lib/notificationPrintHtml";
 import {
   NOTIFICATION_KIND_LABEL,
@@ -110,7 +111,7 @@ const KIND_TABS: Exclude<NotificationKind, "mora">[] = [
 ];
 
 export function NotificacionesPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { t, locale } = useLocale();
   const toast = useToast();
   const [searchParams] = useSearchParams();
@@ -276,6 +277,25 @@ export function NotificacionesPage() {
       ? `${landlordIdLabel(landlord.idType)} No. ${landlord.idNumber}`
       : null;
 
+    const verification = await createPrintVerification(token, user, {
+      docKind: "notification",
+      docNumber: notificationId,
+      companyName: branding.residentialName,
+      apartment: selected.apartment
+        ? `${selected.section}${selected.apartment}`
+        : null,
+      amountFormatted:
+        kind === "personalizada" &&
+        chargeAmount.trim() !== "" &&
+        Number.isFinite(chargeNum) &&
+        chargeNum > 0
+          ? `RD$ ${moneyPlain(chargeNum)}`
+          : kind === "aumento"
+            ? `RD$ ${moneyPlain(Number.isFinite(nxt) ? nxt : 0)}`
+            : null,
+      payStatus: NOTIFICATION_KIND_LABEL[kind] ?? kind,
+      generatedAt: new Date().toISOString(),
+    });
     const html = buildNotificationPrintHtml({
       kind,
       notificationId,
@@ -305,6 +325,7 @@ export function NotificacionesPage() {
         chargeNum > 0
           ? moneyPlain(chargeNum)
           : undefined,
+      verifyQrDataUrl: verification?.qrDataUrl,
     });
 
     const result = await printReceiptHtml(html, {

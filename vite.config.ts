@@ -8,6 +8,11 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
+    proxy: {
+      "/v": "http://127.0.0.1:8787",
+      "/api": "http://127.0.0.1:8787",
+      "/health": "http://127.0.0.1:8787",
+    },
     watch: {
       ignored: ["**/design/mocks/**", "**/.validate-print/**"],
     },

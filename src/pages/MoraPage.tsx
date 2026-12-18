@@ -23,6 +23,7 @@ import {
   type MoraEligibleRow,
 } from "../lib/moraEligibility";
 import { buildNotificationSavePath } from "../lib/notificationPath";
+import { createPrintVerification } from "../lib/documentVerification";
 import { buildNotificationPrintHtml } from "../lib/notificationPrintHtml";
 import { createNotificationId } from "../lib/notificationTypes";
 import {
@@ -258,6 +259,17 @@ export function MoraPage() {
     const idLine = landlord.idNumber
       ? `${landlordIdLabel(landlord.idType)} No. ${landlord.idNumber}`
       : null;
+    const periodLabel = monthLabel(row.periodYear, row.periodMonth, intlLocale);
+    const verification = await createPrintVerification(token, user, {
+      docKind: "mora",
+      docNumber: notificationId,
+      companyName: branding.residentialName,
+      periodLabel,
+      apartment: `${tenant.section}${tenant.apartment}`,
+      amountFormatted: `RD$ ${moneyPlain(total)}`,
+      payStatus: "Mora",
+      generatedAt: new Date().toISOString(),
+    });
     const html = buildNotificationPrintHtml({
       kind: "mora",
       notificationId,
@@ -279,11 +291,12 @@ export function MoraPage() {
       currentAmountText: moneyPlain(row.rentAmount),
       newAmountText: moneyPlain(total),
       effectiveDateText: fmtLocaleDate(today, intlLocale),
-      periodLabelText: monthLabel(row.periodYear, row.periodMonth, intlLocale),
+      periodLabelText: periodLabel,
       dueDateText: fmtLocaleDate(row.dueIso, intlLocale),
       daysLateText: t("pages.mora.daysLate", { days: row.daysLate }),
       moraAmountText: moneyPlain(row.moraAmount),
       totalDueText: moneyPlain(total),
+      verifyQrDataUrl: verification?.qrDataUrl,
     });
 
     const savePath = buildNotificationSavePath({
