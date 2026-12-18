@@ -1,4 +1,8 @@
 import type { NotificationKind } from "./notificationTypes";
+import {
+  printClosingBandHtml,
+  printVerifyFooterCss,
+} from "./printVerifyFooter";
 
 export type NotificationPrintInput = {
   kind: NotificationKind;
@@ -33,6 +37,8 @@ export type NotificationPrintInput = {
   customSubject?: string;
   customBody?: string;
   chargeAmountText?: string;
+  /** Data-URL QR linking to /v/:token (bottom-right). */
+  verifyQrDataUrl?: string;
 };
 
 function esc(value: string): string {
@@ -135,6 +141,7 @@ function sharedStyles(opts?: LetterShellOptions): string {
       font-size: 9pt;
       color: #555;
     }
+    ${printVerifyFooterCss()}
   `;
 }
 
@@ -188,7 +195,8 @@ function letterShell(
 
   ${bodyHtml}
 
-  <div class="sign-block">
+  ${printClosingBandHtml(
+    `<div class="sign-block">
     <p>Sin otro particular, reitero mis sentimientos de consideración y estima.</p>
     <p class="closing">Atentamente,</p>
     <div class="sign">
@@ -197,7 +205,9 @@ function letterShell(
         ${esc(input.landlordName)}<br />${esc(signRole)}
       </div>
     </div>
-  </div>
+  </div>`,
+    input.verifyQrDataUrl,
+  )}
 </body>
 </html>`;
 }

@@ -83,6 +83,42 @@ describe("buildReceiptPrintHtml", () => {
     expect(html).not.toContain("margin-top: auto");
   });
 
+  it("places a bottom-right verify QR without caption text", () => {
+    const html = buildReceiptPrintHtml({
+      logoSrc: "data:image/png;base64,xx",
+      receiptType: "Alquiler",
+      receiptNumber: "MR/0012026",
+      issueDateDisplay: "02/12/2026",
+      landlordName: "Mariel",
+      landlordIdLabel: "Cédula",
+      landlordIdNumber: "001",
+      landlordPhone: "809",
+      tenantName: "Frank",
+      apartment: "1A",
+      address: "Apt 1A",
+      periodLine: "Noviembre",
+      lines: [
+        {
+          concept: "Pago de alquiler",
+          description: "Alquiler",
+          amountFormatted: "RD$ 10,000",
+        },
+      ],
+      totalFormatted: "RD$ 10,000",
+      amountWords: "Diez mil",
+      payMethod: "Efectivo",
+      payStatus: "Pagado",
+      bankRef: "",
+      notes: "",
+      verifyQrDataUrl: "data:image/png;base64,qrxx",
+    });
+
+    expect(html).toContain("verify-qr-foot");
+    expect(html).toContain('src="data:image/png;base64,qrxx"');
+    expect(html).not.toContain("VERACIDAD HABITARE");
+    expect(html).not.toContain("Escanea el QR");
+  });
+
   it("omits empty optional fields from printed receipt", () => {
     const html = buildReceiptPrintHtml({
       logoSrc: "data:image/png;base64,logo",

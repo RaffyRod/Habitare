@@ -44,6 +44,7 @@ import {
   formatPeriodRange,
   monthDateBounds,
 } from "../lib/periodRange";
+import { createPrintVerification } from "../lib/documentVerification";
 import {
   buildReceiptLines,
   buildReceiptPrintHtml,
@@ -613,9 +614,20 @@ export function ReciboPage() {
           })
       : undefined;
 
-    void resolveLogoSrc()
-      .then((logoSrc) =>
-        printReceiptHtml(
+    void (async () => {
+      try {
+        const logoSrc = await resolveLogoSrc();
+        const verification = await createPrintVerification(token, user, {
+          docKind: isDeposit ? "deposit" : "receipt",
+          docNumber: receiptNumber,
+          entityId: viewingExistingId,
+          periodLabel: isDeposit ? null : periodText,
+          apartment: selected?.apartment ?? null,
+          amountFormatted: formatRd(receivedForPrint),
+          payStatus: statusForPrint,
+          generatedAt: new Date().toISOString(),
+        });
+        const result = await printReceiptHtml(
           buildReceiptPrintHtml({
             logoSrc,
             receiptType: isDeposit
@@ -673,11 +685,10 @@ export function ReciboPage() {
                 : t("pages.receipt.depositTitlePlural")
               : undefined,
             legalText: depositLegalText,
+            verifyQrDataUrl: verification?.qrDataUrl,
           }),
           { token, save },
-        ),
-      )
-      .then((result) => {
+        );
         if (!window.habitare?.printHtml) {
           toast.info(t("pages.receipt.browserNoPdf"));
         }
@@ -695,10 +706,12 @@ export function ReciboPage() {
             ? t("common.printOkPdfDocs")
             : t("pages.receipt.printPeriod", { period: periodText }),
         );
-      })
-      .catch((err: Error) => {
-        toast.error(err.message || t("common.couldNotPreparePrint"));
-      });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : t("common.couldNotPreparePrint");
+        toast.error(message || t("common.couldNotPreparePrint"));
+      }
+    })();
   }
 
   function requestPrint() {

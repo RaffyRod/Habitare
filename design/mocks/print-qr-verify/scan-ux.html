@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habitare · Mock · UX al escanear QR</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="_tokens.css" />
+    <link rel="stylesheet" href="_scan-ux.css" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      <div
+        style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"
+      >
+        <a class="chip link" href="index.html">← Papel / QR</a>
+        <span class="chip">Mock · UX escaneo</span>
+        <span class="muted" style="font-size: 0.82rem"
+          >Página de veracidad · token en DB</span
+        >
+      </div>
+      <span class="muted" style="font-size: 0.8rem">Solo diseño</span>
+    </div>
+
+    <main class="shell">
+      <h1 class="font-brand">Al escanear · Tarjeta de veracidad</h1>
+      <p class="lede">
+        <strong>Elegida.</strong> El QR lleva un token en DB y abre esta tarjeta
+        (estado, residencial, fechas, usuario, monto). Las otras propuestas
+        quedan abajo solo como referencia.
+      </p>
+
+      <div class="db-card">
+        <h2 class="font-brand">DB · qué guardar</h2>
+        <p>
+          No hace falta persistir la imagen PNG del QR. Se guarda el
+          <em>registro de veracidad</em>; el QR se regenera al imprimir con el
+          mismo token.
+        </p>
+        <ul>
+          <li><code>token</code> público corto (lo que va en el QR / URL)</li>
+          <li>
+            <code>doc_kind</code> + <code>doc_number</code> +
+            <code>entity_id</code>
+          </li>
+          <li>
+            Snapshot: <code>company_name</code>, monto, periodo, apto, estado
+          </li>
+          <li>
+            Custodia: <code>generated_at</code>, <code>printed_at</code>,
+            <code>printed_by_user_id</code> + display
+          </li>
+          <li>
+            <code>payload_hash</code> · <code>status</code> (válido / anulado)
+          </li>
+        </ul>
+        <p class="db-payload">
+          Contenido del QR:<br />
+          <code>habitare://v/k7m2p9xq</code>
+          &nbsp;o&nbsp;
+          <code>http://127.0.0.1:8787/v/k7m2p9xq</code>
+        </p>
+      </div>
+
+      <div class="phones">
+        <!-- P1 recommended -->
+        <section class="proposal">
+          <div class="ph-label">
+            <span class="chip recommend">Elegida</span>
+            <h2 class="font-brand">Tarjeta de veracidad</h2>
+            <p>
+              Estado grande, marca de la residencial, filas claras. Ideal en
+              móvil tras escanear la URL/token.
+            </p>
+          </div>
+          <div class="phone" aria-label="Propuesta 1">
+            <div class="phone-notch"></div>
+            <div class="screen s1">
+              <header class="s1-top">
+                <span class="brand-mark">Habitare</span>
+                <span class="status-pill ok">Documento válido</span>
+              </header>
+              <div class="s1-hero">
+                <img
+                  class="s1-logo"
+                  src="../recibo-confirm-print/logo.png"
+                  alt=""
+                  width="56"
+                  height="56"
+                />
+                <div>
+                  <p class="s1-company">Moreta Reyes</p>
+                  <h3>Recibo de alquiler</h3>
+                  <p class="s1-no">MR/Z-QA1/0012026</p>
+                </div>
+              </div>
+              <dl class="s1-rows">
+                <div>
+                  <dt>Generado</dt>
+                  <dd>17 dic 2026 · 23:41</dd>
+                </div>
+                <div>
+                  <dt>Impreso por</dt>
+                  <dd>Mariel Moreta <span class="handle">@admin</span></dd>
+                </div>
+                <div>
+                  <dt>Periodo</dt>
+                  <dd>Noviembre 2026 · Apt Z-QA1</dd>
+                </div>
+                <div>
+                  <dt>Monto</dt>
+                  <dd>RD$ 7,777.00 · Pagado</dd>
+                </div>
+              </dl>
+              <footer class="s1-foot">
+                <span>Huella · a3f9c2</span>
+                <span>Token · k7m2p9xq</span>
+              </footer>
+            </div>
+          </div>
+        </section>
+
+        <!-- P2 -->
+        <section class="proposal">
+          <div class="ph-label">
+            <span class="chip">2 · Alternativa</span>
+            <h2 class="font-brand">Sello + resumen</h2>
+            <p>
+              Enfoque “certificado”: sello circular y pocos datos. Más
+              ceremonial; menos detalle de custodia.
+            </p>
+          </div>
+          <div class="phone" aria-label="Propuesta 2">
+            <div class="phone-notch"></div>
+            <div class="screen s2">
+              <p class="s2-eyebrow">Veracidad Habitare</p>
+              <div class="seal" aria-hidden="true">
+                <span>Válido</span>
+              </div>
+              <h3 class="s2-title">Recibo MR/Z-QA1/0012026</h3>
+              <p class="s2-sub">Moreta Reyes</p>
+              <ul class="s2-list">
+                <li>
+                  <strong>17/12/2026 23:41</strong>
+                  <span>Generado e impreso</span>
+                </li>
+                <li>
+                  <strong>Mariel Moreta</strong>
+                  <span>@admin · Administrador</span>
+                </li>
+                <li>
+                  <strong>RD$ 7,777 · Pagado</strong>
+                  <span>Nov 2026 · Z-QA1</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- P3 -->
+        <section class="proposal">
+          <div class="ph-label">
+            <span class="chip">3 · Custodia</span>
+            <h2 class="font-brand">Línea de tiempo</h2>
+            <p>
+              Destaca cadena generado → impreso. Útil si regeneras el mismo
+              recibo y quieres ver reimpresiones (historial en DB).
+            </p>
+          </div>
+          <div class="phone" aria-label="Propuesta 3">
+            <div class="phone-notch"></div>
+            <div class="screen s3">
+              <header class="s3-head">
+                <span class="status-pill ok">Válido</span>
+                <h3>Recibo · MR/Z-QA1/0012026</h3>
+                <p>Moreta Reyes · Apt Z-QA1</p>
+              </header>
+              <ol class="timeline">
+                <li>
+                  <span class="dot"></span>
+                  <div>
+                    <strong>Generado</strong>
+                    <p>17 dic 2026 · 23:41:08</p>
+                    <p class="who">Sistema · cobro confirmado</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="dot"></span>
+                  <div>
+                    <strong>Impreso</strong>
+                    <p>17 dic 2026 · 23:41:12</p>
+                    <p class="who">Mariel Moreta · @admin</p>
+                  </div>
+                </li>
+              </ol>
+              <div class="s3-amount">
+                <span>Monto</span>
+                <strong>RD$ 7,777.00</strong>
+                <em>Pagado</em>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Voided state example -->
+      <section class="void-block">
+        <div class="ph-label">
+          <span class="chip warn">Estado vivo</span>
+          <h2 class="font-brand">Si el recibo se anula…</h2>
+          <p>
+            Con token en DB el escaneo refleja el estado actual (no solo lo
+            impreso). Misma tarjeta, badge rojo.
+          </p>
+        </div>
+        <div class="phone phone-sm" aria-label="Anulado">
+          <div class="phone-notch"></div>
+          <div class="screen s1 voided">
+            <header class="s1-top">
+              <span class="brand-mark">Habitare</span>
+              <span class="status-pill bad">Anulado</span>
+            </header>
+            <div class="s1-hero">
+              <img
+                class="s1-logo"
+                src="../recibo-confirm-print/logo.png"
+                alt=""
+                width="56"
+                height="56"
+              />
+              <div>
+                <p class="s1-company">Moreta Reyes</p>
+                <h3>Recibo de alquiler</h3>
+                <p class="s1-no">MR/Z-QA1/0012026</p>
+              </div>
+            </div>
+            <p class="void-msg">
+              Este documento fue anulado el 18 dic 2026. No es válido como
+              comprobante de pago.
+            </p>
+            <dl class="s1-rows">
+              <div>
+                <dt>Impreso por</dt>
+                <dd>Mariel Moreta <span class="handle">@admin</span></dd>
+              </div>
+              <div>
+                <dt>Monto original</dt>
+                <dd>RD$ 7,777.00</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

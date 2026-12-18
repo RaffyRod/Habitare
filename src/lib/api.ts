@@ -1,4 +1,5 @@
-function resolveApiUrl(): string {
+/** Base URL for the Habitare API (no trailing slash). */
+export function resolveApiBaseUrl(): string {
   if (typeof window !== "undefined") {
     const fromElectron = window.habitare?.apiUrl?.trim();
     if (fromElectron) return fromElectron.replace(/\/$/, "");
@@ -6,6 +7,10 @@ function resolveApiUrl(): string {
   const fromEnv = import.meta.env.VITE_API_URL?.trim();
   if (fromEnv) return fromEnv.replace(/\/$/, "");
   return "http://127.0.0.1:8787";
+}
+
+function resolveApiUrl(): string {
+  return resolveApiBaseUrl();
 }
 
 export class ApiError extends Error {

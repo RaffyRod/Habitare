@@ -1,3 +1,8 @@
+import {
+  printClosingBandHtml,
+  printVerifyFooterCss,
+} from "./printVerifyFooter";
+
 export type ReceiptPrintLine = {
   concept: string;
   description: string;
@@ -44,6 +49,8 @@ export type ReceiptPrintModel = {
   legalText?: string;
   headingOverride?: string;
   metaLabels?: Partial<ReceiptPrintMetaLabels>;
+  /** Data-URL QR linking to /v/:token (bottom-right; no caption on paper). */
+  verifyQrDataUrl?: string;
 };
 
 /**
@@ -321,6 +328,7 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     border-top: 1px solid #8f9a94;
     margin: 0 0 6px;
   }
+  ${printVerifyFooterCss()}
   @media print {
     html, body { width: 8.5in; }
     .sheet { page-break-after: avoid; page-break-inside: avoid; }
@@ -366,14 +374,17 @@ export function buildReceiptPrintHtml(model: ReceiptPrintModel): string {
     </table>
     ${wordsBlock}
     ${metaBlock}
-    <div class="signs${model.includeTenantSignature ? "" : " signs--single"}">
+    ${printClosingBandHtml(
+      `<div class="signs${model.includeTenantSignature ? "" : " signs--single"}">
       <div><div class="line"></div>Firma propietario</div>
       ${
         model.includeTenantSignature
           ? `<div><div class="line"></div>Firma inquilino</div>`
           : ""
       }
-    </div>
+    </div>`,
+      model.verifyQrDataUrl,
+    )}
   </div>
 </body>
 </html>`;

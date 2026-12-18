@@ -584,6 +584,41 @@ export const tenantDocumentCategoryEnum = pgEnum("tenant_document_category", [
   "otro",
 ]);
 
+/** Print authenticity tokens for QR verification on receipts / notifications. */
+export const documentVerifications = pgTable(
+  "document_verifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    token: varchar("token", { length: 16 }).notNull(),
+    docKind: varchar("doc_kind", { length: 32 }).notNull(),
+    docNumber: varchar("doc_number", { length: 80 }).notNull(),
+    entityId: uuid("entity_id"),
+    companyName: varchar("company_name", { length: 200 }).notNull(),
+    periodLabel: varchar("period_label", { length: 120 }),
+    apartment: varchar("apartment", { length: 32 }),
+    amountFormatted: varchar("amount_formatted", { length: 64 }),
+    payStatus: varchar("pay_status", { length: 64 }),
+    generatedAt: timestamp("generated_at", { withTimezone: true }).notNull(),
+    printedAt: timestamp("printed_at", { withTimezone: true }).notNull(),
+    printedByUserId: uuid("printed_by_user_id").references(() => users.id),
+    printedByDisplay: varchar("printed_by_display", { length: 200 }).notNull(),
+    printedByUsername: varchar("printed_by_username", { length: 64 }).notNull(),
+    fingerprint: varchar("fingerprint", { length: 16 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("valid"),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("document_verifications_token_uidx").on(table.token),
+    index("document_verifications_entity_idx").on(
+      table.docKind,
+      table.entityId,
+    ),
+  ],
+);
+
 /** Document files attached to a tenant (expediente). Files are stored on disk. */
 export const tenantDocuments = pgTable(
   "tenant_documents",

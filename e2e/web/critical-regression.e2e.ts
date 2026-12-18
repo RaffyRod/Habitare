@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import * as allure from "allure-js-commons";
 import {
   ADMIN_PASS,
@@ -23,6 +23,99 @@ function edgePeriod(now = new Date()): { year: number; month: number } {
   const current = now.getMonth() + 1;
   const month = current === 1 ? 1 : Math.min(4, current - 1);
   return { year, month };
+}
+
+/** Billing-mode collection month (next_month → previous calendar month). */
+function collectionPeriod(now = new Date()): { year: number; month: number } {
+  return {
+    year: now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(),
+    month: now.getMonth() === 0 ? 12 : now.getMonth(),
+  };
+}
+
+const MONTH_LABEL_ES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+] as const;
+
+type DashMoney = { collected: number; pending: number; owing: number };
+
+/**
+ * Reads Tablero Cobrado / Falta / owing after metrics leave the loading state.
+ */
+async function readDashboardMoney(page: Page): Promise<DashMoney> {
+  await goTo(page, "/dashboard");
+  const collected = page.getByTestId("dashboard-collected-month");
+  const pending = page.getByTestId("dashboard-pending-collect");
+  const owing = page.getByTestId("dashboard-owing-count");
+  await expect
+    .poll(async () => {
+      const value = await collected.getAttribute("data-value");
+      const text = await collected.textContent();
+      return Boolean(value && text && !text.includes("…"));
+    })
+    .toBeTruthy();
+  return {
+    collected: Number(await collected.getAttribute("data-value")),
+    pending: Number(await pending.getAttribute("data-value")),
+    owing: Number(await owing.getAttribute("data-owing")),
+  };
+}
+
+/**
+ * Pays full alquiler for a tenant via Recibo → verificación Completo (UI).
+ */
+async function payAlquilerViaReciboUi(
+  page: Page,
+  opts: {
+    tenantId: string;
+    amount: number;
+    year: number;
+    month: number;
+  },
+): Promise<void> {
+  await goTo(page, "/recibo");
+  const tenantSelect = page.getByLabel(/Buscar inquilino|Search tenant/i);
+  await expect(tenantSelect).toBeEnabled({ timeout: 20_000 });
+  await expect(
+    tenantSelect.locator(`option[value="${opts.tenantId}"]`),
+  ).toHaveCount(1);
+  await tenantSelect.selectOption(opts.tenantId);
+  await page
+    .getByLabel(/^Mes$|^Month$/i)
+    .selectOption({ label: MONTH_LABEL_ES[opts.month - 1] });
+  await page
+    .getByLabel(/Pago de alquiler|Rent payment/i)
+    .fill(String(opts.amount));
+  await page.evaluate(() => {
+    window.print = () => undefined;
+  });
+  await page.getByRole("button", { name: /^Imprimir$|^Print$/i }).click();
+  const dialog = page.getByRole("dialog", {
+    name: /Verificación del cobro|Payment verification/i,
+  });
+  await dialog.getByRole("button", { name: /^Completo$|^Complete$/i }).click();
+  await dialog
+    .getByRole("checkbox", {
+      name: /Confirmo que ya recibí|I confirm that I (already )?received/i,
+    })
+    .check();
+  await dialog
+    .getByRole("button", { name: /Guardar e imprimir|Save and print/i })
+    .click();
+  await expect(page.getByText(/Recibo guardado|Receipt saved/i)).toBeVisible({
+    timeout: 20_000,
+  });
 }
 
 /**
@@ -446,6 +539,42 @@ test.describe("Critical regression · GATE @critical", () => {
               a.isActive !== false && Math.max(0, Number(a.faltante) || 0) > 0,
           ).length,
         );
+    },
+  );
+
+  test(
+    "CR-PAY-07 · Cobrar en Recibo sube Cobrado y baja Falta (×4)",
+    { tag: "@critical" },
+    async ({ page, request }) => {
+      await allure.story("CR-PAY-07");
+      const period = collectionPeriod();
+      const auth = await loginContadorApi(request, ADMIN_USER, ADMIN_PASS);
+      const rents = [8_111, 8_222, 8_333, 8_444] as const;
+
+      await loginAsAdmin(page);
+
+      for (let i = 0; i < rents.length; i += 1) {
+        const rent = rents[i];
+        const tenant = await createEdgeTenant(request, auth.token, {
+          rentAmount: rent,
+          paymentDay: 5,
+          rentStartsOn: `${period.year}-01-01`,
+          apartmentPrefix: `P7${i}`,
+        });
+
+        const before = await readDashboardMoney(page);
+        await payAlquilerViaReciboUi(page, {
+          tenantId: tenant.id,
+          amount: rent,
+          year: period.year,
+          month: period.month,
+        });
+        const after = await readDashboardMoney(page);
+
+        expect(after.collected - before.collected).toBeCloseTo(rent, 2);
+        expect(before.pending - after.pending).toBeCloseTo(rent, 2);
+        expect(after.owing).toBe(before.owing - 1);
+      }
     },
   );
 
